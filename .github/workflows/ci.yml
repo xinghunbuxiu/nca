@@ -50,6 +50,8 @@ jobs:
         run: python -m experiments.evaluate_signed_lineage
       - name: Evaluate independent collection witnesses
         run: python -m experiments.evaluate_witness
+      - name: Evaluate persistent ledger and external checkpoints
+        run: python -m experiments.evaluate_ledger
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -67,6 +69,12 @@ jobs:
         with:
           name: nca-1-5j-witness-results
           path: experiments/results/nca_1_5j_witness.json
+          if-no-files-found: error
+      - name: Upload persistent ledger evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-1-5k-ledger-results
+          path: experiments/results/nca_1_5k_ledger.json
           if-no-files-found: error
       - name: Upload signature benchmark result
         uses: actions/upload-artifact@v4
