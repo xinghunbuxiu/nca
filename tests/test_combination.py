@@ -7,33 +7,34 @@ from nca.learning import Example
 class CombinationRuleTests(unittest.TestCase):
     def training_data(self):
         return [
-            Example("cat", ("backbone", "warm_blooded", "shared_marker"), "animal"),
-            Example("dog", ("backbone", "warm_blooded", "shared_marker"), "animal"),
-            Example("eagle", ("backbone", "warm_blooded", "shared_marker"), "animal"),
-            Example("oak", ("chlorophyll", "cell_wall", "shared_marker"), "plant"),
-            Example("fern", ("chlorophyll", "cell_wall", "shared_marker"), "plant"),
-            Example("moss", ("chlorophyll", "cell_wall", "shared_marker"), "plant"),
+            Example("cat", ("feature_a", "feature_b"), "animal"),
+            Example("dog", ("feature_a", "feature_b"), "animal"),
+            Example("eagle", ("feature_a", "feature_b"), "animal"),
+            Example("oak", ("feature_a",), "plant"),
+            Example("fern", ("feature_b",), "plant"),
+            Example("moss", ("unrelated",), "plant"),
         ]
 
     def test_combination_disambiguates_individually_ambiguous_features(self):
         learner = CombinationRuleLearner(min_support=2, min_precision=0.8, max_features=2)
         rules = learner.fit(self.training_data())
         pairs = {(rule.features, rule.label) for rule in rules}
-        self.assertIn((("backbone", "warm_blooded"), "animal"), pairs)
-        self.assertIn((("cell_wall", "chlorophyll"), "plant"), pairs)
-        self.assertNotIn((("shared_marker",), "animal"), pairs)
-        self.assertNotIn((("shared_marker",), "plant"), pairs)
+        self.assertIn((("feature_a", "feature_b"), "animal"), pairs)
+        self.assertNotIn((("feature_a",), "animal"), pairs)
+        self.assertNotIn((("feature_b",), "animal"), pairs)
+        self.assertNotIn((("feature_a",), "plant"), pairs)
+        self.assertNotIn((("feature_b",), "plant"), pairs)
 
     def test_missing_one_required_feature_returns_unknown(self):
         learner = CombinationRuleLearner(max_features=2)
         learner.fit(self.training_data())
-        result = learner.predict("unknown_animal", ("backbone",))
+        result = learner.predict("unknown_animal", ("feature_a",))
         self.assertEqual(result["status"], "UNKNOWN")
 
     def test_unseen_entity_with_complete_combination_is_predicted(self):
         learner = CombinationRuleLearner(max_features=2)
         learner.fit(self.training_data())
-        result = learner.predict("whale", ("backbone", "warm_blooded"))
+        result = learner.predict("whale", ("feature_a", "feature_b"))
         self.assertEqual(result["status"], "PREDICTED")
         self.assertEqual(result["label"], "animal")
         self.assertTrue(any(len(rule["features"]) == 2 for rule in result["rules"]))
