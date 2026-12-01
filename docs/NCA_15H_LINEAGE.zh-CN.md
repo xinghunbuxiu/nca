@@ -20,6 +20,7 @@
 
 ```text
 OBSERVATION：声明的观察根节点；不能有父节点
+UNKNOWN：    未提供或无法确定来源谱系；不能有父节点
 COPY：       复制相同主张；必须引用一个或多个父证据
 DERIVATION： 根据一个或多个父证据推导出新主张；继承父证据的来源根
 
@@ -33,7 +34,8 @@ A + B → C（复制）             来源根 = {A, B}
 - `EvidenceRecord`：证据 ID、来源 ID、主张 ID、类型、父证据 ID。
 - `validate_lineage()`：检查身份字段、类型和边规则、父引用、复制主张一致性、重复 ID 和有向环。
 - `analyze_claim()`：递归追溯来源根，返回发布者数量、来源根数量、来源 ID 和保守状态。
-- 状态：`NO_EVIDENCE`、`SINGLE_ORIGIN`、`MULTIPLE_DECLARED_ORIGINS`。
+- 状态：`NO_EVIDENCE`、`SINGLE_ORIGIN`、`MULTIPLE_DECLARED_ORIGINS`、`INCOMPLETE_LINEAGE`。
+- `UNKNOWN` 不贡献已知来源根。若复制或推导的上游包含 UNKNOWN，结果仍为 `INCOMPLETE_LINEAGE`；可以展示已知来源根，但未知谱系不能被算成新来源。
 - 谱系结构错误时抛出 `LineageError`。
 - `independence_proven` 被刻意固定为 false。结果只描述声明的谱系，不声称证明了认知或现实世界中的独立性。
 
@@ -49,7 +51,7 @@ A + B → C（复制）             来源根 = {A, B}
 - 多父节点复制；
 - 同一来源的重复记录；
 - 无关主张；
-- 无证据；
+- 无证据，以及明确标记为未知的谱系（包括父证据谱系未知的复制记录）；
 - 父节点缺失、循环、主张不匹配和重复 ID；
 - 多个根经过更多发布节点继续传播。
 
@@ -68,7 +70,7 @@ CI 会把 `experiments/results/nca_1_5h_lineage.json` 上传为 `nca-1-5h-lineag
 - 复制和推导不会新增来源根，而是继承父证据的来源根。
 - 同一来源的多条观察记录，在来源层面去重。
 - 多个根只标记为 `MULTIPLE_DECLARED_ORIGINS`，绝不标记为“已确认独立”。
-- 缺少谱系信息，不能安全地解释为没有发生复制。
+- 缺少谱系信息，不能安全地解释为没有发生复制。来源无法提供可验证的谱系声明时应使用 `UNKNOWN`，不能默认标记成 `OBSERVATION`。
 - 主张 ID 由调用方提供。本阶段不做同义改写、跨语言表达或语义等价识别。
 - 本模型不认证来源 ID，也不验证观察是否真实发生。
 
