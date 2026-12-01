@@ -24,6 +24,14 @@ The next research milestone is a reproducible, testable foundation for learning 
 
 The initial repository commit establishes the research protocol and CI checks. It intentionally does not claim that the future text-learning system is already implemented.
 
+## Development memory and learning journey
+
+The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
+
+- [Current state and session handoff](CURRENT_STATE.md)
+- [Development memory and working protocol](docs/DEVELOPMENT_MEMORY.md)
+- [Chronological development log and learning-story seeds](docs/DEVELOPMENT_LOG.md)
+
 ## Run tests
 
 Requires Python 3.11+; standard library only.
