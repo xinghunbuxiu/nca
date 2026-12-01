@@ -2,9 +2,9 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts]
   pull_request:
-    branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root]
+    branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts]
   workflow_dispatch:
 
 permissions:
@@ -60,6 +60,8 @@ jobs:
         run: python -m experiments.evaluate_trust_root
       - name: Evaluate unlabeled concept formation
         run: python -m experiments.evaluate_concepts
+      - name: Evaluate adversarial concept robustness
+        run: python -m experiments.evaluate_concept_robustness
       - name: Upload finite trust root evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -71,6 +73,12 @@ jobs:
         with:
           name: nca-2-0a-unsupervised-concepts-results
           path: experiments/results/nca_2_0a_unsupervised_concepts.json
+          if-no-files-found: error
+      - name: Upload adversarial concept robustness evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0b-adversarial-concepts-results
+          path: experiments/results/nca_2_0b_adversarial_concepts.json
           if-no-files-found: error
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4

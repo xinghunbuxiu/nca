@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-**Current phase: NCA-2.0 core cognition.** NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a begins with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. On a deliberately separated synthetic dataset, it formed three groups without class labels or a requested cluster count and assigned 30/30 held-out observations. This is only a geometric clustering mechanism check, not semantic understanding. The next work tests overlap, scale changes, irrelevant dimensions, missing values, noise, and distribution shift.
+**Current phase: NCA-2.0 core cognition.** NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
 
 ## Principles
 
@@ -61,6 +61,7 @@ Evaluation commands:
 - Independent receipt-head anchors: `python -m experiments.evaluate_receipt_head_anchors`
 - Finite trust root: `python -m experiments.evaluate_trust_root`
 - Unsupervised concept formation: `python -m experiments.evaluate_concepts`
+- Adversarial concept robustness: `python -m experiments.evaluate_concept_robustness`
 - Evidence lineage: `python -m experiments.evaluate_lineage`
 - Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
 - Controlled learner benchmark: `python -m experiments.compare_learners`
@@ -102,3 +103,5 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5n 有限信任根与见证日志锚定](docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md)
 - [NCA-2.0a Unsupervised concept formation](docs/NCA_20A_UNSUPERVISED_CONCEPTS.md)
 - [NCA-2.0a 无标签观察形成概念](docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md)
+- [NCA-2.0b Adversarial concept evaluation](docs/NCA_20B_ADVERSARIAL_CONCEPTS.md)
+- [NCA-2.0b 概念形成对抗性评估](docs/NCA_20B_ADVERSARIAL_CONCEPTS.zh-CN.md)
