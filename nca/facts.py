@@ -1,0 +1,125 @@
+"""Evidence-backed facts for a deliberately small Chinese sentence grammar."""
+from __future__ import annotations
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+import re
+from typing import Iterable
+
+@dataclass(frozen=True)
+class Fact:
+    subject: str
+    relation: str
+    object: str
+    polarity: bool
+    evidence: str
+    source: str
+    def key(self):
+        return (self.subject, self.relation, self.object, self.polarity)
+
+@dataclass(frozen=True)
+class ParseResult:
+    status: str
+    fact: Fact | None
+    reason: str
+
+_PATTERNS = [
+    ("出生于", re.compile(r"^(.+?)出生于(.+)$"), True),
+    ("发明", re.compile(r"^(.+?)发明了(.+)$"), True),
+    ("位于", re.compile(r"^(.+?)位于(.+)$"), True),
+    ("属于", re.compile(r"^(.+?)属于(.+)$"), True),
+    ("包含", re.compile(r"^(.+?)包含(.+)$"), True),
+    ("首都是", re.compile(r"^(.+?)的首都是(.+)$"), True),
+    ("是", re.compile(r"^(.+?)是(.+)$"), True),
+    ("是", re.compile(r"^(.+?)不是(.+)$"), False),
+]
+_FUNCTIONAL_RELATIONS = {"是", "位于", "出生于", "首都是"}
+_SENTENCE_SPLIT = re.compile(r"[。！？!?；;\n]+")
+
+def _clean(value: str) -> str:
+    return value.strip(" ，,：:的 ").strip()
+
+def parse_sentence(sentence: str, source: str = "user") -> ParseResult:
+    original = sentence.strip()
+    if not original:
+        return ParseResult("UNSUPPORTED", None, "empty input")
+    text = re.sub(r"[。！？!?；;]+$", "", original).strip()
+    if text.endswith(("吗", "呢")) or any(
+        marker in text for marker in ("可能", "也许", "据说", "传闻", "不确定")
+    ):
+        return ParseResult("UNSUPPORTED", None, "question or uncertain wording")
+    for relation, pattern, polarity in _PATTERNS:
+        match = pattern.fullmatch(text)
+        if not match:
+            continue
+        subject, obj = (_clean(match.group(1)), _clean(match.group(2)))
+        if not subject or not obj or len(subject) > 80 or len(obj) > 120:
+            return ParseResult("UNSUPPORTED", None, "empty or oversized argument")
+        return ParseResult("PARSED", Fact(subject, relation, obj, polarity, original, source),
+                           "matched explicit template")
+    return ParseResult("UNSUPPORTED", None, "no supported sentence pattern")
+
+class FactMemory:
+    def __init__(self, facts: Iterable[Fact] = ()) -> None:
+        self._facts: list[Fact] = []
+        for fact in facts:
+            self.add(fact)
+
+    @property
+    def facts(self) -> tuple[Fact, ...]:
+        return tuple(self._facts)
+
+    def add(self, fact: Fact) -> bool:
+        if fact.key() in {item.key() for item in self._facts}:
+            return False
+        self._facts.append(fact)
+        return True
+
+    def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
+        results = []
+        for sentence in _SENTENCE_SPLIT.split(text):
+            if sentence.strip():
+                result = parse_sentence(sentence, source)
+                results.append(result)
+                if result.fact is not None:
+                    self.add(result.fact)
+        return results
+
+    def query(self, subject: str, relation: str) -> dict:
+        matches = [f for f in self._facts if f.subject == subject and f.relation == relation]
+        if not matches:
+            return {"status": "UNKNOWN", "answer": None, "evidence": []}
+        values = {(f.object, f.polarity) for f in matches}
+        if relation in _FUNCTIONAL_RELATIONS and len(values) > 1:
+            return {"status": "CONFLICT", "answer": None,
+                    "evidence": [asdict(f) for f in matches]}
+        answers = sorted({obj if polarity else f"不是{obj}" for obj, polarity in values})
+        return {"status": "ANSWER", "answer": answers[0] if len(answers) == 1 else answers,
+                "evidence": [asdict(f) for f in matches]}
+
+    def answer_question(self, question: str) -> dict:
+        q = question.strip().rstrip("？?。")
+        patterns = [
+            (re.compile(r"^(.+?)是什么$"), "是"),
+            (re.compile(r"^(.+?)位于哪里$"), "位于"),
+            (re.compile(r"^(.+?)出生于哪里$"), "出生于"),
+        ]
+        for pattern, relation in patterns:
+            match = pattern.fullmatch(q)
+            if match:
+                return self.query(_clean(match.group(1)), relation)
+        return {"status": "UNKNOWN", "answer": None, "evidence": [],
+                "reason": "unsupported question form"}
+
+    def save(self, path: str | Path) -> None:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"schema_version": 1, "facts": [asdict(f) for f in self._facts]}
+        target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> "FactMemory":
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if payload.get("schema_version") != 1:
+            raise ValueError("unsupported fact memory schema version")
+        return cls(Fact(**item) for item in payload.get("facts", []))
