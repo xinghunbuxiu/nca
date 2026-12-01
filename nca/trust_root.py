@@ -192,11 +192,15 @@ def verify_root_anchored_witness_log(
                           reason="independently retained copies disagree at the same root-log sequence")
         retained_seq = max(by_sequence)
         retained_hash = next(iter(by_sequence[retained_seq]))
-        current_hash = roots[-1].envelope_hash()
-        if len(roots) < retained_seq:
-            root_status = "ROOT_LOG_BEHIND_RETAINED_COPY"
-        elif len(roots) == retained_seq and current_hash != retained_hash:
+        mismatch = any(
+            copy.sequence <= len(roots)
+            and roots[copy.sequence - 1].envelope_hash() != copy.envelope_hash
+            for copy in copies
+        )
+        if mismatch:
             root_status = "ROOT_LOG_HEAD_CONFLICT"
+        elif len(roots) < retained_seq:
+            root_status = "ROOT_LOG_BEHIND_RETAINED_COPY"
         elif len(roots) > retained_seq:
             root_status = "ROOT_LOG_TAIL_UNANCHORED"
         else:
@@ -204,10 +208,12 @@ def verify_root_anchored_witness_log(
             latestness = True
 
     if not witnesses:
-        return report(root_status, "EMPTY_WITNESS_LOG",
+        empty_status = "WITNESS_LOG_BEHIND_ROOT_ANCHOR" if latest_anchor else "EMPTY_WITNESS_LOG"
+        return report(root_status, empty_status,
                       anchor_seq=latest_anchor[1] if latest_anchor else None,
                       latest=latestness, findings=findings,
-                      reason="root chain verified; witness log is empty")
+                      reason="no witness entries were presented; a root anchor exists" if latest_anchor
+                      else "root chain verified; witness log is empty")
     witness_chain = verify_chain(witnesses, {
         key_id: record for key_id, record in key_registry.items()
         if record.source_id == witnesses[0].source_id
