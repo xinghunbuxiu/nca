@@ -44,7 +44,9 @@ def make_dataset(kind="signal_noise", seed=41, per_group=24):
 
 
 def split_rows(rows, fraction=0.7):
-    ordered = sorted(rows, key=lambda row: row.observation_id)
+    # Randomized split keeps every latent group represented in both partitions.
+    ordered = list(rows)
+    random.Random(2026).shuffle(ordered)
     cut = int(len(ordered) * fraction)
     return ordered[:cut], ordered[cut:]
 
@@ -149,6 +151,14 @@ def evaluate_pipeline(train, test, labels, scaler, selector=None):
     return {"dimensions_kept": list(dimensions),
             "dimension_count": len(dimensions),
             "heldout_pairwise_distance_auc": pairwise_distance_auc(test_scaled, test_labels)}
+
+
+def evaluate_variance_pipeline(train, test, labels, count, highest):
+    # The variance selector sees raw training values only; scaling is fitted
+    # after selection and still uses training observations only.
+    dimensions = select_variance_dimensions(train, count, highest)
+    selected_train, selected_test = project(train, dimensions), project(test, dimensions)
+    return evaluate_pipeline(selected_train, selected_test, labels, "robust")
 
 
 def run_experiment():
