@@ -1,5 +1,56 @@
 # NCA Development Log
 
+## 2026-12-01 — NCA-1.2 automatic feature discovery
+
+### Research question
+Can the single NCA core automatically select useful combinations from an externally supplied feature vocabulary, keep the search bounded, and avoid redundant rules?
+
+### Decomposition
+- Enumerate candidate conjunctions only up to a configured maximum feature count.
+- Reject an oversized search explicitly instead of silently truncating candidates.
+- Measure support, counterexamples, precision, global training coverage, and a complexity-adjusted ranking score.
+- Remove a qualifying superset when a simpler qualifying subset already predicts the same label.
+- Preserve evidence entity IDs and explicit UNKNOWN/CONFLICT outcomes.
+- Evaluate on separate examples without mutating the fitted model.
+- Keep raw-text feature extraction and label assignment outside this milestone.
+
+### Hypotheses and decision
+A useful conjunction can survive when its individual features are too ambiguous, while a simpler qualifying rule should make a larger conjunction redundant. We chose exhaustive bounded enumeration because it is deterministic and auditable for small vocabularies. The score is precision × global training coverage minus a per-extra-feature penalty; it is a ranking heuristic, not a probability. Search overflow raises ValueError to avoid order-dependent partial search.
+
+### Implementation evidence
+- Code: nca/feature_discovery.py — commit d4ddb7c4e61b0e027dfdb15b96dabfa2e623fb3a
+- Tests: tests/test_feature_discovery.py — commit 5fb0ade4342edb56b98a4af48bd0fd0aea9629e3
+- Scope: docs/NCA_12_FEATURE_DISCOVERY.md — latest documentation correction commit 1d27ef3e6cde170bc83332c47aeb652cac2b8599
+- The feature discovery module is part of the one NCA core, not an independent agent.
+- CI status at the time this entry was written: pending verification for the final session commit. Do not infer success from earlier runs.
+
+### Experiment design and current test expectations
+The synthetic six-row mechanism test has three animal examples with both feature_a and feature_b, one plant example with feature_a, one with feature_b, and one with an unrelated feature. Each singleton has 75% precision for animal and fails the 0.8 threshold; the pair has support 3, precision 1.0, coverage 3/6, and score 0.48 with complexity penalty 0.02. The test expects a held-out synthetic whale with both features to be predicted as animal.
+
+The separate three-row evaluation expects one covered correct prediction and two UNKNOWN outcomes: coverage 1/3, accuracy 1/3, selective accuracy 1.0. It also verifies that evaluation does not alter the fitted rules. Other tests cover redundant-superset pruning, conflict, unknown, candidate-budget overflow, invalid configuration, and provenance.
+
+These are deterministic synthetic unit tests constructed to exercise the mechanism. They are not an independent representative benchmark. No runtime measurement or controlled comparison against NCA-0.9 and NCA-1.1 has yet been completed.
+
+### Failure and correction
+While documenting the score example, the first arithmetic draft stated 0.50; recalculation showed 1.0 × 0.5 − 0.02 = 0.48. The documentation was corrected before recording this entry. This illustrates why numeric examples must be checked against the implementation formula.
+
+### Limitations
+- Features and labels are still supplied externally; there is no automatic extraction from Chinese or other raw text.
+- Small synthetic datasets can overfit; precision and coverage are not calibrated.
+- Candidate count grows combinatorially; the explicit budget protects runtime but may reject larger vocabularies.
+- No train/validation/test splitting utility, cross-validation, online adaptation, causal inference, or integration with NCA-1.0 revision is included.
+- The current tests do not establish that NCA-1.2 outperforms either baseline on realistic held-out data.
+
+### Learning-story seed
+A child sorting picture cards tries clue A, then clue B, and counts the exceptions. Neither clue alone is good enough; together they may be useful. Animation: cards are mixed, clue A highlights some cards, clue B highlights another set, the pair highlights the intended group, then a new unseen card is tested. A visible search-budget meter shows that trying every possible clue combination can become too expensive.
+
+Question for learners: What new examples would help us check whether this clue pair is really useful, rather than merely lucky on the cards we already saw?
+
+### Next question
+Build a controlled, reproducible comparison of NCA-0.9, NCA-1.1, and NCA-1.2 on identical train/test partitions with informative noise, and measure quality alongside runtime and search size.
+
+---
+
 Chronological research history. New session entries go at the top. Historical entries are reconstructed from the available project records and are marked as such; do not invent missing measurements or details.
 
 ## 2026-12-01 — NCA-1.1 and durable development memory
