@@ -80,3 +80,13 @@ At the end of a work session:
 - The NCA-1.5i implementation signs each declaration independently. It is not a replay-protected event log; do not imply replay prevention, trusted timestamps, or external anchoring.
 - Never erase failed CI runs from DEVELOPMENT_LOG. Record the reason and exact correction, then verify the corrected HEAD.
 - No FactMemory integration until observation acquisition, identity binding, semantic claim identity, and independent corroboration have separate evidence.
+
+
+## Independent collection witness rule (NCA-1.5j)
+
+- A collection-event attestation binds event ID, evidence ID, claim ID, collector source, witness source, observation date, nonce, and method.
+- Require separate COLLECTOR and WITNESS role signatures over identical event fields; the event must match an OBSERVATION in a valid signed-lineage report.
+- Distinguish key enrollment from real-world identity. A registry is trusted input, not self-authenticating identity.
+- Replay checks over an in-memory verification batch are not durable replay prevention. Cross-batch protection requires a persistent, externally protected event ledger or transparency log.
+- A signed observation date is not a trusted timestamp. Two signatures do not prove physical observation, claim truth, honesty, or independence; signers may collude.
+- Keep observations_proven, claim_truth_proven, and independence_proven false. Do not integrate with FactMemory.
