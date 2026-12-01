@@ -108,7 +108,7 @@ def verify_root_anchored_witness_log(
     """Verify the finite root chain and compare a witness log with its root anchor.
 
     The initial root key is a trust input pinned out of band. Root-log copies
-    are optional evidence for latestness; without one, signatures can be valid
+    are optional evidence for copy_match; without one, signatures can be valid
     while rollback/truncation of the root log remains undetectable.
     """
     roots, witnesses = list(root_log), list(witness_log)
@@ -184,7 +184,7 @@ def verify_root_anchored_witness_log(
                           findings=findings, reason=str(exc))
 
     root_status = "ROOT_KEY_PINNED_NO_EXTERNAL_COPY"
-    latestness = False
+    copy_match = False
     if copies:
         by_sequence = {}
         for copy in copies:
@@ -214,11 +214,11 @@ def verify_root_anchored_witness_log(
             root_status = "ROOT_LOG_TAIL_UNANCHORED"
         else:
             root_status = "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY"
-            latestness = True
+            copy_match = True
 
     if not witnesses:
         return report(root_status, "EMPTY_WITNESS_LOG",
-                      latest=latestness, findings=findings,
+                      latest=copy_match, findings=findings,
                       reason="root chain verified; witness log is empty")
     target_anchor = latest_anchors.get(witnesses[0].source_id)
     witness_chain = verify_chain(witnesses, {
@@ -229,11 +229,11 @@ def verify_root_anchored_witness_log(
         or any(x.evidence_hash is None for x in witness_chain.results)):
         return report(root_status, "INVALID_WITNESS_LOG",
                       anchor_seq=target_anchor[0] if target_anchor else None,
-                      latest=latestness, findings=findings,
+                      latest=copy_match, findings=findings,
                       reason="witness signature, sequence, or hash-link verification failed")
     if target_anchor is None:
         return report(root_status, "NO_WITNESS_ROOT_ANCHOR",
-                      latest=latestness, findings=findings,
+                      latest=copy_match, findings=findings,
                       reason="no root statement anchors this witness identity")
     anchored_seq, anchored_hash = target_anchor
     presented_seq = witnesses[-1].sequence
@@ -250,6 +250,6 @@ def verify_root_anchored_witness_log(
     elif root_status == "ROOT_LOG_TAIL_UNANCHORED":
         findings.append("ROOT_LOG_HAS_UNANCHORED_TAIL")
     return report(
-        root_status, status, anchored_seq, latestness, findings,
+        root_status, status, anchored_seq, copy_match, findings,
         "root signatures and witness chain verified; root-copy equality and witness-head status are reported separately",
     )
