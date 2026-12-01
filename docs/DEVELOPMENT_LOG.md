@@ -1777,3 +1777,12 @@ NCA-2.0e 不应继续堆叠不同scaler。优先研究“何时应当拒绝形�
 - 251/251单元测试通过；NCA-2.0d评价器通过；中英文研究文档、README、开发记忆更新已包含。
 - 最新验证artifact：`nca-2-0d-feature-robustness-results`，ID `15501922925`。
 - 当前分支后续仅更新CURRENT_STATE交接摘要；该元数据提交仍需单独跑一次最终HEAD CI。
+
+
+### 最终 NCA-2.0d HEAD 验证
+
+- PR CI Run #302：https://github.com/xinghunbuxiu/nca/actions/runs/46675077282，成功；push CI Run #301：https://github.com/xinghunbuxiu/nca/actions/runs/46675063419，成功。
+- 两次均验证HEAD `92a357acb6aae8624afc2760a0d489795780599b`。
+- 251/251单元测试通过；NCA-2.0d全部5项协议断言通过，其中包含“离群污染下robust mean低于z-score mean”和“漂移下robust median低于稳定基准”。
+- 最终验证artifact：`nca-2-0d-feature-robustness-results`，ID `15502237521`。
+- PR #16 open/unmerged；PR #1–#16均保持开放，没有合并。
