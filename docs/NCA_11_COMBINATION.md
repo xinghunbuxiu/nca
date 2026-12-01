@@ -22,15 +22,15 @@ baseline, not an optimized large-scale learner.
 ## Synthetic experiment
 
 Six labeled examples contain:
-- three animal examples with `backbone` and `warm_blooded`;
-- three plant examples with `cell_wall` and `chlorophyll`;
-- all six share `shared_marker`.
+- three animal examples with both `feature_a` and `feature_b`;
+- one plant example with only `feature_a`, one with only `feature_b`,
+  and one with an unrelated feature.
 
 With minimum support 2, precision 0.8, and maximum combination size 2:
-- `backbone + warm_blooded -> animal` is retained;
-- `cell_wall + chlorophyll -> plant` is retained;
-- `shared_marker` alone is rejected because it occurs in both classes;
-- an unseen whale-like example with both animal features is predicted animal;
+- `feature_a + feature_b -> animal` is retained;
+- each individual feature is rejected because it also occurs in plant examples
+  and fails the precision threshold;
+- an unseen example with both features is predicted animal;
 - an example with only `backbone` is UNKNOWN.
 
 This tests the mechanics of conjunction learning on a tiny synthetic dataset.
