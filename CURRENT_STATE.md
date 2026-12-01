@@ -3,9 +3,10 @@
 **Last updated:** 2026-12-01  
 **Latest research PR:** [PR #6 — NCA-1.5h evidence lineage](https://github.com/xinghunbuxiu/nca/pull/6)  
 **Latest research branch:** `research/nca-1-5h-evidence-lineage`  
-**NCA-1.5h final verified HEAD:** `5c0d82142bb8c43104faf049a82ecbceba1f401a`  
-**NCA-1.5h final CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
-**Latest research log commit:** `9e50c31afb219f91c7c2c6de6e7420a650e0f801`; final state-head CI pending  
+**NCA-1.5h final verified implementation/handoff HEAD:** `dafed47685f55c912900860654e635f40864e7c1`  
+**NCA-1.5h implementation CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
+**NCA-1.5h final handoff CI:** [Run #132 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641344575), 153 tests, 19/19 lineage cases  
+**Latest research log commit:** `122f7a602e6a5a29d9323d301b91c400086186e7`; current-state update CI pending  
 **Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
 **Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
@@ -286,7 +287,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Bilingual docs: `docs/NCA_15H_LINEAGE.md`, `docs/NCA_15H_LINEAGE.zh-CN.md`.
 - CI now runs the lineage evaluator and uploads `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-results`.
 - README includes both bilingual research links and the reproducible command.
-- Final CI Run #128 passed 153 unit tests and 19/19 lineage cases on HEAD `5c0d82142bb8c43104faf049a82ecbceba1f401a`: https://github.com/xinghunbuxiu/nca/actions/runs/46641064443. Five valid cases show publisher-count over-counting; three cases preserve INCOMPLETE_LINEAGE; zero cases claim proven independence. Artifact `nca-1-5h-lineage-results` ID `15485597113`. Initial Run #113 (16/16) was superseded after adding UNKNOWN. Runs #121 and #124 exposed corpus/test expectation mismatches; corrections and their rationale are preserved in DEVELOPMENT_LOG.
+- Final CI Run #128 passed 153 unit tests and 19/19 lineage cases on HEAD `5c0d82142bb8c43104faf049a82ecbceba1f401a`: https://github.com/xinghunbuxiu/nca/actions/runs/46641064443. Final handoff-head Run #132 also passed on `dafed47685f55c912900860654e635f40864e7c1`: https://github.com/xinghunbuxiu/nca/actions/runs/46641344575. Five valid cases show publisher-count over-counting; three cases preserve INCOMPLETE_LINEAGE; zero cases claim proven independence. Artifact `nca-1-5h-lineage-results` ID `15485597113`. Initial Run #113 (16/16) was superseded after adding UNKNOWN. Runs #121 and #124 exposed corpus/test expectation mismatches; corrections and their rationale are preserved in DEVELOPMENT_LOG.
 - Limitations: caller-supplied claim IDs; no semantic duplicate/paraphrase detection; no source identity registry; no proof that declared observations happened or are independent; no FactMemory integration; no conversion to probability/confidence.
 - Next: study adversarial lineage claims (omitted copy parent, falsely declared observation, source ID/key mismatch, and semantic paraphrases with distinct claim IDs). Define what can be authenticated by signed attestations and what must remain UNKNOWN without external witnesses.
 
