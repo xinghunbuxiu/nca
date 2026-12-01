@@ -12,6 +12,17 @@
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
+## NCA-1.5j — Independent collection witnesses (implementation under CI verification)
+
+- Branch: research/nca-1-5j-independent-witnesses, based on verified NCA-1.5i handoff HEAD 6ec9f25fe82c8a992ff429b55d2ae401b66d2a37.
+- New module: nca/witness.py; tests: tests/test_witness.py; evaluator: experiments/evaluate_witness.py.
+- Collection event binds event/evidence/claim IDs, collector and witness source IDs, observed_at, nonce, and method. Collector and witness sign the same event fields under distinct roles.
+- Verification requires a valid NCA-1.5i signed-lineage report and a matching OBSERVATION record.
+- Batch-local duplicate event IDs/nonces are rejected. This is not durable cross-batch replay prevention.
+- New bilingual protocol: docs/NCA_15J_WITNESSES.md and docs/NCA_15J_WITNESSES.zh-CN.md.
+- CI is configured to run the evaluator and upload nca-1-5j-witness-results. Final results are pending the exact latest branch HEAD.
+- observations_proven, claim_truth_proven, and independence_proven remain false.
+
 ## NCA-1.5i — Signed evidence-lineage declarations
 
 - Module: `nca/signed_lineage.py`; tests: `tests/test_signed_lineage.py`, `tests/test_signed_lineage_evaluation.py`.
