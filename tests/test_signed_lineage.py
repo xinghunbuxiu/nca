@@ -16,7 +16,7 @@ class SignedLineageTests(unittest.TestCase):
         return sign_lineage_record(self.private_a if key == "A" else self.private_b,
             "key-A" if key == "A" else "key-B", record, "2026-12-01")
     def verify(self, envelopes, registry=None):
-        return verify_signed_lineage(envelopes, registry or self.registry, "2026-12-01")
+        return verify_signed_lineage(envelopes, self.registry if registry is None else registry, "2026-12-01")
     def test_valid_signed_copy_chain_preserves_parent_edges(self):
         a = EvidenceRecord("e-A", "source-A", "c", "OBSERVATION")
         b = EvidenceRecord("e-B", "source-B", "c", "COPY", ("e-A",))
@@ -69,6 +69,6 @@ class SignedLineageTests(unittest.TestCase):
                      compromised_from="2026-06-01")}
         r = self.verify([e], registry)
         self.assertEqual(r.status, "UNTRUSTED_ATTESTATION")
-        self.assertEqual(r.signature_statuses, ("VALID_PRE_COMPROMISE",))
+        self.assertEqual(r.signature_statuses, ("KEY_COMPROMISED",))
 
 if __name__ == "__main__": unittest.main()
