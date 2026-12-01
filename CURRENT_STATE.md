@@ -1,6 +1,8 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
+**Latest research PR:** [PR #2 — NCA-1.5d](https://github.com/xinghunbuxiu/nca/pull/2)  
+**Latest full CI:** [Run #88 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46629027345) on implementation-and-log HEAD `a01a20ae1d801ab6b27783e1edad5063ffbbd1a3`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
 **Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
 **Latest research PR:** [PR #1 — NCA-1.5c](https://github.com/xinghunbuxiu/nca/pull/1)  
