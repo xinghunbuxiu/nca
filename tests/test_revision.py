@@ -19,7 +19,7 @@ class IncrementalRevisionTests(unittest.TestCase):
         self.assertEqual(learner.rules[0].precision, 1.0)
 
         events = learner.observe(Example("cactus", ("backbone",), "plant"))
-        self.assertEqual([event["type"] for event in events], ["RULE_WEAKENED"])
+        self.assertEqual([event["type"] for event in events], ["RULE_REVOKED"])
         self.assertEqual(learner.rules, ())
 
         events = learner.observe(Example("whale", ("backbone",), "animal"))
@@ -50,11 +50,13 @@ class IncrementalRevisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             IncrementalRuleLearner.restore({"schema_version": 999})
 
-    def test_revoke_when_support_falls_below_minimum(self):
-        learner = IncrementalRuleLearner(min_support=2, min_precision=0.8)
+    def test_rule_weakens_while_still_active_then_is_revoked(self):
+        learner = IncrementalRuleLearner(min_support=2, min_precision=0.6)
         learner.observe(Example("a", ("marker",), "x"))
         learner.observe(Example("b", ("marker",), "x"))
-        events = learner.observe(Example("a2", ("marker",), "y"))
+        events = learner.observe(Example("c", ("marker",), "y"))
+        self.assertEqual([event["type"] for event in events], ["RULE_WEAKENED"])
+        events = learner.observe(Example("d", ("marker",), "y"))
         self.assertEqual([event["type"] for event in events], ["RULE_REVOKED"])
 
 
