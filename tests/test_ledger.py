@@ -54,6 +54,20 @@ class PersistentLedgerTests(unittest.TestCase):
   changed=replace(cp,payload_json=cp.payload_json.replace("ledger-A","ledger-B"))
   self.cp.write_text(json.dumps(changed.to_dict(),sort_keys=True,separators=(",",":"))+"\n")
   self.assertEqual(self.verify().status,"INVALID_CHECKPOINT_CHAIN")
+ def test_checkpoint_rollback_is_reported_as_unanchored_tail(self):
+  self.add({"n":1}); self.checkpoint(); self.add({"n":2}); self.checkpoint()
+  checkpoints=read_envelope_log(self.cp)
+  self.cp.write_text(json.dumps(checkpoints[0].to_dict(),sort_keys=True,separators=(",",":"))+"\\n")
+  report=self.verify()
+  self.assertEqual(report.status,"UNANCHORED_TAIL")
+  self.assertEqual(report.unanchored_entries,1)
+ def test_malformed_or_partial_line_is_rejected(self):
+  self.lp.parent.mkdir(parents=True,exist_ok=True); self.lp.write_text('{"partial":')
+  with self.assertRaises(LedgerError): read_envelope_log(self.lp)
+ def test_sequence_gap_is_rejected(self):
+  first=self.add({"n":1})
+  gap=create_envelope(self.writer,"node-A","writer",3,"2026-12-01",{"n":3},first.envelope_hash())
+  with self.assertRaises(LedgerError): append_ledger_entry(self.lp,gap,self.registry,"2026-12-01")
  def test_no_checkpoint_not_assumed_trusted(self):
   self.add({"n":1}); self.assertEqual(self.verify().status,"NO_CHECKPOINT")
 
