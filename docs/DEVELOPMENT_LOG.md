@@ -1151,7 +1151,7 @@ NCA-1.5k demonstrates detection of a rewritten or truncated ledger prefix when a
 
 ---
 
-## 2026-12-01 — NCA-1.5l 跨节点检查点交换与历史回退检测（初始实现，CI待验证）
+## 2026-12-01 — NCA-1.5l 跨节点检查点交换与历史回退检测（实现与CI通过）
 
 ### 问题与拆解
 NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀被改写，但检查点日志本身回退时，单节点只能看到较旧检查点和未锚定尾部，不能证明检查点回退。NCA-1.5l 拆分为：① 节点对检查点签署保留回执；② 回执绑定检查点完整信封及其哈希；③ 节点交换回执后检测同序号分叉；④ 区分节点落后、网络分区与历史回退；⑤ 检查节点自身签名回执历史是否倒退。
@@ -1168,7 +1168,11 @@ NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀�
 - 新增7个机制测试和独立评价器；新增中英文协议文档。
 - CI 增加 NCA-1.5l evaluator 和结果 artifact；README 增加入口。
 - 分支：`research/nca-1-5l-checkpoint-gossip`，从 NCA-1.5k 已验证 HEAD `d0f3c3034d97db5d8cc843931c6377b2c121c6b8` 创建。
-- 当前实现和文档已提交到该分支；等待 PR Actions 验证，暂不宣称实验通过。
+- PR #10：https://github.com/xinghunbuxiu/nca/pull/10；以 NCA-1.5k 分支为 base，避免重复包含 PR #9 的改动。
+- 最终实现 HEAD：`c0111a1ffbc46639d6024be31e6fa2d8a378b82b`。
+- GitHub Actions Run #155 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46651970260；同一 HEAD 的 push Run #154 也成功。
+- 全量单元测试 196/196 通过；NCA-1.5l evaluator 通过；所有历史实验步骤通过。
+- 新 artifact：`nca-1-5l-checkpoint-gossip-results`，ID `15489769517`。
 
 ### 实验设计
 固定机制用例：
@@ -1181,7 +1185,7 @@ NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀�
 7. 出现未配置节点，预期 INCOMPLETE_PEERS。
 
 ### 失败与修正
-本轮尚未获得 Actions 结果。若 CI 失败，保留失败运行并按实际错误修复；不能把待验证状态写成成功。
+本阶段未出现失败的 NCA-1.5l CI 运行。最初 PR 以 main 为 base，差异会重复包含尚未合并的 PR #9；随后将 PR #10 改为以 `research/nca-1-5k-persistent-ledger` 为 base，并将该 base 加入 pull_request 触发分支列表。这样 PR #10 只呈现 NCA-1.5l 相对 NCA-1.5k 的增量。Run #155 在最终实现 HEAD 上通过。
 
 ### 局限
 - receipt 证明密钥签署了“我保留了该检查点”的声明，不证明节点真的持久保存。
@@ -1199,5 +1203,11 @@ NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀�
 
 互动问题：如果一所图书馆报告的页码更旧，我们能证明它的记录被人回滚了吗？不能，它也可能只是断网了。图书馆纸条只是教学类比，不是密码学协议本身。
 
+### 实测结果
+- 两个节点报告同一检查点：CONSISTENT。
+- 同一账本同一序号报告不同链头：EQUIVOCATION。
+- 一个节点报告较旧序号：STALE_OR_BEHIND，rollback_proven=false。
+- NCA-1.5l 评价器 3/3 断言通过；单元测试 196/196；Run #155 全部成功。
+
 ### 下一步
-先由 PR Actions 验证实现和评价器；通过后再考虑第二阶段：把 retainer receipt log 的链头通过另一条独立路径交换，研究 receipt log 自身回退检测。仍不把协议称为分布式共识。
+第二阶段研究 retainer receipt log 的链头如何通过另一条独立路径交换，进而检测 receipt log 自身回退。仍不把协议称为分布式共识。
