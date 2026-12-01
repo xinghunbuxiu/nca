@@ -82,3 +82,8 @@ python -m unittest discover -s tests -v
 ## License
 
 No license has been selected yet. Until one is added, the repository is publicly readable but reuse is not granted by default.
+
+- [NCA-1.5i Signed evidence-lineage declarations](docs/NCA_15I_SIGNED_LINEAGE.md)
+- [NCA-1.5i 带数字签名的证据谱系声明](docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md)
+- [NCA-1.5j Independent witnesses and collection events](docs/NCA_15J_WITNESSES.md)
+- [NCA-1.5j 独立见证者与采集事件](docs/NCA_15J_WITNESSES.zh-CN.md)
