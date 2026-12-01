@@ -62,9 +62,7 @@ def _evaluate(learner, rows: Iterable[Example], version: str) -> dict:
         report = evaluate_single(learner, rows)
         rule_count = len(learner.rules)
         max_rule_features = 1 if rule_count else 0
-        search_size = len({
-            feature for rule in learner.rules for feature in (rule.feature,)
-        })
+        search_size = learner._benchmark_vocabulary_size
     elif version == "NCA-1.1":
         report = _evaluate_predictions(learner, rows)
         rule_count = len(learner.rules)
@@ -132,10 +130,9 @@ def run_benchmark() -> dict:
         started = time.perf_counter_ns()
         learner.fit(train)
         fit_ms = (time.perf_counter_ns() - started) / 1_000_000
-        if version == "NCA-1.1":
-            learner._benchmark_vocabulary_size = len({
-                feature for row in train for feature in row.features
-            })
+        learner._benchmark_vocabulary_size = len({
+            feature for row in train for feature in row.features
+        })
         metrics = _evaluate(learner, test, version)
         metrics["fit_time_ms"] = round(fit_ms, 6)
         results[version] = metrics
