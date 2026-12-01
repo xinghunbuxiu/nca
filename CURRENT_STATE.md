@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-01  
 **Latest research PR:** [PR #8 — NCA-1.5j independent collection witnesses](https://github.com/xinghunbuxiu/nca/pull/8)  
 **Latest research branch:** `research/nca-1-5j-independent-witnesses`  
-**NCA-1.5j latest verified handoff HEAD:** `5f5bfe517f337131cc9a86759d451af18d58d56d`  
-**NCA-1.5j CI:** [Run #144 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646476604), 176 tests; all experiments passed  
-**NCA-1.5j artifact:** `nca-1-5j-witness-results`, ID `15488150903`  
+**NCA-1.5j latest verified handoff HEAD:** `33a1401e5d0026d71648789ae33392c8ae52e2fd`  
+**NCA-1.5j CI:** [Run #145 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646596500), 176 tests; all experiments passed  
+**NCA-1.5j artifact:** `nca-1-5j-witness-results`, ID `15488066078`  
 **NCA-1.5h final verified HEAD:** `54d5e5659f015d433a912fedf7d6e4c1964f10e2`; [Run #135 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641611867)  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
 **Research PRs #1–#8:** open and unmerged; no merge action has been taken  
