@@ -164,3 +164,18 @@ NCA-1.5e: adversarial and distribution-shift evaluation of context resolution. B
 ## Required end-of-session routine
 
 Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.
+
+ 
+## NCA-1.5e — Adversarial context evidence evaluation (in progress)
+
+- Branch: research/nca-1-5e-adversarial-context.
+- NCA-1.5d baseline remains unchanged in nca/context_resolution.py.
+- New isolated policy: nca/adversarial_context.py; source must be registered trusted and not expired as of 2026-12-01.
+- The policy detects incompatible type assignments and conflicting role frames including different objects under the same relation label.
+- Corpus: data/nca_1_5e_adversarial_context.jsonl (16 authored cases; 4 train / 12 held-out test).
+- Evaluator: experiments/evaluate_adversarial_context.py; tests: tests/test_adversarial_context.py and tests/test_adversarial_corpus.py.
+- Bilingual protocol: docs/NCA_15E_ADVERSARIAL.md and docs/NCA_15E_ADVERSARIAL.zh-CN.md.
+- CI step added; **results pending**. Do not claim the tests passed until the PR workflow completes on the latest head.
+- Scope boundary: the trust registry is caller-supplied, validity is a coarse explicit date cutoff, and entity matching remains exact-string. No FactMemory integration or automatic source authentication.
+- Next: inspect CI results and each case-level baseline/candidate difference; then assess signed provenance, validity intervals, and stable entity IDs as separate experiments.
+
