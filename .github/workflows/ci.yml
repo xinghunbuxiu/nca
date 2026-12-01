@@ -22,3 +22,5 @@ jobs:
           python-version: "3.11"
       - name: Run standard-library tests
         run: python -m unittest discover -s tests -v
+      - name: Run controlled learner benchmark
+        run: python -m experiments.compare_learners
