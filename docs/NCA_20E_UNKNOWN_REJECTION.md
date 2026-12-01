@@ -78,3 +78,33 @@ A visitor can be far away but still clearly point toward one neighborhood. The b
 python -m unittest tests.test_unknown_rejection -v
 python -m experiments.evaluate_unknown_rejection
 ```
+
+
+## Measured outcomes — PR CI Run #340
+
+The corrected evaluator passed all six protocol assertions on the validated implementation snapshot. Across five seeds:
+
+| Held-out scenario | Policy | Mean coverage | Mean false-confident rate (all) | Mean selective accuracy / OOD recall |
+|---|---|---:|---:|---:|
+| In-distribution | Fixed distance | 100.0% | 0.0% | 100.0% accuracy |
+| In-distribution | Local density | 94.9% | 0.0% | 100.0% accuracy |
+| In-distribution | Absolute margin | 97.6% | 0.0% | 100.0% accuracy |
+| Boundary overlap | Fixed distance | 97.8% | 3.56% | 96.38% accuracy |
+| Boundary overlap | Local density | 26.4% | 0.0% | 100.0% accuracy |
+| Boundary overlap | Absolute margin | 28.4% | 0.0% | 100.0% accuracy |
+| Group drift | Fixed distance | 97.6% | 13.56% | 86.10% accuracy |
+| Group drift | Local density | 55.6% | 0.0% | 100.0% accuracy |
+| Group drift | Absolute margin | 62.0% | 0.0% | 100.0% accuracy |
+| Far directional outliers | Fixed distance | 78.9% | 0.0% | 100.0% OOD recall |
+| Far directional outliers | Local density | 74.9% | 0.0% | 100.0% OOD recall |
+| Far directional outliers | Absolute margin | 98.1% | 21.05% | 0.0% OOD recall |
+
+Interpretation:
+
+- Fixed distance retains high coverage, but under overlap and group drift it makes some confident wrong assignments.
+- Local density and absolute margin reduce those errors in these two scenarios, but reject many valid known observations; their selective accuracy is therefore not enough without coverage.
+- The absolute margin has a clear adversarial failure: it accepts all 24/24 far directional OOD observations in every seed. The mean false-confident rate over all samples is 21.05%, and OOD recall is 0%. A large gap between two prototypes does not prove that a point belongs to either prototype.
+- Fixed distance and local density reject all far directional OOD observations in this specific synthetic case. This does not prove they will reject arbitrary OOD data.
+- No method is universally best. The best-looking trade-off depends on whether the environment is stationary, overlapping, drifting, or contains far unknown observations.
+
+Validation: PR CI Run #340 succeeded on HEAD `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`; 256/256 repository tests passed and all six NCA-2.0e evaluator assertions passed. Artifact `nca-2-0e-unknown-rejection-results`, ID `15505238116`. Subsequent documentation/handoff updates require a fresh final-HEAD CI run.
