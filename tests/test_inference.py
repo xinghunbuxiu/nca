@@ -95,5 +95,40 @@ class CompositionalInferenceTests(unittest.TestCase):
             InferenceEngine(FactMemory()).query("", "IS_A", "动物")
 
 
+    def test_parses_explicit_membership_and_requirement_relations(self):
+        memory = FactMemory()
+        memory.ingest("猫属于动物。动物需要水。")
+        self.assertEqual(
+            {(item.subject, item.relation, item.object) for item in memory.facts},
+            {("猫", "IS_A", "动物"), ("动物", "REQUIRES", "水")},
+        )
+
+    def test_answers_chinese_question_through_composition(self):
+        memory = FactMemory()
+        memory.ingest("猫属于动物。动物需要水。", source="curated.txt")
+        result = InferenceEngine(memory).answer_question("猫需要水吗？")
+        self.assertEqual(result["status"], "DERIVED")
+        self.assertEqual(result["proofs"][0]["rule"], "IS_A_INHERITS_REQUIRES")
+        self.assertEqual(len(result["proofs"][0]["facts"]), 2)
+
+    def test_chinese_membership_question_uses_transitivity(self):
+        memory = FactMemory([
+            fact("家猫", "IS_A", "猫"),
+            fact("猫", "IS_A", "动物"),
+        ])
+        result = InferenceEngine(memory).answer_question("家猫属于动物吗？")
+        self.assertEqual(result["status"], "DERIVED")
+
+    def test_descriptive_copula_is_not_reinterpreted_as_membership(self):
+        memory = FactMemory()
+        parsed = memory.ingest("苹果是红色的。")
+        self.assertEqual(parsed[0].fact.relation, "是")
+        result = InferenceEngine(memory).answer_question("苹果属于水果吗？")
+        self.assertEqual(result["status"], "UNKNOWN")
+
+    def test_unsupported_question_stays_unknown(self):
+        result = InferenceEngine(FactMemory()).answer_question("为什么猫需要水？")
+        self.assertEqual(result["status"], "UNKNOWN")
+
 if __name__ == "__main__":
     unittest.main()
