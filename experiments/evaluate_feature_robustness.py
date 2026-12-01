@@ -141,7 +141,10 @@ def run_experiment():
         "high_dimensional_scenario_really_has_30_dimensions": (
             scenarios["dimensionality_30"]["runs"][0]["dimensions"] == 30),
         "drift_is_measured_separately_from_stationary_baseline": (
-            drift["robust"]["median"] != baseline["robust"]["median"]),
+            drift["robust"]["median"] < baseline["robust"]["median"]),
+        "robust_scaling_is_not_universally_best_under_outliers": (
+            scenarios["outlier_contamination"]["summary"]["robust"]["mean"]
+            < scenarios["outlier_contamination"]["summary"]["zscore"]["mean"]),
     }
     result = {
         "experiment": "NCA-2.0d",
