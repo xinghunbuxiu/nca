@@ -627,3 +627,53 @@ After the CI-backed evaluation, inspect every false resolution and abstention by
 - PR #3 latest head: 3a787f25f8dddc6b3ffc9aa5ec265a5e0b74339d; base main remains 66299643fe96305dad263df5dca4a4f519fde7cd.
 - GitHub Actions Run #94 completed successfully on that exact latest head: https://github.com/xinghunbuxiu/nca/actions/runs/46631130305. All 101 unit tests and all seven experiment/evaluation steps passed, including NCA-1.5e.
 - PR #1 and PR #2 remain open and unmerged. PR #3 remains open and unmerged. No merge was performed.
+
+---
+
+## 2026-12-01 — NCA-1.5f evidence provenance and key lifecycle (CI pending)
+
+### Question and decomposition
+Can a memory/evidence record carry tamper-evident provenance, retain its position in an append-only sequence, and distinguish historical integrity from current trust after a source key is revoked or known to be compromised?
+1. Canonicalize structured evidence and hash its payload.
+2. Authenticate source/key identity and envelope metadata.
+3. Chain records using sequence numbers and previous-envelope hashes.
+4. Detect payload/MAC edits, unknown keys, wrong publishers, and chain tampering.
+5. Model activation, revocation, and known compromise as distinct lifecycle dates.
+6. Preserve historical verification separately from current trust.
+
+### Hypotheses and decision
+H1: canonical payload digests plus keyed authentication can detect content and metadata tampering.
+H2: a hash-linked sequence can detect deletion/reordering/alteration when the trusted chain head is retained.
+H3: revocation must not erase the historical fact that an earlier envelope was authentic, but current trust should be withheld after revocation.
+Decision: use HMAC-SHA256 with Python standard library only for this first mechanism experiment. Explicitly do not call it a public-key digital signature: HMAC is symmetric, requires the verifier to share the secret, and provides no non-repudiation. Public-key signatures such as Ed25519 are deferred as a separate dependency/security decision.
+
+### Implementation
+- Added nca/provenance.py: SourceKey, EvidenceEnvelope, Verification, create_envelope, verify_envelope, verify_chain.
+- Added tests/test_provenance.py and experiments/evaluate_provenance.py (12 deterministic mechanism cases).
+- Added tests/test_provenance_evaluation.py.
+- Added bilingual docs/NCA_15F_PROVENANCE.md and docs/NCA_15F_PROVENANCE.zh-CN.md.
+- Added CI evaluator and README links/command.
+- Branch: research/nca-1-5f-provenance-ledger. PR creation and CI are pending at the time of this entry.
+
+### Experiment and evidence
+The evaluator covers valid envelope, payload tampering, MAC tampering, unknown key, publisher/key mismatch, historical evidence after revocation, post-revocation evidence, post-compromise evidence, valid chain, altered chain link, future evidence, and evidence predating key activation. Measured results are pending CI; no pass claim is made yet.
+
+### Failure and correction
+No test result is available yet. The design explicitly distinguishes:
+- revoked: old evidence may remain historically integrity-valid but is no longer currently trusted;
+- compromised: evidence at/after the compromise date is rejected; earlier evidence remains historically checkable but current trust is withheld.
+This date model is a caller-supplied policy, not a trusted timestamp service.
+
+### Limitations
+- HMAC is not asymmetric signature, public verification, or non-repudiation.
+- Key distribution/storage and secure provisioning are not implemented.
+- Hash chaining detects changes only relative to a retained trusted chain head; replacing the entire chain and its head can rewrite history.
+- Authentication proves possession of the shared secret, not truth, neutrality, or independent observation.
+- Lifecycle dates are caller-supplied; no certificate authority, trusted timestamping, independent-source corroboration, FactMemory integration, or natural-language extraction.
+- No general intelligence or broad language claim.
+
+### Child-friendly learning-story seed
+A librarian seals each evidence card with a secret stamp and writes the previous card's fingerprint on the next card. If someone changes a sentence, the seal no longer matches; if a key is cancelled, old cards can still be checked as historical records but should no longer be treated as currently endorsed. Animation: card content → fingerprint → secret seal → linked card chain → key cancellation → “historically authentic, not currently trusted.” Interactive question: “Does a valid seal prove the sentence is true, or only that it came through the holder of the key?” The seal is a teaching analogy, not a literal NCA cognitive mechanism.
+
+### Next question
+After CI, decide whether the next milestone should add true public-key signatures (Ed25519 with a carefully managed dependency) or independent-source corroboration. Do not integrate provenance into FactMemory until key custody, chain-head anchoring, and trust policy are addressed.
