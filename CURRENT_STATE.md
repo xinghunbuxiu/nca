@@ -218,3 +218,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - CI status: pending; do not mark results as passed until final PR HEAD has a successful workflow.
 - Next: review CI findings, record measured result JSON, then choose between a separate public-key-signature experiment and independent-source corroboration. Do not integrate with FactMemory yet.
 
+
+ 
+## NCA-1.5f — measured result
+
+- PR #4: https://github.com/xinghunbuxiu/nca/pull/4 (open; not merged).
+- GitHub Actions Run #96 passed on tested HEAD 781caa24e76ae68443b80afbd9590ef748263e2a: https://github.com/xinghunbuxiu/nca/actions/runs/46632169444.
+- All 12 provenance mechanism cases passed, along with the standard test suite and all previous benchmark/parser/context evaluations.
+- Result artifact: experiments/results/nca_1_5f_provenance.json.
+- Revocation behavior: pre-revocation evidence remains historically verifiable but loses current trust; evidence after revocation or known compromise is rejected.
+- HMAC-SHA256 is a symmetric MAC, not a public-key digital signature or non-repudiation. No external dependency was added.
+- Documentation/result commits after Run #96 require a new CI run on final branch HEAD.
+- Next: investigate independent-source corroboration and chain-head anchoring; evaluate true public-key signing (e.g. Ed25519) separately, with explicit dependency and key-custody design. Do not integrate with FactMemory yet.
+
