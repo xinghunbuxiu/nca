@@ -59,6 +59,7 @@ Evaluation commands:
 - HMAC/Ed25519 costs: `python -m experiments.compare_signature_costs`
 - Cross-node checkpoint gossip: `python -m experiments.evaluate_checkpoint_gossip`
 - Independent receipt-head anchors: `python -m experiments.evaluate_receipt_head_anchors`
+- Finite trust root: `python -m experiments.evaluate_trust_root`
 - Evidence lineage: `python -m experiments.evaluate_lineage`
 - Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
 - Controlled learner benchmark: `python -m experiments.compare_learners`
@@ -96,3 +97,5 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5l Cross-node checkpoint gossip](docs/NCA_15L_CHECKPOINT_GOSSIP.md)
 - [NCA-1.5l 跨节点检查点交换与历史回退检测](docs/NCA_15L_CHECKPOINT_GOSSIP.zh-CN.md)
 - [NCA-1.5m 独立锚定节点回执链头](docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md)
+- [NCA-1.5n Finite trust root and witness-log anchoring](docs/NCA_15N_FINITE_TRUST_ROOT.md)
+- [NCA-1.5n 有限信任根与见证日志锚定](docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md)

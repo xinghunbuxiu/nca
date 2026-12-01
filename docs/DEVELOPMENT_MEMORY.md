@@ -126,3 +126,14 @@ At the end of a work session:
 - A witness may keep one global signed attestation chain covering multiple retainers; verification for one retainer must validate the full witness chain and filter target observations only after signature and binding checks.
 - Witness signatures authenticate statements, not durable storage. Public-key enrollment and real-world identity remain trusted inputs; source-ID diversity is not independence proof.
 - Keep rollback_proven=false and independence_proven=false. Do not call this consensus, quorum finality, or Byzantine fault tolerance. No FactMemory integration.
+
+## Finite trust-root rule (NCA-1.5n)
+
+- Stop the recursive witness pattern at an explicit operator-managed offline root key pinned through an out-of-band enrollment process. The trust root is a governance assumption, not something proved by another NCA witness.
+- A root-signed witness-log anchor binds the witness source identity, exact sequence, and exact envelope hash. A root log may anchor multiple witness identities; track each identity independently and reject sequence regression or conflicting same-sequence anchors.
+- Verify a presented witness chain at the exact anchored sequence. If the chain is longer than the anchor, first compare the hash at the anchored sequence; a fork at that prefix is WITNESS_LOG_ANCHOR_MISMATCH, not an ordinary unanchored tail.
+- A pinned root public key authenticates root statements but does not prove the presented root log is current. Retained root-head copies establish equality with the supplied copy only; they do not prove that no newer statement exists elsewhere. Report this distinction explicitly.
+- Root-key rotation must be signed by the currently active root key and bind the successor key ID and exact raw public key. Retain old public keys for historical verification; reject old-key statements after the rotation event.
+- If the root key is lost or compromised without a pre-enrolled recovery key or usable backup, do not invent cryptographic continuity. Re-enroll a new trust epoch out of band and record the discontinuity.
+- Different storage copies or source IDs do not prove organizational independence. Keep rollback_proven=false and independence_proven=false; no consensus, quorum, or Byzantine-fault-tolerance claims.
+- Keep public transparency services, cross-organization receipts, hardware key custody, automated recovery quorum, and FactMemory integration outside this milestone unless separately implemented and tested.

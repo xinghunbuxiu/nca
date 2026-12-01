@@ -1272,3 +1272,91 @@ NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍
 
 ### 下一步
 研究 witness attestation log 自身的独立锚定，避免无限递归地为每个签名链再建立一条未经锚定的签名链；需要明确选择有限信任根/外部存储假设。
+
+---
+
+## 2026-12-01 — NCA-1.5n 有限信任根与见证日志锚定
+
+### 问题与拆解
+
+NCA-1.5m 的 witness attestation log 也需要外部锚定。如果每个 witness 都必须再由另一个 witness 见证，就会形成无限递归。需要选择一个明确的有限信任边界，并区分“根密钥签名有效”“根日志与外部副本一致”和“根日志确实是全局最新”这三个不同命题。
+
+拆解为：
+1. 建立带外固定的离线根公钥。
+2. 根签名绑定 witness source identity、attestation sequence 和 exact envelope hash。
+3. 一个根日志可以为多个 witness identity 锚定链头。
+4. 根密钥轮换必须由当前 active key 签署，并绑定 successor key ID 与精确公钥。
+5. 外部保留的 root-head copies 用于比较根日志展示，不将副本数量误当现实独立性证明。
+6. 测试 witness log 的旧前缀、锚定位置分叉、未锚定尾部、根日志截断、冲突副本和轮换边界。
+7. 定义 root key 丢失/泄露时的恢复边界，不虚构密码学连续性。
+
+### 假设与决策
+
+假设A：由操作者通过带外流程固定一个离线 Ed25519 root public key，可以形成有限信任起点，不需要更高一级 witness。
+
+假设B：root-signed anchor 可验证 witness log 的精确前缀；如果展示链在已锚定序号处哈希不同，即使后面继续追加了有效记录，也应报告分叉，而非普通未锚定尾部。
+
+假设C：root log 本身可通过外部保存的 head hash 副本进行比对，但“匹配一个提供的副本”并不证明世界上不存在更新声明。
+
+决定：新增独立模块，不把 root 设计成另一个 peer node。使用一个 operator-pinned offline root key；root statement chain 支持 WITNESS_LOG_ANCHOR 和 ROOT_KEY_ROTATION。一个 root log 可以保存多个 witness 的锚点，每个 witness 分别维护不倒退的 latest anchor。root key 丢失且没有 backup/pre-enrolled recovery key 时，必须 out-of-band 重新注册并开启新 trust epoch，不能伪造连续性。
+
+### 实现
+
+- 新增 `nca/trust_root.py`：
+  - `create_witness_log_anchor()`：root 签署 witness identity、sequence、head envelope hash。
+  - `create_root_key_rotation()`：当前 active root key 授权 successor key ID 和 raw Ed25519 public key。
+  - `verify_root_anchored_witness_log()`：验证 root log、轮换链、retained root copies 和目标 witness log。
+  - `RetainedRootHead`、`TrustRootReport`：显式表示副本和双层验证结果。
+- 新增 `tests/test_trust_root.py`：16 个机制测试。
+- 新增 `experiments/evaluate_trust_root.py`：6 项确定性断言。
+- 新增中英文文档：`docs/NCA_15N_FINITE_TRUST_ROOT.md`、`docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md`。
+- 更新 CI，运行 evaluator 并上传 `nca-1-5n-finite-trust-root-results`。
+- 更新 README 和 DEVELOPMENT_MEMORY。
+- PR #12：https://github.com/xinghunbuxiu/nca/pull/12，base 为 `research/nca-1-5m-receipt-head-anchors`，保持增量堆叠；没有合并 PR #1–#11。
+
+### 实验与实测结果
+
+- 最终验证 HEAD：`50e4bb45b37c8714412684ec526c6f68fa6343df`。
+- PR Actions Run #199 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46659122380。
+- 同一 HEAD 的 push Run #198 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46659110751。
+- 全量单元测试 222/222 通过；所有历史实验步骤和 NCA-1.5n evaluator 均通过。
+- Artifact `nca-1-5n-finite-trust-root-results`，ID `15493432537`。
+- 机制覆盖包括：固定根密钥、无外部副本、witness 旧视图/新尾部、锚定序号处的有效分叉、一个根日志锚定多个 witness、root anchor 序号倒退、根日志截断、冲突副本、未锚定根尾部、授权轮换、轮换后拒绝旧 key、错误 pin、签名篡改。
+- 报告始终保持 `rollback_proven=false`、`independence_proven=false`。字段 `root_head_matches_retained_copy` 只表示与所提供副本一致，不声称全局最新。
+
+### 失败与修正（保留）
+
+- Run #171/#172 在初始实现中发现：错误 root pin 被分类为 INVALID_ROOT_KEY_TRANSITION，而不是 UNTRUSTED_PINNED_ROOT。修正为要求 root log 第一条 statement 必须由 pinned key 签署。
+- Run #175 发现：将 root_latestness_proven 改为更准确的 root_head_matches_retained_copy 后，测试仍引用旧字段。同步更新测试和 evaluator，避免把“匹配外部副本”夸大成“全局最新性证明”。
+- Run #185/#186 的多 witness / anchor regression 用例暴露：旧实现只保存单个 latest_anchor，会在 root log 后续为另一个 witness 写入锚点时覆盖前一个 witness；也未拒绝同一 witness 的锚点序号倒退。改为按 witness identity 独立维护锚点，并拒绝倒退或同序号冲突。
+- 随后的 Run #187/#188 暴露：上述重构后，INVALID_WITNESS_LOG 分支仍引用已移除的局部变量 latest_anchor。改为在验证 witness chain 前按 witness identity 取得 target_anchor。
+- 新增 fork regression：如果当前 witness log 在 root 已锚定序号处哈希不同，即使它有更高序号有效尾部，也必须报告 WITNESS_LOG_ANCHOR_MISMATCH。不能只比较当前最后一条记录。
+- 修正后的 Run #193/#194 和最终 Run #198/#199 均成功。所有失败运行保留，不删除、不覆盖。
+
+### 局限
+
+- 离线 root key 是单一高价值信任权威；安全保管、身份映射和首次 pin 的真实性依赖操作者流程。
+- root-head copy equality 不证明没有更新声明存在于其他地方；多个副本若由同一管理员控制，也不证明治理独立。
+- root key rotation 由旧 active key 授权。若 key 已丢失/泄露且无预注册 recovery key 或可用备份，需要 out-of-band 新 trust epoch；本阶段没有实现 recovery-key quorum。
+- 未实现公开透明日志服务、跨组织回执协议、可信时间戳、硬件密钥保管、自动恢复 quorum、网络发现/传输、共识或拜占庭容错。
+- 签名不证明 witness 物理持久化、观察真实发生、事实正确或来源现实独立。
+- 不接入 FactMemory。
+
+### 儿童学习故事素材
+
+学校把一把主印章钥匙放在离线保险柜里。校长用它签署图书馆见证笔记本的最后页码和指纹。学校另外两个办公室把这张签名纸条分别保存在不同保险柜里。如果图书馆后来拿出更旧的一页，校长的签名记录可以说明这页落后了。两个办公室的副本还能帮助发现校长自己的记录本是否被截短。但大家仍然需要决定谁有资格保管主钥匙。
+
+动画分镜：
+1. 图书馆持续写入见证记录。
+2. 离线学校密钥签署笔记本的精确链头。
+3. 两个不同办公室保留根链头副本。
+4. 新根密钥由旧根密钥签署轮换事件授权。
+5. 旧密钥在轮换后再次签署，被拒绝。
+6. 如果笔记本在已经锚定的页码处被换成另一条分叉历史，即使后面页码更高，也要标记“历史不匹配”。
+7. 外部副本缺失时显示“与外部副本的一致性未知”，而不是“安全”。
+
+互动问题：一把钥匙被称为根密钥，就能证明持有人诚实吗？不能。它只表示系统选择这把钥匙作为信任起点。学校故事是教学类比，不是密码学协议本身。
+
+### 下一步
+
+NCA-1.5n 已经给出有限信任边界。不要继续增加 witness 层。除非出现真实部署中的明确故障，不再扩展这一套信任基础设施。下一阶段应转入 NCA-2.0：原始观察到概念形成、关系发现、假设生成、预测验证和知识修正的最小核心认知闭环。先做可控小实验，不先做聊天外壳，不加载预训练模型或调用外部 LLM API。
