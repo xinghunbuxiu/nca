@@ -2,14 +2,14 @@
 
 **Last updated:** 2026-12-01  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0b-adversarial-concepts`  
-**Latest research PR:** [PR #14 — NCA-2.0b adversarial concept evaluation](https://github.com/xinghunbuxiu/nca/pull/14), open/unmerged  
-**PR #14 base:** `research/nca-2-0a-unsupervised-concepts` (stacked incremental diff)  
-**Latest validated implementation HEAD:** `72b72a314acfd4c78eb16873e753ad5d32bfac8d`  
-**NCA-2.0b PR CI:** [Run #232 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46662891286)  
-**NCA-2.0b push CI:** [Run #231 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46662881053)  
-**NCA-2.0b tests:** 240/240 unit tests; 8 evaluator assertions passed  
-**NCA-2.0b artifact:** `nca-2-0b-adversarial-concepts-results`, ID `15495641487`  
+**Current research branch:** `research/nca-2-0c-unsupervised-feature-relevance`  
+**Latest research PR:** [PR #15 — NCA-2.0c unsupervised feature relevance](https://github.com/xinghunbuxiu/nca/pull/15), open/unmerged  
+**PR #15 base:** `research/nca-2-0b-adversarial-concepts` (stacked incremental diff)  
+**Latest validated implementation HEAD:** `25e121f9276e8aece4af7d94e4e95fbd052194a8`  
+**NCA-2.0c PR CI:** [Run #249 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46667709218)  
+**NCA-2.0c tests:** 246/246 unit tests; 6 evaluator assertions passed  
+**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15497522611`  
+**PRs #1–#15:** open and unmerged; no merge action has been taken. Documentation/handoff commits after the validated implementation HEAD are being checked by the current branch CI.  
 **Previous validated implementation:** NCA-2.0a HEAD `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`; current docs/log now include NCA-2.0b.  
 **PRs #1–#14:** all open and unmerged; no merge action has been taken.
 
@@ -65,6 +65,21 @@ Start with a tiny controlled environment and measure concept accuracy, relation 
 
 
 
+
+## NCA-2.0c — Unsupervised feature relevance and measurement geometry
+
+- PR #15: https://github.com/xinghunbuxiu/nca/pull/15 (open/unmerged; base NCA-2.0b branch).
+- Branch: `research/nca-2-0c-unsupervised-feature-relevance`.
+- Evaluator: `experiments/evaluate_feature_relevance.py`; tests: `tests/test_feature_relevance.py` (6 tests); evaluator assertions: 6.
+- Bilingual docs: `docs/NCA_20C_FEATURE_RELEVANCE.md`, `docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md`.
+- Production `ConceptLearner` unchanged; raw, training-only z-score, training-only robust scaling, correlation redundancy pruning, and variance-ranking controls are evaluator-only.
+- PR Run #249 success on HEAD `25e121f9276e8aece4af7d94e4e95fbd052194a8`; 246 unit tests passed.
+- Artifact `nca-2-0c-feature-relevance-results`, ID `15497522611`.
+- Held-out pairwise distance AUC in the fixed synthetic scenarios: robust scaling 1.0 on all four; raw 0.470/1.000/0.568/1.000; z-score 0.733/1.000/0.725/0.999; high-variance top-3 fails on high-variance-noise data (0.626); correlation pruning reduces the redundant scenario from 5 to 3 dimensions while preserving AUC 1.0.
+- One fixed seed only; no universal feature relevance or semantic claim.
+- Initial test failure at noise sigma 0.008 yielded AUC 0.893; the control noise was reduced to 0.003 to establish the intended low-variance-but-separable counterexample. Historical failed runs remain in Actions.
+- Next: NCA-2.0d multi-seed, heavy-tail, outlier, correlated-noise, dimensionality-growth, and drift robustness.
+
 ## NCA-2.0b — Adversarial concept evaluation (implemented; CI passed)
 
 - PR #14: https://github.com/xinghunbuxiu/nca/pull/14 (open/unmerged; base is NCA-2.0a PR #13 branch).
@@ -83,9 +98,9 @@ Start with a tiny controlled environment and measure concept accuracy, relation 
 - Artifact: `nca-2-0b-adversarial-concepts-results`, ID `15495641487`.
 - These are synthetic numeric results, not semantic understanding or general intelligence.
 
-## Next step — NCA-2.0c
+## Next step — NCA-2.0d
 
-Study feature relevance and robust measurement geometry without using hidden labels in preprocessing. Compare raw Euclidean, training-only standardization, robust scaling, and unsupervised dimension filters on signal-plus-noise data. Include counterexamples: low-variance informative dimensions, high-variance irrelevant dimensions, correlated duplicates, outliers, and distribution shift. Keep all held-out labels outside feature-selection logic. Do not modify the learner until evidence supports a specific mechanism.
+Extend NCA-2.0c with multi-seed evaluation, heavy-tailed noise, extreme outlier contamination, correlated noise, dimensionality growth, and distribution shift. Determine whether robust scaling remains effective across these changes. Do not integrate it into the production ConceptLearner until the evidence supports it. Preserve the identifiability boundary between independent signal and independent noise.
 
 ## NCA-2.0a — Unlabeled observations to concept candidates
 
