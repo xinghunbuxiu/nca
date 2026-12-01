@@ -2,7 +2,7 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness]
   pull_request:
     branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts]
   workflow_dispatch:
@@ -63,7 +63,7 @@ jobs:
       - name: Evaluate adversarial concept robustness
         run: python -m experiments.evaluate_concept_robustness
       - name: Evaluate unsupervised feature relevance
-        run: python -m experiments.evaluate_feature_relevance
+        run: python -m experiments.evaluate_feature_relevance\n      - name: Evaluate feature robustness\n        run: python -m experiments.evaluate_feature_robustness
       - name: Upload finite trust root evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -86,7 +86,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nca-2-0c-feature-relevance-results
-          path: experiments/results/nca_2_0c_feature_relevance.json
+          path: experiments/results/nca_2_0c_feature_relevance.json\n          if-no-files-found: error\n      - name: Upload feature robustness evaluation\n        uses: actions/upload-artifact@v4\n        with:\n          name: nca-2-0d-feature-robustness-results\n          path: experiments/results/nca_2_0d_feature_robustness.json
           if-no-files-found: error
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
