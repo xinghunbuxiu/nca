@@ -27,3 +27,9 @@ This experiment tests deterministic use of supplied typed evidence. It does not 
 ## Next
 
 Expand the context contrast set across paraphrases, incomplete evidence, stale aliases, multiple candidate classes, and contradictory role frames. Only after an independently authored larger test set should this resolver be considered for integration.
+
+## Measured results
+
+Actions Run #85 passed the complete workflow on commit 82adfbb4117cef289ab0c32c2f0cb212b23ec9e0. On the 14-row corpus, the no-context abstention baseline matched 3/14 gold outcomes (21.43%); the context resolver matched 14/14 (100%). The split was 6/6 train and 8/8 held-out test for the context resolver. The baseline matched 1/6 train and 2/8 test cases.
+
+The result demonstrates that the implementation follows the supplied evidence schema on this small controlled set. It does not show that the system can extract or verify the evidence itself.
