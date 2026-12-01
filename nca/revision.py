@@ -62,10 +62,8 @@ class IncrementalRuleLearner:
         for key in sorted(before.keys() - after.keys()):
             old = before[key]
             metrics = candidate_metrics.get(key)
-            still_supported = bool(metrics and metrics["support"] >= self.min_support)
-            event_type = "RULE_WEAKENED" if still_supported else "RULE_REVOKED"
             new_events.append({
-                "type": event_type,
+                "type": "RULE_REVOKED",
                 "feature": old.feature,
                 "label": old.label,
                 "previous_support": old.support,
@@ -75,6 +73,23 @@ class IncrementalRuleLearner:
                 "counterexamples": metrics["counterexamples"] if metrics else 0,
                 "precision": metrics["precision"] if metrics else 0.0,
             })
+
+        for key in sorted(before.keys() & after.keys()):
+            old, current = before[key], after[key]
+            if (old.support, old.counterexamples, old.precision) != (
+                current.support, current.counterexamples, current.precision
+            ):
+                new_events.append({
+                    "type": "RULE_WEAKENED" if current.precision < old.precision else "RULE_STRENGTHENED",
+                    "feature": current.feature,
+                    "label": current.label,
+                    "previous_support": old.support,
+                    "previous_counterexamples": old.counterexamples,
+                    "previous_precision": old.precision,
+                    "support": current.support,
+                    "counterexamples": current.counterexamples,
+                    "precision": current.precision,
+                })
 
         self.examples.append(example)
         self._learner = candidate_learner
