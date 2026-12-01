@@ -1211,3 +1211,56 @@ NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀�
 
 ### 下一步
 第二阶段研究 retainer receipt log 的链头如何通过另一条独立路径交换，进而检测 receipt log 自身回退。仍不把协议称为分布式共识。
+
+---
+
+## 2026-12-01 — NCA-1.5m 独立锚定节点回执链头（实现初版，CI待验证）
+
+### 问题与拆解
+NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍可能只展示旧前缀。NCA-1.5m 研究另一个节点是否可以保留某条完整签名 receipt envelope，日后用它比较 retainer 重新展示的链头。拆分为：① witness 签署对 receipt head 的观察；② attestation 绑定完整 receipt envelope 与哈希；③ 验证 retainer 当前链、witness 自身 attestation 链、内嵌 receipt 签名和 checkpoint 签名；④ 比较当前链头与先前独立保留的 head；⑤ 区分旧前缀、新未锚定尾部、同序号不同签名和见证自身观察倒退。
+
+### 假设与决策
+假设A：如果 witness 独立保留 retainer 在序号N的有效签名 receipt，之后 retainer 只展示小于N的有效前缀，则可以证明“当前展示低于此前已见证声明”。假设B：这仍不能区分传输不完整、离线恢复、同步延迟和物理存储回退。假设C：如果 retainer 对同一 receipt sequence 签署了两个不同有效 envelope，则可证明其密钥产生了冲突签名声明。
+
+决定：新增 `nca/receipt_head_anchors.py`，witness 用自己的 Ed25519 key 签署完整 receipt envelope 的 attestation。每个 witness 使用一条全局 attestation 链，可以覆盖多个 retainer；验证某个 retainer 时，先验证整条 witness 链，再筛选目标 retainer 的观察。所有报告均保持 `rollback_proven=False` 和 `independence_proven=False`。
+
+### 实现
+- 新增 `create_retainer_head_attestation()`：见证节点对完整 receipt envelope 签署保留声明。
+- 新增 `verify_retainer_receipt_head()`：验证当前 retainer receipt chain、witness attestation chains、内嵌 receipt 与 checkpoint 签名和字段绑定，再比较链头。
+- 新增状态：MATCHES_ATTESTED_HEAD、BEHIND_PREVIOUSLY_ATTESTED_HEAD、UNANCHORED_NEW_HEAD、RETAINER_EQUIVOCATION、WITNESS_VIEW_REGRESSION、INCOMPLETE_WITNESSES、NO_EXTERNAL_HEAD_ANCHOR、INVALID_WITNESS_CHAIN、INVALID_WITNESS_ATTESTATION。
+- 新增9个机制测试（含共享 witness 全局 attestation 链覆盖多个 retainer）和独立评价器。
+- 新增中英文协议文档、README入口、CI evaluator和artifact上传。
+- 分支：`research/nca-1-5m-receipt-head-anchors`，从已验证 NCA-1.5l handoff HEAD `4bb9b587b1571fefd4bc4864dc39f8362abae82f` 创建。
+- PR #10 仍开放且未合并；NCA-1.5m 将以 PR #10 分支为 base，保持增量堆叠。
+
+### 实验设计
+1. 当前链头与 witness 保留头完全相同：MATCHES_ATTESTED_HEAD。
+2. 当前展示有效旧前缀：BEHIND_PREVIOUSLY_ATTESTED_HEAD，rollback_proven=false。
+3. 当前链头比 witness 已知头更新：UNANCHORED_NEW_HEAD。
+4. 同一 retainer 序号出现两份不同有效签名 receipt：RETAINER_EQUIVOCATION。
+5. 两个 witness 分别保留同序号不同签名 receipt：RETAINER_EQUIVOCATION。
+6. witness 后续签署较低 receipt sequence：WITNESS_VIEW_REGRESSION。
+7. 缺少配置 witness：INCOMPLETE_WITNESSES。
+8. 篡改 witness attestation：拒绝。
+9. 单一 witness 全局链覆盖多个 retainer：验证目标 retainer 时仍能正确过滤。
+
+### 失败与修正
+本阶段 Actions 尚未完成。代码复核时主动修正了两处边界：第一，内嵌 receipt 不仅要验自身签名，还必须验证其内嵌 checkpoint 签名及 receipt/checkpoint 字段一致性；第二，witness 使用全局 attestation 链时，不能因为链中包含其他 retainer 的有效观察就判错，因此现在先验证完整 witness 链，再按目标 retainer 和 ledger 过滤。新增共享 witness 链回归测试。以上修正仍待 CI 验证。
+
+### 局限
+- witness 签名只证明密钥签署了观察声明，不证明实际持久存储。
+- 当前展示旧前缀低于先前见证 head，只能证明展示落后；无法证明回退原因。
+- 同序号不同 receipt envelope 证明有效冲突签名声明，但无可信时间/顺序证据时不能判定哪一个先被实际提供。
+- 新 head 高于所有 witness attestations 时只是未锚定，不是无效。
+- witness 公钥注册与现实身份映射仍为可信输入，不同 source_id 不证明现实独立。
+- 未实现网络传输、节点发现、持久化后端、共识、quorum、拜占庭容错、可信时间戳或 FactMemory 集成。
+
+### 儿童学习故事素材
+图书馆 A 请图书馆 B 保存一张密封并签名的借阅记录末页。后来 A 拿出一张更旧的末页。B 可以说：“这张比我保存的那张旧。”但 B 无法知道 A 是丢了后面的纸、还没同步，还是有人把存储回退了。
+
+动画分镜：① A 把第8页回执交给 B；② B 签名并保存副本；③ A 后来只拿出第5页；④ B 比较后标记“比之前见证的记录旧”；⑤ 屏幕列出“离线 / 传输不完整 / 存储回退”三个尚不能确定的原因。
+
+互动问题：知道页码更旧，就能知道它为什么缺失吗？不能。图书馆故事只是教学类比，不是密码学实现。
+
+### 下一步
+先运行全量单元测试和历史实验，检查所有 NCA-1.5m 状态分类与 artifact。CI 通过后再研究 witness attestation log 自身的独立锚定，避免无限递归地为每个签名链再建立一条未经锚定的签名链；需要明确选择有限信任根/外部存储假设。
