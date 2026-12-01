@@ -30,6 +30,28 @@ Held-out pairwise distance AUC: the probability that a randomly selected same-gr
 
 This measures geometry ranking, not clustering accuracy, semantic understanding, or real-world feature value.
 
+
+## Initial measured results (fixed seed)
+
+The evaluator used 72 training observations and 30 held-out observations, with all three hidden groups represented in both partitions. Held-out pairwise distance AUC:
+
+| Scenario | Raw | Z-score | Robust | Correlation prune | Highest variance top-3 | Lowest variance top-3 |
+|---|---:|---:|---:|---:|---:|---:|
+| Signal + six high-variance noise dimensions + one duplicate | 0.470 | 0.733 | 1.000 | 1.000 | 0.448 | 1.000 |
+| Low-variance signal only | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| High-variance noise plus low-variance signal | 0.568 | 0.725 | 1.000 | 1.000 | 0.626 | 1.000 |
+| Correlated redundant measurements | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.903 |
+
+- Robust scaling improved distance ranking on these fixed synthetic scenarios. This is an observation about this generator, not a universal guarantee.
+- Highest-variance top-3 selected noise in the high-variance-noise scenarios and scored materially worse than lowest-variance top-3.
+- Lowest-variance top-3 also is not a universal rule; in the low-variance-only case there is only one dimension to retain.
+- Correlation pruning reduced the redundant scenario from five dimensions to three while retaining held-out AUC 1.0. It did not remove independent noise and is not general feature-relevance discovery.
+- Z-score normalizes both signal and noise; standardization alone does not automatically denoise.
+
+The CI evaluator now asserts the intended boundaries: preprocessing does not receive labels, robust scaling beats raw geometry in the signal/noise scenario, low-variance signal survives, high-variance selection is not treated as relevance, and redundancy pruning reduces duplicate dimensions without materially damaging held-out geometry.
+
+These are single-seed, project-authored synthetic results. Multi-seed, heavy-tailed noise, extreme outliers, correlated noise, and distribution-shift tests remain necessary.
+
 ## Epistemic boundaries
 
 - Z-score and robust scaling adjust scale; they do not infer relevance.
