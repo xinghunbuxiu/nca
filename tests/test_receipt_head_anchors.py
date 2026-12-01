@@ -12,12 +12,14 @@ class ReceiptHeadAnchorTests(unittest.TestCase):
         self.writer, wp = generate_keypair()
         self.authority, ap = generate_keypair()
         self.retainer, rp = generate_keypair()
+        self.other_retainer, orp = generate_keypair()
         self.witness_a, wa = generate_keypair()
         self.witness_b, wb = generate_keypair()
         self.registry = {
             "writer": PublicKeyRecord("ledger-writer", "writer", wp),
             "authority": PublicKeyRecord("checkpoint-authority", "authority", ap),
             "retainer": PublicKeyRecord("node-retainer", "retainer", rp),
+            "other-retainer": PublicKeyRecord("other-retainer", "other-retainer", orp),
             "witness-a": PublicKeyRecord("witness-a", "witness-a", wa),
             "witness-b": PublicKeyRecord("witness-b", "witness-b", wb),
         }
@@ -30,6 +32,11 @@ class ReceiptHeadAnchorTests(unittest.TestCase):
     def receipt(self, seq, cp, previous=None):
         return create_checkpoint_receipt(self.retainer, "node-retainer", "retainer",
             seq, "2026-12-01", cp, previous)
+
+    def other_receipt(self):
+        cp = self.checkpoint(4, "other-head")
+        return create_checkpoint_receipt(self.other_retainer, "other-retainer", "other-retainer",
+            1, "2026-12-01", cp)
 
     def attest(self, key, source, seq, receipt, previous=None):
         return create_retainer_head_attestation(key, source, source, seq,
@@ -107,6 +114,15 @@ class ReceiptHeadAnchorTests(unittest.TestCase):
         report = verify_retainer_receipt_head([one, two], {"witness-a": [tampered]},
             self.registry, "2026-12-01")
         self.assertEqual(report.status, "INVALID_WITNESS_CHAIN")
+
+    def test_witness_chain_can_cover_multiple_retainers(self):
+        one, two = self.chain_two()
+        other = self.other_receipt()
+        other_att = self.attest(self.witness_a, "witness-a", 1, other)
+        target_att = self.attest(self.witness_a, "witness-a", 2, two, other_att.envelope_hash())
+        report = verify_retainer_receipt_head([one, two], {"witness-a": [other_att, target_att]},
+            self.registry, "2026-12-01", {"witness-a"})
+        self.assertEqual(report.status, "MATCHES_ATTESTED_HEAD")
 
     def test_no_external_anchor_is_explicit(self):
         one, two = self.chain_two()
