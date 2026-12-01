@@ -20,6 +20,7 @@ A valid signature proves that a key signed an envelope. It does not show whether
 
 ```text
 OBSERVATION: a declared origin; has no parents
+UNKNOWN:     ancestry was not supplied or cannot be established; has no parents
 COPY:        repeats the same claim; must reference one or more parent records
 DERIVATION:  produces a claim from one or more parent records; inherits their origin roots
 
@@ -33,7 +34,8 @@ Implementation: `nca/lineage.py`.
 - `EvidenceRecord`: evidence_id, source_id, claim_id, kind, parent_ids.
 - `validate_lineage()`: validates identity fields, kind/edge rules, parent existence, copy claim consistency, duplicate IDs, and graph acyclicity.
 - `analyze_claim()`: traces roots recursively and returns publisher count, origin-source count, origin IDs, and a conservative status.
-- Statuses: `NO_EVIDENCE`, `SINGLE_ORIGIN`, `MULTIPLE_DECLARED_ORIGINS`.
+- Statuses: `NO_EVIDENCE`, `SINGLE_ORIGIN`, `MULTIPLE_DECLARED_ORIGINS`, `INCOMPLETE_LINEAGE`.
+- `UNKNOWN` records contribute no declared origin. Copies/derivations whose ancestry includes UNKNOWN remain `INCOMPLETE_LINEAGE`; known roots may still be shown, but unknown ancestry is not counted as a new source.
 - Malformed graphs raise `LineageError`.
 - `independence_proven` is deliberately always false. The result describes declared lineage, not verified epistemic independence.
 
@@ -49,7 +51,7 @@ Coverage includes:
 - multi-parent copies;
 - repeated records from the same source;
 - unrelated claims;
-- no evidence;
+- no evidence and explicitly unknown ancestry (including copies whose parent ancestry is unknown);
 - missing parents, cycles, claim mismatch, and duplicate IDs;
 - multiple declared roots copied through further publishers.
 
@@ -68,7 +70,7 @@ CI uploads `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-resu
 - A copy or derivation does not add a new root source; it inherits its parents' declared roots.
 - Repeated observations from the same source are deduplicated at source level.
 - Multiple roots are labeled `MULTIPLE_DECLARED_ORIGINS`, never “independent confirmed”.
-- Missing lineage cannot safely be interpreted as proof that no copying occurred.
+- Missing lineage cannot safely be interpreted as proof that no copying occurred. Use `UNKNOWN` when the source cannot provide a verifiable ancestry declaration; do not label it `OBSERVATION` by default.
 - The claim ID is supplied by the caller. This milestone does not normalize paraphrases, discover semantic equivalence, or determine whether two claims are the same fact.
 - The model does not authenticate source IDs or validate that an observation was actually made.
 
