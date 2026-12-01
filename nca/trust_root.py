@@ -220,6 +220,7 @@ def verify_root_anchored_witness_log(
         return report(root_status, "EMPTY_WITNESS_LOG",
                       latest=latestness, findings=findings,
                       reason="root chain verified; witness log is empty")
+    target_anchor = latest_anchors.get(witnesses[0].source_id)
     witness_chain = verify_chain(witnesses, {
         key_id: record for key_id, record in key_registry.items()
         if record.source_id == witnesses[0].source_id
@@ -227,15 +228,14 @@ def verify_root_anchored_witness_log(
     if (len(witness_chain.results) != len(witnesses)
         or any(x.evidence_hash is None for x in witness_chain.results)):
         return report(root_status, "INVALID_WITNESS_LOG",
-                      anchor_seq=latest_anchor[1] if latest_anchor else None,
+                      anchor_seq=target_anchor[0] if target_anchor else None,
                       latest=latestness, findings=findings,
                       reason="witness signature, sequence, or hash-link verification failed")
-    latest_anchor = latest_anchors.get(witnesses[0].source_id)
-    if latest_anchor is None:
+    if target_anchor is None:
         return report(root_status, "NO_WITNESS_ROOT_ANCHOR",
                       latest=latestness, findings=findings,
                       reason="no root statement anchors this witness identity")
-    anchored_seq, anchored_hash = latest_anchor
+    anchored_seq, anchored_hash = target_anchor
     presented_seq = witnesses[-1].sequence
     if presented_seq < anchored_seq:
         status = "WITNESS_LOG_BEHIND_ROOT_ANCHOR"
