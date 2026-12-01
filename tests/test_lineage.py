@@ -90,6 +90,27 @@ class EvidenceLineageTests(unittest.TestCase):
         with self.assertRaisesRegex(LineageError, "duplicate evidence_id"):
             validate_lineage([self.r("a1", "A"), self.r("a1", "B")])
 
+    def test_unknown_ancestry_is_not_treated_as_observation(self):
+        report = analyze_claim([self.r("u1", "unknown-source", kind="UNKNOWN")], "claim-1")
+        self.assertEqual(report.status, "INCOMPLETE_LINEAGE")
+        self.assertEqual(report.origin_source_count, 0)
+        self.assertEqual(report.unknown_lineage_count, 1)
+
+    def test_copy_of_unknown_ancestry_remains_incomplete(self):
+        records = [self.r("u1", "A", kind="UNKNOWN"),
+                   self.r("b1", "B", kind="COPY", parents=("u1",))]
+        report = analyze_claim(records, "claim-1")
+        self.assertEqual(report.status, "INCOMPLETE_LINEAGE")
+        self.assertEqual(report.origin_source_count, 0)
+        self.assertEqual(report.unknown_lineage_count, 1)
+
+    def test_known_and_unknown_origins_remain_incomplete(self):
+        records = [self.r("a1", "A"), self.r("u1", "B", kind="UNKNOWN")]
+        report = analyze_claim(records, "claim-1")
+        self.assertEqual(report.status, "INCOMPLETE_LINEAGE")
+        self.assertEqual(report.origin_sources, ("A",))
+        self.assertEqual(report.unknown_lineage_count, 1)
+
     def test_observation_cannot_claim_parent(self):
         with self.assertRaisesRegex(LineageError, "cannot have parents"):
             validate_lineage([self.r("a1", "A", parents=("b1",)),
