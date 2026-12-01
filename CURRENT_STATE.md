@@ -143,6 +143,22 @@ NCA-1.5c: construct a separate contrast set for valid copular statements, proper
 
 NCA-1.5d: test whether explicit context can resolve nominal copulas. Use a new independent corpus with typed entity evidence and controlled contrasts for class membership, identity, and role relations. Compare no-context abstention with context-supported resolution; preserve UNKNOWN when evidence is absent or conflicting. Keep fact ingestion unchanged until the context policy passes held-out evaluation.
 
+## NCA-1.5d — Context-supported nominal copula resolution (PR; CI passed)
+
+- PR: [#2](https://github.com/xinghunbuxiu/nca/pull/2); branch: research/nca-1-5d-context-resolution.
+- Isolated resolver: nca/context_resolution.py. No changes to nca/facts.py or fact-memory ingestion.
+- Corpus: data/nca_1_5d_context_corpus.jsonl (14 original cases; 6 train / 8 held-out test).
+- Evaluator: experiments/evaluate_context_resolution.py; tests: tests/test_context_resolution.py and tests/test_context_corpus.py.
+- Bilingual protocols: docs/NCA_15D_CONTEXT.md and docs/NCA_15D_CONTEXT.zh-CN.md.
+- Result artifact: experiments/results/nca_1_5d_context.json.
+- Actions Run #85 passed all standard tests and all benchmark/parser/context evaluations on commit 82adfbb4117cef289ab0c32c2f0cb212b23ec9e0: https://github.com/xinghunbuxiu/nca/actions/runs/46628776975.
+- No-context abstention baseline: 3/14 (21.43%); context candidate: 14/14 (100%); held-out candidate: 8/8.
+- Resolution requires explicit typed entity evidence, explicit identity links, or exact role frames. Missing evidence returns NEEDS_CONTEXT; multiple relation candidates return CONFLICT; evidence source labels are retained.
+- Evidence is supplied, not extracted or verified. Small mechanism-aligned corpus; no fact-memory integration or general language claim.
+
+## Next research task
+
+NCA-1.5e: adversarial and distribution-shift evaluation of context resolution. Build a new independently authored held-out set with paraphrases, partial/stale evidence, multiple possible classes, unrelated but superficially matching entity labels, contradictory role frames, and evidence-source reliability. Measure false resolution, abstention, conflict detection, and provenance preservation. Keep fact ingestion unchanged until false-resolution risk is characterized.
 ## Required end-of-session routine
 
 Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.
