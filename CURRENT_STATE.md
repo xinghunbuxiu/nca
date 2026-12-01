@@ -202,3 +202,19 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - PR #3 is open and unmerged: https://github.com/xinghunbuxiu/nca/pull/3.
 - PR #1 and PR #2 are also still open and unmerged. No merge action was taken.
 - The documentation-only handoff commit now being created requires its own final PR CI check; verify it before treating the absolute latest branch HEAD as green.
+
+ 
+## NCA-1.5f — Evidence provenance and key lifecycle (CI pending)
+
+- Branch: research/nca-1-5f-provenance-ledger.
+- Base: NCA-1.5e branch HEAD 37f613c3ab741faf07fac3a7f1dcbb52638e47ec; PR #1–#3 remain open and unmerged.
+- New module: nca/provenance.py. It provides canonical JSON payload hashing, HMAC-SHA256 envelope authentication, sequence/previous-hash chaining, and source key activation/revocation/compromise policy.
+- Tests: tests/test_provenance.py and tests/test_provenance_evaluation.py.
+- Evaluator: experiments/evaluate_provenance.py (12 deterministic mechanism cases).
+- Bilingual protocol: docs/NCA_15F_PROVENANCE.md and docs/NCA_15F_PROVENANCE.zh-CN.md.
+- CI and README now include the provenance evaluator.
+- Critical boundary: HMAC is a symmetric MAC, **not** a public-key digital signature and not non-repudiation. Verifiers need the shared secret. Ed25519/public verification is deferred; no dependency was added.
+- Historical pre-revocation evidence can remain integrity-valid while current trust is withheld. Evidence issued after revocation or known compromise is rejected.
+- CI status: pending; do not mark results as passed until final PR HEAD has a successful workflow.
+- Next: review CI findings, record measured result JSON, then choose between a separate public-key-signature experiment and independent-source corroboration. Do not integrate with FactMemory yet.
+
