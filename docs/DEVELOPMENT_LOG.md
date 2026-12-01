@@ -1545,3 +1545,130 @@ NCA-2.0a 在刻意分离、同尺度的合成数据上通过，但这不足以�
 ### 下一步 NCA-2.0c
 
 根据本阶段失败，下一步先研究“无标签特征相关性/维度选择”和“尺度稳健性”，不要直接上语言。需要设计一个不使用隐藏标签的维度筛选机制，并用独立隐藏标签评价；同时加入高维无关噪声、相关冗余维度、尺度极端值、不同噪声分布。比较原始欧氏、训练集z-score、稳健尺度估计、无监督低方差/高方差筛选等。注意：低方差不等于无关，高方差也不等于有用，任何筛选规则都必须接受反例测试。
+
+
+---
+
+## 2026-12-01 — NCA-2.0c 无标签特征相关性与测量几何
+
+### 问题与拆解
+
+NCA-2.0b 发现：z-score 能修复某些单位尺度问题，却不能判断维度是否有用；多个高方差无关维度仍会压过信号。本阶段的问题是：在不把隐藏类别标签泄漏给预处理的前提下，能否找到更稳健的测量几何？哪些“特征相关性”问题本身无法从无标签数据中识别？
+
+拆为：
+1. 比较 raw、训练集 z-score、训练集 robust scaling。
+2. 研究相关性过滤能否移除重复测量。
+3. 用高方差 top-k 和低方差 top-k 构造相反方向的失败案例。
+4. 使用隐藏标签只在留出集评分，不参与任何拟合。
+5. 检查数据拆分是否让每个群组都出现在训练和留出部分。
+6. 使用不依赖聚类标签映射的留出 pairwise distance AUC 评价几何排序。
+7. 明确区分尺度估计、冗余检测与任务相关性发现。
+
+### 假设与决策
+
+- H1：训练集 robust scaling 在含高方差独立噪声的当前合成机制中，可能比 raw 和 z-score 更稳健。
+- H2：低方差维度可以包含唯一有效信号，因此低方差筛选不应被视为通用删除规则。
+- H3：高方差维度可能是无关噪声，因此高方差 top-k 不应被视为通用重要性规则。
+- H4：无监督相关性过滤可以发现近似重复测量，但不能区分独立信号与独立噪声。
+- H5：预处理只允许使用训练观察；留出标签仅用于评价。
+
+决定：生产 `nca/concepts.py::ConceptLearner` 不变。所有比较均放在 evaluator 中。暂不引入监督式特征选择，也不构造一个未经验证的“无监督相关性分数”。先明确哪些可识别，哪些需要额外假设。
+
+### 实现
+
+- 新增 `experiments/evaluate_feature_relevance.py`：
+  - raw、z-score、median/MAD robust scaling；
+  - 训练集 Pearson 相关冗余过滤；
+  - 最高方差 top-3、最低方差 top-3 对照；
+  - signal+noise、low-variance-only、high-variance-noise、redundant 四种合成场景；
+  - 留出 pairwise distance AUC，平局按0.5计；
+  - 显式协议字段与边界断言。
+- 新增 `tests/test_feature_relevance.py`，验证拆分覆盖、训练集拟合、相关冗余过滤、方差对照、AUC与平局定义。
+- 新增中英文文档 `docs/NCA_20C_FEATURE_RELEVANCE.md`、`docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md`。
+- 更新 `.github/workflows/ci.yml`，将评价器加入CI并上传 `nca-2-0c-feature-relevance-results` artifact。
+- 更新 README 研究入口。
+- 新分支：`research/nca-2-0c-unsupervised-feature-relevance`。
+- PR #15：https://github.com/xinghunbuxiu/nca/pull/15，base 为 NCA-2.0b 分支，保持 stacked PR；open/unmerged。
+
+### 实验设置与实测结果
+
+- 每个场景共72条观察，固定随机拆分为50条训练、22条留出；三组隐藏群体均在两部分出现。
+- 预处理与筛选不接收标签；训练统计量只由训练数据计算；留出标签只用于 AUC。
+- PR CI Run #249：https://github.com/xinghunbuxiu/nca/actions/runs/46667709218，成功。
+- 全仓库246项单元测试通过；所有历史评价器与新 NCA-2.0c evaluator 均通过。
+- Artifact：`nca-2-0c-feature-relevance-results`，ID `15497522611`。
+- 已验证 HEAD（该次CI）：`25e121f9276e8aece4af7d94e4e95fbd052194a8`。
+
+留出 pairwise distance AUC：
+
+| 场景 | Raw | Z-score | Robust | 相关冗余过滤 | 最高方差 top-3 | 最低方差 top-3 |
+|---|---:|---:|---:|---:|---:|---:|
+| 信号 + 6个高方差噪声 + 1个重复维度 | 0.470 | 0.733 | 1.000 | 1.000 | 0.448 | 1.000 |
+| 仅低方差信号 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| 高方差噪声 + 低方差信号 | 0.568 | 0.725 | 1.000 | 1.000 | 0.626 | 1.000 |
+| 相关冗余测量 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.903 |
+
+解释：
+- Robust scaling 在这些固定数据场景中改善距离排序，但单一随机种子不能支持普遍性结论。
+- 高方差 top-3 在含高方差噪声场景中低于低方差 top-3；方差大小不等于任务相关性。
+- 低方差信号场景证明小数值幅度并不代表无信息；robust scaling 保留了这一信号。
+- 相关冗余过滤在冗余场景将维度从5降为3，AUC仍为1.0；它只能识别近似重复维度，不能删除所有独立噪声。
+- Z-score 会把噪声维度也标准化，并不会自动去噪。
+
+### 失败与修正（保留）
+
+- 初始 CI Run #242/#243 失败：低方差信号测试设定噪声标准差0.008，留出 AUC 实测约0.893，未达到测试断言0.95。
+- 检查后确认这是测试数据生成时信号间距与观测噪声比例不足，而不是 scaler 读取了标签或使用了留出数据。
+- 将该受控反例的噪声标准差从0.008调整为0.003，使“低方差但可区分”这个特定测试前提成立；随后 Run #244/#245 在HEAD `28a5464b688a4077861a54888091a0b3187cf9b4` 通过。
+- 后续加入 AUC 平局计半分的独立测试，以及 evaluator 断言。失败运行保留，不删除。
+- 不能把降低噪声说成算法能力提升；它只是把合成控制条件明确化。
+
+### 局限
+
+- 四个场景、一个固定随机种子，样本规模小。
+- 没有进行多随机种子置信区间/方差估计。
+- 尚未覆盖重尾噪声、极端离群值污染、强相关噪声群、维度数增长曲线和分布漂移。
+- Pearson 相关过滤是线性冗余启发式，可能漏掉非线性重复关系；保留顺序也会影响被删维度。
+- 仅凭无标签观测，独立通道可能是独立信号，也可能是独立噪声；没有额外结构假设、监督信号或干预，不能普遍识别任务相关性。
+- Pairwise distance AUC 是几何排序指标，不是概念聚类准确率，也不是现实语义价值。
+- 不修改生产学习器；不证明自然语言理解、因果发现或通用智能。
+
+### 儿童学习故事素材
+
+孩子有几台测量仪器。一台小仪器的数字变化很小，却能稳定地区分三种积木；另一台仪器数字跳得很大，只是随机噪声；还有两台仪器总是报出几乎相同的读数。孩子学会：变化大不代表有用，变化小不代表没用，重复测量也不等于两份独立证据。
+
+动画分镜：
+1. 展示无标签积木和多台测量仪器。
+2. 小幅度仪器稳定地区分积木组。
+3. 高幅度噪声仪器剧烈跳动，却不能区分组别。
+4. 两台高度相关的仪器展示近似重复读数。
+5. 高方差 top-k 选中噪声、低方差过滤可能删掉信号。
+6. 最后展示“信息不足”：不能凭空知道独立通道究竟是独立信号还是独立噪声。
+
+互动问题：哪台仪器数字变化最大，就一定最有用吗？不一定。仪器和积木只是教学类比，不是NCA内部机制。
+
+### 下一步
+
+NCA-2.0d 优先补齐 NCA-2.0c 的稳健性证据：多随机种子、重尾噪声、极端离群值污染、相关噪声、维度数扩展、分布漂移。比较 robust scaling 是否在这些变化下仍然有效；如失败则记录边界。不要急着把 robust scaling 固化进生产 ConceptLearner。独立噪声与独立信号的可识别性问题需要单独设计带明确假设的实验。
+
+
+### 最终文档核对与最新 HEAD 验证
+
+- 复核 evaluator 后发现总样本数为72（每组24），实际固定拆分是50条训练、22条留出，而不是72条训练加30条留出。已修正中英文研究文档和本日志；所有 AUC 数值均来自该50/22拆分。
+- 最终 handoff/evaluator HEAD：`69ea8882d8a56a1bebb4beef8fc3e9b19ad31449`。
+- Push CI Run #263：https://github.com/xinghunbuxiu/nca/actions/runs/46668126450，成功；PR CI Run #264：https://github.com/xinghunbuxiu/nca/actions/runs/46668138844，成功。
+- 最新完整单测：246/246通过；NCA-2.0c evaluator 6/6断言通过；所有历史 evaluator 及 artifact 上传步骤通过。
+- 最新 artifact：`nca-2-0c-feature-relevance-results`，ID `15499101877`。
+- PR #15 仍为 open/unmerged；PR #1–#15 均未执行合并。
+
+
+### Handoff-only HEAD verification
+
+- Current handoff commit `e5ded8b63a91066f5f094dbd60d3f72cf12750fa` includes the updated CURRENT_STATE summary.
+- Push CI Run #267 succeeded on this exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46668349300.
+- 246/246 unit tests passed; NCA-2.0c evaluator and all historical experiment steps passed.
+- Artifact `nca-2-0c-feature-relevance-results`: ID `15499955238`.
+
+
+- 最终 CURRENT_STATE 元数据提交前的完整 push CI Run #271：https://github.com/xinghunbuxiu/nca/actions/runs/46668521571，在 HEAD `1fdf0084968a9ca7b1fc0da8fb9dceb05b41aade` 成功；246项单测通过。
+- 对应 NCA-2.0c artifact ID：`15500970332`。之后仅更新本状态/日志中的CI引用，不修改实验代码或实验数据。

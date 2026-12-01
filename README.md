@@ -25,6 +25,8 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
+- [NCA-2.0c unsupervised feature relevance (English)](docs/NCA_20C_FEATURE_RELEVANCE.md)
+- [NCA-2.0c 无标签特征相关性与测量几何](docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md)
 - [Development memory and working protocol](docs/DEVELOPMENT_MEMORY.md)
 - [Chronological development log and learning-story seeds](docs/DEVELOPMENT_LOG.md)
 - [NCA-1.2 automatic feature discovery](docs/NCA_12_FEATURE_DISCOVERY.md)
@@ -49,6 +51,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
 
 Evaluation commands:
+- NCA-2.0c feature relevance: `python -m experiments.evaluate_feature_relevance`
 - Chinese parser: `python -m experiments.evaluate_chinese_corpus`
 - Chinese intent: `python -m experiments.evaluate_chinese_intent`
 - Copula boundaries: `python -m experiments.evaluate_copula_boundaries`
