@@ -894,3 +894,11 @@ After final CI, inspect all 16 case-level results. Then build an adversarial fol
 ### Interpretation and next stage
 
 This milestone demonstrates that explicit declared ancestry can prevent copied records from inflating origin-source counts in controlled cases. It does not solve source deception: a publisher can omit a parent and label copied information as OBSERVATION. The UNKNOWN kind helps only when the missing ancestry is represented honestly. A future NCA-1.5i should test signed lineage attestations, key/source registry binding, missing-parent deception, and semantic paraphrases that evade caller-supplied claim IDs. Even a signed attestation cannot by itself prove an observation happened; external witnesses or independently audited acquisition paths would be required.
+
+
+### Final handoff-head verification
+
+- After bilingual results, current-state, and development-log updates, GitHub Actions Run #132 succeeded on final handoff HEAD `dafed47685f55c912900860654e635f40864e7c1`: https://github.com/xinghunbuxiu/nca/actions/runs/46641344575.
+- The final handoff-head workflow passed all 153 unit tests, all prior experiment steps, and the revised NCA-1.5h 19-case evaluation (19/19). The lineage and signature benchmark artifacts both uploaded successfully.
+- Final lineage result: 5 valid scenarios showed naive publisher over-counting; 3 cases retained INCOMPLETE_LINEAGE; no case claimed proven independence.
+- PR #6 remains open and unmerged; PR #1–#5 remain open and unmerged. No merge or retarget action was taken.
