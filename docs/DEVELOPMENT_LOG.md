@@ -1141,3 +1141,10 @@ Run the new unit tests and deterministic evaluator, inspect CI failures, then ad
 ### Interpretation and remaining gap
 
 NCA-1.5k demonstrates detection of a rewritten or truncated ledger prefix when a valid, independently retained signed checkpoint is available. It does not make the local JSONL file immutable. If the checkpoint log itself is rolled back, an older valid checkpoint may still verify; the current verifier reports the resulting later ledger tail as UNANCHORED_TAIL, but cannot prove that checkpoint rollback occurred without an independently retained latest checkpoint hash or cross-node checkpoint gossip. A single-writer assumption remains; this is not a distributed ledger or consensus protocol.
+
+
+### Handoff-document verification
+
+- After updating CURRENT_STATE.md and the NCA-1.5k final analysis, Actions Run #150 succeeded on documentation HEAD d918d466404dcf9b7c7dac31b3b6c9d64f36021d: https://github.com/xinghunbuxiu/nca/actions/runs/46649556049.
+- Run #150 passed all 189 tests and every experiment step; the NCA-1.5k result artifact was uploaded as ID 15488673204.
+- This confirms the complete NCA-1.5k implementation plus the refreshed handoff documents pass CI. PR #9 remains open and unmerged.
