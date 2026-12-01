@@ -860,3 +860,11 @@ After final CI, inspect all 16 case-level results. Then build an adversarial fol
 - Added three regression cases: unknown lineage, copy of unknown lineage, and known-plus-unknown origins. Updated evaluator to assert unknown-lineage counts and changed the corpus description to derive its size dynamically.
 - Updated both language documents, CURRENT_STATE.md, and DEVELOPMENT_MEMORY.md to make UNKNOWN a first-class status.
 - The initial 16/16 result remains a valid record for the initial implementation, but it is superseded by the revised 19-case experiment. A fresh final-head CI run is required; no final pass is claimed yet.
+
+
+### CI Run #121 failure and test expectation correction
+
+- Run #121 failed on commit `8c4ff1478b1ed709a8f1dcacaee6af961cd19ce3`: https://github.com/xinghunbuxiu/nca/actions/runs/46640638940.
+- The implementation correctly propagated unknown ancestry to both records in the copy chain: the UNKNOWN parent and the COPY child both have incomplete ancestry. The unit test and corpus expected count incorrectly counted only the root UNKNOWN record.
+- Corrected the expected `unknown_lineage_count` from 1 to 2 for the two-record chain. No production algorithm was weakened or changed for this correction.
+- Run #121 executed 153 tests; the single failing assertion and the evaluator's corresponding case mismatch were the only reported failures. The next CI run must verify the corrected expectation on the final branch head.
