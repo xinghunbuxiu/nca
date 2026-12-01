@@ -53,3 +53,15 @@ At the end of a work session:
 - Preserve superseded decisions with a reason; do not erase research history.
 - Keep child-facing explanations accurate. Analogies are teaching aids, not literal descriptions of the architecture.
 - Do not turn a small synthetic benchmark into a broad capability claim.
+
+
+## Evidence-lineage research rule (NCA-1.5h)
+
+- Keep cryptographic authenticity, source identity, evidence ancestry, and real-world independence as four separate questions.
+- A signature proves control of a signing key over exact bytes; it does not prove the claim is true or that the signer observed it independently.
+- A COPY record must reference its parent evidence; a DERIVATION inherits the declared origins of its premises; neither adds a new observation root.
+- Count declared origin sources separately from publishing nodes. Deduplicate repeated records by source identity.
+- Multiple declared roots must never be labeled “independent confirmed.” Use a status such as MULTIPLE_DECLARED_ORIGINS and retain `independence_proven=False`.
+- Missing lineage must not silently be interpreted as independent evidence. Unknown ancestry is a first-class limitation and should be tested explicitly.
+- Claim identity, source identity, and independence validation are not solved by exact-string IDs. Do not imply semantic duplicate detection or source authentication where none exists.
+- Do not convert root counts into probabilities or confidence scores without a separately justified statistical model.
