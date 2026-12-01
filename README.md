@@ -44,6 +44,8 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5e Adversarial context evidence evaluation](docs/NCA_15E_ADVERSARIAL.md)
 - [NCA-1.5e 上下文证据对抗性验证](docs/NCA_15E_ADVERSARIAL.zh-CN.md)
 - [NCA-1.5f Evidence provenance and key lifecycle](docs/NCA_15F_PROVENANCE.md)
+- [NCA-1.5g Public-key signatures and anchored history](docs/NCA_15G_SIGNATURES.md)
+- [NCA-1.5g 公钥证据签名与历史锚定](docs/NCA_15G_SIGNATURES.zh-CN.md)
 - [NCA-1.5f 证据溯源与密钥生命周期](docs/NCA_15F_PROVENANCE.zh-CN.md)
 - [NCA-1.5c 系词边界与上下文需求研究](docs/NCA_15C_COPULA.zh-CN.md)
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
@@ -52,15 +54,18 @@ The project preserves its research decomposition, decisions, experiments, failur
 - Context resolution evaluation: `python -m experiments.evaluate_context_resolution`
 - Adversarial context evaluation: `python -m experiments.evaluate_adversarial_context`
 - Evidence provenance evaluation: `python -m experiments.evaluate_provenance`
+- Ed25519 signature evaluation: `python -m experiments.evaluate_signatures`
+- HMAC/Ed25519 cost comparison: `python -m experiments.compare_signature_costs`
 - Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
 - Reproducible benchmark command: `python -m experiments.compare_learners`
 - Robustness sweep command: `python -m experiments.robustness_sweep`
 
 ## Run tests
 
-Requires Python 3.11+; standard library only.
+Requires Python 3.11+. The core research modules use the standard library. The optional NCA-1.5g Ed25519 capability uses the maintained `cryptography` package:
 
 ```bash
+python -m pip install -r requirements-signatures.txt
 python -m unittest discover -s tests -v
 ```
 
