@@ -27,7 +27,7 @@ def evaluate():
         {"case":"replayed_pair","status":replay.status}],
         "summary":{"dual_signature_accepted":valid.status=="WITNESSED_COLLECTION_EVENTS",
                    "missing_witness_rejected":missing.status=="INCOMPLETE_WITNESS_PAIR",
-                   "replay_rejected":replay.status=="DUPLICATE_OR_MISSING_ROLE",
+                   "replay_rejected":replay.status=="REPLAY_DETECTED",
                    "observation_not_proven":not valid.observations_proven,
                    "truth_not_proven":not valid.claim_truth_proven,
                    "independence_not_proven":not valid.independence_proven},
