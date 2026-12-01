@@ -2,7 +2,7 @@ name: NCA CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, research/nca-1-5l-checkpoint-gossip]
   pull_request:
     branches: [main, research/nca-1-5k-persistent-ledger]
   workflow_dispatch:
