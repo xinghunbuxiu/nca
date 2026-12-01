@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-The current research examines structured evidence, source provenance, and bounded learning mechanisms. All claims remain limited to the tests and datasets that support them.
+**Current phase: NCA-2.0 core cognition.** NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a begins with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. On a deliberately separated synthetic dataset, it formed three groups without class labels or a requested cluster count and assigned 30/30 held-out observations. This is only a geometric clustering mechanism check, not semantic understanding. The next work tests overlap, scale changes, irrelevant dimensions, missing values, noise, and distribution shift.
 
 ## Principles
 
@@ -60,6 +60,7 @@ Evaluation commands:
 - Cross-node checkpoint gossip: `python -m experiments.evaluate_checkpoint_gossip`
 - Independent receipt-head anchors: `python -m experiments.evaluate_receipt_head_anchors`
 - Finite trust root: `python -m experiments.evaluate_trust_root`
+- Unsupervised concept formation: `python -m experiments.evaluate_concepts`
 - Evidence lineage: `python -m experiments.evaluate_lineage`
 - Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
 - Controlled learner benchmark: `python -m experiments.compare_learners`
@@ -99,3 +100,5 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5m 独立锚定节点回执链头](docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md)
 - [NCA-1.5n Finite trust root and witness-log anchoring](docs/NCA_15N_FINITE_TRUST_ROOT.md)
 - [NCA-1.5n 有限信任根与见证日志锚定](docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md)
+- [NCA-2.0a Unsupervised concept formation](docs/NCA_20A_UNSUPERVISED_CONCEPTS.md)
+- [NCA-2.0a 无标签观察形成概念](docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md)

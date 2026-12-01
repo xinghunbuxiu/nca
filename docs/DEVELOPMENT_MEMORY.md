@@ -137,3 +137,14 @@ At the end of a work session:
 - If the root key is lost or compromised without a pre-enrolled recovery key or usable backup, do not invent cryptographic continuity. Re-enroll a new trust epoch out of band and record the discontinuity.
 - Different storage copies or source IDs do not prove organizational independence. Keep rollback_proven=false and independence_proven=false; no consensus, quorum, or Byzantine-fault-tolerance claims.
 - Keep public transparency services, cross-organization receipts, hardware key custody, automated recovery quorum, and FactMemory integration outside this milestone unless separately implemented and tested.
+## NCA-2.0 core cognition protocol — first concept experiment
+
+- Transition from NCA-1.5 trust infrastructure to NCA-2.0 only after a finite trust root is established. Do not keep adding witness tiers without a concrete deployment failure.
+- Begin with the smallest falsifiable loop: unlabeled observation -> candidate concept -> held-out assignment -> unknown/ambiguous handling. No pretrained model and no external LLM API.
+- The first baseline may use numeric measurement vectors, but the learner must not receive class labels, semantic names, or a requested cluster count. Keep hidden labels entirely in the evaluator.
+- A known algorithm such as complete-link clustering is a transparent baseline, not a novel cognitive theory. State the algorithm and its computational limits openly.
+- Evaluate cluster quality with pairwise precision/recall, held-out accuracy and coverage, order stability, outlier rejection, and a trivial baseline. Report the synthetic data geometry and scale assumptions.
+- Do not call a geometric cluster a semantic concept. Do not claim language understanding, causal discovery, or general intelligence from synthetic clustering.
+- Preserve small groups as unconfirmed; preserve ambiguous nearest matches; allow UNKNOWN.
+- The first NCA-2.0a implementation is batch-only, fixed-scale Euclidean, complete-link, max_observations bounded. The next experiments must test overlap, scale variation, irrelevant dimensions, missing values, noise, and distribution shift before adding concept identity, online learning, or relation graphs.
+- Keep the architecture one central cognitive core. Clustering, memory, and retrieval are internal mechanisms, not peer agents with independent decision authority.
