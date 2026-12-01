@@ -57,7 +57,7 @@ class PersistentLedgerTests(unittest.TestCase):
  def test_checkpoint_rollback_is_reported_as_unanchored_tail(self):
   self.add({"n":1}); self.checkpoint(); self.add({"n":2}); self.checkpoint()
   checkpoints=read_envelope_log(self.cp)
-  self.cp.write_text(json.dumps(checkpoints[0].to_dict(),sort_keys=True,separators=(",",":"))+"\\n")
+  self.cp.write_text(json.dumps(checkpoints[0].to_dict(),sort_keys=True,separators=(",",":"))+"\n")
   report=self.verify()
   self.assertEqual(report.status,"UNANCHORED_TAIL")
   self.assertEqual(report.unanchored_entries,1)
