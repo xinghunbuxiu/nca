@@ -14,9 +14,9 @@ and compares the active rule set before and after each observation.
 
 The event log records:
 - `RULE_CONFIRMED`: a rule newly satisfies minimum support and precision;
-- `RULE_WEAKENED`: an active rule loses threshold eligibility, but still has
-  enough supporting examples;
-- `RULE_REVOKED`: an active rule no longer has minimum support.
+- `RULE_WEAKENED`: an active rule's precision declines while it remains eligible;
+- `RULE_STRENGTHENED`: an active rule's precision improves;
+- `RULE_REVOKED`: an active rule falls below its configured eligibility threshold.
 
 A later observation can make a weakened rule eligible again. The original
 observations and prior events remain available; no past experience is silently
@@ -27,7 +27,7 @@ overwritten.
 With minimum support 2 and minimum precision 0.8:
 1. Three `backbone -> animal` examples confirm the rule at precision 1.0.
 2. One `backbone -> plant` counterexample changes precision to 3/4 = 0.75;
-   the rule is weakened and no longer used for prediction.
+   the rule is revoked and no longer used for prediction.
 3. A further `backbone -> animal` example changes precision to 4/5 = 0.8;
    the rule is confirmed again.
 
