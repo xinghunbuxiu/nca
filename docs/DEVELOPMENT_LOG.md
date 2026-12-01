@@ -22,7 +22,7 @@ A useful conjunction can survive when its individual features are too ambiguous,
 - Tests: tests/test_feature_discovery.py — commit 5fb0ade4342edb56b98a4af48bd0fd0aea9629e3
 - Scope: docs/NCA_12_FEATURE_DISCOVERY.md — latest documentation correction commit 1d27ef3e6cde170bc83332c47aeb652cac2b8599
 - The feature discovery module is part of the one NCA core, not an independent agent.
-- CI status at the time this entry was written: pending verification for the final session commit. Do not infer success from earlier runs.
+- GitHub Actions CI run #42: https://github.com/xinghunbuxiu/nca/actions/runs/46596503367 — completed successfully for commit bf023003b3a77b0496103e96d5386f5d2ab334d4. The job's standard-library test step completed successfully, including the newly added NCA-1.2 tests.
 
 ### Experiment design and current test expectations
 The synthetic six-row mechanism test has three animal examples with both feature_a and feature_b, one plant example with feature_a, one with feature_b, and one with an unrelated feature. Each singleton has 75% precision for animal and fails the 0.8 threshold; the pair has support 3, precision 1.0, coverage 3/6, and score 0.48 with complexity penalty 0.02. The test expects a held-out synthetic whale with both features to be predicted as animal.
