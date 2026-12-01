@@ -622,3 +622,8 @@ After the CI-backed evaluation, inspect every false resolution and abstention by
 - The seven baseline false resolutions were adv01 (expired identity), adv02 (untrusted identity), adv03 (incompatible subject types), adv05 (same relation label but conflicting objects), adv12 (unregistered source), adv13 (expired role frame), and adv14 (ambiguous predicate type). The policy abstains, or marks conflict, in each case.
 - Exact result artifact: experiments/results/nca_1_5e_adversarial_context.json.
 - These numbers are exact agreement on a small hand-authored, mechanism-aligned corpus. They are not estimates of real-world language performance or source-verification accuracy.
+
+### Final-head verification
+- PR #3 latest head: 3a787f25f8dddc6b3ffc9aa5ec265a5e0b74339d; base main remains 66299643fe96305dad263df5dca4a4f519fde7cd.
+- GitHub Actions Run #94 completed successfully on that exact latest head: https://github.com/xinghunbuxiu/nca/actions/runs/46631130305. All 101 unit tests and all seven experiment/evaluation steps passed, including NCA-1.5e.
+- PR #1 and PR #2 remain open and unmerged. PR #3 remains open and unmerged. No merge was performed.
