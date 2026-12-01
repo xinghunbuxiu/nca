@@ -61,6 +61,7 @@
 - Sweep: `experiments/robustness_sweep.py`.
 - Tests: `tests/test_robustness_sweep.py`.
 - Protocol and measured analysis: `docs/NCA_14_ROBUSTNESS.md`.
+- Chinese report: `docs/NCA_14_ROBUSTNESS.zh-CN.md`.
 - Exact 25-scenario JSON: `experiments/results/nca_1_4_robustness.json`.
 - Five paired train/test seed pairs; nuisance probabilities 0.0, 0.2, 0.35, 0.5, 0.7; 90 training and 60 held-out rows per scenario.
 - Shared thresholds: min_support=4, min_precision=0.8, max_features=2.
