@@ -179,3 +179,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Scope boundary: the trust registry is caller-supplied, validity is a coarse explicit date cutoff, and entity matching remains exact-string. No FactMemory integration or automatic source authentication.
 - Next: inspect CI results and each case-level baseline/candidate difference; then assess signed provenance, validity intervals, and stable entity IDs as separate experiments.
 
+
+ 
+## NCA-1.5e — latest verified result
+
+- PR #3: https://github.com/xinghunbuxiu/nca/pull/3 (open; not merged).
+- Latest implementation CI: Run #91 success on tested code/corpus HEAD 7f4299a5efcc588cee5c3be1579bc2ff830f933b: https://github.com/xinghunbuxiu/nca/actions/runs/46630901309.
+- Full PR CI passed: 101 unit tests plus learner benchmark, robustness sweep, Chinese parser, intent gate, copula boundary, NCA-1.5d context, and NCA-1.5e adversarial evaluation.
+- 16 authored cases (4 train / 12 test): baseline 9/16 correct, 7 false resolutions; candidate 16/16 correct, 0 false resolutions. Held-out: baseline 7/12 correct with 5 false resolutions; candidate 12/12 correct with 0 false resolutions.
+- Candidate abstained on 6 total cases and marked 4 conflicts. This conservative behavior is intentional for the authored adversarial cases.
+- Result artifact: experiments/results/nca_1_5e_adversarial_context.json.
+- Run #90 failure is preserved in DEVELOPMENT_LOG; cause was malformed JSONL fields, corrected before Run #91.
+- Current branch continues with documentation/results commits after the tested implementation commit; re-run CI on the final PR head before considering merge.
+- Next research question: source authentication/signatures, richer validity intervals, and stable entity IDs must be separate tests; do not yet integrate this policy into FactMemory.
