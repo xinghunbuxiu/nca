@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, research/nca-1-5k-persistent-ledger]
   workflow_dispatch:
 
 permissions:
