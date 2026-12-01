@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-The next research milestone is a reproducible, testable foundation for learning structured knowledge from text while preserving evidence and uncertainty.
+The current research examines structured evidence, source provenance, and bounded learning mechanisms. All claims remain limited to the tests and datasets that support them.
 
 ## Principles
 
@@ -19,10 +19,6 @@ The next research milestone is a reproducible, testable foundation for learning 
 - Distinguish correlation, rule induction, prediction, and causal claims.
 - Every capability claim must be backed by a reproducible test and stated limitations.
 - Measure correctness, coverage, generalization, runtime, and memory use separately.
-
-## Current baseline
-
-The initial repository commit establishes the research protocol and CI checks. It intentionally does not claim that the future text-learning system is already implemented.
 
 ## Development memory and learning journey
 
@@ -38,17 +34,40 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5a Chinese fact corpus and annotation protocol](docs/NCA_15A_CORPUS.md)
 - [NCA-1.5a 中文事实语料与标注协议](docs/NCA_15A_CORPUS.zh-CN.md)
 - [NCA-1.5b Conservative Chinese intent gate](docs/NCA_15B_INTENT.md)
+- [NCA-1.5c Copula boundaries and context requirements](docs/NCA_15C_COPULA.md)
+- [NCA-1.5d Context-supported nominal copula resolution](docs/NCA_15D_CONTEXT.md)
+- [NCA-1.5e Adversarial context evidence evaluation](docs/NCA_15E_ADVERSARIAL.md)
+- [NCA-1.5f Evidence provenance and key lifecycle](docs/NCA_15F_PROVENANCE.md)
+- [NCA-1.5g Public-key signatures and anchored history](docs/NCA_15G_SIGNATURES.md)
+- [NCA-1.5g 公钥证据签名与历史锚定](docs/NCA_15G_SIGNATURES.zh-CN.md)
+- [NCA-1.5h Evidence lineage and source independence](docs/NCA_15H_LINEAGE.md)
+- [NCA-1.5h 证据谱系与来源独立性](docs/NCA_15H_LINEAGE.zh-CN.md)
+- [NCA-1.5i Signed evidence-lineage declarations](docs/NCA_15I_SIGNED_LINEAGE.md)
+- [NCA-1.5i 带数字签名的证据谱系声明](docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md)
+- [NCA-1.5f 证据溯源与密钥生命周期](docs/NCA_15F_PROVENANCE.zh-CN.md)
+- [NCA-1.5c 系词边界与上下文需求研究](docs/NCA_15C_COPULA.zh-CN.md)
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
-- Chinese intent evaluation: `python -m experiments.evaluate_chinese_intent`
-- Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
-- Reproducible benchmark command: `python -m experiments.compare_learners`
-- Robustness sweep command: `python -m experiments.robustness_sweep`
+
+Evaluation commands:
+- Chinese parser: `python -m experiments.evaluate_chinese_corpus`
+- Chinese intent: `python -m experiments.evaluate_chinese_intent`
+- Copula boundaries: `python -m experiments.evaluate_copula_boundaries`
+- Context resolution: `python -m experiments.evaluate_context_resolution`
+- Adversarial context: `python -m experiments.evaluate_adversarial_context`
+- Evidence provenance: `python -m experiments.evaluate_provenance`
+- Ed25519 signatures: `python -m experiments.evaluate_signatures`
+- HMAC/Ed25519 costs: `python -m experiments.compare_signature_costs`
+- Evidence lineage: `python -m experiments.evaluate_lineage`
+- Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
+- Controlled learner benchmark: `python -m experiments.compare_learners`
+- Robustness sweep: `python -m experiments.robustness_sweep`
 
 ## Run tests
 
-Requires Python 3.11+; standard library only.
+Requires Python 3.11+. The core research modules use the standard library. Optional Ed25519 functionality uses the maintained `cryptography` package:
 
 ```bash
+python -m pip install -r requirements-signatures.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -63,3 +82,8 @@ python -m unittest discover -s tests -v
 ## License
 
 No license has been selected yet. Until one is added, the repository is publicly readable but reuse is not granted by default.
+
+- [NCA-1.5i Signed evidence-lineage declarations](docs/NCA_15I_SIGNED_LINEAGE.md)
+- [NCA-1.5i 带数字签名的证据谱系声明](docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md)
+- [NCA-1.5j Independent witnesses and collection events](docs/NCA_15J_WITNESSES.md)
+- [NCA-1.5j 独立见证者与采集事件](docs/NCA_15J_WITNESSES.zh-CN.md)

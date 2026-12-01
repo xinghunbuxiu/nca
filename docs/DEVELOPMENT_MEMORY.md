@@ -53,3 +53,40 @@ At the end of a work session:
 - Preserve superseded decisions with a reason; do not erase research history.
 - Keep child-facing explanations accurate. Analogies are teaching aids, not literal descriptions of the architecture.
 - Do not turn a small synthetic benchmark into a broad capability claim.
+
+
+## Evidence-lineage research rule (NCA-1.5h)
+
+- Keep cryptographic authenticity, source identity, evidence ancestry, and real-world independence as four separate questions.
+- A signature proves control of a signing key over exact bytes; it does not prove the claim is true or that the signer observed it independently.
+- A COPY record must reference its parent evidence; a DERIVATION inherits the declared origins of its premises; neither adds a new observation root.
+- Count declared origin sources separately from publishing nodes. Deduplicate repeated records by source identity.
+- Multiple declared roots must never be labeled “independent confirmed.” Use a status such as MULTIPLE_DECLARED_ORIGINS and retain `independence_proven=False`.
+- Missing lineage must not silently be interpreted as independent evidence. Unknown ancestry is a first-class limitation and should be tested explicitly.
+- Claim identity, source identity, and independence validation are not solved by exact-string IDs. Do not imply semantic duplicate detection or source authentication where none exists.
+- Do not convert root counts into probabilities or confidence scores without a separately justified statistical model.
+
+- Represent missing/unverifiable ancestry explicitly as `UNKNOWN`. Do not silently convert absence of parent links into a declared direct observation.
+- UNKNOWN ancestry propagates through COPY and DERIVATION. Reports with any unresolved target ancestry must be `INCOMPLETE_LINEAGE`, even when some declared roots are known.
+
+
+## Signed evidence-lineage rule (NCA-1.5i)
+
+- Sign the complete lineage declaration: evidence_id, source_id, claim_id, kind, and every parent_id. A partial signature that omits ancestry cannot detect post-signing parent-link removal.
+- Verify the key/source binding and signature before accepting the declaration; then validate the complete reconstructed graph using the NCA-1.5h validator.
+- A valid signature authenticates exact bytes and key control only. It does not prove the signer observed the claim, that the OBSERVATION declaration is true, or that sources are independent.
+- Keep observations_proven=false and independence_proven=false until a separate trusted collection/witness protocol is demonstrated.
+- Distinguish invalid signatures, unknown/mismatched keys, revoked/compromised keys, malformed signed payloads, and structurally invalid lineage graphs.
+- The NCA-1.5i implementation signs each declaration independently. It is not a replay-protected event log; do not imply replay prevention, trusted timestamps, or external anchoring.
+- Never erase failed CI runs from DEVELOPMENT_LOG. Record the reason and exact correction, then verify the corrected HEAD.
+- No FactMemory integration until observation acquisition, identity binding, semantic claim identity, and independent corroboration have separate evidence.
+
+
+## Independent collection witness rule (NCA-1.5j)
+
+- A collection-event attestation binds event ID, evidence ID, claim ID, collector source, witness source, observation date, nonce, and method.
+- Require separate COLLECTOR and WITNESS role signatures over identical event fields; the event must match an OBSERVATION in a valid signed-lineage report.
+- Distinguish key enrollment from real-world identity. A registry is trusted input, not self-authenticating identity.
+- Replay checks over an in-memory verification batch are not durable replay prevention. Cross-batch protection requires a persistent, externally protected event ledger or transparency log.
+- A signed observation date is not a trusted timestamp. Two signatures do not prove physical observation, claim truth, honesty, or independence; signers may collude.
+- Keep observations_proven, claim_truth_proven, and independence_proven false. Do not integrate with FactMemory.
