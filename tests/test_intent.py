@@ -16,4 +16,5 @@ class IntentClassificationTests(unittest.TestCase):
     def test_explicit_relations(self):
         self.assertEqual(classify_intent("南京位于中国。").status,"DECLARATIVE")
         self.assertEqual(classify_intent("猫属于动物。").status,"DECLARATIVE")
+        self.assertEqual(classify_intent("法国的首都是巴黎。").status,"DECLARATIVE")
 if __name__=="__main__": unittest.main()
