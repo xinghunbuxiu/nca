@@ -66,6 +66,10 @@ def verify_signed_lineage(envelopes: Iterable[EvidenceEnvelope],
         if payload["attestation_type"] != ATTESTATION_TYPE:
             return SignedLineageReport("INVALID_ATTESTATION_PAYLOAD", tuple(records),
                 tuple(statuses), False, False, "unknown attestation type")
+        string_fields = ("evidence_id", "source_id", "claim_id", "kind")
+        if not all(isinstance(payload[field], str) for field in string_fields):
+            return SignedLineageReport("INVALID_ATTESTATION_PAYLOAD", tuple(records),
+                tuple(statuses), False, False, "identity and kind fields must be strings")
         if payload["source_id"] != envelope.source_id:
             return SignedLineageReport("SOURCE_BINDING_MISMATCH", tuple(records),
                 tuple(statuses), False, False, "signed source differs from envelope signer")
