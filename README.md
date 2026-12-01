@@ -32,6 +32,8 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [Development memory and working protocol](docs/DEVELOPMENT_MEMORY.md)
 - [Chronological development log and learning-story seeds](docs/DEVELOPMENT_LOG.md)
 - [NCA-1.2 automatic feature discovery](docs/NCA_12_FEATURE_DISCOVERY.md)
+- [NCA-1.3 controlled learner benchmark](docs/NCA_13_BENCHMARK.md)
+- Reproducible benchmark command: `python -m experiments.compare_learners`
 
 ## Run tests
 
