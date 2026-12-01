@@ -1,0 +1,172 @@
+import base64
+import dataclasses
+import unittest
+
+from nca.signatures import (
+    ChainAnchor,
+    PublicKeyRecord,
+    create_envelope,
+    generate_keypair,
+    verify_chain,
+    verify_envelope,
+)
+
+
+class Ed25519EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.private, self.public = generate_keypair()
+        self.record = PublicKeyRecord("publisher-A", "key-A1", self.public)
+
+    def envelope(self, payload=None, **kwargs):
+        values = {
+            "private_key": self.private,
+            "source_id": "publisher-A",
+            "key_id": "key-A1",
+            "sequence": 1,
+            "issued_at": "2026-02-01",
+            "payload": payload or {"fact": "Earth is a planet"},
+        }
+        values.update(kwargs)
+        return create_envelope(**values)
+
+    def test_public_key_only_verification(self):
+        envelope = self.envelope()
+        result = verify_envelope(envelope, self.record, "2026-12-01")
+        self.assertEqual(result.status, "VALID")
+        self.assertTrue(result.trusted_now)
+        self.assertEqual(len(self.public), 32)
+        self.assertEqual(len(base64.b64decode(envelope.signature_b64)), 64)
+
+    def test_payload_tampering_is_rejected(self):
+        envelope = self.envelope()
+        changed = dataclasses.replace(envelope, payload_json='{"fact":"Earth is a star"}')
+        self.assertEqual(verify_envelope(changed, self.record, "2026-12-01").status,
+                         "INVALID_PAYLOAD")
+
+    def test_payload_digest_tampering_is_rejected(self):
+        envelope = self.envelope()
+        changed = dataclasses.replace(envelope, payload_sha256="0" * 64)
+        self.assertEqual(verify_envelope(changed, self.record, "2026-12-01").status,
+                         "INVALID_PAYLOAD")
+
+    def test_signature_tampering_is_rejected(self):
+        envelope = self.envelope()
+        changed = dataclasses.replace(envelope, signature_b64=base64.b64encode(b"0" * 64).decode())
+        self.assertEqual(verify_envelope(changed, self.record, "2026-12-01").status,
+                         "INVALID_SIGNATURE")
+
+    def test_unsigned_metadata_tampering_is_rejected(self):
+        envelope = self.envelope()
+        changed = dataclasses.replace(envelope, sequence=2)
+        self.assertEqual(verify_envelope(changed, self.record, "2026-12-01").status,
+                         "INVALID_CHAIN")
+
+    def test_unknown_public_key_is_rejected(self):
+        self.assertEqual(verify_envelope(self.envelope(), None, "2026-12-01").status,
+                         "UNKNOWN_KEY")
+
+    def test_source_key_identity_mismatch_is_rejected(self):
+        wrong = PublicKeyRecord("publisher-B", "key-A1", self.public)
+        self.assertEqual(verify_envelope(self.envelope(), wrong, "2026-12-01").status,
+                         "KEY_IDENTITY_MISMATCH")
+
+    def test_future_evidence_is_rejected(self):
+        envelope = self.envelope(issued_at="2026-12-02")
+        self.assertEqual(verify_envelope(envelope, self.record, "2026-12-01").status,
+                         "FUTURE_EVIDENCE")
+
+    def test_key_not_yet_active_is_rejected(self):
+        record = dataclasses.replace(self.record, active_from="2026-03-01")
+        self.assertEqual(verify_envelope(self.envelope(), record, "2026-12-01").status,
+                         "KEY_NOT_YET_ACTIVE")
+
+    def test_old_key_signature_remains_historically_checkable_after_revocation(self):
+        envelope = self.envelope()
+        revoked = dataclasses.replace(self.record, revoked_at="2026-06-01")
+        result = verify_envelope(envelope, revoked, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_REVOCATION")
+        self.assertFalse(result.trusted_now)
+        self.assertIsNotNone(result.evidence_hash)
+
+    def test_signature_created_after_revocation_is_rejected(self):
+        envelope = self.envelope(issued_at="2026-07-01")
+        revoked = dataclasses.replace(self.record, revoked_at="2026-06-01")
+        self.assertEqual(verify_envelope(envelope, revoked, "2026-12-01").status,
+                         "KEY_REVOKED")
+
+    def test_compromised_key_withholds_current_trust(self):
+        envelope = self.envelope()
+        compromised = dataclasses.replace(self.record, compromised_from="2026-06-01")
+        result = verify_envelope(envelope, compromised, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_COMPROMISE")
+        self.assertFalse(result.trusted_now)
+
+    def test_signature_after_compromise_is_rejected(self):
+        envelope = self.envelope(issued_at="2026-07-01")
+        compromised = dataclasses.replace(self.record, compromised_from="2026-06-01")
+        self.assertEqual(verify_envelope(envelope, compromised, "2026-12-01").status,
+                         "KEY_COMPROMISED")
+
+    def test_key_rotation_keeps_one_contiguous_chain(self):
+        old_private, old_public = generate_keypair()
+        new_private, new_public = generate_keypair()
+        first = create_envelope(old_private, "publisher-A", "key-old", 1,
+                                "2026-02-01", {"fact": "first"})
+        second = create_envelope(new_private, "publisher-A", "key-new", 2,
+                                 "2026-07-01", {"fact": "second"}, first.envelope_hash())
+        registry = {
+            "key-old": PublicKeyRecord("publisher-A", "key-old", old_public,
+                                       revoked_at="2026-06-01"),
+            "key-new": PublicKeyRecord("publisher-A", "key-new", new_public,
+                                       active_from="2026-06-01"),
+        }
+        result = verify_chain([first, second], registry, "2026-12-01")
+        self.assertEqual([item.status for item in result.results],
+                         ["VALID_PRE_REVOCATION", "VALID"])
+        self.assertEqual(result.anchor_status, "NOT_CHECKED")
+
+    def test_valid_chain_matches_external_anchor(self):
+        first = self.envelope({"n": 1})
+        second = create_envelope(self.private, "publisher-A", "key-A1", 2,
+                                 "2026-02-02", {"n": 2}, first.envelope_hash())
+        anchor = ChainAnchor("publisher-A", 2, second.envelope_hash())
+        result = verify_chain([first, second], {"key-A1": self.record},
+                              "2026-12-01", anchor)
+        self.assertEqual(result.anchor_status, "ANCHOR_MATCH")
+        self.assertEqual([item.status for item in result.results], ["VALID", "VALID"])
+
+    def test_rewritten_chain_does_not_match_retained_anchor(self):
+        original = self.envelope({"fact": "original"})
+        anchor = ChainAnchor("publisher-A", 1, original.envelope_hash())
+        rewritten = self.envelope({"fact": "rewritten"})
+        result = verify_chain([rewritten], {"key-A1": self.record},
+                              "2026-12-01", anchor)
+        self.assertEqual(result.results[0].status, "VALID")
+        self.assertEqual(result.anchor_status, "ANCHOR_MISMATCH")
+
+    def test_truncated_chain_does_not_match_later_anchor(self):
+        first = self.envelope({"n": 1})
+        second = create_envelope(self.private, "publisher-A", "key-A1", 2,
+                                 "2026-02-02", {"n": 2}, first.envelope_hash())
+        anchor = ChainAnchor("publisher-A", 2, second.envelope_hash())
+        result = verify_chain([first], {"key-A1": self.record}, "2026-12-01", anchor)
+        self.assertEqual(result.anchor_status, "ANCHOR_MISMATCH")
+
+    def test_mixed_source_chain_is_rejected(self):
+        first = self.envelope()
+        other_private, _ = generate_keypair()
+        second = create_envelope(other_private, "publisher-B", "key-B", 2,
+                                 "2026-02-02", {"fact": "other"}, first.envelope_hash())
+        result = verify_chain([first, second], {"key-A1": self.record},
+                              "2026-12-01")
+        self.assertEqual(result.results[-1].status, "INVALID_CHAIN")
+
+    def test_invalid_date_and_key_length_are_rejected(self):
+        with self.assertRaises(ValueError):
+            PublicKeyRecord("publisher-A", "bad", b"short")
+        with self.assertRaises(ValueError):
+            self.envelope(issued_at="12/01/2026")
+
+
+if __name__ == "__main__":
+    unittest.main()
