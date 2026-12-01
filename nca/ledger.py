@@ -133,8 +133,10 @@ def verify_ledger_with_checkpoints(ledger_entries: Iterable[EvidenceEnvelope],
         if not isinstance(p,dict) or set(p)!=_CHECKPOINT_KEYS or p.get("checkpoint_type")!=CHECKPOINT_TYPE or p.get("ledger_id")!=ledger_id or p.get("ledger_source_id")!=source:
             return LedgerVerification("CHECKPOINT_SCOPE_MISMATCH",source,len(entries),last,len(entries)-last,len(anchors),"checkpoint does not identify this ledger")
         seq,head=p.get("ledger_sequence"),p.get("ledger_head_hash")
-        if not isinstance(seq,int) or isinstance(seq,bool) or seq<=last or seq>len(entries) or not isinstance(head,str):
+        if not isinstance(seq,int) or isinstance(seq,bool) or seq<=last or not isinstance(head,str):
             return LedgerVerification("CHECKPOINT_SEQUENCE_INVALID",source,len(entries),last,len(entries)-last,len(anchors),"checkpoint sequence is invalid or not increasing")
+        if seq > len(entries):
+            return LedgerVerification("CHECKPOINT_MISMATCH",source,len(entries),last,len(entries)-last,len(anchors),"ledger is truncated before a previously checkpointed sequence")
         if entries[seq-1].envelope_hash()!=head:
             return LedgerVerification("CHECKPOINT_MISMATCH",source,len(entries),last,len(entries)-last,len(anchors),"ledger prefix differs from signed checkpoint")
         last=seq
