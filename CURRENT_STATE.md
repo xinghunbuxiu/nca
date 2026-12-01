@@ -1,14 +1,15 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #8 — NCA-1.5j independent collection witnesses](https://github.com/xinghunbuxiu/nca/pull/8)  
-**Latest research branch:** `research/nca-1-5j-independent-witnesses`  
-**NCA-1.5j latest verified handoff HEAD:** `33a1401e5d0026d71648789ae33392c8ae52e2fd`  
-**NCA-1.5j CI:** [Run #145 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646596500), 176 tests; all experiments passed  
-**NCA-1.5j artifact:** `nca-1-5j-witness-results`, ID `15488066078`  
+**Latest research PR:** [PR #9 — NCA-1.5k persistent ledger and signed checkpoints](https://github.com/xinghunbuxiu/nca/pull/9)  
+**Latest research branch:** `research/nca-1-5k-persistent-ledger`  
+**NCA-1.5k latest verified implementation HEAD:** `e7300509ba96d7dfe5708aba13ea431883029ba9`  
+**NCA-1.5k CI:** [Run #149 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649365251), 189 tests; all experiments passed  
+**NCA-1.5k artifact:** `nca-1-5k-ledger-results`, ID `15488817770`  
+**NCA-1.5j verified HEAD:** `a09516aeb00af399dadaab1bb66da7239e4be136`; [Run #146 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646695037), 176 tests  
 **NCA-1.5h final verified HEAD:** `54d5e5659f015d433a912fedf7d6e4c1964f10e2`; [Run #135 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641611867)  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#8:** open and unmerged; no merge action has been taken  
+**Research PRs #1–#9:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -22,6 +23,19 @@
 - New bilingual protocol: docs/NCA_15J_WITNESSES.md and docs/NCA_15J_WITNESSES.zh-CN.md.
 - Final HEAD `9ab4547efbea2b0578e3ec45071b9a7412e35100` passed [Actions Run #143](https://github.com/xinghunbuxiu/nca/actions/runs/46646344101): 176 tests; all historical experiments and NCA-1.5j evaluator passed. Artifact ID `15486419696`.
 - Measured cases: dual signature accepted; missing witness rejected; repeated event pair rejected as REPLAY_DETECTED. observations_proven, claim_truth_proven, and independence_proven remain false.
+
+## NCA-1.5k — Persistent evidence ledger and external checkpoints (implemented; CI passed)
+
+- Branch: research/nca-1-5k-persistent-ledger; PR #9 open/unmerged; based on NCA-1.5j HEAD a09516aeb00af399dadaab1bb66da7239e4be136.
+- Module: nca/ledger.py. Tests: tests/test_ledger.py. Evaluator: experiments/evaluate_ledger.py.
+- Ledger stores one signed Ed25519 envelope per JSONL line. Append validates the complete existing source chain, next sequence, previous hash, and current signing-key trust, then appends and fsyncs.
+- Checkpoints are signed by a distinct enrolled authority source and bind ledger_id, ledger source, sequence, and prefix envelope hash. The checkpoint chain is kept in a separate file.
+- Verification compares each signed checkpoint with the corresponding ledger prefix. Results distinguish ANCHORED, UNANCHORED_TAIL, CHECKPOINT_MISMATCH, NO_CHECKPOINT, and invalid ledger/checkpoint conditions.
+- Final tested HEAD e7300509ba96d7dfe5708aba13ea431883029ba9 passed Actions Run #149: 189 unit tests and all experiments. Artifact nca-1-5k-ledger-results ID 15488817770.
+- Evaluator: checkpointed head accepted; valid post-checkpoint append reported UNANCHORED_TAIL (one entry); rewritten history detected as CHECKPOINT_MISMATCH.
+- Run #147 truncation-status mismatch and Run #148 malformed JSONL test-fixture newline are preserved in DEVELOPMENT_LOG; Run #149 passed after corrections.
+- Important limits: single writer only; no consensus/replication; checkpoint store must be independently retained; checkpoint-log rollback is only exposed as an unanchored tail and is not proven without an independently retained latest checkpoint hash/gossip; no trusted timestamp or FactMemory integration.
+- Bilingual docs: docs/NCA_15K_LEDGER.md, docs/NCA_15K_LEDGER.zh-CN.md, and scope record docs/NCA_15K_SCOPE.md.
 
 ## NCA-1.5i — Signed evidence-lineage declarations
 
@@ -38,7 +52,7 @@
 
 ## Next research task
 
-**NCA-1.5j — Independent observation witnesses and trusted collection events.** Test a separate witness/collection attestation for the observation event, including identity enrollment assumptions, event-time trust, replay prevention, and externally retained transparency-log checkpoints. Do not treat witness signatures as truth by themselves; preserve the distinction between a witnessed collection event and the truth of the claim. No FactMemory integration yet.
+**Next: NCA-1.5l — cross-node checkpoint gossip and rollback detection.** Test how independent nodes retain and compare the latest checkpoint heads, how conflicting histories are detected, and what assumptions are needed to identify checkpoint rollback. Do not claim consensus or real-world independence without an explicit protocol and adversarial tests.
 
 ## Start here at every new session
 
