@@ -23,7 +23,7 @@ def make_dataset(kind="signal_noise", seed=41, per_group=24):
             noise = 0.25
             signal = [v + rng.gauss(0.0, noise) for v in center]
             if kind == "low_variance_only":
-                signal = [0.03 * group + rng.gauss(0.0, 0.008)]
+                signal = [0.03 * group + rng.gauss(0.0, 0.003)]
             if kind == "signal_noise":
                 values = signal + [signal[0] + rng.gauss(0.0, 0.015)]
                 values += [rng.gauss(0.0, 20.0) for _ in range(6)]
