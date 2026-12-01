@@ -100,7 +100,7 @@ def create_root_key_rotation(
 def verify_root_anchored_witness_log(
     root_log: Iterable[EvidenceEnvelope],
     witness_log: Iterable[EvidenceEnvelope],
-    root_key_registry: dict[str, PublicKeyRecord],
+    key_registry: dict[str, PublicKeyRecord],
     pinned_root_key_id: str,
     as_of: str,
     retained_root_heads: Iterable[RetainedRootHead] = (),
@@ -124,11 +124,11 @@ def verify_root_anchored_witness_log(
     if not roots:
         return report("NO_ROOT_LOG", "NOT_CHECKED", reason="no root-signed log supplied")
     root_id = roots[0].source_id
-    pinned = root_key_registry.get(pinned_root_key_id)
+    pinned = key_registry.get(pinned_root_key_id)
     if pinned is None or pinned.source_id != root_id:
         return report("UNTRUSTED_PINNED_ROOT", "NOT_CHECKED",
                       reason="pinned root key is absent or belongs to another root identity")
-    chain = verify_chain(roots, root_key_registry, as_of)
+    chain = verify_chain(roots, key_registry, as_of)
     if len(chain.results) != len(roots) or any(x.evidence_hash is None for x in chain.results):
         return report("INVALID_ROOT_LOG", "NOT_CHECKED",
                       reason="root signature, sequence, or hash-link verification failed")
@@ -161,7 +161,7 @@ def verify_root_anchored_witness_log(
                 if payload.get("old_key_id") != active_key_id:
                     raise ValueError("rotation does not name the active old key")
                 new_id = payload["new_key_id"]
-                new_record = root_key_registry.get(new_id)
+                new_record = key_registry.get(new_id)
                 new_bytes = base64.b64decode(payload["new_public_key_b64"], validate=True)
                 if (new_record is None or new_record.source_id != root_id
                     or new_record.public_key != new_bytes or len(new_bytes) != 32):
@@ -209,7 +209,7 @@ def verify_root_anchored_witness_log(
                       latest=latestness, findings=findings,
                       reason="root chain verified; witness log is empty")
     witness_chain = verify_chain(witnesses, {
-        key_id: record for key_id, record in root_key_registry.items()
+        key_id: record for key_id, record in key_registry.items()
         if record.source_id == witnesses[0].source_id
     }, as_of)
     if (len(witness_chain.results) != len(witnesses)
