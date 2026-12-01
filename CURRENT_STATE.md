@@ -38,14 +38,24 @@ Input features and labels remain externally supplied in the rule-learning milest
 
 ## Next implementation task
 
-**Next: NCA-1.3 — Controlled comparative benchmark**
+**NCA-1.3 — Controlled comparative benchmark (implemented; CI passed)**
 
-1. Use identical, documented training and held-out partitions for NCA-0.9, NCA-1.1, and NCA-1.2.
-2. Include ambiguous features and controlled noise.
-3. Report coverage, accuracy, selective accuracy, rule count, maximum rule length, candidate search size, and runtime.
-4. Keep test examples untouched during fitting and model selection.
-5. Determine whether automatic discovery improves a measurable metric, and preserve negative results.
-6. Do not claim generalization beyond the tested synthetic distribution.
+1. Benchmark: `experiments/compare_learners.py`; tests: `tests/test_benchmark.py`; protocol: `docs/NCA_13_BENCHMARK.md`.
+2. Fixed disjoint partitions: 90 training rows (seed 1301) and 60 held-out rows (seed 1302), with eight nuisance features at probability 0.35.
+3. Same support/precision thresholds across versions; NCA-1.1 and NCA-1.2 use maximum conjunction length 2.
+4. Metrics include coverage, all-example accuracy, selective accuracy, rule count, max rule length, search size, and fit time.
+5. GitHub Actions run #50 passed, including both the standard-library test suite and the benchmark command: https://github.com/xinghunbuxiu/nca/actions/runs/46597421198.
+6. Exact JSON metric values have not been transcribed into a committed results table. Do not invent values; inspect the benchmark output in Actions logs or run `python -m experiments.compare_learners`.
+7. Current evidence is limited to one deliberately constructed synthetic distribution; it does not establish broad superiority or language understanding.
+
+**Next: NCA-1.4 — Multi-seed/noise-sweep robustness study**
+
+1. Repeat comparisons across multiple deterministic train/test seed pairs.
+2. Sweep nuisance-feature probabilities, including low, medium, and high noise.
+3. Record each seed and each model's metrics; preserve regressions rather than averaging them away.
+4. Report mean, spread, and per-seed failures for coverage, accuracy, selective accuracy, rule count, search size, and runtime.
+5. Keep each test split untouched and do not tune thresholds on final test results.
+6. Only then decide whether NCA-1.2's pruning/scoring should be retained or revised.
 
 ## Required end-of-session routine
 
