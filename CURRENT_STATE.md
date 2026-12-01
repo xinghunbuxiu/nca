@@ -163,5 +163,12 @@ Investigate when the concept learner should reject a concept assignment and retu
 - All calibration is training-only; hidden labels are evaluator-only after fitting. Production `nca/concepts.py` remains unchanged.
 - CI workflow updated to run the evaluator and upload `nca-2-0e-unknown-rejection-results`.
 - README, development memory, and development log updated.
-- Final branch HEAD and CI result: pending. Do not call this phase validated until full suite and evaluator pass on the exact final HEAD.
+- First PR CI Run #320 failed one boundary test: ratio-based margin rejected all far directional outliers. The metric has been corrected to an absolute prototype-distance gap; corrected HEAD validation is pending.
 - Next: inspect per-seed/per-scenario trade-offs, preserve failures, then open an incremental PR targeting NCA-2.0d. Do not merge PRs #1–#16.
+
+
+### NCA-2.0e first failed run and correction
+
+- PR Run #320 failed one new test; 255 other tests passed. Failure: the ratio-based margin threshold did not accept far directional outliers, invalidating the test's expected counterexample.
+- Corrected the uncertainty boundary to use the absolute gap between second-nearest and nearest prototype distances, calibrated by training-only leave-one-out values.
+- The failed run and reasoning are preserved in `docs/DEVELOPMENT_LOG.md`; corrected exact HEAD still requires full CI validation.
