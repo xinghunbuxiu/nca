@@ -1,24 +1,27 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** NCA-1.5l cross-node checkpoint gossip (PR creation / CI validation pending)  
+**Latest research PR:** [PR #10 — NCA-1.5l checkpoint gossip](https://github.com/xinghunbuxiu/nca/pull/10), open/unmerged  
+**PR #10 base:** `research/nca-1-5k-persistent-ledger` (stacked, incremental diff)  
 **Latest research branch:** `research/nca-1-5l-checkpoint-gossip`  
-**NCA-1.5l base:** verified NCA-1.5k HEAD `d0f3c3034d97db5d8cc843931c6377b2c121c6b8`  
-**NCA-1.5k verified CI:** [Run #151 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649697897), 189 tests; all historical experiments passed  
-**NCA-1.5k artifact:** `nca-1-5k-ledger-results`, ID `15489661927`  
-**NCA-1.5k branch HEAD:** `d0f3c3034d97db5d8cc843931c6377b2c121c6b8`  
+**NCA-1.5l verified implementation HEAD:** `c0111a1ffbc46639d6024be31e6fa2d8a378b82b`  
+**NCA-1.5l CI:** [Run #155 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46651970260), 196 unit tests; all historical experiments and NCA-1.5l evaluation passed  
+**NCA-1.5l artifact:** `nca-1-5l-checkpoint-gossip-results`, ID `15489769517`  
+**NCA-1.5k verified HEAD:** `d0f3c3034d97db5d8cc843931c6377b2c121c6b8`; [Run #151 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649697897), 189 tests  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#9:** open and unmerged before NCA-1.5l; no merge action has been taken  
+**Research PRs #1–#10:** all open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca
 
-## Current milestone — NCA-1.5l (implementation submitted; CI pending)
+## NCA-1.5l — Cross-node checkpoint gossip (implemented; CI passed)
 
-- New module: `nca/checkpoint_gossip.py`.
-- New tests: `tests/test_checkpoint_gossip.py` (7 adversarial mechanism tests).
+- Module: `nca/checkpoint_gossip.py`.
+- Tests: `tests/test_checkpoint_gossip.py` (7 adversarial mechanism tests).
 - Evaluator: `experiments/evaluate_checkpoint_gossip.py`.
 - Bilingual protocol: `docs/NCA_15L_CHECKPOINT_GOSSIP.md`, `docs/NCA_15L_CHECKPOINT_GOSSIP.zh-CN.md`.
-- CI runs evaluator and uploads `nca-1-5l-checkpoint-gossip-results`.
-- Branch starts from verified NCA-1.5k HEAD d0f3c30. PR and matching Actions run are not yet verified.
+- CI evaluates checkpoint gossip and uploads `nca-1-5l-checkpoint-gossip-results`.
+- Run #155 on exact implementation HEAD c0111a1 passed: 196 unit tests and all historical evaluation steps.
+- Evaluator outcomes: matching views = CONSISTENT; same-sequence split view = EQUIVOCATION; older peer view = STALE_OR_BEHIND.
+- The older-view result explicitly keeps `rollback_proven=False`; every report keeps `independence_proven=False`.
 
 ### Protocol outcomes
 
@@ -26,19 +29,21 @@
 - Lower latest peer sequence: `STALE_OR_BEHIND`, not proven rollback.
 - A retainer's own signed receipt history regresses: `RECEIPT_REGRESSION`.
 - Missing/unexpected peer: `INCOMPLETE_PEERS`.
-- All reports keep `rollback_proven=False` and `independence_proven=False`.
+- Invalid receipt chain or checkpoint binding is rejected.
 
 ### Known limits
 
-Receipt signatures authenticate retention declarations, not actual durable storage. Embedded checkpoint signature verification does not reconstruct the full checkpoint-authority history chain. No network transport, peer discovery, consensus, quorum finality, Byzantine fault tolerance, automatic repair, trusted timestamp, durable global replay store, or FactMemory integration.
+Receipt signatures authenticate retention declarations, not actual durable storage. Embedded checkpoint signature verification does not reconstruct the full checkpoint-authority history chain. Different source IDs do not prove real-world or administrative independence. Same-sequence conflicting views do not establish which view is correct. A lower peer view may be caused by offline state, delay, partition, or rollback. No network transport, peer discovery, consensus, quorum finality, Byzantine fault tolerance, automatic repair, trusted timestamp, durable global replay store, or FactMemory integration.
 
-## Immediate next steps
+## Immediate next research task
 
-1. Create/verify PR for `research/nca-1-5l-checkpoint-gossip`.
-2. Inspect matching Actions run, unit tests, evaluator, and artifact.
-3. Correct actual CI failures without deleting failed-run history.
-4. If verified, update this file with exact HEAD/run/artifact and only then mark NCA-1.5l complete.
-5. Next research question: independent anchoring/gossip of the retainer receipt-log heads, while preserving the distinction between stale peers and proven rollback.
+**NCA-1.5m — independently anchor and exchange retainer receipt-log heads.** Determine whether receipt-log rollback can be detected when a peer later presents an older signed receipt chain. Distinguish:
+1. a valid but stale prefix;
+2. a missing suffix due to incomplete synchronization;
+3. a retainer's newly signed regression;
+4. equivocation across peers;
+5. malicious or forged acknowledgements.
+Do not call stale/incomplete data a proven rollback. Do not claim consensus or real-world independence.
 
 ## Start here at every new session
 
