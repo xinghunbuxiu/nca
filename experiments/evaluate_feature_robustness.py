@@ -155,7 +155,7 @@ def run_experiment():
     }
     output = Path("experiments/results/nca_2_0d_feature_robustness.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, sort_keys=True))
     if not result["passed"]:
         raise SystemExit("NCA-2.0d robustness protocol assertions failed")
