@@ -1214,7 +1214,7 @@ NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀�
 
 ---
 
-## 2026-12-01 — NCA-1.5m 独立锚定节点回执链头（实现初版，CI待验证）
+## 2026-12-01 — NCA-1.5m 独立锚定节点回执链头（实现与CI通过）
 
 ### 问题与拆解
 NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍可能只展示旧前缀。NCA-1.5m 研究另一个节点是否可以保留某条完整签名 receipt envelope，日后用它比较 retainer 重新展示的链头。拆分为：① witness 签署对 receipt head 的观察；② attestation 绑定完整 receipt envelope 与哈希；③ 验证 retainer 当前链、witness 自身 attestation 链、内嵌 receipt 签名和 checkpoint 签名；④ 比较当前链头与先前独立保留的 head；⑤ 区分旧前缀、新未锚定尾部、同序号不同签名和见证自身观察倒退。
@@ -1245,7 +1245,7 @@ NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍
 9. 单一 witness 全局链覆盖多个 retainer：验证目标 retainer 时仍能正确过滤。
 
 ### 失败与修正
-本阶段 Actions 尚未完成。代码复核时主动修正了两处边界：第一，内嵌 receipt 不仅要验自身签名，还必须验证其内嵌 checkpoint 签名及 receipt/checkpoint 字段一致性；第二，witness 使用全局 attestation 链时，不能因为链中包含其他 retainer 的有效观察就判错，因此现在先验证完整 witness 链，再按目标 retainer 和 ledger 过滤。新增共享 witness 链回归测试。以上修正仍待 CI 验证。
+代码复核时主动修正了两处边界：第一，内嵌 receipt 不仅要验自身签名，还必须验证其内嵌 checkpoint 签名及 receipt/checkpoint 字段一致性；第二，witness 使用全局 attestation 链时，不能因为链中包含其他 retainer 的有效观察就判错，因此现在先验证完整 witness 链，再按目标 retainer 和 ledger 过滤。新增共享 witness 链回归测试。Run #164 在最终 HEAD 上通过，未出现 NCA-1.5m 失败 CI。
 
 ### 局限
 - witness 签名只证明密钥签署了观察声明，不证明实际持久存储。
@@ -1262,5 +1262,13 @@ NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍
 
 互动问题：知道页码更旧，就能知道它为什么缺失吗？不能。图书馆故事只是教学类比，不是密码学实现。
 
+### 实测结果
+- 最终 HEAD：`7e4fdf660a00aa76d568f311c4869ab688f576e7`。
+- PR #11 Actions Run #164 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46653957447。
+- 全量单元测试 206/206 通过，所有历史实验步骤通过。
+- NCA-1.5m evaluator 3/3 断言通过：MATCHES_ATTESTED_HEAD、BEHIND_PREVIOUSLY_ATTESTED_HEAD、UNANCHORED_NEW_HEAD。
+- 评价器明确保持 `rollback_proven=false`、`independence_proven=false`。
+- Artifact `nca-1-5m-receipt-head-anchor-results`，ID `15492146567`。
+
 ### 下一步
-先运行全量单元测试和历史实验，检查所有 NCA-1.5m 状态分类与 artifact。CI 通过后再研究 witness attestation log 自身的独立锚定，避免无限递归地为每个签名链再建立一条未经锚定的签名链；需要明确选择有限信任根/外部存储假设。
+研究 witness attestation log 自身的独立锚定，避免无限递归地为每个签名链再建立一条未经锚定的签名链；需要明确选择有限信任根/外部存储假设。
