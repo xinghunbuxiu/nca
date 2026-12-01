@@ -18,7 +18,7 @@ This is a finite trust model: the offline root and its enrollment procedure are 
 - Tests: `tests/test_trust_root.py`
 - Evaluator: `experiments/evaluate_trust_root.py`
 - Root statements are an ordered Ed25519 chain. Statement types are witness-log anchor and root-key rotation.
-- Verification reports root-log integrity/latestness separately from witness-log anchoring.
+- Verification reports root-log integrity, equality with retained copies, and witness-log anchoring separately. One root log can anchor multiple witness identities; the verifier selects the latest non-regressing anchor for the requested witness.
 - Root-head equality with a retained copy is confirmed only when the current root head matches a supplied retained copy at the same sequence. This does not prove that no newer statement exists elsewhere; it only proves equality with the supplied copy. A pinned root key alone authenticates statements but does not prove that the presented root log is current.
 - A root-log tail newer than supplied copies is explicitly unanchored.
 - Root-key rotation is authorized by the currently active root key. The old key cannot sign a later root statement after the rotation event.
@@ -44,7 +44,7 @@ The smallest practical combination is an offline root key plus at least two oper
 - `ROOT_LOG_TAIL_UNANCHORED`: presented root log is newer than supplied retained copies.
 - `WITNESS_LOG_ANCHORED`: witness log exactly matches the root-signed sequence and head hash.
 - `WITNESS_LOG_BEHIND_ROOT_ANCHOR`: presented witness log is shorter than the root-signed head.
-- `WITNESS_LOG_ANCHOR_MISMATCH`: same sequence but different head hash.
+- `WITNESS_LOG_ANCHOR_MISMATCH`: the presented chain has a different hash at the anchored sequence, even if it continues with newer entries.
 - `WITNESS_LOG_UNANCHORED_TAIL`: witness log contains entries newer than the root anchor.
 - Invalid root keys, transitions, signatures, and witness chains are rejected explicitly.
 
@@ -59,7 +59,7 @@ python -m unittest tests.test_trust_root -v
 python -m experiments.evaluate_trust_root
 ```
 
-The tests cover pinned-root verification, lack of external copies, witness tails and stale views, root-log truncation, conflicting copies, unanchored root tails, authorized rotation, rejection of old-key post-rotation signatures, wrong pins, and tampering. These are deterministic protocol-mechanism tests, not a real multi-organization deployment.
+The tests cover pinned-root verification, lack of external copies, witness tails and stale views, fork detection at the anchored prefix, multiple witness identities in one root log, root-anchor regression, root-log truncation, conflicting copies, unanchored root tails, authorized rotation, rejection of old-key post-rotation signatures, wrong pins, and tampering. These are deterministic protocol-mechanism tests, not a real multi-organization deployment.
 
 ## Recovery and lifecycle boundary
 
