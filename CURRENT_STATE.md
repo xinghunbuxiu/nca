@@ -243,3 +243,22 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - This final documentation-only handoff commit requires its own PR CI run; verify that latest run before declaring the branch fully green.
 - Next research: independently sourced corroboration and external chain-head anchoring; then a separate Ed25519/public-key signature experiment with explicit dependency and key custody analysis. No FactMemory integration yet.
 
+
+
+## NCA-1.5g — Ed25519 public-key evidence signatures (final CI pending)
+
+- Branch: `research/nca-1-5g-ed25519-signatures`; PR #5: https://github.com/xinghunbuxiu/nca/pull/5 (open, unmerged; base main).
+- Branch starts from NCA-1.5f final verified commit `2911f208534fcc7c96d4286a4cd81420dbde40bb`. Since PR #1–#4 remain unmerged, PR #5's base-main diff includes the preceding research stack; do not merge or retarget automatically.
+- Implementation: `nca/signatures.py`, using Ed25519 from the maintained `cryptography` package. No handwritten cryptography.
+- Optional dependency: `requirements-signatures.txt`; the ordinary core modules remain standard-library based, while CI installs this optional feature dependency.
+- Envelope signs canonical JSON containing source/key IDs, sequence, issue date, payload digest, and previous-envelope hash. Public-key verification does not require the publisher's private key.
+- `PublicKeyRecord` models key activation, revocation, and known compromise. A single source chain can continue across key rotation.
+- `ChainAnchor` compares a verified chain head to an independently retained checkpoint; it does not provide an anchor service or authenticate the checkpoint itself.
+- Tests: `tests/test_signatures.py`, `tests/test_signature_evaluation.py`; evaluator: `experiments/evaluate_signatures.py` (12 deterministic mechanism cases).
+- Cost experiment: `experiments/compare_signature_costs.py`; CI writes `experiments/results/nca_1_5g_signature_costs.json` and uploads artifact `nca-1-5g-signature-costs`. It measures median CPU time per message and envelope/key byte sizes; no universal performance threshold is asserted.
+- Bilingual protocol: `docs/NCA_15G_SIGNATURES.md` and `docs/NCA_15G_SIGNATURES.zh-CN.md`.
+- CI workflow installs `requirements-signatures.txt`, runs the full prior suite plus signature evaluation and cost comparison, then uploads the result.
+- Initial PR CI Run #101: https://github.com/xinghunbuxiu/nca/actions/runs/46636815006; it was in progress on head `0afb5891eb9b95d88e9cc5ac40c53ddd1b998653`. Subsequent benchmark-label and handoff commits mean a new final-head run is required.
+- Security boundaries: signatures prove private-key control, not claim truth or real-world identity. Public-key registry binding, trusted timestamps, private-key custody/recovery, independent checkpoint storage/authentication, and cross-source independence are unresolved. Caller-supplied dates can be backdated by a compromised signer. Do not integrate into FactMemory yet.
+- Next: inspect full CI and benchmark artifact; correct any failures; then design independent-source corroboration and a trusted key/checkpoint distribution model.
+
