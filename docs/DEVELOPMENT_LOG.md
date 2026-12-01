@@ -1027,3 +1027,11 @@ Question: If two people sign a record, does that prove they both saw the event?
 
 ### Next question
 Run the full CI on the final branch head, inspect every failure, then decide whether a persistent append-only event ledger and independently retained checkpoint can provide cross-batch replay detection without claiming that signatures prove observation.
+
+
+### CI Run #142 failure and evaluator correction
+
+- PR #8 Run #142 failed at the NCA-1.5j evaluator; all unit tests and all preceding experiment steps passed.
+- The evaluator submitted the exact same signed event pair twice. The validator correctly returned REPLAY_DETECTED because the event_id appeared more than twice in the same batch. The evaluator incorrectly expected DUPLICATE_OR_MISSING_ROLE.
+- Corrected only the evaluator's expected status to REPLAY_DETECTED. The implementation was not weakened or changed for this mismatch.
+- Preserve Run #142 as a failed run; a fresh CI run on the corrected HEAD is required.
