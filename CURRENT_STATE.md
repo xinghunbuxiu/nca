@@ -3,12 +3,15 @@
 **Last updated:** 2026-12-01  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0e-unknown-rejection`  
-**Latest research PR:** NCA-2.0e branch created; PR creation pending final validation. Previous PR #16 remains open/unmerged.  
+**Latest research PR:** [PR #17 — NCA-2.0e UNKNOWN rejection](https://github.com/xinghunbuxiu/nca/pull/17), open/unmerged; base NCA-2.0d branch. Previous PR #16 remains open/unmerged.  
 **PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
 **NCA-2.0d validated parent HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
+**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`  
 **NCA-2.0d PR CI:** [Run #306 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675371437)  
 **NCA-2.0d push CI:** [Run #305 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675352522)  
 **NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
+**NCA-2.0e PR CI:** [Run #340 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46680410752); 256/256 unit tests; evaluator 6/6 assertions  
+**NCA-2.0e artifact:** `nca-2-0e-unknown-rejection-results`, ID `15505238116`  
 **NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15501568745`  
 **PRs #1–#16:** open and unmerged; no merge action has been taken. NCA-2.0e is an incremental branch based on the NCA-2.0d branch. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. Handoff metadata and research implementation are validated together by Runs #305/#306.  
 **Previous phase:** NCA-2.0c PR #15 remains open/unmerged; 246/246 tests passed on its validated HEAD.
@@ -163,7 +166,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - All calibration is training-only; hidden labels are evaluator-only after fitting. Production `nca/concepts.py` remains unchanged.
 - CI workflow updated to run the evaluator and upload `nca-2-0e-unknown-rejection-results`.
 - README, development memory, and development log updated.
-- First PR CI Run #320 failed one boundary test: ratio-based margin rejected all far directional outliers. The metric has been corrected to an absolute prototype-distance gap; corrected HEAD validation is pending.
+- Initial PR CI Run #320 exposed a bad ratio-margin test hypothesis; corrected to absolute prototype gap. PR CI Run #340 passed on implementation snapshot `b8e5984...`.
 - Next: inspect per-seed/per-scenario trade-offs, preserve failures, then open an incremental PR targeting NCA-2.0d. Do not merge PRs #1–#16.
 
 
@@ -172,3 +175,13 @@ Investigate when the concept learner should reject a concept assignment and retu
 - PR Run #320 failed one new test; 255 other tests passed. Failure: the ratio-based margin threshold did not accept far directional outliers, invalidating the test's expected counterexample.
 - Corrected the uncertainty boundary to use the absolute gap between second-nearest and nearest prototype distances, calibrated by training-only leave-one-out values.
 - The failed run and reasoning are preserved in `docs/DEVELOPMENT_LOG.md`; corrected exact HEAD still requires full CI validation.
+
+
+### NCA-2.0e measured findings
+
+- In-distribution mean coverage: fixed 100.0%, local density 94.9%, absolute margin 97.6%; zero observed false-confident assignments.
+- Boundary overlap: fixed distance coverage 97.8% with 3.56% false-confident rate; local density and margin coverage only 26.4% and 28.4% respectively, with zero observed accepted errors.
+- Group drift: fixed distance false-confident rate 13.56%; local density and margin reduce observed errors but coverage falls to 55.6% and 62.0%.
+- Far directional OOD: fixed distance and local density reject all OOD (100% OOD recall); absolute margin accepts all 24/24, with 21.05% false-confident rate and 0% OOD recall.
+- This is a synthetic trade-off, not a universal policy ranking. Production `ConceptLearner` remains unchanged.
+- Final documentation/handoff commits after implementation validation require one more exact-HEAD CI check.
