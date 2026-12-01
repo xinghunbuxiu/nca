@@ -1,12 +1,15 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #2 — NCA-1.5d](https://github.com/xinghunbuxiu/nca/pull/2)  
-**Latest full CI:** [Run #88 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46629027345) on implementation-and-log HEAD `a01a20ae1d801ab6b27783e1edad5063ffbbd1a3`  
-**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
+**Latest research PR:** [PR #5 — NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5)  
+**Latest research branch:** `research/nca-1-5g-ed25519-signatures`  
+**Latest verified implementation HEAD:** `e15e95450fbf3529e7a2ea34dc92f11b57d86177`  
+**Latest implementation CI:** [Run #105 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637134884)  
+**Latest verified handoff HEAD:** `d7a890765dfe8cada6109cdfc71eab4459fe6075`  
+**Latest handoff CI:** [Run #108 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637397311)  
+**Latest main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
 **Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Latest research PR:** [PR #1 — NCA-1.5c](https://github.com/xinghunbuxiu/nca/pull/1)  
-**Latest PR CI:** [Run #82 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46628154164) on implementation/result head `c97b922cf6c2926760830e1f9ce52f9807034b69`; later commits only update handoff and research log  
+**Earlier research PRs #1–#4:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
