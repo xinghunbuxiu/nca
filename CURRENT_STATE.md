@@ -3,7 +3,8 @@
 **Last updated:** 2026-12-01  
 **Latest research PR:** [PR #6 — NCA-1.5h evidence lineage](https://github.com/xinghunbuxiu/nca/pull/6)  
 **Latest research branch:** `research/nca-1-5h-evidence-lineage`  
-**NCA-1.5h latest CI:** Run #113 passed the initial 16-case version; updated UNKNOWN-lineage model and 19-case final-head verification pending  
+**NCA-1.5h final verified HEAD:** `5c0d82142bb8c43104faf049a82ecbceba1f401a`  
+**NCA-1.5h final CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
 **Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
 **Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
@@ -275,16 +276,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Branch: `research/nca-1-5h-evidence-lineage`, created from the verified NCA-1.5g final commit `55ffe22b9708f4874a38def37b424f5cd696c75b`.
 - Previous PR #5 remains open/unmerged; PRs #1–#4 also remain open/unmerged. No merge or retarget operation was performed.
 - New isolated module: `nca/lineage.py`.
-- Data model: `EvidenceRecord(evidence_id, source_id, claim_id, kind, parent_ids)`; kinds are OBSERVATION, COPY, DERIVATION.
+- Data model: `EvidenceRecord(evidence_id, source_id, claim_id, kind, parent_ids)`; kinds are OBSERVATION, COPY, DERIVATION, UNKNOWN.
 - Validation: non-empty identifiers, unique evidence IDs, supported kinds, observation-without-parents, copy/derivation-with-parent, existing parent references, COPY claim identity consistency, no self-links, no duplicate parent links, and DAG cycle rejection.
-- Analysis: trace declared ancestry to OBSERVATION roots; deduplicate by source ID; compare publisher count with declared origin-source count. Statuses: NO_EVIDENCE, SINGLE_ORIGIN, MULTIPLE_DECLARED_ORIGINS.
+- Analysis: trace declared ancestry to OBSERVATION roots; deduplicate by source ID; compare publisher count with declared origin-source count. Statuses: NO_EVIDENCE, SINGLE_ORIGIN, MULTIPLE_DECLARED_ORIGINS, INCOMPLETE_LINEAGE. UNKNOWN propagates through copy/derivation ancestry.
 - Critical epistemic boundary: `independence_proven=False` always. Multiple roots mean multiple declared origins, not verified independent observations. Missing or dishonest lineage cannot be detected by this graph alone.
 - Corpus: `data/nca_1_5h_lineage_cases.jsonl` (19 authored deterministic cases after adding explicit UNKNOWN ancestry).
 - Evaluator: `experiments/evaluate_lineage.py`; tests: `tests/test_lineage.py`, `tests/test_lineage_evaluation.py`.
 - Bilingual docs: `docs/NCA_15H_LINEAGE.md`, `docs/NCA_15H_LINEAGE.zh-CN.md`.
 - CI now runs the lineage evaluator and uploads `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-results`.
 - README includes both bilingual research links and the reproducible command.
-- Initial CI Run #113 passed 150 unit tests and 16/16 initial cases, with 5 naive publisher over-count examples. During post-CI review, an epistemic gap was found: missing ancestry could be misrepresented as OBSERVATION. Added explicit UNKNOWN ancestry, propagated incomplete status through copies/derivations, and added 3 regression cases. The 19-case final-head CI is pending. Run #121 and Run #124 exposed two corpus expectation mismatches, not production logic defects. Run #121: incomplete ancestry counts both UNKNOWN parent and COPY child. Run #124: publisher count must include both records. Both expectations and regression assertions are corrected; latest-head CI pending. See DEVELOPMENT_LOG.
+- Final CI Run #128 passed 153 unit tests and 19/19 lineage cases on HEAD `5c0d82142bb8c43104faf049a82ecbceba1f401a`: https://github.com/xinghunbuxiu/nca/actions/runs/46641064443. Five valid cases show publisher-count over-counting; three cases preserve INCOMPLETE_LINEAGE; zero cases claim proven independence. Artifact `nca-1-5h-lineage-results` ID `15485597113`. Initial Run #113 (16/16) was superseded after adding UNKNOWN. Runs #121 and #124 exposed corpus/test expectation mismatches; corrections and their rationale are preserved in DEVELOPMENT_LOG.
 - Limitations: caller-supplied claim IDs; no semantic duplicate/paraphrase detection; no source identity registry; no proof that declared observations happened or are independent; no FactMemory integration; no conversion to probability/confidence.
-- Next: inspect CI and result artifact; add adversarial cases for omitted/forged lineage and test whether a conservative policy can surface unknown ancestry rather than assuming independent origin.
+- Next: study adversarial lineage claims (omitted copy parent, falsely declared observation, source ID/key mismatch, and semantic paraphrases with distinct claim IDs). Define what can be authenticated by signed attestations and what must remain UNKNOWN without external witnesses.
 
