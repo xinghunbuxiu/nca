@@ -565,3 +565,50 @@ The early work explored association, uncertainty, active information gathering, 
 ## Historical record quality note
 
 The early NCA-0–0.6 entries above are reconstructed summaries, not substitutes for the original prototype source code. Do not fabricate commit hashes, exact algorithms, datasets, or missing metrics. If original archives or source files are later recovered, append a verification note with exact paths and hashes rather than silently rewriting this history.
+
+---
+
+## 2026-12-01 — NCA-1.5e adversarial context evidence evaluation
+
+### Question and decomposition
+Can the NCA-1.5d resolver be induced to issue confident but unsupported decisions by expired, untrusted, unregistered, contradictory, incomplete, or near-matching evidence?
+1. Expired identity/alias and role evidence.
+2. Untrusted or absent source-registry entries.
+3. Multiple incompatible types for one exact entity.
+4. Similar-but-not-identical entity strings.
+5. Role frames that share a relation label but disagree on their object.
+6. Retain a valid current source when a duplicate source is stale.
+
+### Hypotheses and decision
+Hypothesis A: the NCA-1.5d resolver's source labels are provenance annotations only; without an explicit trust/freshness policy, stale or forged evidence can still drive a resolution.
+Hypothesis B: grouping role frames only by relation name can hide disagreements about the object.
+Decision: preserve nca/context_resolution.py unchanged as the baseline and implement an isolated policy layer in nca/adversarial_context.py. The policy accepts only explicitly registered trusted sources whose valid_until is not earlier than the fixed evaluation date 2026-12-01. It rejects incompatible entity type assignments and conflicting (relation, object) role frames. Fact ingestion remains untouched.
+
+### Implementation
+- Added nca/adversarial_context.py and tests/test_adversarial_context.py.
+- Added 16 authored cases in data/nca_1_5e_adversarial_context.jsonl (4 train / 12 held-out test).
+- Added experiments/evaluate_adversarial_context.py and tests/test_adversarial_corpus.py.
+- Added bilingual protocol docs/NCA_15E_ADVERSARIAL.md and docs/NCA_15E_ADVERSARIAL.zh-CN.md.
+- Added the evaluator to .github/workflows/ci.yml and links/command to README.md.
+- Branch: research/nca-1-5e-adversarial-context. PR will target main; no prior PR is merged by this work.
+
+### Experiment and evidence
+The evaluator compares the original NCA-1.5d resolver with the policy-gated candidate on identical evidence rows. It reports exact status+relation correctness, false resolutions, abstentions, and conflicts overall and on the held-out split. Evaluation date is fixed to 2026-12-01 for reproducibility. CI evidence is pending at the time this entry is written; do not interpret expected outcomes as measured results.
+
+### Failures and corrections during implementation
+- The first corpus-generation attempt exposed malformed rows missing the source-list field; generation was corrected and integrity checks assert 16 unique records and the explicit split sizes.
+- The split is 4 train / 12 test, not 5 / 11; bilingual protocol and test assertions were corrected before CI.
+- This work deliberately avoids treating a source-name string as authentication. The registry is an explicit caller-supplied trust decision, not a cryptographic verification system.
+
+### Limitations
+- Source trust is only as reliable as the caller-supplied registry; there is no publisher authentication or cryptographic signature verification.
+- valid_until is an explicit coarse date cutoff, not temporal reasoning, automatic expiration inference, or historical truth reconstruction.
+- Exact-string entity matching does not solve alias discovery, fuzzy matching, or entity disambiguation.
+- The authored corpus is small and mechanism-aligned; no claim about broad Chinese understanding, causal discovery, or general intelligence.
+- No integration with FactMemory or automatic evidence extraction.
+
+### Child-friendly learning-story seed
+A young librarian keeps three labels on each clue card: who supplied it, whether that supplier is trusted, and whether the clue is still current. If two reliable cards say a city is the capital of two different countries, the librarian does not pick the louder card; they place both on a conflict board. If a card is old or its supplier is not approved, it is set aside. Animation: card arrives → check source badge → check date → compare entity labels → two conflicting role cards → librarian says “we need to verify.” Interactive question: “If two cards have the same title but different answers, should we merge them or stop and ask?” The analogy is educational, not the literal implementation.
+
+### Next question
+After the CI-backed evaluation, inspect every false resolution and abstention by case. Then decide whether source trust needs signed attestations, whether validity must become interval-based, and whether entity identity needs stable IDs rather than names. Do not integrate this layer into fact ingestion until those requirements are independently tested.
