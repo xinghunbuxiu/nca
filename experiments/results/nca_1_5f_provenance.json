@@ -1,0 +1,80 @@
+{
+  "milestone": "NCA-1.5f",
+  "workflow_run": 96,
+  "commit": "781caa24e76ae68443b80afbd9590ef748263e2a",
+  "url": "https://github.com/xinghunbuxiu/nca/actions/runs/46632169444",
+  "conclusion": "success",
+  "cases": 12,
+  "passed": 12,
+  "failed": 0,
+  "all_passed": true,
+  "details": [
+    {
+      "case": "valid",
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "case": "payload_tamper",
+      "status": "INVALID_PAYLOAD",
+      "passed": true
+    },
+    {
+      "case": "mac_tamper",
+      "status": "INVALID_MAC",
+      "passed": true
+    },
+    {
+      "case": "unknown_key",
+      "status": "UNKNOWN_KEY",
+      "passed": true
+    },
+    {
+      "case": "wrong_publisher",
+      "status": "KEY_IDENTITY_MISMATCH",
+      "passed": true
+    },
+    {
+      "case": "revoked_historical",
+      "status": "VALID_PRE_REVOCATION",
+      "passed": true
+    },
+    {
+      "case": "post_revocation",
+      "status": "KEY_REVOKED",
+      "passed": true
+    },
+    {
+      "case": "post_compromise",
+      "status": "KEY_COMPROMISED",
+      "passed": true
+    },
+    {
+      "case": "chain_ok",
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "case": "chain_tamper",
+      "status": "INVALID_CHAIN",
+      "passed": true
+    },
+    {
+      "case": "future_evidence",
+      "status": "FUTURE_EVIDENCE",
+      "passed": true
+    },
+    {
+      "case": "inactive_key",
+      "status": "KEY_NOT_YET_ACTIVE",
+      "passed": true
+    }
+  ],
+  "limitations": [
+    "HMAC-SHA256 is symmetric authentication, not a public-key digital signature or non-repudiation.",
+    "Verifier must possess the shared secret; key distribution and secure storage are outside this prototype.",
+    "Key revocation is evaluated using caller-supplied lifecycle dates; no certificate authority or trusted timestamp exists.",
+    "Hash chaining detects edits/reordering only when a trusted chain head is retained; it does not prove claims true.",
+    "No independent-source corroboration, fact-memory integration, or automatic natural-language evidence extraction."
+  ]
+}

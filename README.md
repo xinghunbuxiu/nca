@@ -38,17 +38,37 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5a Chinese fact corpus and annotation protocol](docs/NCA_15A_CORPUS.md)
 - [NCA-1.5a 中文事实语料与标注协议](docs/NCA_15A_CORPUS.zh-CN.md)
 - [NCA-1.5b Conservative Chinese intent gate](docs/NCA_15B_INTENT.md)
+- [NCA-1.5c Copula boundaries and context requirements](docs/NCA_15C_COPULA.md)
+- [NCA-1.5d Context-supported nominal copula resolution](docs/NCA_15D_CONTEXT.md)
+- [NCA-1.5d 利用上下文消解名词性系词](docs/NCA_15D_CONTEXT.zh-CN.md)
+- [NCA-1.5e Adversarial context evidence evaluation](docs/NCA_15E_ADVERSARIAL.md)
+- [NCA-1.5e 上下文证据对抗性验证](docs/NCA_15E_ADVERSARIAL.zh-CN.md)
+- [NCA-1.5f Evidence provenance and key lifecycle](docs/NCA_15F_PROVENANCE.md)
+- [NCA-1.5g Public-key signatures and anchored history](docs/NCA_15G_SIGNATURES.md)
+- [NCA-1.5g 公钥证据签名与历史锚定](docs/NCA_15G_SIGNATURES.zh-CN.md)
+- [NCA-1.5h Evidence lineage and source independence](docs/NCA_15H_LINEAGE.md)
+- [NCA-1.5h 证据谱系与来源独立性](docs/NCA_15H_LINEAGE.zh-CN.md)
+- [NCA-1.5f 证据溯源与密钥生命周期](docs/NCA_15F_PROVENANCE.zh-CN.md)
+- [NCA-1.5c 系词边界与上下文需求研究](docs/NCA_15C_COPULA.zh-CN.md)
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
 - Chinese intent evaluation: `python -m experiments.evaluate_chinese_intent`
+- Copula boundary evaluation: `python -m experiments.evaluate_copula_boundaries`
+- Context resolution evaluation: `python -m experiments.evaluate_context_resolution`
+- Adversarial context evaluation: `python -m experiments.evaluate_adversarial_context`
+- Evidence provenance evaluation: `python -m experiments.evaluate_provenance`
+- Ed25519 signature evaluation: `python -m experiments.evaluate_signatures`
+- HMAC/Ed25519 cost comparison: `python -m experiments.compare_signature_costs`
+- Evidence lineage evaluation: `python -m experiments.evaluate_lineage`
 - Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
 - Reproducible benchmark command: `python -m experiments.compare_learners`
 - Robustness sweep command: `python -m experiments.robustness_sweep`
 
 ## Run tests
 
-Requires Python 3.11+; standard library only.
+Requires Python 3.11+. The core research modules use the standard library. The optional NCA-1.5g Ed25519 capability uses the maintained `cryptography` package:
 
 ```bash
+python -m pip install -r requirements-signatures.txt
 python -m unittest discover -s tests -v
 ```
 
