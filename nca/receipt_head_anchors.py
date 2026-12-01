@@ -125,7 +125,7 @@ def verify_retainer_receipt_head(
         "INVALID_RECEIPT_CHAIN", "INVALID_RECEIPT", "RECEIPT_REGRESSION",
     }:
         return _invalid(
-            retainer, "INVALID_RETainer_CHAIN".upper(),
+            retainer, "INVALID_RETAINER_CHAIN",
             current_report.reason, len(attestations_by_witness),
         )
     current = receipts[-1]
@@ -166,13 +166,13 @@ def verify_retainer_receipt_head(
                 if not isinstance(payload, dict) or set(payload) != _ATTESTATION_KEYS:
                     raise GossipError("attestation payload fields do not match schema")
                 if (payload["attestation_type"] != HEAD_ATTESTATION_TYPE
-                    or payload["witness_source_id"] != witness
-                    or payload["retainer_source_id"] != retainer):
-                    raise GossipError("attestation type or identity mismatch")
+                    or payload["witness_source_id"] != witness):
+                    raise GossipError("attestation type or witness identity mismatch")
                 embedded = _envelope_from_payload(payload["receipt_envelope"])
                 if embedded.envelope_hash() != payload["receipt_envelope_hash"]:
                     raise GossipError("embedded receipt hash mismatch")
-                if embedded.source_id != retainer or embedded.sequence != payload["receipt_sequence"]:
+                if (embedded.source_id != payload["retainer_source_id"]
+                    or embedded.sequence != payload["receipt_sequence"]):
                     raise GossipError("embedded receipt identity or sequence mismatch")
                 signed = verify_envelope(
                     embedded, key_registry.get(embedded.key_id), as_of,
@@ -181,7 +181,18 @@ def verify_retainer_receipt_head(
                 if not signed.trusted_now:
                     raise GossipError("embedded receipt signature is not trusted: " + signed.status)
                 fields = _receipt_fields(embedded)
-                cp = _envelope_from_payload(fields["checkpoint_envelope"]).payload()
+                checkpoint = _envelope_from_payload(fields["checkpoint_envelope"])
+                checkpoint_verification = verify_envelope(
+                    checkpoint, key_registry.get(checkpoint.key_id), as_of,
+                    checkpoint.sequence, checkpoint.previous_hash,
+                )
+                if not checkpoint_verification.trusted_now:
+                    raise GossipError("embedded checkpoint signature is not trusted: " + checkpoint_verification.status)
+                cp = checkpoint.payload()
+                if (not isinstance(cp, dict)
+                    or set(cp) != {"checkpoint_type", "ledger_id", "ledger_source_id", "ledger_sequence", "ledger_head_hash"}
+                    or cp.get("checkpoint_type") != "NCA_LEDGER_CHECKPOINT_V1"):
+                    raise GossipError("embedded checkpoint payload fields or type are invalid")
                 bindings = {
                     "ledger_id": fields["ledger_id"],
                     "ledger_source_id": fields["ledger_source_id"],
@@ -190,7 +201,7 @@ def verify_retainer_receipt_head(
                 }
                 if any(payload.get(k) != v for k, v in bindings.items()):
                     raise GossipError("attestation fields do not match embedded receipt")
-                if fields["ledger_id"] != ledger_id:
+                if payload["retainer_source_id"] != retainer or fields["ledger_id"] != ledger_id:
                     continue
                 target_sequence = embedded.sequence
                 if target_sequence < previous_target_sequence:
