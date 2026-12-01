@@ -193,6 +193,11 @@ def verify_retainer_receipt_head(
                     or set(cp) != {"checkpoint_type", "ledger_id", "ledger_source_id", "ledger_sequence", "ledger_head_hash"}
                     or cp.get("checkpoint_type") != "NCA_LEDGER_CHECKPOINT_V1"):
                     raise GossipError("embedded checkpoint payload fields or type are invalid")
+                if (fields["ledger_id"] != cp["ledger_id"]
+                    or fields["ledger_source_id"] != cp["ledger_source_id"]
+                    or fields["ledger_sequence"] != cp["ledger_sequence"]
+                    or fields["ledger_head_hash"] != cp["ledger_head_hash"]):
+                    raise GossipError("receipt fields do not match embedded checkpoint")
                 bindings = {
                     "ledger_id": fields["ledger_id"],
                     "ledger_source_id": fields["ledger_source_id"],
