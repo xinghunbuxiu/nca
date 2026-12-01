@@ -31,6 +31,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [Current state and session handoff](CURRENT_STATE.md)
 - [Development memory and working protocol](docs/DEVELOPMENT_MEMORY.md)
 - [Chronological development log and learning-story seeds](docs/DEVELOPMENT_LOG.md)
+- [NCA-1.2 automatic feature discovery](docs/NCA_12_FEATURE_DISCOVERY.md)
 
 ## Run tests
 
