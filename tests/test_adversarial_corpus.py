@@ -3,8 +3,8 @@ from experiments.evaluate_adversarial_context import evaluate, load_corpus
 class AdversarialCorpusTests(unittest.TestCase):
     def test_corpus_integrity(self):
         rows=load_corpus(); self.assertEqual(len(rows),16)
-        self.assertEqual(sum(r["split"]=="train" for r in rows),5)
-        self.assertEqual(sum(r["split"]=="test" for r in rows),11)
+        self.assertEqual(sum(r["split"]=="train" for r in rows),4)
+        self.assertEqual(sum(r["split"]=="test" for r in rows),12)
     def test_policy_reduces_false_resolutions(self):
         r=evaluate(load_corpus())
         self.assertLess(r["candidate"]["false_resolutions"],r["baseline"]["false_resolutions"])
