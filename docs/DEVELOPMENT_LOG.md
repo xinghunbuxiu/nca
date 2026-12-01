@@ -1650,3 +1650,13 @@ NCA-2.0b 发现：z-score 能修复某些单位尺度问题，却不能判断维
 ### 下一步
 
 NCA-2.0d 优先补齐 NCA-2.0c 的稳健性证据：多随机种子、重尾噪声、极端离群值污染、相关噪声、维度数扩展、分布漂移。比较 robust scaling 是否在这些变化下仍然有效；如失败则记录边界。不要急着把 robust scaling 固化进生产 ConceptLearner。独立噪声与独立信号的可识别性问题需要单独设计带明确假设的实验。
+
+
+### 最终文档核对与最新 HEAD 验证
+
+- 复核 evaluator 后发现总样本数为72（每组24），实际固定拆分是50条训练、22条留出，而不是72条训练加30条留出。已修正中英文研究文档和本日志；所有 AUC 数值均来自该50/22拆分。
+- 最终 handoff/evaluator HEAD：`69ea8882d8a56a1bebb4beef8fc3e9b19ad31449`。
+- Push CI Run #263：https://github.com/xinghunbuxiu/nca/actions/runs/46668126450，成功；PR CI Run #264：https://github.com/xinghunbuxiu/nca/actions/runs/46668138844，成功。
+- 最新完整单测：246/246通过；NCA-2.0c evaluator 6/6断言通过；所有历史 evaluator 及 artifact 上传步骤通过。
+- 最新 artifact：`nca-2-0c-feature-relevance-results`，ID `15499101877`。
+- PR #15 仍为 open/unmerged；PR #1–#15 均未执行合并。
