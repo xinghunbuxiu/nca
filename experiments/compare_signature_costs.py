@@ -91,7 +91,7 @@ def evaluate(iterations=500, rounds=5):
             "rounds": rounds,
             "statistic": "median nanoseconds per signed or verified message, measured over a prebuilt batch",
         },
-        "median_ns_per_sample": {
+        "median_ns_per_message": {
             "hmac_sha256_sign": _median_ns_per_item(hmac_sign, rounds, iterations),
             "ed25519_sign": _median_ns_per_item(ed_sign, rounds, iterations),
             "hmac_sha256_verify": _median_ns_per_item(hmac_verify, rounds, iterations),
