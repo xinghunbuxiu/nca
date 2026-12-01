@@ -1,3 +1,60 @@
+## 2026-12-01 — NCA-1.5i signed lineage declarations and adversarial source-spoofing
+
+### Research question and decomposition
+Can a publisher cryptographically bind the ancestry fields it declares, so that deleting or changing a parent edge after signing becomes detectable? What can still be forged by a publisher that signs a false OBSERVATION declaration with its own registered key?
+
+Decompose into: (1) bind evidence_id/source_id/claim_id/kind/parent_ids into one signed payload; (2) verify key identity and signature before trusting the declaration; (3) validate the reconstructed graph using NCA-1.5h rules; (4) test post-signing edge removal, malformed graph declarations, unknown/mismatched keys, and key compromise; (5) preserve the counterexample where a signer truthfully controls its key but lies about having observed the claim.
+
+### Hypotheses and decisions
+Hypothesis A: signing the complete lineage record makes post-signature parent-link deletion detectable. Hypothesis B: signatures cannot distinguish a genuine observation from a knowingly false self-declaration by the same signer.
+
+Decision: add an isolated signed-attestation layer that reuses the maintained Ed25519 implementation and the existing lineage validator. Do not invent cryptography, do not interpret signature validity as truth, and do not integrate with FactMemory. Each record is independently signed in this experiment; it is not a replay-protected source event log.
+
+### Implementation
+- Added nca/signed_lineage.py with NCA_LINEAGE_V1 payloads, sign_lineage_record(), and verify_signed_lineage().
+- Signed payload binds evidence_id, source_id, claim_id, kind, and all parent_ids.
+- Verification checks the existing public-key/source binding and signature, validates payload field types/schema, reconstructs EvidenceRecord objects, then calls validate_lineage().
+- Reports keep observations_proven=False and independence_proven=False, including for a valid self-signed OBSERVATION declaration.
+- Added tests/test_signed_lineage.py and tests/test_signed_lineage_evaluation.py.
+- Added experiments/evaluate_signed_lineage.py, bilingual protocol docs docs/NCA_15I_SIGNED_LINEAGE.md and docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md.
+- Added the evaluator and artifact upload to .github/workflows/ci.yml; added README links and command.
+- PR #7: https://github.com/xinghunbuxiu/nca/pull/7; branch research/nca-1-5i-signed-lineage-attestations; based on PR #6 head 54d5e5659f015d433a912fedf7d6e4c1964f10e2.
+
+### Experiment and evidence
+- GitHub Actions Run #138 succeeded on implementation HEAD 299c5d21bf484066f49924ca4f05e3841e180d5f: https://github.com/xinghunbuxiu/nca/actions/runs/46643136692.
+- Full unit suite: 166 tests passed.
+- Existing benchmark, robustness, parser, context, provenance, signature, and lineage evaluator steps all passed.
+- NCA-1.5i evaluator outcomes:
+  - Valid signed copy chain: VALID_DECLARATIONS; all 3 records reconstructed and parent edge retained.
+  - Removing a parent link after signing: UNTRUSTED_ATTESTATION; the changed payload failed digest/signature verification (INVALID_PAYLOAD).
+  - A source signing its own OBSERVATION declaration: VALID_DECLARATIONS, but observations_proven=false and independence_proven=false.
+- Artifact nca-1-5i-signed-lineage-results: ID 15486770644, attached to Run #138.
+- These are deterministic mechanism checks, not evidence of real-world observation truth or independence.
+
+### Failure and correction
+- First PR workflow Run #136 failed in the unit-test stage with 2 test failures, not a production-code failure:
+  1. The test helper used registry-or-default logic, so an intentionally empty key registry was replaced by the default trusted registry. Corrected to distinguish None from an empty mapping.
+  2. The compromised-key fixture expected VALID_PRE_COMPROMISE even though the test evidence was issued after the declared compromise date. Corrected the expectation to KEY_COMPROMISED, consistent with the existing NCA-1.5g key lifecycle semantics.
+- During the correction pass, added explicit string-type validation for signed identity/kind fields and regression tests for malformed field types and signed source/signer mismatch.
+- Run #138 then passed all 166 tests and every CI experiment/artifact step. The original failure remains part of the research history; it is not erased.
+
+### Limitations
+- A signer can still create a new signed OBSERVATION record while concealing that it copied another source. Cryptography authenticates the declaration, not the physical act of observation.
+- Public-key registry identity binding is trusted input; no identity enrollment/real-world verification is implemented.
+- Independent attestations are not replay-protected event logs; no per-source sequence or external checkpoint is attached to these declarations.
+- No trusted timestamp, independent witness, transparency log, semantic paraphrase/translation matching, or FactMemory integration.
+- Small deterministic adversarial tests do not establish real-world fraud-detection rates.
+
+### Learning-story seed
+A library signs a card saying “I copied this from Library A.” If someone erases the parent name after signing, the seal no longer matches. But a dishonest library can make a new card saying “I saw this myself” and sign that too. The signature identifies who signed the statement, not whether the librarian really observed the event.
+
+Animation: (1) signed copy card with parent link; (2) erase parent link and show signature failure; (3) create a self-observation card and sign it; (4) verifier accepts the signature but keeps an “observation unproven” warning. Ask: “If the signature is real, does that make the statement true?” The seal is an analogy, not the actual cryptographic mechanism.
+
+### Next question
+NCA-1.5j should test whether an independent witness or trusted collection process can attest to the observation event itself, and how witness identity, event time, replay prevention, and external transparency-log checkpoints interact. Keep claim semantics and source independence as separate problems; do not add semantic similarity as a proof mechanism.
+ 
+---
+
 ## 2026-12-01 — NCA-1.5d 利用明确上下文消解名词性系词
 
 ### 问题与拆解
