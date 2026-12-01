@@ -21,6 +21,6 @@ def classify_intent(sentence: str) -> IntentResult:
     if any(x in text for x in _UNCERTAIN):
         return IntentResult("UNCERTAIN","uncertainty marker")
     core=re.sub(r"[。！!；;]+$","",text)
-    if "不是" not in core and re.fullmatch(r".+?是[^，,。！？!?；;的]+",core):
+    if "不是" not in core and "首都是" not in core and re.fullmatch(r".+?是[^，,。！？!?；;的]+",core):
         return IntentResult("AMBIGUOUS","bare copula has unresolved relation type")
     return IntentResult("DECLARATIVE","no guarded framing detected")
