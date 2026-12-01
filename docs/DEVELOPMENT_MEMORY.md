@@ -148,3 +148,16 @@ At the end of a work session:
 - Preserve small groups as unconfirmed; preserve ambiguous nearest matches; allow UNKNOWN.
 - The first NCA-2.0a implementation is batch-only, fixed-scale Euclidean, complete-link, max_observations bounded. The next experiments must test overlap, scale variation, irrelevant dimensions, missing values, noise, and distribution shift before adding concept identity, online learning, or relation graphs.
 - Keep the architecture one central cognitive core. Clustering, memory, and retrieval are internal mechanisms, not peer agents with independent decision authority.
+ 
+## NCA-2.0b adversarial concept evaluation rules
+
+- Do not change the production learner merely to make an adversarial benchmark pass. First characterize the failure and compare preprocessing/algorithm baselines in the evaluator.
+- For pairwise clustering metrics, count every unassigned observation as its own singleton; never drop unassigned points from recall. Exclude only explicitly labeled outliers from latent-group pairwise metrics, and report their treatment separately.
+- Use training-only statistics for normalization; never fit preprocessing on held-out observations.
+- Report both pairwise training partition quality and held-out assignment accuracy/coverage. These measure different things and can disagree.
+- Scale normalization is not feature relevance learning. Standardizing an irrelevant high-variance dimension can give it equal influence rather than remove it.
+- Preserve failure states: scale mismatch, irrelevant dimensions, overlap, high noise, missing values, and distribution shift must be visible in result JSON and docs.
+- Compare linkage algorithms on identical observations, but do not generalize a winner from one synthetic distribution.
+- NCA-2.0b confirms complete-link can be overly conservative (high precision, lost recall); single-link and centroid-link may recover clean groups but require chain/overlap adversarial tests before selection.
+- Do not silently impute missing values. Explicit rejection is the current behavior, not missing-data support.
+- Keep the one-core architecture and do not add language interfaces, LLM APIs, or agent peers before the concept mechanism has a justified robustness strategy.
