@@ -46,7 +46,7 @@ The unit test constructs six examples:
 | fern | feature_b | plant |
 | moss | unrelated | plant |
 
-At minimum support 2 and precision 0.8, either singleton has precision 3/4 = 0.75 for animal and is rejected. The pair has support 3, precision 1.0, coverage 3/6 = 0.5, and score 0.5 when the complexity penalty is 0.02 (one extra feature). The discovered rule predicts a held-out synthetic whale with both features.
+At minimum support 2 and precision 0.8, either singleton has precision 3/4 = 0.75 for animal and is rejected. The pair has support 3, precision 1.0, coverage 3/6 = 0.5, and score 0.48 when the complexity penalty is 0.02 (one extra feature). The discovered rule predicts a held-out synthetic whale with both features.
 
 A separate three-example evaluation has one covered correct case and two uncovered cases: coverage 1/3, accuracy 1/3, selective accuracy 1.0. This is a deliberately constructed unit-test mechanism check, not a real-world benchmark or evidence of robust generalization.
 
