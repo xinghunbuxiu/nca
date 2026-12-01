@@ -30,3 +30,9 @@ jobs:
         run: python -m experiments.evaluate_chinese_corpus
       - name: Evaluate Chinese intent gate corpus
         run: python -m experiments.evaluate_chinese_intent
+      - name: Evaluate copula boundary experiment
+        run: python -m experiments.evaluate_copula_boundaries
+      - name: Evaluate context resolution experiment
+        run: python -m experiments.evaluate_context_resolution
+      - name: Evaluate adversarial context experiment
+        run: python -m experiments.evaluate_adversarial_context

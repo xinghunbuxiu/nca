@@ -1,3 +1,90 @@
+## 2026-12-01 — NCA-1.5d 利用明确上下文消解名词性系词
+
+### 问题与拆解
+NCA-1.5c 发现“X是Y”仅凭表层形式无法可靠区分类别归属、身份和角色。NCA-1.5d 进一步拆分为三种证据通道：实体类型证据、显式身份/别名链接、精确角色框架；同时测试无证据时的暂缓判断，以及多个关系候选同时出现时的冲突处理。
+
+### 假设与决策
+假设：若提供结构化且来源可追溯的上下文证据，确定性主脑逻辑可以把一部分名词性系词解析为 IS_A、IDENTITY 或角色关系；但证据缺失或冲突时必须保持 NEEDS_CONTEXT / CONFLICT。
+决定：新增独立模块 nca/context_resolution.py；不改动 nca/facts.py，不把解析结果写入 FactMemory。上下文是实验输入，不宣称系统能够从自然语言自动抽取这些上下文。
+
+### 实现
+- 新增 EntityTypeEvidence、IdentityEvidence、RoleEvidence、Resolution。
+- IS_A 需要主语类型为 ENTITY/INSTANCE 且谓语类型为 CLASS。
+- IDENTITY 需要明确身份/别名链接。
+- 角色关系需要 subject、predicate 完全匹配的显式角色框架，并提供 relation 和 object。
+- 没有候选关系返回 NEEDS_CONTEXT；多个不同关系候选返回 CONFLICT；所有结果保留来源标识。
+- 新增14条项目原创语料：6 train、8 held-out test，覆盖类别、身份、角色、证据缺失和冲突。
+- 新增 evaluator、单元测试、语料测试、中英文研究文档、结果JSON、README入口和CI步骤。
+- PR #2：https://github.com/xinghunbuxiu/nca/pull/2；分支 research/nca-1-5d-context-resolution。
+
+### 实验与证据
+- 无上下文基线：将所有名词系词统一暂缓判断，与gold状态一致3/14，准确率21.43%（train 1/6，test 2/8）。
+- 上下文候选：14/14匹配预设gold状态和关系，准确率100%；train 6/6，held-out test 8/8。
+- 缺失/不完整证据返回 NEEDS_CONTEXT；多关系候选返回 CONFLICT；来源标识保留。
+- GitHub Actions Run #85：https://github.com/xinghunbuxiu/nca/actions/runs/46628776975，完整成功；标准库测试、学习基准、鲁棒性实验、中文事实/意图评价、NCA-1.5c和NCA-1.5d评价全部通过。验证HEAD 82adfbb4117cef289ab0c32c2f0cb212b23ec9e0。
+
+### 失败、修正与未解决问题
+- 本阶段没有把所有名词系词都强行分类；无上下文样本保留 NEEDS_CONTEXT，冲突样本保留 CONFLICT。
+- 21.43%的无上下文基线准确率低，是因为它对明确提供上下文的样本也全部弃权；这不是错误分类率与现实任务性能的全面比较。
+- 14/14是对人工提供证据的规则执行一致率，不是系统自动理解或发现关系的准确率。
+
+### 局限
+实体类型、身份链接、角色框架由数据集直接提供；系统没有从原始中文句子抽取它们，也没有校验证据真实性、权威性、时效性或适用范围。语料小且按机制设计，尚未覆盖复杂改写、同名实体、过期知识、多候选类别、角色冲突和来源可靠性。事实记忆集成继续暂缓。
+
+### 儿童学习故事素材
+孩子当“关系裁判”：看到“苹果是水果”，先查苹果是否标为具体事物、水果是否标为类别；看到“晨星是金星”，需要一张可靠的别名/同一实体证明；看到“北京是中国的首都”，需要一张明确的角色关系卡。没有卡片就说“我还不知道”；两张卡片互相打架就举起“冲突”牌。互动问题：如果证据卡片写错了，裁判能只靠卡片判断真相吗？不能，这正是实验还没解决的来源验证问题。卡片是教学类比，不是程序内部真实结构。
+
+### 下一步
+NCA-1.5e：做对抗与分布偏移测试，新增独立语料，覆盖不同改写、不完整/过期证据、多个候选类别、表面相似但无关实体、互相矛盾角色框架和来源可靠性；重点测量错误解析率、弃权率、冲突识别和证据溯源。事实写入保持不变。
+
+---
+
+## 2026-12-01 — NCA-1.5c 系词边界与上下文需求实验
+
+### 问题与拆解
+NCA-1.5b 的保守门控拒绝了裸名词系词句，但没有完整处理否定形式和带“的”的名词谓语。例如“苹果不是蔬菜”可能绕过裸系词歧义门控；“北京是中国的首都”因谓语中包含“的”而可能被当作普通“是”事实。拆为：属性形态、类别归属、身份/角色、否定名词系词、显式关系短语重叠；比较现有解析器与独立候选策略；冻结新语料并做 held-out 测试。
+
+### 假设与决策
+假设A：现有意图门控可能对正向裸名词系词较保守，但在否定系词和含“的”的名词谓语上存在漏网。假设B：将表层模式拆为属性候选、需要上下文的名词系词、显式关系委派，可以减少错误接收。
+决定：候选策略单独放在 nca/copula.py，不集成到事实记忆；属性判断只叫 PROPERTY_CANDIDATE，不能据此宣称语义识别或事实为真；名词系词返回 NEEDS_CONTEXT，不凭空决定 IS_A 或 IDENTITY。
+
+### 实现
+- 新增 nca/copula.py：PROPERTY_CANDIDATE、NOMINAL_NEEDS_CONTEXT、NEGATED_NOMINAL_NEEDS_CONTEXT、EXPLICIT_RELATION、NOT_APPLICABLE。
+- 新增 24 条原创对照语料 data/nca_1_5c_copula_corpus.jsonl，train/test 各12条，未复用 NCA-1.5a/1.5b held-out 句子。
+- 新增 experiments/evaluate_copula_boundaries.py，对比现有 parse_sentence 与候选表层策略。
+- 新增 tests/test_copula.py、tests/test_copula_corpus.py。
+- 新增中英文协议 docs/NCA_15C_COPULA.md、docs/NCA_15C_COPULA.zh-CN.md，结果文件 experiments/results/nca_1_5c_copula.json。
+- CI 增加独立评价步骤；README 增加双语文档和运行命令。
+- PR #1：https://github.com/xinghunbuxiu/nca/pull/1；分支 research/nca-1-5c-copula-boundaries；PR HEAD 2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a。
+
+### 实验与证据
+- 语料24条：属性6、类别归属6（含否定1）、身份/角色6、显式关系6；train 12、held-out test 12。
+- 现有解析器基线22/24正确，准确率0.9167；train 12/12，test 10/12。
+- 两个 held-out 错误接收：
+  1. “苹果不是蔬菜。”现有负向“是”模板将其写为事实，未要求关系上下文。
+  2. “北京是中国的首都。”裸系词门控因谓语中出现“的”未触发，泛化“是”模板接收了名词性角色判断。
+- 候选表层策略24/24匹配预先定义动作，准确率1.0；train 12/12，test 12/12。它把名词性肯定/否定系词标为 NEEDS_CONTEXT，把句末“的”谓词标为属性候选，并把显式关系交给既有关系解析器。
+- GitHub Actions Run #79：https://github.com/xinghunbuxiu/nca/actions/runs/46627987529，completed/success；标准测试、NCA-1.3 benchmark、NCA-1.4 robustness、NCA-1.5a/1.5b评价和新增 NCA-1.5c 评价全部通过。
+- 文档、handoff 和结果证据补齐后的最新 PR HEAD `c97b922cf6c2926760830e1f9ce52f9807034b69` 又由 Actions Run #82 完整验证成功：https://github.com/xinghunbuxiu/nca/actions/runs/46628154164。
+
+### 失败、修正与未解决问题
+- 本次不是修补现有 parser，而是先保留两个现有误接收作为对照证据，避免通过修改解析器消除基线错误、污染比较。
+- “句末的”只是一种属性形态启发式；不能证明谓词一定是形容词，也不能证明陈述真实。
+- “苹果是水果”和“晨星是金星”都可能是名词谓语，但前者表达类别归属，后者表达同一性。仅凭当前句型无法可靠区分。
+- “北京是中国的首都”更像角色/关系表达，仍需要关系语义或上下文，不应硬编码所有名词性“是”句为同一关系。
+- 24条小型原创语料与候选规则匹配，1.0只是该集合上的动作标签一致率，不是统计泛化保证。
+
+### 局限
+候选策略尚未进入事实写入路径；没有利用实体类型、上下文、外部证据或语义知识；没有验证事实真伪、开放式中文理解或推理。train/test 都很小，后续必须扩展不同句式和反例，且不可把当前规则当作通用中文语法。
+
+### 儿童学习故事素材
+孩子当“句子侦探”：看到“水是透明的”，可以先把它放进“属性描述候选”；看到“苹果是水果”或“晨星是金星”，先问“这是类别，还是两个名字指向同一个东西？”；看到“苹果不是蔬菜”，也不能因为多了一个“不”就忘记检查关系。动画展示两张外表相似的卡片，提醒孩子“句型像，不代表意思一定一样”。互动问题：如果只看到“X是Y”，我们还缺什么线索才能知道它们是什么关系？这些卡片是教学类比，不是程序内部真实结构。
+
+### 下一步
+NCA-1.5d：使用新的独立语料，研究上下文中的实体类型证据能否区分类别归属、身份和角色关系；无上下文或证据冲突时必须保留 NEEDS_CONTEXT/UNKNOWN。事实记忆集成继续暂缓。
+
+---
+
 ## 2026-12-01 — NCA-1.5b 中文表达意图门控与修正
 
 ### 问题与拆解
@@ -478,3 +565,65 @@ The early work explored association, uncertainty, active information gathering, 
 ## Historical record quality note
 
 The early NCA-0–0.6 entries above are reconstructed summaries, not substitutes for the original prototype source code. Do not fabricate commit hashes, exact algorithms, datasets, or missing metrics. If original archives or source files are later recovered, append a verification note with exact paths and hashes rather than silently rewriting this history.
+
+---
+
+## 2026-12-01 — NCA-1.5e adversarial context evidence evaluation
+
+### Question and decomposition
+Can the NCA-1.5d resolver be induced to issue confident but unsupported decisions by expired, untrusted, unregistered, contradictory, incomplete, or near-matching evidence?
+1. Expired identity/alias and role evidence.
+2. Untrusted or absent source-registry entries.
+3. Multiple incompatible types for one exact entity.
+4. Similar-but-not-identical entity strings.
+5. Role frames that share a relation label but disagree on their object.
+6. Retain a valid current source when a duplicate source is stale.
+
+### Hypotheses and decision
+Hypothesis A: the NCA-1.5d resolver's source labels are provenance annotations only; without an explicit trust/freshness policy, stale or forged evidence can still drive a resolution.
+Hypothesis B: grouping role frames only by relation name can hide disagreements about the object.
+Decision: preserve nca/context_resolution.py unchanged as the baseline and implement an isolated policy layer in nca/adversarial_context.py. The policy accepts only explicitly registered trusted sources whose valid_until is not earlier than the fixed evaluation date 2026-12-01. It rejects incompatible entity type assignments and conflicting (relation, object) role frames. Fact ingestion remains untouched.
+
+### Implementation
+- Added nca/adversarial_context.py and tests/test_adversarial_context.py.
+- Added 16 authored cases in data/nca_1_5e_adversarial_context.jsonl (4 train / 12 held-out test).
+- Added experiments/evaluate_adversarial_context.py and tests/test_adversarial_corpus.py.
+- Added bilingual protocol docs/NCA_15E_ADVERSARIAL.md and docs/NCA_15E_ADVERSARIAL.zh-CN.md.
+- Added the evaluator to .github/workflows/ci.yml and links/command to README.md.
+- Branch: research/nca-1-5e-adversarial-context. PR will target main; no prior PR is merged by this work.
+
+### Experiment and evidence
+The evaluator compares the original NCA-1.5d resolver with the policy-gated candidate on identical evidence rows. It reports exact status+relation correctness, false resolutions, abstentions, and conflicts overall and on the held-out split. Evaluation date is fixed to 2026-12-01 for reproducibility. CI evidence is pending at the time this entry is written; do not interpret expected outcomes as measured results.
+
+### Failures and corrections during implementation
+- The first corpus-generation attempt exposed malformed rows missing the source-list field; generation was corrected and integrity checks assert 16 unique records and the explicit split sizes.
+- The split is 4 train / 12 test, not 5 / 11; bilingual protocol and test assertions were corrected before CI.
+- This work deliberately avoids treating a source-name string as authentication. The registry is an explicit caller-supplied trust decision, not a cryptographic verification system.
+
+### Limitations
+- Source trust is only as reliable as the caller-supplied registry; there is no publisher authentication or cryptographic signature verification.
+- valid_until is an explicit coarse date cutoff, not temporal reasoning, automatic expiration inference, or historical truth reconstruction.
+- Exact-string entity matching does not solve alias discovery, fuzzy matching, or entity disambiguation.
+- The authored corpus is small and mechanism-aligned; no claim about broad Chinese understanding, causal discovery, or general intelligence.
+- No integration with FactMemory or automatic evidence extraction.
+
+### Child-friendly learning-story seed
+A young librarian keeps three labels on each clue card: who supplied it, whether that supplier is trusted, and whether the clue is still current. If two reliable cards say a city is the capital of two different countries, the librarian does not pick the louder card; they place both on a conflict board. If a card is old or its supplier is not approved, it is set aside. Animation: card arrives → check source badge → check date → compare entity labels → two conflicting role cards → librarian says “we need to verify.” Interactive question: “If two cards have the same title but different answers, should we merge them or stop and ask?” The analogy is educational, not the literal implementation.
+
+### Next question
+After the CI-backed evaluation, inspect every false resolution and abstention by case. Then decide whether source trust needs signed attestations, whether validity must become interval-based, and whether entity identity needs stable IDs rather than names. Do not integrate this layer into fact ingestion until those requirements are independently tested.
+
+### NCA-1.5e CI findings and correction
+- First PR workflow Run #90 failed in the standard-library suite because corpus rows adv11–adv14 had shifted JSON fields: role arrays were parsed from the wrong field. This was a corpus-construction defect, not a reason to relax tests.
+- Corrected those four JSONL records and reran the full PR workflow.
+- Run #91 succeeded on commit 7f4299a5efcc588cee5c3be1579bc2ff830f933b: https://github.com/xinghunbuxiu/nca/actions/runs/46630901309. All 101 unit tests and every benchmark/parser/context/adversarial evaluation step passed.
+- Measured result on 16 authored cases (4 train / 12 held-out test): NCA-1.5d baseline exact status+relation correctness 9/16 (56.25%), 7 false resolutions; NCA-1.5e candidate 16/16 (100%), 0 false resolutions, 6 abstentions, 4 conflicts.
+- Held-out test: baseline 7/12 correct (58.33%), 5 false resolutions; candidate 12/12 correct, 0 false resolutions, 5 abstentions, 3 conflicts.
+- The seven baseline false resolutions were adv01 (expired identity), adv02 (untrusted identity), adv03 (incompatible subject types), adv05 (same relation label but conflicting objects), adv12 (unregistered source), adv13 (expired role frame), and adv14 (ambiguous predicate type). The policy abstains, or marks conflict, in each case.
+- Exact result artifact: experiments/results/nca_1_5e_adversarial_context.json.
+- These numbers are exact agreement on a small hand-authored, mechanism-aligned corpus. They are not estimates of real-world language performance or source-verification accuracy.
+
+### Final-head verification
+- PR #3 latest head: 3a787f25f8dddc6b3ffc9aa5ec265a5e0b74339d; base main remains 66299643fe96305dad263df5dca4a4f519fde7cd.
+- GitHub Actions Run #94 completed successfully on that exact latest head: https://github.com/xinghunbuxiu/nca/actions/runs/46631130305. All 101 unit tests and all seven experiment/evaluation steps passed, including NCA-1.5e.
+- PR #1 and PR #2 remain open and unmerged. PR #3 remains open and unmerged. No merge was performed.
