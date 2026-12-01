@@ -850,3 +850,13 @@ Question: “If three libraries repeat one sentence, do we know that three peopl
 
 ### Next question
 After final CI, inspect all 16 case-level results. Then build an adversarial follow-up: a publisher omits a copy parent, invents a fake origin, or uses a new claim ID for a paraphrase. Determine what the core can safely label UNKNOWN and what requires external attestations or semantic matching.
+
+
+### Post-CI design review — explicit unknown ancestry
+
+- Initial PR CI Run #113 succeeded on the initial 16-case version (150 unit tests; 16/16 authored cases): https://github.com/xinghunbuxiu/nca/actions/runs/46640207865.
+- The first result was not accepted as the final design immediately. During epistemic review, a gap was identified: the model treated every parentless record labeled OBSERVATION as a declared origin, but had no explicit representation for evidence whose ancestry was simply unknown. A caller could otherwise omit lineage and accidentally make it look like a fresh origin.
+- Correction: added an explicit `UNKNOWN` kind with no parents. UNKNOWN contributes no origin root. If a target record, or any ancestor of a COPY/DERIVATION record, has unknown ancestry, the report becomes `INCOMPLETE_LINEAGE`. Known roots remain visible but are not used to conceal incomplete ancestry.
+- Added three regression cases: unknown lineage, copy of unknown lineage, and known-plus-unknown origins. Updated evaluator to assert unknown-lineage counts and changed the corpus description to derive its size dynamically.
+- Updated both language documents, CURRENT_STATE.md, and DEVELOPMENT_MEMORY.md to make UNKNOWN a first-class status.
+- The initial 16/16 result remains a valid record for the initial implementation, but it is superseded by the revised 19-case experiment. A fresh final-head CI run is required; no final pass is claimed yet.
