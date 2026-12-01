@@ -28,3 +28,5 @@ jobs:
         run: python -m experiments.robustness_sweep
       - name: Evaluate Chinese fact parser corpus
         run: python -m experiments.evaluate_chinese_corpus
+      - name: Evaluate Chinese intent gate corpus
+        run: python -m experiments.evaluate_chinese_intent

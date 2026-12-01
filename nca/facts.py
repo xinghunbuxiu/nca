@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 from typing import Iterable
+from .intent import classify_intent
 
 @dataclass(frozen=True)
 class Fact:
@@ -42,13 +43,11 @@ def _clean(value: str) -> str:
 
 def parse_sentence(sentence: str, source: str = "user") -> ParseResult:
     original = sentence.strip()
-    if not original:
-        return ParseResult("UNSUPPORTED", None, "empty input")
+    intent = classify_intent(original)
+    if intent.status != "DECLARATIVE":
+        status = "AMBIGUOUS" if intent.status == "AMBIGUOUS" else "UNSUPPORTED"
+        return ParseResult(status, None, intent.reason)
     text = re.sub(r"[。！？!?；;]+$", "", original).strip()
-    if text.endswith(("吗", "呢")) or any(
-        marker in text for marker in ("可能", "也许", "据说", "传闻", "不确定")
-    ):
-        return ParseResult("UNSUPPORTED", None, "question or uncertain wording")
     for relation, pattern, polarity in _PATTERNS:
         match = pattern.fullmatch(text)
         if not match:
