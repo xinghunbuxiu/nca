@@ -163,9 +163,7 @@ def fit_boundary_threshold(members):
                 if prototype is not None:
                     prototypes[concept_id] = prototype
             ranked = ranked_prototype_distances(row.values, prototypes)
-            if len(ranked) >= 2 and ranked[0][0] > 1e-12:
-                ratios.append(ranked[1][0] / ranked[0][0])
-    return quantile(ratios, 0.05)
+            if len(ranked) >= 2:\n                margins.append(ranked[1][0] - ranked[0][0])\n    return quantile(margins, 0.05)
 
 
 def classify(row, learner, members, density_thresholds, boundary_threshold, policy):
