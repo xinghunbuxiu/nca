@@ -4,7 +4,7 @@
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
 **Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
 **Latest research PR:** [PR #1 — NCA-1.5c](https://github.com/xinghunbuxiu/nca/pull/1)  
-**Latest PR CI:** [Run #79 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46627987529) on head `2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a`  
+**Latest PR CI:** [Run #82 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46628154164) on latest PR head `c97b922cf6c2926760830e1f9ce52f9807034b69`  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -134,7 +134,7 @@ NCA-1.5c: construct a separate contrast set for valid copular statements, proper
 - Independent corpus: data/nca_1_5c_copula_corpus.jsonl (24 original examples, 12 train / 12 held-out test).
 - Bilingual protocols: docs/NCA_15C_COPULA.md and docs/NCA_15C_COPULA.zh-CN.md.
 - Result artifact: experiments/results/nca_1_5c_copula.json.
-- Actions Run #79 passed all existing checks plus the new copula evaluation on PR head 2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a.
+- Actions Run #79 passed all implementation checks on code head 2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a; Run #82 re-ran the full suite successfully on the latest PR head c97b922cf6c2926760830e1f9ce52f9807034b69, including the final bilingual notes, result artifact, and handoff updates.
 - Current parser baseline: 22/24 correct (0.9167); held-out test 10/12. False accepts: “苹果不是蔬菜。” and “北京是中国的首都。”.
 - Isolated candidate surface policy: 24/24 action labels matched (1.0); held-out test 12/12. It marks nominal positive/negative copulas as NEEDS_CONTEXT, recognizes terminal-的 property-shaped predicates as candidates, and delegates explicit relations.
 - No parser integration was made. These are small authored examples and policy-label agreement, not general semantic understanding or truth validation.
