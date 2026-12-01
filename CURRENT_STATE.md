@@ -5,6 +5,7 @@
 **Latest research branch:** `research/nca-1-5h-evidence-lineage`  
 **NCA-1.5h final verified HEAD:** `5c0d82142bb8c43104faf049a82ecbceba1f401a`  
 **NCA-1.5h final CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
+**Latest research log commit:** `9e50c31afb219f91c7c2c6de6e7420a650e0f801`; final state-head CI pending  
 **Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
 **Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
