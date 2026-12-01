@@ -687,3 +687,10 @@ After CI, decide whether the next milestone should add true public-key signature
 - The important policy result: a pre-revocation envelope verifies as VALID_PRE_REVOCATION with trusted_now=False after revocation; post-revocation evidence returns KEY_REVOKED; post-compromise evidence returns KEY_COMPROMISED.
 - No implementation failure occurred in Run #96. The experiment intentionally does not claim public-key signatures: HMAC is symmetric and requires verifier access to the shared secret.
 - Documentation/results commits after Run #96 require a final-head CI run before this branch can be called fully green.
+
+### Final-head CI verification
+- Documentation, result artifact, and handoff updates were included in latest branch HEAD a47b0172f42a7fc29eea92be8ff5c72f837b3d01.
+- GitHub Actions Run #99 completed successfully on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46632318701.
+- Standard-library test suite, controlled learner benchmark, multi-seed robustness sweep, Chinese parser/intent evaluations, copula/context/adversarial-context evaluations, and NCA-1.5f provenance evaluator all passed.
+- NCA-1.5f evaluator: 12/12 cases passed.
+- PR #4 remains open and unmerged; PR #1–#3 also remain open and unmerged. No merge action was taken.
