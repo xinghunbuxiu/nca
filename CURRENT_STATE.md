@@ -4,43 +4,47 @@
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
-## Current verified milestone
+## Start here at every new session
+
+1. Read this file.
+2. Read `docs/DEVELOPMENT_MEMORY.md`.
+3. Read the newest entries in `docs/DEVELOPMENT_LOG.md`.
+4. Inspect the latest referenced source files and GitHub Actions run.
+5. Verify the repository HEAD and CI status before continuing.
+
+## Current verified implementation milestone
 
 **NCA-1.1 — Bounded combination-rule learning**
 
 - Code: `nca/combination.py`
 - Tests: `tests/test_combination.py`
 - Scope: `docs/NCA_11_COMBINATION.md`
-- Latest verified commit: `31215ca27bbe2ca2c81daa46888f7e8fbcca7921`
-- GitHub Actions: https://github.com/xinghunbuxiu/nca/actions/runs/46593509769
-- Recorded result: constructed synthetic data accepted the A+B combination (support 3, precision 100%) while rejecting either individual feature at 75% precision under the 0.8 threshold.
+- Verified commit: `31215ca27bbe2ca2c81daa46888f7e8fbcca7921`
+- Verified CI: https://github.com/xinghunbuxiu/nca/actions/runs/46593509769
+- Synthetic test observation: A+B was retained at support 3 and precision 100%; either feature alone had 75% precision and failed the 0.8 threshold.
 
-## Important limitation
+## Development memory and learning-story records
 
-Input features and labels are supplied by the dataset. The experiment does not extract concepts from raw Chinese text, demonstrate general language understanding, or establish causal reasoning.
+- `docs/DEVELOPMENT_MEMORY.md`: persistent handoff and research rules.
+- `docs/DEVELOPMENT_LOG.md`: chronological milestones, decomposition, decisions, evidence, limitations, and child-friendly story seeds.
+- The historical backfill now covers NCA-0 through NCA-1.1. NCA-0–0.6 are explicitly marked as reconstructed summaries because original prototype artifacts and exact measurements are not all present in the current repository history. Do not invent missing evidence.
 
-## Next task
+## Important research boundaries
 
-Implement **NCA-1.2 — Automatic Feature Discovery**:
-1. Automatically rank candidate feature combinations from training examples.
+Input features and labels remain externally supplied in the rule-learning milestones. These experiments do not demonstrate general Chinese understanding, causal discovery, or general intelligence. Keep one central cognitive core; learning and memory are internal capabilities, not peer agents. Do not load pretrained foundation models or call external LLM APIs in the core experiments.
+
+## Next implementation task
+
+**NCA-1.2 — Automatic Feature Discovery**
+
+1. Rank candidate feature combinations from training examples.
 2. Bound search using maximum feature count and candidate limits.
 3. Prefer simpler sufficient combinations and reduce redundant supersets.
 4. Keep a strict held-out test set untouched during discovery.
 5. Compare against NCA-0.9 single-feature rules and NCA-1.1 bounded combinations.
-6. Test noisy and ambiguous examples; report coverage, accuracy, selective accuracy, and rule count.
-7. Document failure cases and avoid claims beyond the tested dataset.
+6. Test noise and ambiguity; report coverage, accuracy, selective accuracy, rule count, runtime, and search size.
+7. Document failure cases and avoid claims beyond the tested datasets.
 
-## Required workflow for every future session
+## Required end-of-session routine
 
-Read `docs/DEVELOPMENT_MEMORY.md` and the latest entry in `docs/DEVELOPMENT_LOG.md` first. Verify the repository HEAD and the latest matching Actions run before continuing. After implementation, append the decomposition, decisions, tests, evidence, limitations, and next question to the log; update this checkpoint.
-
-## Educational output direction
-
-Every milestone should also produce a small learning-story seed:
-- one question suitable for a beginner;
-- one accurate child-friendly analogy;
-- a sequence of visual scenes;
-- one simple activity or question for the learner;
-- the real technical result and its limitations.
-
-Later, these story seeds can be assembled into illustrated lessons or animation scripts. The educational version must preserve the actual chronology and must not turn analogies into false technical claims.
+Append the actual question decomposition, hypotheses, decision rationale, files changed, commit, tests, measured evidence, failures/corrections, limitations, next question, and learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file. Do not claim CI success until the workflow for the latest relevant commit has completed successfully.
