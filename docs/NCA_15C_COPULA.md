@@ -26,3 +26,12 @@ This experiment evaluates parser decisions, not world knowledge, truth, general 
 ## Next
 
 If the bounded policy remains better on the independent test split, study context resolution using explicit typed evidence. Do not automatically promote the surface classifier into fact memory.
+
+
+## Measured results (Actions Run #79)
+
+On 24 original examples (12 train, 12 held-out test), the current parser matched 22/24 expected actions (0.9167 accuracy): 12/12 train and 10/12 test. Its two held-out false acceptances were “苹果不是蔬菜。” and “北京是中国的首都。”.
+
+The isolated candidate surface policy matched 24/24 predeclared actions (1.0): 12/12 train and 12/12 test. It returns context-needed states for nominal positive/negative copulas, recognizes a terminal 的 predicate only as a property-shaped candidate, and delegates explicit relation phrases to the existing parser.
+
+This is a small, authored, mechanism-aligned contrast set. The score is agreement with the corpus action labels, not evidence of general Chinese semantic understanding or truth validation. The candidate is not integrated into fact ingestion.
