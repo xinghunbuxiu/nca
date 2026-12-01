@@ -1125,3 +1125,19 @@ Run the new unit tests and deterministic evaluator, inspect CI failures, then ad
 - Added adversarial coverage for checkpoint-log rollback (which must be reported as an unanchored tail, not as a proven attack), malformed/partial JSONL, and sequence gaps.
 - The checkpoint rollback test fixture initially encoded a literal backslash-n instead of a JSONL newline; corrected the fixture before the next CI run.
 - Run #147 remains a preserved failed run. The corrected HEAD must pass a fresh full workflow before this milestone is marked verified.
+
+
+### Final NCA-1.5k verification and preserved failures
+
+- Run #147 failed because a truncated ledger whose retained checkpoint referenced a later sequence was reported as CHECKPOINT_SEQUENCE_INVALID rather than CHECKPOINT_MISMATCH. The verifier now classifies this as a checkpoint mismatch, since the checkpoint proves that a later prefix had previously been retained.
+- Run #148 then failed only because the checkpoint-rollback test fixture wrote a literal backslash-n instead of a JSONL line terminator. The fixture was corrected; implementation behavior was not weakened.
+- Final tested HEAD: e7300509ba96d7dfe5708aba13ea431883029ba9.
+- GitHub Actions Run #149 succeeded on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46649365251.
+- Full suite: 189 unit tests passed. All historical experiment steps passed, including NCA-1.5j and NCA-1.5k. Artifact nca-1-5k-ledger-results uploaded (ID 15488817770).
+- NCA-1.5k evaluator results: external checkpoint = ANCHORED; append after checkpoint = UNANCHORED_TAIL (1 entry); rewritten history = CHECKPOINT_MISMATCH. All 3 evaluator assertions passed.
+- Additional tests cover append/reload order, duplicate append, refusing writes to modified ledger, checkpoint truncation, rewritten prefix, post-checkpoint tail, wrong-ledger checkpoint, tampered checkpoint, checkpoint-log rollback, malformed/partial JSONL, sequence gaps, and absence of checkpoints.
+- PR #9 remains open and unmerged. PRs #1–#8 remain open and unmerged. No merge or retarget action was taken.
+
+### Interpretation and remaining gap
+
+NCA-1.5k demonstrates detection of a rewritten or truncated ledger prefix when a valid, independently retained signed checkpoint is available. It does not make the local JSONL file immutable. If the checkpoint log itself is rolled back, an older valid checkpoint may still verify; the current verifier reports the resulting later ledger tail as UNANCHORED_TAIL, but cannot prove that checkpoint rollback occurred without an independently retained latest checkpoint hash or cross-node checkpoint gossip. A single-writer assumption remains; this is not a distributed ledger or consensus protocol.
