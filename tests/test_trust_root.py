@@ -159,6 +159,19 @@ class FiniteTrustRootTests(unittest.TestCase):
         report = self.verify(witness_log=[tampered])
         self.assertEqual(report.witness_log_status, "INVALID_WITNESS_LOG")
 
+
+    def test_fork_after_anchor_sequence_is_detected_even_with_newer_tail(self):
+        fork_one = create_envelope(self.witness, "witness-A", "witness", 1,
+                                   "2026-12-01", {"event": "fork-1"})
+        fork_two = create_envelope(self.witness, "witness-A", "witness", 2,
+                                   "2026-12-01", {"event": "fork-2"},
+                                   fork_one.envelope_hash())
+        fork_three = create_envelope(self.witness, "witness-A", "witness", 3,
+                                     "2026-12-01", {"event": "fork-3"},
+                                     fork_two.envelope_hash())
+        report = self.verify(witness_log=[fork_one, fork_two, fork_three])
+        self.assertEqual(report.witness_log_status, "WITNESS_LOG_ANCHOR_MISMATCH")
+
     def test_root_log_hash_chain_tampering_is_rejected(self):
         tampered = replace(self.anchor1, payload_json='{"statement_type":"changed"}')
         report = self.verify(root_log=[tampered])
