@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-01  
 **Latest research PR:** [PR #9 — NCA-1.5k persistent ledger and signed checkpoints](https://github.com/xinghunbuxiu/nca/pull/9)  
 **Latest research branch:** `research/nca-1-5k-persistent-ledger`  
-**NCA-1.5k latest verified implementation HEAD:** `e7300509ba96d7dfe5708aba13ea431883029ba9`  
-**NCA-1.5k CI:** [Run #149 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649365251), 189 tests; all experiments passed  
-**NCA-1.5k artifact:** `nca-1-5k-ledger-results`, ID `15488817770`  
+**NCA-1.5k latest verified implementation/handoff HEAD:** `d918d466404dcf9b7c7dac31b3b6c9d64f36021d`  
+**NCA-1.5k CI:** [Run #150 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649556049), 189 tests; all experiments passed  
+**NCA-1.5k artifact:** `nca-1-5k-ledger-results`, ID `15488673204`  
 **NCA-1.5j verified HEAD:** `a09516aeb00af399dadaab1bb66da7239e4be136`; [Run #146 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646695037), 176 tests  
 **NCA-1.5h final verified HEAD:** `54d5e5659f015d433a912fedf7d6e4c1964f10e2`; [Run #135 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641611867)  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
