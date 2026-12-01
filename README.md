@@ -46,6 +46,8 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5f Evidence provenance and key lifecycle](docs/NCA_15F_PROVENANCE.md)
 - [NCA-1.5g Public-key signatures and anchored history](docs/NCA_15G_SIGNATURES.md)
 - [NCA-1.5g 公钥证据签名与历史锚定](docs/NCA_15G_SIGNATURES.zh-CN.md)
+- [NCA-1.5h Evidence lineage and source independence](docs/NCA_15H_LINEAGE.md)
+- [NCA-1.5h 证据谱系与来源独立性](docs/NCA_15H_LINEAGE.zh-CN.md)
 - [NCA-1.5f 证据溯源与密钥生命周期](docs/NCA_15F_PROVENANCE.zh-CN.md)
 - [NCA-1.5c 系词边界与上下文需求研究](docs/NCA_15C_COPULA.zh-CN.md)
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
@@ -56,6 +58,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 - Evidence provenance evaluation: `python -m experiments.evaluate_provenance`
 - Ed25519 signature evaluation: `python -m experiments.evaluate_signatures`
 - HMAC/Ed25519 cost comparison: `python -m experiments.compare_signature_costs`
+- Evidence lineage evaluation: `python -m experiments.evaluate_lineage`
 - Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
 - Reproducible benchmark command: `python -m experiments.compare_learners`
 - Robustness sweep command: `python -m experiments.robustness_sweep`
