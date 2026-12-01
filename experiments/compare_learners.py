@@ -28,13 +28,17 @@ MIN_PRECISION = 0.8
 MAX_FEATURES = 2
 
 
-def make_partition(seed: int, per_group: int) -> tuple[Example, ...]:
+def make_partition(
+    seed: int, per_group: int, noise_probability: float = NOISE_PROBABILITY
+) -> tuple[Example, ...]:
     """Generate a fixed balanced distribution with an informative conjunction.
 
     target rows contain signal_a AND signal_b.
     Other rows contain exactly one signal plus negative_marker.
     Independent nuisance features are injected at a fixed probability.
     """
+    if not 0.0 <= noise_probability <= 1.0:
+        raise ValueError("noise_probability must be between 0 and 1")
     rng = random.Random(seed)
     rows: list[Example] = []
     groups = (
@@ -46,7 +50,7 @@ def make_partition(seed: int, per_group: int) -> tuple[Example, ...]:
         for index in range(per_group):
             features = set(base_features)
             for noise_index in range(NOISE_FEATURES):
-                if rng.random() < NOISE_PROBABILITY:
+                if rng.random() < noise_probability:
                     features.add(f"nuisance_{noise_index:02d}")
             rows.append(Example(
                 entity=f"{group}_{seed}_{index:03d}",
