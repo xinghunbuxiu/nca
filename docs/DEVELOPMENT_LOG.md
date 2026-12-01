@@ -1,4 +1,4 @@
-## 2026-12-01 — NCA-1.5a 中文事实语料与解析器基线（CI待验证）
+## 2026-12-01 — NCA-1.5a 中文事实语料与解析器基线（CI成功）
 
 ### 问题与拆解
 从 NCA-0.7 的有限句式解析器开始，先回答“句子能否被正确转成事实”，暂不把推理能力混入同一指标。拆为：建立人工标准语料、明确 provenance 与 train/test、定义解析/拒绝/歧义标签、编写只读评价器、加入 CI 和中英文协议。
@@ -15,7 +15,16 @@
 - 语料实现提交：`e2114f37c9b92598c30e8feffed26856b1894863`；后续文档/CI/交接提交以 main 历史为准。
 
 ### 实验与证据
-执行命令：`python -m experiments.evaluate_chinese_corpus`。GitHub Actions 对最终提交的结果尚待确认；在 CI 完成前不把预期指标写成实测结论。评价器只调用现有 `parse_sentence`，不训练、不更新规则、不触碰事实记忆。
+执行命令：`python -m experiments.evaluate_chinese_corpus`。GitHub Actions run #71（commit `6c0bd8808d7df1bf72f1d9102086b99a0d56202d`）成功，包含标准测试、NCA-1.3 benchmark、NCA-1.4 sweep 和中文语料评价。评价器只调用现有 `parse_sentence`，不训练、不更新规则、不触碰事实记忆。
+
+### 实测结果与失败分析
+- 语料 20 条；解析器接收 16 条；完全匹配 12 条。
+- extraction precision = 0.75；recall = 1.00。
+- 不支持句拒绝率 = 0.50（4 条中拒绝 2 条）；歧义句拒绝率 = 0.50（4 条中拒绝 2 条）。
+- train 14 条：10 exact、2 ambiguous accept；test 6 条：2 exact、2 unsafe accept。
+- 两条 test 错误接收：“有人说巴黎位于法国。”被误切成 subject=“有人说巴黎”；“猫为什么需要水？”被误判为肯定的 REQUIRES 陈述。
+- 两条歧义接收：“苹果是水果。”、“苹果是红色的。”均被通用“是”模板接收。
+- 结果 JSON 保存在 `experiments/results/nca_1_5a_parser_baseline.json`。
 
 ### 失败风险与修正原则
 预期最重要的失败类别是：转述句中嵌套出现“位于/需要”可能被错误抽取；“为什么……”问句可能被宽松模板误接收；“苹果是水果/红色”这类“是”句有类别/描述歧义。保留错误，先分析原因，不通过改标、删样本或查看 test 后调参掩盖。

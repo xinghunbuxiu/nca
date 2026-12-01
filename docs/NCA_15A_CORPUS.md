@@ -28,3 +28,20 @@ A small authored corpus diagnoses only this finite grammar. Accepting `苹果是
 This milestone evaluates sentence-to-fact extraction only. A later inference experiment must supply gold facts directly and evaluate held-out compositional queries separately. Parser errors are not inference errors; a correctly extracted statement is not thereby proven true.
 
 Twenty examples cannot estimate broad Chinese performance, dialect coverage, or domain transfer. Entity normalization is currently exact surface trimming only. Next: inspect every false acceptance and design a bounded entity-normalization experiment without tuning on held-out examples.
+
+## Measured baseline (Actions run #71)
+
+On the 20-example authored corpus, the unchanged NCA-0.7 parser accepted 16 examples and produced 12 exact facts:
+- Precision: 0.75 (12/16).
+- Recall: 1.00 (12/12 supported examples).
+- Unsupported rejection: 0.50 (2/4).
+- Ambiguous rejection: 0.50 (2/4).
+- Train split: 10 exact facts among 14 examples; 2 ambiguous acceptances.
+- Test split: 2 exact facts among 6 examples; 2 unsafe acceptances.
+
+False acceptances are informative:
+- `有人说巴黎位于法国。` is parsed as though the whole prefix `有人说巴黎` were the subject.
+- `猫为什么需要水？` is parsed as a declarative REQUIRES fact because the pattern matches a substring shape without recognizing the causal-question intent.
+- `苹果是水果。` and `苹果是红色的。` are accepted by the generic copula template despite being marked ambiguous in this corpus.
+
+This is a diagnostic baseline on 20 authored examples, not a population estimate. The two unsafe acceptances occur in the held-out split; do not tune against these test examples. The next parser change should be motivated by a general rule (e.g. reject interrogative intent and reported-speech framing), then evaluated on a newly authored test set.
