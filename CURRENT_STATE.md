@@ -5,11 +5,12 @@
 **Current research branch:** `research/nca-2-0c-unsupervised-feature-relevance`  
 **Latest research PR:** [PR #15 — NCA-2.0c unsupervised feature relevance](https://github.com/xinghunbuxiu/nca/pull/15), open/unmerged  
 **PR #15 base:** `research/nca-2-0b-adversarial-concepts` (stacked incremental diff)  
-**Latest validated implementation HEAD:** `25e121f9276e8aece4af7d94e4e95fbd052194a8`  
-**NCA-2.0c PR CI:** [Run #249 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46667709218)  
+**Latest validated branch HEAD:** `69ea8882d8a56a1bebb4beef8fc3e9b19ad31449`  
+**NCA-2.0c PR CI:** [Run #264 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668138844)  
+**NCA-2.0c push CI:** [Run #263 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668126450)  
 **NCA-2.0c tests:** 246/246 unit tests; 6 evaluator assertions passed  
-**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15497522611`  
-**PRs #1–#15:** open and unmerged; no merge action has been taken. Documentation/handoff commits after the validated implementation HEAD are being checked by the current branch CI.  
+**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15499101877`  
+**PRs #1–#15:** open and unmerged; no merge action has been taken. Latest validated HEAD above includes corrected bilingual sample counts.  
 **Previous validated implementation:** NCA-2.0a HEAD `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`; current docs/log now include NCA-2.0b.  
 **PRs #1–#14:** all open and unmerged; no merge action has been taken.
 
@@ -73,8 +74,8 @@ Start with a tiny controlled environment and measure concept accuracy, relation 
 - Evaluator: `experiments/evaluate_feature_relevance.py`; tests: `tests/test_feature_relevance.py` (6 tests); evaluator assertions: 6.
 - Bilingual docs: `docs/NCA_20C_FEATURE_RELEVANCE.md`, `docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md`.
 - Production `ConceptLearner` unchanged; raw, training-only z-score, training-only robust scaling, correlation redundancy pruning, and variance-ranking controls are evaluator-only.
-- PR Run #249 success on HEAD `25e121f9276e8aece4af7d94e4e95fbd052194a8`; 246 unit tests passed.
-- Artifact `nca-2-0c-feature-relevance-results`, ID `15497522611`.
+- PR Run #264 and push Run #263 success on HEAD `69ea8882d8a56a1bebb4beef8fc3e9b19ad31449`; 246 unit tests and 6 evaluator assertions passed.
+- Artifact `nca-2-0c-feature-relevance-results`, ID `15499101877`.
 - Held-out pairwise distance AUC in the fixed synthetic scenarios: robust scaling 1.0 on all four; raw 0.470/1.000/0.568/1.000; z-score 0.733/1.000/0.725/0.999; high-variance top-3 fails on high-variance-noise data (0.626); correlation pruning reduces the redundant scenario from 5 to 3 dimensions while preserving AUC 1.0.
 - One fixed seed only; no universal feature relevance or semantic claim.
 - Initial test failure at noise sigma 0.008 yielded AUC 0.893; the control noise was reduced to 0.003 to establish the intended low-variance-but-separable counterexample. Historical failed runs remain in Actions.
