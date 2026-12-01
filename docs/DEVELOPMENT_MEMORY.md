@@ -161,3 +161,15 @@ At the end of a work session:
 - NCA-2.0b confirms complete-link can be overly conservative (high precision, lost recall); single-link and centroid-link may recover clean groups but require chain/overlap adversarial tests before selection.
 - Do not silently impute missing values. Explicit rejection is the current behavior, not missing-data support.
 - Keep the one-core architecture and do not add language interfaces, LLM APIs, or agent peers before the concept mechanism has a justified robustness strategy.
+
+
+## NCA-2.0c feature relevance research guardrails
+
+- Keep production `ConceptLearner` unchanged until a preprocessing/filtering mechanism survives multi-seed adversarial evaluation.
+- Every transform and selector must be fitted from training observations only. Hidden labels may be used only in the evaluator's scoring stage.
+- Scaling is not feature relevance: z-score and robust scaling change units, not the meaning or task value of a dimension.
+- Low variance does not imply irrelevance; high variance does not imply usefulness.
+- Correlation pruning detects only the redundancy represented by its correlation measure. It cannot classify independent dimensions as signal versus noise.
+- Preserve the identifiability boundary: without extra assumptions, labels, or interventions, general task relevance cannot be inferred from unlabeled observations alone.
+- Report held-out pairwise distance AUC as a geometry-ranking metric, not as clustering accuracy or semantic understanding. Count ties as one half.
+- Next NCA-2.0d should test multiple seeds, heavy-tailed noise, extreme outlier contamination, correlated noise, dimensionality growth, and distribution shift before any production integration.
