@@ -245,7 +245,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 
 
 
-## NCA-1.5g — Ed25519 public-key evidence signatures (implementation verified; final handoff CI pending)
+## NCA-1.5g — Ed25519 public-key evidence signatures (implementation and handoff verified; current-state update CI pending)
 
 - Branch: `research/nca-1-5g-ed25519-signatures`; PR #5: https://github.com/xinghunbuxiu/nca/pull/5 (open, unmerged; base main).
 - Branch starts from NCA-1.5f final verified commit `2911f208534fcc7c96d4286a4cd81420dbde40bb`. Since PR #1–#4 remain unmerged, PR #5's base-main diff includes the preceding research stack. Do not merge or retarget automatically.
@@ -257,7 +257,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Tests: `tests/test_signatures.py`, `tests/test_signature_evaluation.py`; evaluator: `experiments/evaluate_signatures.py` (12 deterministic mechanism cases).
 - Cost experiment: `experiments/compare_signature_costs.py`; CI writes `experiments/results/nca_1_5g_signature_costs.json` and uploads artifact `nca-1-5g-signature-costs`.
 - Bilingual protocol: `docs/NCA_15G_SIGNATURES.md` and `docs/NCA_15G_SIGNATURES.zh-CN.md`.
-- GitHub Actions Run #105 passed on implementation HEAD `e15e95450fbf3529e7a2ea34dc92f11b57d86177`: https://github.com/xinghunbuxiu/nca/actions/runs/46637134884. It passed 134 unit tests, all previous experiments, 12 signature mechanism cases, the cost benchmark, and artifact upload.
+- GitHub Actions Run #105 passed on implementation HEAD `e15e95450fbf3529e7a2ea34dc92f11b57d86177`: https://github.com/xinghunbuxiu/nca/actions/runs/46637134884. It passed 134 unit tests, all previous experiments, 12 signature mechanism cases, the cost benchmark, and artifact upload. Final handoff-head Run #108 also passed on `d7a890765dfe8cada6109cdfc71eab4459fe6075`: https://github.com/xinghunbuxiu/nca/actions/runs/46637397311.
 - Measured on one Python 3.11.18 / cryptography 47.0.0 Linux Azure runner: HMAC sign 1,203.1 ns/message; Ed25519 sign 26,702.7 ns; HMAC verify 1,248.0 ns; Ed25519 verify 88,310.6 ns. Ed25519 was about 22.2× slower for signing and 70.8× for verification in this run.
 - Compact envelope sizes: HMAC 337 bytes; Ed25519 364 bytes (+27 bytes, about 8.0%). HMAC secret and Ed25519 public key were both 32 bytes. Binary signature sizes: 32 vs 64 bytes. Encoded signature sizes: 64 vs 88 bytes.
 - Benchmark artifact ID: `15481852308`, uploaded by Run #105.
