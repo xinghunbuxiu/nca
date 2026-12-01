@@ -4,14 +4,14 @@
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0a-unsupervised-concepts`  
 **Latest research PR:** [PR #13 — NCA-2.0a unlabeled concept formation](https://github.com/xinghunbuxiu/nca/pull/13), open/unmerged  
-**PR #12 base:** `research/nca-1-5m-receipt-head-anchors` (stacked incremental diff)  
-**Latest validated implementation HEAD:** `50e4bb45b37c8714412684ec526c6f68fa6343df`  
-**NCA-1.5n PR CI:** [Run #199 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46659122380)  
-**NCA-1.5n push CI:** [Run #198 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46659110751)  
-**NCA-1.5n tests:** 222/222 unit tests; all historical evaluators and NCA-1.5n evaluator passed  
-**NCA-1.5n artifact:** `nca-1-5n-finite-trust-root-results`, ID `15493432537`  
-**Latest documentation/log commit before this handoff refresh:** `65d288608de837a35a9aeb5f434343e2c49e506d`  
-**PRs #1–#12:** all open and unmerged; no merge action has been taken.
+**PR #13 base:** `research/nca-1-5n-finite-trust-root` (stacked incremental diff)  
+**Latest validated implementation HEAD:** `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`  
+**NCA-2.0a PR CI:** [Run #212 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46660654942)  
+**NCA-2.0a push CI:** [Run #211 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46660641270)  
+**NCA-2.0a tests:** 236/236 unit tests; 11 evaluator assertions passed  
+**NCA-2.0a artifact:** `nca-2-0a-unsupervised-concepts-results`, ID `15494127714`  
+**Latest documentation/log commit before this handoff refresh:** `f8daa000628ceecd159ea6556acc1767c6aac51e`  
+**PRs #1–#13:** all open and unmerged; no merge action has been taken.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
 
