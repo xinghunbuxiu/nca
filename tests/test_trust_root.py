@@ -40,14 +40,14 @@ class FiniteTrustRootTests(unittest.TestCase):
         report = self.verify(copies=[RetainedRootHead(1, self.anchor1.envelope_hash())])
         self.assertEqual(report.root_log_status, "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY")
         self.assertEqual(report.witness_log_status, "WITNESS_LOG_ANCHORED")
-        self.assertTrue(report.root_latestness_proven)
+        self.assertTrue(report.root_head_matches_retained_copy)
         self.assertFalse(report.rollback_proven)
         self.assertFalse(report.independence_proven)
 
     def test_root_key_pin_without_external_copy_does_not_prove_latestness(self):
         report = self.verify()
         self.assertEqual(report.root_log_status, "ROOT_KEY_PINNED_NO_EXTERNAL_COPY")
-        self.assertFalse(report.root_latestness_proven)
+        self.assertFalse(report.root_head_matches_retained_copy)
         self.assertEqual(report.witness_log_status, "WITNESS_LOG_ANCHORED")
 
     def test_witness_log_behind_root_anchor(self):
