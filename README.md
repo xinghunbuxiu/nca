@@ -87,3 +87,7 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5i 带数字签名的证据谱系声明](docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md)
 - [NCA-1.5j Independent witnesses and collection events](docs/NCA_15J_WITNESSES.md)
 - [NCA-1.5j 独立见证者与采集事件](docs/NCA_15J_WITNESSES.zh-CN.md)
+
+- [NCA-1.5k Persistent evidence ledger and external checkpoints](docs/NCA_15K_LEDGER.md)
+- [NCA-1.5k 持久化证据账本与外部检查点](docs/NCA_15K_LEDGER.zh-CN.md)
+- [NCA-1.5k scope and decision record](docs/NCA_15K_SCOPE.md)
