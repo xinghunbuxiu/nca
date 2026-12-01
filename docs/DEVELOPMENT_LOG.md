@@ -1228,7 +1228,7 @@ NCA-1.5l 能交换检查点保留回执，但 retainer 自己的 receipt log 仍
 - 新增 `create_retainer_head_attestation()`：见证节点对完整 receipt envelope 签署保留声明。
 - 新增 `verify_retainer_receipt_head()`：验证当前 retainer receipt chain、witness attestation chains、内嵌 receipt 与 checkpoint 签名和字段绑定，再比较链头。
 - 新增状态：MATCHES_ATTESTED_HEAD、BEHIND_PREVIOUSLY_ATTESTED_HEAD、UNANCHORED_NEW_HEAD、RETAINER_EQUIVOCATION、WITNESS_VIEW_REGRESSION、INCOMPLETE_WITNESSES、NO_EXTERNAL_HEAD_ANCHOR、INVALID_WITNESS_CHAIN、INVALID_WITNESS_ATTESTATION。
-- 新增9个机制测试（含共享 witness 全局 attestation 链覆盖多个 retainer）和独立评价器。
+- 新增10个机制测试（含共享 witness 全局 attestation 链覆盖多个 retainer）和独立评价器。
 - 新增中英文协议文档、README入口、CI evaluator和artifact上传。
 - 分支：`research/nca-1-5m-receipt-head-anchors`，从已验证 NCA-1.5l handoff HEAD `4bb9b587b1571fefd4bc4864dc39f8362abae82f` 创建。
 - PR #10 仍开放且未合并；NCA-1.5m 将以 PR #10 分支为 base，保持增量堆叠。
