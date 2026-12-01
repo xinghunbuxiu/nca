@@ -134,7 +134,7 @@ def verify_root_anchored_witness_log(
                       reason="root signature, sequence, or hash-link verification failed")
 
     active_key_id = pinned_root_key_id
-    latest_anchor = None
+    latest_anchors: dict[str, tuple[int, str]] = {}
     generation = 1
     findings = []
     for item in roots:
@@ -150,11 +150,18 @@ def verify_root_anchored_witness_log(
             if kind == ROOT_ANCHOR_TYPE:
                 if set(payload) != _ANCHOR_KEYS or payload.get("root_source_id") != root_id:
                     raise ValueError("root anchor fields or identity are invalid")
+                witness_id = payload["witness_source_id"]
                 seq, digest = payload["witness_log_sequence"], payload["witness_log_head_hash"]
-                if (not isinstance(seq, int) or isinstance(seq, bool) or seq < 1
+                if (not isinstance(witness_id, str) or not witness_id.strip()
+                    or not isinstance(seq, int) or isinstance(seq, bool) or seq < 1
                     or not isinstance(digest, str) or len(digest) != 64):
-                    raise ValueError("witness anchor sequence or hash is invalid")
-                latest_anchor = (payload["witness_source_id"], seq, digest)
+                    raise ValueError("witness identity, anchor sequence, or hash is invalid")
+                previous_anchor = latest_anchors.get(witness_id)
+                if previous_anchor and seq < previous_anchor[0]:
+                    raise ValueError("root log contains a regressing witness anchor")
+                if previous_anchor and seq == previous_anchor[0] and digest != previous_anchor[1]:
+                    raise ValueError("root log contains conflicting witness anchors at one sequence")
+                latest_anchors[witness_id] = (seq, digest)
             elif kind == ROOT_ROTATION_TYPE:
                 if set(payload) != _ROTATION_KEYS or payload.get("root_source_id") != root_id:
                     raise ValueError("root rotation fields or identity are invalid")
@@ -181,7 +188,9 @@ def verify_root_anchored_witness_log(
     if copies:
         by_sequence = {}
         for copy in copies:
-            if copy.sequence < 1 or len(copy.envelope_hash) != 64:
+            if (not isinstance(copy.sequence, int) or isinstance(copy.sequence, bool)
+                or copy.sequence < 1 or not isinstance(copy.envelope_hash, str)
+                or len(copy.envelope_hash) != 64):
                 return report("INVALID_RETAINED_ROOT_COPY", "NOT_CHECKED",
                               findings=findings, reason="retained root head copy is malformed")
             by_sequence.setdefault(copy.sequence, set()).add(copy.envelope_hash)
@@ -208,12 +217,9 @@ def verify_root_anchored_witness_log(
             latestness = True
 
     if not witnesses:
-        empty_status = "WITNESS_LOG_BEHIND_ROOT_ANCHOR" if latest_anchor else "EMPTY_WITNESS_LOG"
-        return report(root_status, empty_status,
-                      anchor_seq=latest_anchor[1] if latest_anchor else None,
+        return report(root_status, "EMPTY_WITNESS_LOG",
                       latest=latestness, findings=findings,
-                      reason="no witness entries were presented; a root anchor exists" if latest_anchor
-                      else "root chain verified; witness log is empty")
+                      reason="root chain verified; witness log is empty")
     witness_chain = verify_chain(witnesses, {
         key_id: record for key_id, record in key_registry.items()
         if record.source_id == witnesses[0].source_id
@@ -224,11 +230,12 @@ def verify_root_anchored_witness_log(
                       anchor_seq=latest_anchor[1] if latest_anchor else None,
                       latest=latestness, findings=findings,
                       reason="witness signature, sequence, or hash-link verification failed")
-    if latest_anchor is None or latest_anchor[0] != witnesses[0].source_id:
+    latest_anchor = latest_anchors.get(witnesses[0].source_id)
+    if latest_anchor is None:
         return report(root_status, "NO_WITNESS_ROOT_ANCHOR",
                       latest=latestness, findings=findings,
                       reason="no root statement anchors this witness identity")
-    anchored_seq, anchored_hash = latest_anchor[1], latest_anchor[2]
+    anchored_seq, anchored_hash = latest_anchor
     presented_seq = witnesses[-1].sequence
     if presented_seq < anchored_seq:
         status = "WITNESS_LOG_BEHIND_ROOT_ANCHOR"
