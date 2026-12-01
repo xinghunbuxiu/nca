@@ -1,15 +1,14 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #5 — NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5)  
-**Latest research branch:** `research/nca-1-5g-ed25519-signatures`  
-**Latest verified implementation HEAD:** `e15e95450fbf3529e7a2ea34dc92f11b57d86177`  
-**Latest implementation CI:** [Run #105 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637134884)  
-**Latest verified handoff HEAD:** `ba379b4624537b99ff1ce5a52ca4bb23d647c149`  
-**Latest handoff CI:** [Run #111 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637648793)  
-**Latest main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
-**Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Earlier research PRs #1–#4:** open and unmerged; no merge action has been taken  
+**Latest research PR:** NCA-1.5h evidence lineage — PR creation pending  
+**Latest research branch:** `research/nca-1-5h-evidence-lineage`  
+**NCA-1.5h implementation under test:** branch commits beginning `88231e0`; full branch head will be recorded after final CI  
+**Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
+**Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
+**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
+**Latest recorded main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
+**Earlier research PRs #1–#5:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -268,4 +267,24 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - The first benchmark draft's nested loop was corrected before accepting results; the HMAC comparison key was corrected from 33 to 32 bytes. Run #105 contains the accepted measurements.
 - Latest research log includes decomposition, decisions, experiment, limitations, failure correction, and child-friendly story seed in `docs/DEVELOPMENT_LOG.md`.
 - Next: NCA-1.5h should study evidence independence and lineage so repeated copies of one upstream claim are not counted as independent corroboration.
+
+
+
+## NCA-1.5h — Evidence lineage and source-origin diversity (CI pending)
+
+- Branch: `research/nca-1-5h-evidence-lineage`, created from the verified NCA-1.5g final commit `55ffe22b9708f4874a38def37b424f5cd696c75b`.
+- Previous PR #5 remains open/unmerged; PRs #1–#4 also remain open/unmerged. No merge or retarget operation was performed.
+- New isolated module: `nca/lineage.py`.
+- Data model: `EvidenceRecord(evidence_id, source_id, claim_id, kind, parent_ids)`; kinds are OBSERVATION, COPY, DERIVATION.
+- Validation: non-empty identifiers, unique evidence IDs, supported kinds, observation-without-parents, copy/derivation-with-parent, existing parent references, COPY claim identity consistency, no self-links, no duplicate parent links, and DAG cycle rejection.
+- Analysis: trace declared ancestry to OBSERVATION roots; deduplicate by source ID; compare publisher count with declared origin-source count. Statuses: NO_EVIDENCE, SINGLE_ORIGIN, MULTIPLE_DECLARED_ORIGINS.
+- Critical epistemic boundary: `independence_proven=False` always. Multiple roots mean multiple declared origins, not verified independent observations. Missing or dishonest lineage cannot be detected by this graph alone.
+- Corpus: `data/nca_1_5h_lineage_cases.jsonl` (16 authored deterministic cases).
+- Evaluator: `experiments/evaluate_lineage.py`; tests: `tests/test_lineage.py`, `tests/test_lineage_evaluation.py`.
+- Bilingual docs: `docs/NCA_15H_LINEAGE.md`, `docs/NCA_15H_LINEAGE.zh-CN.md`.
+- CI now runs the lineage evaluator and uploads `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-results`.
+- README includes both bilingual research links and the reproducible command.
+- CI status: pending; do not report case results until the final branch-head workflow succeeds and the uploaded JSON is inspected.
+- Limitations: caller-supplied claim IDs; no semantic duplicate/paraphrase detection; no source identity registry; no proof that declared observations happened or are independent; no FactMemory integration; no conversion to probability/confidence.
+- Next: inspect CI and result artifact; add adversarial cases for omitted/forged lineage and test whether a conservative policy can surface unknown ancestry rather than assuming independent origin.
 
