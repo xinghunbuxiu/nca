@@ -198,3 +198,12 @@ At the end of a work session:
 - A local density threshold is an empirical training support estimate, not a calibrated probability or guaranteed confidence bound. Dense novel regions and drift remain adversarial cases.
 - Do not choose a universal winner from a small synthetic benchmark. Keep per-scenario and per-seed results visible, and retain failure cases.
 - No production learner integration, online drift adaptation, language understanding, causal claim, or general-intelligence claim follows from this evaluator alone.
+
+
+### NCA-2.0e calibration correction
+
+- The first NCA-2.0e implementation used a ratio (second prototype distance divided by nearest prototype distance) for the uncertainty boundary.
+- PR CI Run #320 exposed that this ratio rejected every deliberately far directional outlier in the test case. The intended failure hypothesis was not demonstrated; the test expectation was invalid for the chosen calibration.
+- Replace the ratio with an absolute margin: second-nearest prototype distance minus nearest prototype distance. Calibrate its 5th percentile using training-only leave-one-out prototypes.
+- This correction does not establish that margin-only rejection is an OOD detector. It is specifically intended to test whether a large absolute separation can be misleading when both candidate prototypes are far away.
+- Preserve Run #320 as a failed experimental attempt. Validate the corrected exact HEAD before making any performance claim.
