@@ -776,3 +776,10 @@ NCA-1.5h should examine evidence independence and lineage: if five nodes repeat 
 - After bilingual measured results and the current-state handoff were committed, GitHub Actions Run #108 completed successfully on final handoff HEAD `d7a890765dfe8cada6109cdfc71eab4459fe6075`: https://github.com/xinghunbuxiu/nca/actions/runs/46637397311.
 - The final handoff-head workflow passed the 134-test suite, all existing benchmark/parser/context/provenance steps, the 12-case Ed25519 evaluator, the HMAC/Ed25519 cost benchmark, and artifact upload.
 - PR #5 remains open and unmerged. PR #1–#4 remain open and unmerged. No merge action was taken.
+
+
+### Handoff metadata correction
+
+- A post-commit inspection found that the NCA-1.5g section and final CI results were updated, but the top metadata block of `CURRENT_STATE.md` still displayed an older NCA-1.5d/1.5c handoff. The initial scripted header replacement had not matched the file and therefore changed no header lines.
+- This was detected by fetching the exact committed file, not inferred from the update response. The next commit corrects the header explicitly and will receive its own CI run.
+- This is a documentation/automation defect only; it does not change the tested NCA implementation or Run #108 results.
