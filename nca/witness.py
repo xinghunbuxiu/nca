@@ -107,11 +107,14 @@ def verify_collection_events(envelopes: Iterable[EvidenceEnvelope],
             return WitnessReport("INVALID_EVENT_PAYLOAD", (), tuple(statuses), 0,
                                  False, False, False, "observed_at is not an ISO date")
         grouped.setdefault(p["event_id"], []).append(p)
-    if len(items) % 2 or len(grouped) != len(items) // 2:
+    if len(items) % 2:
         return WitnessReport("INCOMPLETE_WITNESS_PAIR", tuple(grouped), tuple(statuses), 0,
                              False, False, False, "each event needs exactly two signatures")
     seen_nonces, witnessed = set(), []
     for event_id, pair in grouped.items():
+        if len(pair) > 2:
+            return WitnessReport("REPLAY_DETECTED", tuple(witnessed), tuple(statuses), 0,
+                                 False, False, False, "event_id was repeated in this batch")
         if len(pair) != 2:
             return WitnessReport("DUPLICATE_OR_MISSING_ROLE", tuple(witnessed), tuple(statuses), 0,
                                  False, False, False, "exactly two signatures required")
