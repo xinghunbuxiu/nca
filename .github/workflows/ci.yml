@@ -34,3 +34,5 @@ jobs:
         run: python -m experiments.evaluate_copula_boundaries
       - name: Evaluate context resolution experiment
         run: python -m experiments.evaluate_context_resolution
+      - name: Evaluate adversarial context experiment
+        run: python -m experiments.evaluate_adversarial_context
