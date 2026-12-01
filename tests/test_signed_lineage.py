@@ -1,7 +1,7 @@
 import dataclasses
 import unittest
 from nca.lineage import EvidenceRecord
-from nca.signatures import PublicKeyRecord, generate_keypair
+from nca.signatures import PublicKeyRecord, create_envelope, generate_keypair
 from nca.signed_lineage import sign_lineage_record, verify_signed_lineage
 
 class SignedLineageTests(unittest.TestCase):
@@ -63,6 +63,20 @@ class SignedLineageTests(unittest.TestCase):
         b = EvidenceRecord("e-B", "source-B", "claim-B", "COPY", ("e-A",))
         self.assertEqual(self.verify([self.sign(a), self.sign(b, "B")]).status,
                          "INVALID_LINEAGE_GRAPH")
+    def test_signed_payload_with_non_string_identity_is_rejected(self):
+        payload = {"attestation_type": "NCA_LINEAGE_V1", "evidence_id": [],
+                   "source_id": "source-A", "claim_id": "c",
+                   "kind": "OBSERVATION", "parent_ids": []}
+        e = create_envelope(self.private_a, "source-A", "key-A", 1,
+                            "2026-12-01", payload)
+        self.assertEqual(self.verify([e]).status, "INVALID_ATTESTATION_PAYLOAD")
+    def test_signed_source_field_cannot_disagree_with_signer(self):
+        payload = {"attestation_type": "NCA_LINEAGE_V1", "evidence_id": "e",
+                   "source_id": "source-B", "claim_id": "c",
+                   "kind": "OBSERVATION", "parent_ids": []}
+        e = create_envelope(self.private_a, "source-A", "key-A", 1,
+                            "2026-12-01", payload)
+        self.assertEqual(self.verify([e]).status, "SOURCE_BINDING_MISMATCH")
     def test_compromised_key_withholds_current_trust(self):
         e = self.sign(EvidenceRecord("e", "source-A", "c", "OBSERVATION"))
         registry = {"key-A": dataclasses.replace(self.registry["key-A"],
