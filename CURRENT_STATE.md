@@ -1,8 +1,12 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Last verified implementation HEAD:** `9a4f99e1aacb90a5ece36da7def54d4d513f8eb7`  
-**Latest full CI:** [Run #77 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626277406)  
+**Latest research PR:** [PR #2 — NCA-1.5d](https://github.com/xinghunbuxiu/nca/pull/2)  
+**Latest full CI:** [Run #88 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46629027345) on implementation-and-log HEAD `a01a20ae1d801ab6b27783e1edad5063ffbbd1a3`  
+**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
+**Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
+**Latest research PR:** [PR #1 — NCA-1.5c](https://github.com/xinghunbuxiu/nca/pull/1)  
+**Latest PR CI:** [Run #82 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46628154164) on implementation/result head `c97b922cf6c2926760830e1f9ce52f9807034b69`; later commits only update handoff and research log  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -125,6 +129,38 @@ Inspect the NCA-1.5a per-example errors, then design a bounded entity-normalizat
 
 NCA-1.5c: construct a separate contrast set for valid copular statements, property descriptions, class membership, identity, and relation-token overlap. Measure false rejection and ambiguity calibration before expanding the parser. Keep entity normalization and inference evaluation separate.
 
+## NCA-1.5c — Copula boundaries (implemented on PR branch; CI passed)
+
+- PR: [#1](https://github.com/xinghunbuxiu/nca/pull/1), branch: research/nca-1-5c-copula-boundaries.
+- Candidate module: nca/copula.py; evaluator: experiments/evaluate_copula_boundaries.py.
+- Independent corpus: data/nca_1_5c_copula_corpus.jsonl (24 original examples, 12 train / 12 held-out test).
+- Bilingual protocols: docs/NCA_15C_COPULA.md and docs/NCA_15C_COPULA.zh-CN.md.
+- Result artifact: experiments/results/nca_1_5c_copula.json.
+- Actions Run #79 passed all implementation checks on code head 2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a; Run #82 re-ran the full suite successfully on the latest PR head c97b922cf6c2926760830e1f9ce52f9807034b69, including the final bilingual notes, result artifact, and handoff updates.
+- Current parser baseline: 22/24 correct (0.9167); held-out test 10/12. False accepts: “苹果不是蔬菜。” and “北京是中国的首都。”.
+- Isolated candidate surface policy: 24/24 action labels matched (1.0); held-out test 12/12. It marks nominal positive/negative copulas as NEEDS_CONTEXT, recognizes terminal-的 property-shaped predicates as candidates, and delegates explicit relations.
+- No parser integration was made. These are small authored examples and policy-label agreement, not general semantic understanding or truth validation.
+
+## Next research task
+
+NCA-1.5d: test whether explicit context can resolve nominal copulas. Use a new independent corpus with typed entity evidence and controlled contrasts for class membership, identity, and role relations. Compare no-context abstention with context-supported resolution; preserve UNKNOWN when evidence is absent or conflicting. Keep fact ingestion unchanged until the context policy passes held-out evaluation.
+
+## NCA-1.5d — Context-supported nominal copula resolution (PR; CI passed)
+
+- PR: [#2](https://github.com/xinghunbuxiu/nca/pull/2); branch: research/nca-1-5d-context-resolution.
+- Isolated resolver: nca/context_resolution.py. No changes to nca/facts.py or fact-memory ingestion.
+- Corpus: data/nca_1_5d_context_corpus.jsonl (14 original cases; 6 train / 8 held-out test).
+- Evaluator: experiments/evaluate_context_resolution.py; tests: tests/test_context_resolution.py and tests/test_context_corpus.py.
+- Bilingual protocols: docs/NCA_15D_CONTEXT.md and docs/NCA_15D_CONTEXT.zh-CN.md.
+- Result artifact: experiments/results/nca_1_5d_context.json.
+- Actions Run #85 passed all standard tests and all benchmark/parser/context evaluations on commit 82adfbb4117cef289ab0c32c2f0cb212b23ec9e0: https://github.com/xinghunbuxiu/nca/actions/runs/46628776975.
+- No-context abstention baseline: 3/14 (21.43%); context candidate: 14/14 (100%); held-out candidate: 8/8.
+- Resolution requires explicit typed entity evidence, explicit identity links, or exact role frames. Missing evidence returns NEEDS_CONTEXT; multiple relation candidates return CONFLICT; evidence source labels are retained.
+- Evidence is supplied, not extracted or verified. Small mechanism-aligned corpus; no fact-memory integration or general language claim.
+
+## Next research task
+
+NCA-1.5e: adversarial and distribution-shift evaluation of context resolution. Build a new independently authored held-out set with paraphrases, partial/stale evidence, multiple possible classes, unrelated but superficially matching entity labels, contradictory role frames, and evidence-source reliability. Measure false resolution, abstention, conflict detection, and provenance preservation. Keep fact ingestion unchanged until false-resolution risk is characterized.
 ## Required end-of-session routine
 
 Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.

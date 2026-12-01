@@ -38,8 +38,14 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5a Chinese fact corpus and annotation protocol](docs/NCA_15A_CORPUS.md)
 - [NCA-1.5a 中文事实语料与标注协议](docs/NCA_15A_CORPUS.zh-CN.md)
 - [NCA-1.5b Conservative Chinese intent gate](docs/NCA_15B_INTENT.md)
+- [NCA-1.5c Copula boundaries and context requirements](docs/NCA_15C_COPULA.md)
+- [NCA-1.5d Context-supported nominal copula resolution](docs/NCA_15D_CONTEXT.md)
+- [NCA-1.5d 利用上下文消解名词性系词](docs/NCA_15D_CONTEXT.zh-CN.md)
+- [NCA-1.5c 系词边界与上下文需求研究](docs/NCA_15C_COPULA.zh-CN.md)
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
 - Chinese intent evaluation: `python -m experiments.evaluate_chinese_intent`
+- Copula boundary evaluation: `python -m experiments.evaluate_copula_boundaries`
+- Context resolution evaluation: `python -m experiments.evaluate_context_resolution`
 - Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
 - Reproducible benchmark command: `python -m experiments.compare_learners`
 - Robustness sweep command: `python -m experiments.robustness_sweep`
