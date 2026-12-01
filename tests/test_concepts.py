@@ -119,7 +119,8 @@ class UnsupervisedConceptTests(unittest.TestCase):
 
     def test_far_novel_observation_returns_unknown(self):
         observations, _ = make_training()
-        learner = ConceptLearner().fit(observations)
+        learner = ConceptLearner()
+        learner.fit(observations)
         result = learner.predict(Observation("novel", (100.0, -100.0, 100.0, -100.0)))
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertIsNone(result["concept_id"])
