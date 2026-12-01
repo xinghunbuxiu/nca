@@ -612,3 +612,13 @@ A young librarian keeps three labels on each clue card: who supplied it, whether
 
 ### Next question
 After the CI-backed evaluation, inspect every false resolution and abstention by case. Then decide whether source trust needs signed attestations, whether validity must become interval-based, and whether entity identity needs stable IDs rather than names. Do not integrate this layer into fact ingestion until those requirements are independently tested.
+
+### NCA-1.5e CI findings and correction
+- First PR workflow Run #90 failed in the standard-library suite because corpus rows adv11–adv14 had shifted JSON fields: role arrays were parsed from the wrong field. This was a corpus-construction defect, not a reason to relax tests.
+- Corrected those four JSONL records and reran the full PR workflow.
+- Run #91 succeeded on commit 7f4299a5efcc588cee5c3be1579bc2ff830f933b: https://github.com/xinghunbuxiu/nca/actions/runs/46630901309. All 101 unit tests and every benchmark/parser/context/adversarial evaluation step passed.
+- Measured result on 16 authored cases (4 train / 12 held-out test): NCA-1.5d baseline exact status+relation correctness 9/16 (56.25%), 7 false resolutions; NCA-1.5e candidate 16/16 (100%), 0 false resolutions, 6 abstentions, 4 conflicts.
+- Held-out test: baseline 7/12 correct (58.33%), 5 false resolutions; candidate 12/12 correct, 0 false resolutions, 5 abstentions, 3 conflicts.
+- The seven baseline false resolutions were adv01 (expired identity), adv02 (untrusted identity), adv03 (incompatible subject types), adv05 (same relation label but conflicting objects), adv12 (unregistered source), adv13 (expired role frame), and adv14 (ambiguous predicate type). The policy abstains, or marks conflict, in each case.
+- Exact result artifact: experiments/results/nca_1_5e_adversarial_context.json.
+- These numbers are exact agreement on a small hand-authored, mechanism-aligned corpus. They are not estimates of real-world language performance or source-verification accuracy.
