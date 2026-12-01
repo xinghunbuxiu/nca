@@ -1,0 +1,1555 @@
+{
+  "aggregate": {
+    "comparison_rates": {
+      "nca_11_accuracy_gt_09": {
+        "passed": 25,
+        "rate": 1,
+        "total": 25
+      },
+      "nca_11_coverage_gt_09": {
+        "passed": 23,
+        "rate": 0.92,
+        "total": 25
+      },
+      "nca_12_accuracy_gt_09": {
+        "passed": 25,
+        "rate": 1,
+        "total": 25
+      },
+      "nca_12_coverage_gt_09": {
+        "passed": 23,
+        "rate": 0.92,
+        "total": 25
+      },
+      "nca_12_matches_11_coverage_accuracy": {
+        "passed": 25,
+        "rate": 1,
+        "total": 25
+      },
+      "nca_12_rule_count_le_11": {
+        "passed": 25,
+        "rate": 1,
+        "total": 25
+      }
+    },
+    "metrics": {
+      "NCA-0.9": {
+        "accuracy": {
+          "count": 25,
+          "max": 0.6666666666666666,
+          "mean": 0.6666666666666665,
+          "min": 0.6666666666666666,
+          "population_stddev": 0
+        },
+        "coverage": {
+          "count": 25,
+          "max": 0.8666666666666667,
+          "mean": 0.6966666666666665,
+          "min": 0.6666666666666666,
+          "population_stddev": 0.05497474167490216
+        },
+        "fit_time_ms": {
+          "count": 25,
+          "max": 0.322698,
+          "mean": 0.20933748000000002,
+          "min": 0.096302,
+          "population_stddev": 0.06318179394675019
+        },
+        "rule_count": {
+          "count": 25,
+          "max": 3,
+          "mean": 1.4,
+          "min": 1,
+          "population_stddev": 0.6928203230275509
+        },
+        "search_size": {
+          "count": 25,
+          "max": 11,
+          "mean": 9.4,
+          "min": 3,
+          "population_stddev": 3.2
+        },
+        "selective_accuracy": {
+          "count": 25,
+          "max": 1,
+          "mean": 0.9622216140875804,
+          "min": 0.7692307692307693,
+          "population_stddev": 0.06710770637854961
+        }
+      },
+      "NCA-1.1": {
+        "accuracy": {
+          "count": 25,
+          "max": 1,
+          "mean": 0.9346666666666666,
+          "min": 0.75,
+          "population_stddev": 0.07496962347807573
+        },
+        "coverage": {
+          "count": 25,
+          "max": 1,
+          "mean": 0.9346666666666666,
+          "min": 0.75,
+          "population_stddev": 0.07496962347807573
+        },
+        "fit_time_ms": {
+          "count": 25,
+          "max": 2.88108,
+          "mean": 1.90791032,
+          "min": 0.228719,
+          "population_stddev": 0.8778698795686622
+        },
+        "rule_count": {
+          "count": 25,
+          "max": 25,
+          "mean": 13.12,
+          "min": 4,
+          "population_stddev": 5.7363402967397255
+        },
+        "search_size": {
+          "count": 25,
+          "max": 66,
+          "mean": 54,
+          "min": 6,
+          "population_stddev": 24
+        },
+        "selective_accuracy": {
+          "count": 25,
+          "max": 1,
+          "mean": 1,
+          "min": 1,
+          "population_stddev": 0
+        }
+      },
+      "NCA-1.2": {
+        "accuracy": {
+          "count": 25,
+          "max": 1,
+          "mean": 0.9346666666666666,
+          "min": 0.75,
+          "population_stddev": 0.07496962347807573
+        },
+        "coverage": {
+          "count": 25,
+          "max": 1,
+          "mean": 0.9346666666666666,
+          "min": 0.75,
+          "population_stddev": 0.07496962347807573
+        },
+        "fit_time_ms": {
+          "count": 25,
+          "max": 3.004033,
+          "mean": 1.9443998,
+          "min": 0.22923,
+          "population_stddev": 0.8948346259260647
+        },
+        "rule_count": {
+          "count": 25,
+          "max": 10,
+          "mean": 3.92,
+          "min": 2,
+          "population_stddev": 2.3650792798551175
+        },
+        "search_size": {
+          "count": 25,
+          "max": 66,
+          "mean": 54,
+          "min": 6,
+          "population_stddev": 24
+        },
+        "selective_accuracy": {
+          "count": 25,
+          "max": 1,
+          "mean": 1,
+          "min": 1,
+          "population_stddev": 0
+        }
+      }
+    }
+  },
+  "experiment": "NCA-1.4 multi-seed noise robustness sweep",
+  "interpretation_boundary": "Deterministic synthetic robustness study only. Noise consists of independent nuisance-feature additions, not adversarial corruption or real-world distribution shift. Runtime is environment-dependent.",
+  "noise_features": 8,
+  "noise_levels": [
+    0,
+    0.2,
+    0.35,
+    0.5,
+    0.7
+  ],
+  "per_scenario": [
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.119718,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 3,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.266114,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.29014,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0,
+      "test_seed": 3101,
+      "test_size": 60,
+      "train_seed": 2101,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.7833333333333333,
+          "covered": 47,
+          "fit_time_ms": 0.201078,
+          "max_rule_features": 1,
+          "rule_count": 3,
+          "search_size": 11,
+          "selective_accuracy": 0.851063829787234,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 2.043478,
+          "max_rule_features": 2,
+          "rule_count": 22,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 2.138991,
+          "max_rule_features": 2,
+          "rule_count": 6,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.2,
+      "test_seed": 3101,
+      "test_size": 60,
+      "train_seed": 2101,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": false,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": false,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 0.225775,
+          "max_rule_features": 1,
+          "rule_count": 3,
+          "search_size": 11,
+          "selective_accuracy": 0.7692307692307693,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.75,
+          "correct": 45,
+          "coverage": 0.75,
+          "covered": 45,
+          "fit_time_ms": 2.346738,
+          "max_rule_features": 2,
+          "rule_count": 25,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.75,
+          "correct": 45,
+          "coverage": 0.75,
+          "covered": 45,
+          "fit_time_ms": 2.314591,
+          "max_rule_features": 2,
+          "rule_count": 8,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.35,
+      "test_seed": 3101,
+      "test_size": 60,
+      "train_seed": 2101,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": false,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": false,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.8166666666666667,
+          "covered": 49,
+          "fit_time_ms": 0.295458,
+          "max_rule_features": 1,
+          "rule_count": 2,
+          "search_size": 11,
+          "selective_accuracy": 0.8163265306122449,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8,
+          "correct": 48,
+          "coverage": 0.8,
+          "covered": 48,
+          "fit_time_ms": 2.458514,
+          "max_rule_features": 2,
+          "rule_count": 16,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8,
+          "correct": 48,
+          "coverage": 0.8,
+          "covered": 48,
+          "fit_time_ms": 2.582658,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.5,
+      "test_seed": 3101,
+      "test_size": 60,
+      "train_seed": 2101,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.269419,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.716716,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.656928,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.7,
+      "test_seed": 3101,
+      "test_size": 60,
+      "train_seed": 2101,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.096302,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 3,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.244623,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.238874,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0,
+      "test_seed": 3102,
+      "test_size": 60,
+      "train_seed": 2102,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.7166666666666667,
+          "covered": 43,
+          "fit_time_ms": 0.186036,
+          "max_rule_features": 1,
+          "rule_count": 2,
+          "search_size": 11,
+          "selective_accuracy": 0.9302325581395349,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 1.964661,
+          "max_rule_features": 2,
+          "rule_count": 17,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 1.982438,
+          "max_rule_features": 2,
+          "rule_count": 6,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.2,
+      "test_seed": 3102,
+      "test_size": 60,
+      "train_seed": 2102,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.7666666666666667,
+          "covered": 46,
+          "fit_time_ms": 0.220297,
+          "max_rule_features": 1,
+          "rule_count": 2,
+          "search_size": 11,
+          "selective_accuracy": 0.8695652173913043,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8333333333333334,
+          "correct": 50,
+          "coverage": 0.8333333333333334,
+          "covered": 50,
+          "fit_time_ms": 2.254952,
+          "max_rule_features": 2,
+          "rule_count": 16,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8333333333333334,
+          "correct": 50,
+          "coverage": 0.8333333333333334,
+          "covered": 50,
+          "fit_time_ms": 2.257566,
+          "max_rule_features": 2,
+          "rule_count": 5,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.35,
+      "test_seed": 3102,
+      "test_size": 60,
+      "train_seed": 2102,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.242179,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8333333333333334,
+          "correct": 50,
+          "coverage": 0.8333333333333334,
+          "covered": 50,
+          "fit_time_ms": 2.500576,
+          "max_rule_features": 2,
+          "rule_count": 14,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8333333333333334,
+          "correct": 50,
+          "coverage": 0.8333333333333334,
+          "covered": 50,
+          "fit_time_ms": 2.518543,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.5,
+      "test_seed": 3102,
+      "test_size": 60,
+      "train_seed": 2102,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.266555,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.697218,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.694373,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.7,
+      "test_seed": 3102,
+      "test_size": 60,
+      "train_seed": 2102,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.1146,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 3,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.250742,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.264211,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0,
+      "test_seed": 3103,
+      "test_size": 60,
+      "train_seed": 2103,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.184103,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 2.020124,
+          "max_rule_features": 2,
+          "rule_count": 19,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 2.050869,
+          "max_rule_features": 2,
+          "rule_count": 9,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.2,
+      "test_seed": 3103,
+      "test_size": 60,
+      "train_seed": 2103,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.7166666666666667,
+          "covered": 43,
+          "fit_time_ms": 0.221528,
+          "max_rule_features": 1,
+          "rule_count": 2,
+          "search_size": 11,
+          "selective_accuracy": 0.9302325581395349,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.9,
+          "correct": 54,
+          "coverage": 0.9,
+          "covered": 54,
+          "fit_time_ms": 2.402781,
+          "max_rule_features": 2,
+          "rule_count": 23,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.9,
+          "correct": 54,
+          "coverage": 0.9,
+          "covered": 54,
+          "fit_time_ms": 2.401259,
+          "max_rule_features": 2,
+          "rule_count": 10,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.35,
+      "test_seed": 3103,
+      "test_size": 60,
+      "train_seed": 2103,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.262949,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 2.515668,
+          "max_rule_features": 2,
+          "rule_count": 16,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.8666666666666667,
+          "correct": 52,
+          "coverage": 0.8666666666666667,
+          "covered": 52,
+          "fit_time_ms": 2.575727,
+          "max_rule_features": 2,
+          "rule_count": 6,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.5,
+      "test_seed": 3103,
+      "test_size": 60,
+      "train_seed": 2103,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.322698,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.729525,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.855342,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.7,
+      "test_seed": 3103,
+      "test_size": 60,
+      "train_seed": 2103,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.097024,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 3,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.228719,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.22923,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0,
+      "test_seed": 3104,
+      "test_size": 60,
+      "train_seed": 2104,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.75,
+          "covered": 45,
+          "fit_time_ms": 0.179616,
+          "max_rule_features": 1,
+          "rule_count": 3,
+          "search_size": 11,
+          "selective_accuracy": 0.8888888888888888,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 1.736063,
+          "max_rule_features": 2,
+          "rule_count": 14,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 1.751145,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.2,
+      "test_seed": 3104,
+      "test_size": 60,
+      "train_seed": 2104,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.213336,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.95,
+          "correct": 57,
+          "coverage": 0.95,
+          "covered": 57,
+          "fit_time_ms": 2.078901,
+          "max_rule_features": 2,
+          "rule_count": 15,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.95,
+          "correct": 57,
+          "coverage": 0.95,
+          "covered": 57,
+          "fit_time_ms": 2.092481,
+          "max_rule_features": 2,
+          "rule_count": 5,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.35,
+      "test_seed": 3104,
+      "test_size": 60,
+      "train_seed": 2104,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.251082,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 2.377403,
+          "max_rule_features": 2,
+          "rule_count": 13,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.9166666666666666,
+          "correct": 55,
+          "coverage": 0.9166666666666666,
+          "covered": 55,
+          "fit_time_ms": 3.004033,
+          "max_rule_features": 2,
+          "rule_count": 3,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.5,
+      "test_seed": 3104,
+      "test_size": 60,
+      "train_seed": 2104,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.289589,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.546133,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.637879,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.7,
+      "test_seed": 3104,
+      "test_size": 60,
+      "train_seed": 2104,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.096603,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 3,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.233566,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 0.229621,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 6,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0,
+      "test_seed": 3105,
+      "test_size": 60,
+      "train_seed": 2105,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.185075,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 0.95,
+          "correct": 57,
+          "coverage": 0.95,
+          "covered": 57,
+          "fit_time_ms": 1.792266,
+          "max_rule_features": 2,
+          "rule_count": 14,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 0.95,
+          "correct": 57,
+          "coverage": 0.95,
+          "covered": 57,
+          "fit_time_ms": 1.923501,
+          "max_rule_features": 2,
+          "rule_count": 4,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.2,
+      "test_seed": 3105,
+      "test_size": 60,
+      "train_seed": 2105,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.211173,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.059392,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.107333,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.35,
+      "test_seed": 3105,
+      "test_size": 60,
+      "train_seed": 2105,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.231433,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.351805,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.303434,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.5,
+      "test_seed": 3105,
+      "test_size": 60,
+      "train_seed": 2105,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    },
+    {
+      "comparisons": {
+        "nca_11_accuracy_gt_09": true,
+        "nca_11_coverage_gt_09": true,
+        "nca_12_accuracy_gt_09": true,
+        "nca_12_coverage_gt_09": true,
+        "nca_12_matches_11_coverage_accuracy": true,
+        "nca_12_rule_count_le_11": true
+      },
+      "models": {
+        "NCA-0.9": {
+          "accuracy": 0.6666666666666666,
+          "correct": 40,
+          "coverage": 0.6666666666666666,
+          "covered": 40,
+          "fit_time_ms": 0.249811,
+          "max_rule_features": 1,
+          "rule_count": 1,
+          "search_size": 11,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.1": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.88108,
+          "max_rule_features": 2,
+          "rule_count": 12,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        },
+        "NCA-1.2": {
+          "accuracy": 1,
+          "correct": 60,
+          "coverage": 1,
+          "covered": 60,
+          "fit_time_ms": 2.508828,
+          "max_rule_features": 2,
+          "rule_count": 2,
+          "search_size": 66,
+          "selective_accuracy": 1,
+          "total": 60
+        }
+      },
+      "noise_probability": 0.7,
+      "test_seed": 3105,
+      "test_size": 60,
+      "train_seed": 2105,
+      "train_size": 90,
+      "train_test_ids_disjoint": true
+    }
+  ],
+  "samples_per_group_test": 20,
+  "samples_per_group_train": 30,
+  "scenario_count": 25,
+  "split_policy": "paired distinct seeds per scenario; test rows never passed to fit",
+  "test_seeds": [
+    3101,
+    3102,
+    3103,
+    3104,
+    3105
+  ],
+  "thresholds": {
+    "max_features": 2,
+    "min_precision": 0.8,
+    "min_support": 4
+  },
+  "train_seeds": [
+    2101,
+    2102,
+    2103,
+    2104,
+    2105
+  ]
+}
