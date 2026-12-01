@@ -876,3 +876,21 @@ After final CI, inspect all 16 case-level results. Then build an adversarial fol
 - The lineage algorithm correctly counted both target-claim records in the copy-of-unknown case: the UNKNOWN parent record and the COPY child are both publishers of the target claim, while neither contributes a known origin.
 - The corpus expected publisher_count=1 even though two records were present. Corrected the expected publisher count to 2 and added a direct unit assertion for this count.
 - The failure was a test-data expectation mismatch; the UNKNOWN propagation behavior itself matched the intended conservative policy. The next run must verify the updated final branch head.
+
+
+### Final NCA-1.5h evidence and final-head CI
+
+- Final branch handoff HEAD at this verification: `5c0d82142bb8c43104faf049a82ecbceba1f401a`.
+- GitHub Actions Run #128 completed successfully on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46641064443.
+- Full test suite: 153 tests passed.
+- Revised 19-case corpus: 19/19 passed.
+- Naive distinct-publisher count exceeded declared root-source count in 5 valid cases.
+- 3 cases explicitly returned `INCOMPLETE_LINEAGE`: unknown ancestry, copy of unknown ancestry, and known-plus-unknown origins.
+- `independence_proven` remained false in every case; no case claimed true independence.
+- CI artifact `nca-1-5h-lineage-results`, ID `15485597113`, was uploaded successfully. HMAC/Ed25519 benchmark artifact was also uploaded by the same workflow.
+- Run #113's 16/16 result was the initial model and is superseded by the revised UNKNOWN-aware 19-case result. Runs #121 and #124 failed on test/corpus expected-count mismatches; the exact causes and corrections are recorded above. Run #128 validates the corrected model and expectations.
+- PR #6 remains open and unmerged. PR #1–#5 remain open and unmerged. No merge was performed.
+
+### Interpretation and next stage
+
+This milestone demonstrates that explicit declared ancestry can prevent copied records from inflating origin-source counts in controlled cases. It does not solve source deception: a publisher can omit a parent and label copied information as OBSERVATION. The UNKNOWN kind helps only when the missing ancestry is represented honestly. A future NCA-1.5i should test signed lineage attestations, key/source registry binding, missing-parent deception, and semantic paraphrases that evade caller-supplied claim IDs. Even a signed attestation cannot by itself prove an observation happened; external witnesses or independently audited acquisition paths would be required.
