@@ -41,7 +41,7 @@ Implementation: `nca/lineage.py`.
 
 ## Evaluation protocol
 
-Corpus: `data/nca_1_5h_lineage_cases.jsonl`, 16 authored deterministic cases.
+Corpus: `data/nca_1_5h_lineage_cases.jsonl`, 19 authored deterministic cases.
 
 Coverage includes:
 - one origin and one-hop/transitive copies;
@@ -94,3 +94,17 @@ Three school libraries each publish the same fact card. Library B copied A's car
 Animation: original card A → copy B → copy C; separate observation D; the main librarian traces arrows back to roots instead of counting library stamps.
 
 Question: “If three libraries repeat the same sentence, does that mean three people independently checked it?” The library-tree analogy teaches ancestry, not a guarantee that a real observation was honest or independent.
+
+
+## Final CI evidence
+
+GitHub Actions Run #128 succeeded on final handoff HEAD `5c0d82142bb8c43104faf049a82ecbceba1f401a`: https://github.com/xinghunbuxiu/nca/actions/runs/46641064443.
+
+- Full test suite: 153 tests passed.
+- Lineage corpus: 19/19 authored cases passed.
+- Naive publisher count exceeded traced declared origin count in 5 valid cases.
+- Three cases report `INCOMPLETE_LINEAGE`; unknown ancestry is not promoted to an origin.
+- Zero cases claim that real-world independence has been proven.
+- CI artifact: `nca-1-5h-lineage-results`, ID `15485597113`.
+
+These results validate only the declared-lineage mechanism on this small authored corpus.
