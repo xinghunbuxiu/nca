@@ -63,7 +63,8 @@ jobs:
       - name: Evaluate adversarial concept robustness
         run: python -m experiments.evaluate_concept_robustness
       - name: Evaluate unsupervised feature relevance
-        run: python -m experiments.evaluate_feature_relevance\n      - name: Evaluate feature robustness\n        run: python -m experiments.evaluate_feature_robustness
+        run: python -m experiments.evaluate_feature_relevance
+      - name: Evaluate feature robustness\n        run: python -m experiments.evaluate_feature_robustness
       - name: Upload finite trust root evaluation
         uses: actions/upload-artifact@v4
         with:
