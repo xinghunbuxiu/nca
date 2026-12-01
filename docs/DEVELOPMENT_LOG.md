@@ -1,5 +1,68 @@
 # NCA Development Log
 
+## 2026-12-01 — NCA-1.3 controlled comparison
+
+### Research question
+On identical fixed training and held-out partitions, do conjunction learners improve coverage and accuracy over single-feature induction? Does NCA-1.2 remove redundant rules without reducing measured held-out performance relative to NCA-1.1?
+
+### Decomposition
+- Build deterministic, disjoint train/test partitions with separate seeds.
+- Construct a target class requiring signal_a AND signal_b; make either signal alone ambiguous.
+- Add a simple negative-class marker and eight independent nuisance features at a fixed probability.
+- Fit NCA-0.9, NCA-1.1, and NCA-1.2 with identical support/precision thresholds and the same training rows.
+- Evaluate all three on the same held-out rows; never pass test rows to fit.
+- Report coverage, all-example accuracy, selective accuracy, rule count, maximum rule length, candidate search size, and fit time.
+- Execute the benchmark in CI, not only its unit tests.
+
+### Hypotheses and decisions
+The conjunction learners should recover a target concept that the single-feature learner cannot fully cover. NCA-1.2 should prune qualifying supersets that add no new same-label coverage while retaining the same predictions as NCA-1.1 on this distribution. We chose a deterministic synthetic benchmark first because it isolates the mechanism and is reproducible without external packages or pretrained models. A single seed pair is not enough for a general superiority claim.
+
+### Implementation evidence
+- Benchmark: experiments/compare_learners.py — commit 34913ded602ba8f77705cd616b5d5fbfa7e75bcc; candidate-count reporting correction commit 22119bf9a74e9d47c4f142dabc05ddbc546c5100
+- Tests: tests/test_benchmark.py — commit 03de0cb4e4d75409d6079cf37098d3cbe67c6f94
+- Protocol: docs/NCA_13_BENCHMARK.md — commit dbf9199469fe07e7866f90d9c47396e12081c59d
+- CI now runs both the standard-library test suite and the benchmark command: .github/workflows/ci.yml — commit 0d5559ae46edf72e2b5a8e6fc75bd29082369b13
+- README entry point: commit 60029455177d6aeb75b90316d3cfa7d860dc84c2
+- Latest main HEAD at this entry: 60029455177d6aeb75b90316d3cfa7d860dc84c2
+- GitHub Actions run #50: https://github.com/xinghunbuxiu/nca/actions/runs/46597421198 — success. Its job confirms both “Run standard-library tests” and “Run controlled learner benchmark” completed successfully.
+
+### Experiment specification
+- Train: 90 rows, 30 per group, seed 1301.
+- Held-out test: 60 rows, 20 per group, seed 1302.
+- Target rows contain signal_a + signal_b.
+- Negative-A rows contain signal_a + negative_marker.
+- Negative-B rows contain signal_b + negative_marker.
+- Eight nuisance features are independently sampled at probability 0.35.
+- Shared thresholds: minimum support 4, minimum precision 0.8; max conjunction length 2 for NCA-1.1 and NCA-1.2.
+- Train and test entity IDs are disjoint; test rows are not passed to fit.
+- The benchmark prints a JSON report including per-model metrics and environment-dependent fit time. CI success verifies the benchmark ran and its assertions passed. Exact metric values and timing have not yet been transcribed into a committed results table; do not invent or infer them from the assertions.
+
+### Evidence versus interpretation
+Observed: CI completed successfully, including the comparative benchmark command. Unit tests assert that NCA-1.1 and NCA-1.2 have higher coverage and accuracy than NCA-0.9 on this constructed distribution, and that NCA-1.2 preserves NCA-1.1 coverage/accuracy while using no more rules. The workflow also executes the JSON-reporting benchmark script.
+
+Interpretation: this confirms the implementation can recover the deliberately embedded conjunction under the chosen nuisance-feature setting. It does not show broad superiority or generalization beyond this one synthetic distribution. Runtime is runner-specific and must not be compared across unrelated environments.
+
+### Failure and correction
+An initial draft counted only accepted rules as NCA-0.9's search size. That was not comparable to candidate enumeration. It was corrected to report the training vocabulary size for NCA-0.9, while NCA-1.1 and NCA-1.2 report the number of possible combinations enumerated up to length two. The distinction is documented: these are different search-space sizes, not identical units of computational work.
+
+### Limitations
+- One fixed train/test seed pair and one synthetic distribution only.
+- Nuisance variation is independent binary feature noise; no adversarial noise, class imbalance, or distribution shift.
+- No repeated-seed confidence intervals or cross-validation.
+- Feature and label extraction remain external.
+- The benchmark does not establish Chinese language understanding, causal discovery, general intelligence, or real-world task performance.
+- Runtime is printed but is machine-dependent; memory and energy are not measured.
+
+### Learning-story seed
+Three sorting teams receive identical picture cards. One team uses one clue at a time, one tries pairs of clues, and one also removes pairs that add no new information. All teams face the same unseen cards. The animation compares correctly sorted cards, cards left undecided, number of rules, and time taken.
+
+Question for learners: Is a system better because it makes more rules, or because its rules work on new examples without unnecessary complexity?
+
+### Next question
+Run a multi-seed benchmark over several nuisance-noise probabilities, preserve each seed's result (including regressions), and summarize mean/spread before deciding whether the NCA-1.2 pruning/scoring strategy is robust.
+
+---
+
 ## 2026-12-01 — NCA-1.2 automatic feature discovery
 
 ### Research question
