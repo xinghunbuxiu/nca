@@ -16,13 +16,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
-def _median_ns_per_operation(operation, rounds=5, iterations=500):
+def _median_ns_per_item(operation, rounds=5, iterations=500):
     samples = []
     operation()  # warm-up
     for _ in range(rounds):
         started = time.perf_counter_ns()
-        for _ in range(iterations):
-            operation()
+        operation()  # process one prebuilt batch
         samples.append((time.perf_counter_ns() - started) / iterations)
     return round(statistics.median(samples), 1)
 
@@ -90,13 +89,13 @@ def evaluate(iterations=500, rounds=5):
         "protocol": {
             "iterations_per_sample": iterations,
             "rounds": rounds,
-            "statistic": "median nanoseconds per operation; each operation processes the full sample",
+            "statistic": "median nanoseconds per signed or verified message, measured over a prebuilt batch",
         },
         "median_ns_per_sample": {
-            "hmac_sha256_sign": _median_ns_per_operation(hmac_sign, rounds, 1),
-            "ed25519_sign": _median_ns_per_operation(ed_sign, rounds, 1),
-            "hmac_sha256_verify": _median_ns_per_operation(hmac_verify, rounds, 1),
-            "ed25519_verify": _median_ns_per_operation(ed_verify, rounds, 1),
+            "hmac_sha256_sign": _median_ns_per_item(hmac_sign, rounds, iterations),
+            "ed25519_sign": _median_ns_per_item(ed_sign, rounds, iterations),
+            "hmac_sha256_verify": _median_ns_per_item(hmac_verify, rounds, iterations),
+            "ed25519_verify": _median_ns_per_item(ed_verify, rounds, iterations),
         },
         "storage_bytes": {
             "hmac_digest_binary": len(hmac_signatures[0]),
