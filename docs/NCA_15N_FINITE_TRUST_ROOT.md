@@ -19,7 +19,7 @@ This is a finite trust model: the offline root and its enrollment procedure are 
 - Evaluator: `experiments/evaluate_trust_root.py`
 - Root statements are an ordered Ed25519 chain. Statement types are witness-log anchor and root-key rotation.
 - Verification reports root-log integrity/latestness separately from witness-log anchoring.
-- Root-log latestness is only confirmed when the current root head matches at least one supplied retained copy at the same sequence. A pinned root key alone authenticates statements but does not prove that the presented root log is the newest one.
+- Root-head equality with a retained copy is confirmed only when the current root head matches a supplied retained copy at the same sequence. This does not prove that no newer statement exists elsewhere; it only proves equality with the supplied copy. A pinned root key alone authenticates statements but does not prove that the presented root log is current.
 - A root-log tail newer than supplied copies is explicitly unanchored.
 - Root-key rotation is authorized by the currently active root key. The old key cannot sign a later root statement after the rotation event.
 - Root key registry, identity mapping, private-key custody, offline backup, and out-of-band pinning remain operator responsibilities.
@@ -38,7 +38,7 @@ The smallest practical combination is an offline root key plus at least two oper
 ## Status semantics
 
 - `ROOT_LOG_HEAD_MATCHES_RETAINED_COPY`: presented root log exactly matches a retained head.
-- `ROOT_KEY_PINNED_NO_EXTERNAL_COPY`: signatures verify under the pinned root key, but latestness of the root log is not established.
+- `ROOT_KEY_PINNED_NO_EXTERNAL_COPY`: signatures verify under the pinned root key, but the presented root head has not been compared with an external retained copy.
 - `ROOT_LOG_BEHIND_RETAINED_COPY`: presented root log is shorter than a previously retained head.
 - `ROOT_LOG_HEAD_CONFLICT`: retained copies conflict at the same sequence, or the presented head differs at the retained sequence.
 - `ROOT_LOG_TAIL_UNANCHORED`: presented root log is newer than supplied retained copies.
