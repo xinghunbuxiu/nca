@@ -14,7 +14,7 @@
 
 ## Current verified implementation milestone
 
-**NCA-1.2 — Automatic feature discovery (implementation added; CI verification pending)**
+**NCA-1.2 — Automatic feature discovery (implemented; CI passed)**
 
 - Code: `nca/feature_discovery.py`
 - Tests: `tests/test_feature_discovery.py`
@@ -23,7 +23,7 @@
 - Test commit: `5fb0ade4342edb56b98a4af48bd0fd0aea9629e3`
 - Documentation correction commit: `1d27ef3e6cde170bc83332c47aeb652cac2b8599`
 - Development log commit: `ca746dda38588bf5b05d1d326f320cdfa6677d16`
-- CI for the final session commit: pending; verify before calling this milestone complete.
+- Verified CI run #42: https://github.com/xinghunbuxiu/nca/actions/runs/46596503367 (success; tested commit bf023003b3a77b0496103e96d5386f5d2ab334d4). Subsequent commits in this session only updated handoff records.
 - Synthetic mechanism expectation: the A+B pair is retained at support 3 and precision 100%; either feature alone has 75% precision and fails the 0.8 threshold. The pair score is 0.48 with complexity penalty 0.02.
 
 ## Development memory and learning-story records
