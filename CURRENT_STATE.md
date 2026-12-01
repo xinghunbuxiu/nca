@@ -1,18 +1,18 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #7 — NCA-1.5i signed evidence-lineage declarations](https://github.com/xinghunbuxiu/nca/pull/7)  
-**Latest research branch:** `research/nca-1-5i-signed-lineage-attestations`  
-**NCA-1.5i implementation HEAD verified by CI:** `299c5d21bf484066f49924ca4f05e3841e180d5f`  
-**NCA-1.5i CI:** [Run #138 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46643136692), 166 tests; signed-lineage evaluator passed  
-**NCA-1.5i artifact:** `nca-1-5i-signed-lineage-results`, ID `15486770644`  
+**Latest research PR:** [PR #8 — NCA-1.5j independent collection witnesses](https://github.com/xinghunbuxiu/nca/pull/8)  
+**Latest research branch:** `research/nca-1-5j-independent-witnesses`  
+**NCA-1.5j final handoff HEAD verified by CI:** `9ab4547efbea2b0578e3ec45071b9a7412e35100`  
+**NCA-1.5j CI:** [Run #143 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46646344101), 176 tests; all experiments passed  
+**NCA-1.5j artifact:** `nca-1-5j-witness-results`, ID `15486419696`  
 **NCA-1.5h final verified HEAD:** `54d5e5659f015d433a912fedf7d6e4c1964f10e2`; [Run #135 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641611867)  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#7:** open and unmerged; no merge action has been taken  
+**Research PRs #1–#8:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
-## NCA-1.5j — Independent collection witnesses (implementation under CI verification)
+## NCA-1.5j — Independent collection witnesses (implemented; CI passed)
 
 - Branch: research/nca-1-5j-independent-witnesses, based on verified NCA-1.5i handoff HEAD 6ec9f25fe82c8a992ff429b55d2ae401b66d2a37.
 - New module: nca/witness.py; tests: tests/test_witness.py; evaluator: experiments/evaluate_witness.py.
@@ -20,8 +20,8 @@
 - Verification requires a valid NCA-1.5i signed-lineage report and a matching OBSERVATION record.
 - Batch-local duplicate event IDs/nonces are rejected. This is not durable cross-batch replay prevention.
 - New bilingual protocol: docs/NCA_15J_WITNESSES.md and docs/NCA_15J_WITNESSES.zh-CN.md.
-- CI is configured to run the evaluator and upload nca-1-5j-witness-results. Final results are pending the exact latest branch HEAD.
-- observations_proven, claim_truth_proven, and independence_proven remain false.
+- Final HEAD `9ab4547efbea2b0578e3ec45071b9a7412e35100` passed [Actions Run #143](https://github.com/xinghunbuxiu/nca/actions/runs/46646344101): 176 tests; all historical experiments and NCA-1.5j evaluator passed. Artifact ID `15486419696`.
+- Measured cases: dual signature accepted; missing witness rejected; repeated event pair rejected as REPLAY_DETECTED. observations_proven, claim_truth_proven, and independence_proven remain false.
 
 ## NCA-1.5i — Signed evidence-lineage declarations
 
