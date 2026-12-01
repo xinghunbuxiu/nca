@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import json
 import random
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 from statistics import median
 from math import sqrt
 
 from nca.concepts import Observation
 from experiments.evaluate_feature_relevance import (
-    apply_scaler, fit_scaler, pairwise_distance_auc,
+    apply_scaler, fit_scaler,
 )
 
 
