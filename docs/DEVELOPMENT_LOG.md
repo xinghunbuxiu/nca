@@ -1058,3 +1058,61 @@ The experiment shows that a verifier can require two enrolled keys to sign the s
 - After adding the final NCA-1.5j measured results and handoff notes, Actions Run #144 succeeded on documentation handoff HEAD 5f5bfe517f337131cc9a86759d451af18d58d56d: https://github.com/xinghunbuxiu/nca/actions/runs/46646476604.
 - The same 176-test suite and all experiment steps passed; NCA-1.5j witness artifact uploaded as ID 15488150903.
 - This confirms the development-log and memory-protocol updates did not break the tested branch. The next CURRENT_STATE metadata-only update is expected to trigger another CI run.
+
+
+---
+
+## 2026-12-01 — NCA-1.5k persistent evidence ledger and external checkpoints (initial implementation)
+
+### Recovery and baseline
+- Re-read CURRENT_STATE.md, DEVELOPMENT_MEMORY.md, and the latest development-log entries.
+- Verified NCA-1.5j branch HEAD a09516aeb00af399dadaab1bb66da7239e4be136; PR #8 open/unmerged.
+- Verified Actions Run #146 succeeded on that exact HEAD; 176 tests and all experiment steps passed.
+- Verified main remains 66299643fe96305dad263df5dca4a4f519fde7cd. No research PR was merged.
+
+### Question
+Can a verifier detect deletion, truncation, or wholesale rewriting of a signed evidence history after it has been stored on a node?
+
+### Decomposition and decisions
+1. Keep the existing Ed25519 per-source sequence/hash chain; do not replace it.
+2. Persist one signed envelope per JSONL line and fsync each append.
+3. Before append, verify all existing links and require the next sequence and previous hash.
+4. Introduce a separately signed checkpoint statement from a distinct enrolled source, binding ledger ID, source ID, sequence, and prefix envelope hash.
+5. Keep the checkpoint log in a separate path/storage domain. Verify checkpoint prefixes so new post-checkpoint entries are explicitly unanchored rather than incorrectly called protected.
+6. Limit this milestone to one writer per file. No distributed consensus, peer replication, cloud-storage integration, or FactMemory.
+
+### Implementation
+- Added nca/ledger.py: append_ledger_entry, append_checkpoint, create_checkpoint, read_envelope_log, verify_ledger_with_checkpoints.
+- Added tests/test_ledger.py and experiments/evaluate_ledger.py.
+- Added bilingual protocol docs docs/NCA_15K_LEDGER.md and docs/NCA_15K_LEDGER.zh-CN.md plus docs/NCA_15K_SCOPE.md.
+- CI evaluates the ledger and uploads nca-1-5k-ledger-results.
+- README and DEVELOPMENT_MEMORY updated.
+
+### Expected adversarial cases
+- Valid signed prefix with external checkpoint.
+- Rewrite of an already checkpointed prefix.
+- Truncation before the checkpoint.
+- Valid append after a checkpoint, reported as UNANCHORED_TAIL.
+- Checkpoint for the wrong ledger.
+- Tampered checkpoint signature.
+- Missing checkpoint.
+- Duplicate append and refusal to append onto an invalid existing file.
+
+### Limitations and hypotheses
+- fsync requests local filesystem durability; it does not make the file immutable.
+- The external checkpoint must actually be retained and authenticated outside the ledger's failure domain.
+- A second local path on the same writable disk is not necessarily independent.
+- Different source IDs do not prove different people or organizations.
+- A malicious writer can sign fabricated records before a checkpoint; signatures only authenticate declarations.
+- Latest checkpoint tail can be rewritten without detection until a later checkpoint is retained.
+- Append implementation assumes a single writer. No locking protocol or distributed consensus.
+- Trusted timestamp, secure key custody, checkpoint gossip, and recovery across real machines are not implemented.
+
+### Learning-story seed
+A small library writes each borrowing event at the end of a book. Another library periodically signs a fingerprint of the last page and keeps it in a separate safe. If pages are swapped before that checkpoint, the fingerprint disagrees. Pages added after yesterday's fingerprint are not yet covered.
+Animation: write pages 1–10; external witness signs the page-10 fingerprint; replace page 3 and detect mismatch; append page 11 and show that it is valid but not yet checkpointed.
+Question: Can yesterday's saved fingerprint automatically protect pages written today?
+The book/fingerprint story is an analogy, not the cryptographic implementation.
+
+### Next
+Run the new unit tests and deterministic evaluator, inspect CI failures, then add explicit rollback/substitution/malformed-log tests before deciding whether to design cross-node checkpoint exchange.
