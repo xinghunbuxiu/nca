@@ -33,7 +33,9 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [Chronological development log and learning-story seeds](docs/DEVELOPMENT_LOG.md)
 - [NCA-1.2 automatic feature discovery](docs/NCA_12_FEATURE_DISCOVERY.md)
 - [NCA-1.3 controlled learner benchmark](docs/NCA_13_BENCHMARK.md)
+- [NCA-1.4 multi-seed/noise robustness](docs/NCA_14_ROBUSTNESS.md)
 - Reproducible benchmark command: `python -m experiments.compare_learners`
+- Robustness sweep command: `python -m experiments.robustness_sweep`
 
 ## Run tests
 
