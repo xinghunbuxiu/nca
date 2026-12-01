@@ -1,6 +1,8 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
+**Last verified implementation HEAD:** `9549cafc1716be077eaf7debdef486579fad50d8`  
+**Latest full CI:** [Run #72 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46610323439)  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -98,8 +100,10 @@ Do not feed raw dictionary/encyclopedia text into the rule learner and expect op
 - Annotation/evaluator: `experiments/evaluate_chinese_corpus.py`; regression tests: `tests/test_chinese_corpus.py`.
 - Protocols: `docs/NCA_15A_CORPUS.md` and `docs/NCA_15A_CORPUS.zh-CN.md`.
 - This milestone measures extraction only; it does not modify parser rules or inference.
-- CI now runs the corpus evaluator. Verify the latest Actions run and transcribe actual metrics before claiming a baseline.
-- Known design risk: generic copula `是` may over-accept descriptive/class-ambiguous sentences; preserve these as ambiguous cases rather than relabeling them.
+- Baseline (20 authored examples): precision 0.75, recall 1.00, unsupported rejection 0.50, ambiguous rejection 0.50. Exact result artifact: `experiments/results/nca_1_5a_parser_baseline.json`.
+- Two held-out unsafe acceptances: reported-speech prefix in `有人说巴黎位于法国。` and causal question `猫为什么需要水？`; two generic-copula ambiguous acceptances occur in train.
+- CI run #72 on HEAD `9549cafc1716be077eaf7debdef486579fad50d8` passed standard tests, NCA-1.3 benchmark, NCA-1.4 sweep, and Chinese corpus evaluation.
+- Known design risk: generic copula `是` and substring-style regex matching can over-accept; preserve errors rather than relabeling examples.
 
 ## Next research task
 
