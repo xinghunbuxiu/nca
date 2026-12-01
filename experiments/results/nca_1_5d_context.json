@@ -31,6 +31,9 @@
     "No fact-memory integration, broad language evaluation, or general intelligence claim."
   ],
   "evidence": {
-    "workflow": "Pending full pull-request CI"
+    "workflow_run": 85,
+    "commit": "82adfbb4117cef289ab0c32c2f0cb212b23ec9e0",
+    "url": "https://github.com/xinghunbuxiu/nca/actions/runs/46628776975",
+    "conclusion": "success"
   }
 }
