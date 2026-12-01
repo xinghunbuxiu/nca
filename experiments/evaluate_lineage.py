@@ -37,7 +37,9 @@ def evaluate():
                 "status": report.status,
                 "publishers": report.publisher_count,
                 "origins": report.origin_source_count,
+                "unknown": report.unknown_lineage_count,
                 "independence_proven": report.independence_proven,
+                "unknown_lineage_count": report.unknown_lineage_count,
             }
         except LineageError:
             actual = {
@@ -45,17 +47,19 @@ def evaluate():
                 "publishers": 0,
                 "origins": 0,
                 "independence_proven": False,
+                "unknown_lineage_count": 0,
             }
         expected = {
             "status": case["expected_status"],
             "publishers": case["expected_publishers"],
             "origins": case["expected_origins"],
+            "unknown": case.get("expected_unknown_lineage", 0),
         }
         ok = all(actual[key] == value for key, value in expected.items())
         passed += int(ok)
         naive_count = len({item["source_id"] for item in case["records"]
                            if item["claim_id"] == case["claim_id"]})
-        if actual["status"] not in {"INVALID_LINEAGE", "NO_EVIDENCE"} and naive_count > actual["origins"]:
+        if actual["status"] in {"SINGLE_ORIGIN", "MULTIPLE_DECLARED_ORIGINS"} and naive_count > actual["origins"]:
             naive_overcounts += 1
         rows.append({
             "case_id": case["case_id"],
