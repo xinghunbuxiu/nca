@@ -125,7 +125,7 @@ def verify_root_anchored_witness_log(
         return report("NO_ROOT_LOG", "NOT_CHECKED", reason="no root-signed log supplied")
     root_id = roots[0].source_id
     pinned = key_registry.get(pinned_root_key_id)
-    if pinned is None or pinned.source_id != root_id:
+    if pinned is None or pinned.source_id != root_id or roots[0].key_id != pinned_root_key_id:
         return report("UNTRUSTED_PINNED_ROOT", "NOT_CHECKED",
                       reason="pinned root key is absent or belongs to another root identity")
     chain = verify_chain(roots, key_registry, as_of)
