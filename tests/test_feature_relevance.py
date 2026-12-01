@@ -45,6 +45,18 @@ class FeatureRelevanceTests(unittest.TestCase):
         self.assertEqual(len(high), 3)
         self.assertEqual(len(low), 3)
 
+
+    def test_pairwise_auc_counts_ties_as_half(self):
+        from nca.concepts import Observation
+        rows = [
+            Observation("a1", (0.0,)),
+            Observation("a2", (0.0,)),
+            Observation("b1", (0.0,)),
+            Observation("b2", (0.0,)),
+        ]
+        labels = {"a1": 0, "a2": 0, "b1": 1, "b2": 1}
+        self.assertEqual(pairwise_distance_auc(rows, labels), 0.5)
+
     def test_pairwise_auc_is_perfect_for_separated_signal(self):
         rows, labels = make_dataset("low_variance_only")
         train, test = split_rows(rows)
