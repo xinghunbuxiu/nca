@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-**Current phase: NCA-2.0 core cognition.** NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
+**Current phase: NCA-2.0 core cognition.** NCA-2.0e is investigating rejection and UNKNOWN boundaries by comparing fixed-distance, local-density, and prototype-margin policies under noise, outliers, overlap, and drift. This is an evaluator-only study; the production concept learner remains unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
 
 ## Principles
 
@@ -25,7 +25,7 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
-- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
+- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
 - [NCA-2.0d 特征几何鲁棒性（中文）](docs/NCA_20D_FEATURE_ROBUSTNESS.zh-CN.md)
 - [NCA-2.0c unsupervised feature relevance (English)](docs/NCA_20C_FEATURE_RELEVANCE.md)
 - [NCA-2.0c 无标签特征相关性与测量几何](docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md)
@@ -54,7 +54,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 
 Evaluation commands:
 - NCA-2.0c feature relevance: `python -m experiments.evaluate_feature_relevance`
-- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
+- NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`\n- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
 - Chinese parser: `python -m experiments.evaluate_chinese_corpus`
 - Chinese intent: `python -m experiments.evaluate_chinese_intent`
 - Copula boundaries: `python -m experiments.evaluate_copula_boundaries`
