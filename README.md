@@ -57,6 +57,7 @@ Evaluation commands:
 - Evidence provenance: `python -m experiments.evaluate_provenance`
 - Ed25519 signatures: `python -m experiments.evaluate_signatures`
 - HMAC/Ed25519 costs: `python -m experiments.compare_signature_costs`
+- Cross-node checkpoint gossip: `python -m experiments.evaluate_checkpoint_gossip`
 - Evidence lineage: `python -m experiments.evaluate_lineage`
 - Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
 - Controlled learner benchmark: `python -m experiments.compare_learners`
@@ -91,3 +92,5 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5k Persistent evidence ledger and external checkpoints](docs/NCA_15K_LEDGER.md)
 - [NCA-1.5k 持久化证据账本与外部检查点](docs/NCA_15K_LEDGER.zh-CN.md)
 - [NCA-1.5k scope and decision record](docs/NCA_15K_SCOPE.md)
+- [NCA-1.5l Cross-node checkpoint gossip](docs/NCA_15L_CHECKPOINT_GOSSIP.md)
+- [NCA-1.5l 跨节点检查点交换与历史回退检测](docs/NCA_15L_CHECKPOINT_GOSSIP.zh-CN.md)
