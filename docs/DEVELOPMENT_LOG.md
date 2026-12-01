@@ -868,3 +868,11 @@ After final CI, inspect all 16 case-level results. Then build an adversarial fol
 - The implementation correctly propagated unknown ancestry to both records in the copy chain: the UNKNOWN parent and the COPY child both have incomplete ancestry. The unit test and corpus expected count incorrectly counted only the root UNKNOWN record.
 - Corrected the expected `unknown_lineage_count` from 1 to 2 for the two-record chain. No production algorithm was weakened or changed for this correction.
 - Run #121 executed 153 tests; the single failing assertion and the evaluator's corresponding case mismatch were the only reported failures. The next CI run must verify the corrected expectation on the final branch head.
+
+
+### CI Run #124 failure and corpus-count correction
+
+- Run #124 failed on commit `79627cf34c30391027c37342228778e87b0f8263`: https://github.com/xinghunbuxiu/nca/actions/runs/46640853661.
+- The lineage algorithm correctly counted both target-claim records in the copy-of-unknown case: the UNKNOWN parent record and the COPY child are both publishers of the target claim, while neither contributes a known origin.
+- The corpus expected publisher_count=1 even though two records were present. Corrected the expected publisher count to 2 and added a direct unit assertion for this count.
+- The failure was a test-data expectation mismatch; the UNKNOWN propagation behavior itself matched the intended conservative policy. The next run must verify the updated final branch head.
