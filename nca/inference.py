@@ -102,3 +102,31 @@ class InferenceEngine:
             "status": status, "subject": subject, "relation": relation,
             "object": obj, "polarity": polarity, "proofs": proofs,
         }
+    def answer_question(self, question: str) -> dict:
+        """Answer two explicit Chinese proposition questions without semantic guessing.
+
+        Supported forms: '猫属于动物吗？' and '猫需要水吗？'.
+        """
+        import re
+
+        text = question.strip().rstrip("？?。")
+        patterns = (
+            (re.compile(r"^(.+?)属于(.+?)吗$"), "IS_A"),
+            (re.compile(r"^(.+?)需要(.+?)吗$"), "REQUIRES"),
+        )
+        for pattern, relation in patterns:
+            match = pattern.fullmatch(text)
+            if match:
+                subject, obj = (part.strip() for part in match.groups())
+                if subject and obj:
+                    return self.query(subject, relation, obj)
+        return {
+            "status": "UNKNOWN",
+            "subject": None,
+            "relation": None,
+            "object": None,
+            "polarity": None,
+            "proofs": [],
+            "reason": "unsupported question form",
+        }
+
