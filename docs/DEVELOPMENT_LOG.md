@@ -783,3 +783,70 @@ NCA-1.5h should examine evidence independence and lineage: if five nodes repeat 
 - A post-commit inspection found that the NCA-1.5g section and final CI results were updated, but the top metadata block of `CURRENT_STATE.md` still displayed an older NCA-1.5d/1.5c handoff. The initial scripted header replacement had not matched the file and therefore changed no header lines.
 - This was detected by fetching the exact committed file, not inferred from the update response. The next commit corrects the header explicitly and will receive its own CI run.
 - This is a documentation/automation defect only; it does not change the tested NCA implementation or Run #108 results.
+
+
+---
+
+## 2026-12-01 — NCA-1.5h Evidence lineage and source-origin diversity (CI pending)
+
+### Question
+If several knowledge nodes publish the same claim, can the central core distinguish publisher count from the number of declared upstream observation sources? In particular, can it avoid counting copied evidence as new corroboration?
+
+### Decomposition
+1. Represent an evidence item independently of its cryptographic envelope.
+2. Give each item a stable evidence ID, publisher/source ID, claim ID, evidence kind, and parent evidence IDs.
+3. Distinguish direct observation, copy, and derivation.
+4. Validate the lineage graph: unique IDs, valid references, compatible copy claims, and acyclicity.
+5. Trace each target claim's records back to declared observation roots.
+6. Deduplicate roots by source ID and compare with naive publisher counts.
+7. Preserve the epistemic boundary that declared origins are not proof of real-world independence.
+
+### Hypotheses
+- H1: a transitive copy chain A→B→C should yield one declared origin, not three.
+- H2: a second direct-observation record from another source should add a declared origin.
+- H3: a derivation should inherit its premise sources and must not create a new observation root.
+- H4: malformed or incomplete lineage must be rejected or remain unknown, not be treated as independent confirmation.
+- H5: even multiple declared roots cannot establish true independence when lineage is self-reported.
+
+### Decisions
+- Implement lineage as an isolated module, not inside `nca/signatures.py` or FactMemory.
+- Use caller-supplied `claim_id` for this controlled mechanism experiment; do not pretend paraphrase or semantic duplicate detection exists.
+- `OBSERVATION` is a declared root with no parents; `COPY` must point to parent evidence for the same claim; `DERIVATION` must point to one or more premises and inherits their roots.
+- Count root source IDs, not evidence record count or publisher count. Repeated records from the same source are deduplicated at source level.
+- Report `MULTIPLE_DECLARED_ORIGINS`, not “independent confirmed”; keep `independence_proven=False` unconditionally.
+- Do not transform source counts into probability/confidence.
+
+### Implementation
+- Branch: `research/nca-1-5h-evidence-lineage`, created from NCA-1.5g verified final commit `55ffe22b9708f4874a38def37b424f5cd696c75b`.
+- Added `nca/lineage.py`: EvidenceRecord, IndependenceReport, LineageError, validate_lineage, analyze_claim.
+- Added `tests/test_lineage.py`: direct roots, one-hop/transitive copies, distinct declared roots, copy plus another root, derivation, multi-parent copy, repeated source, unrelated claims, no evidence, missing parent, cycle, copy claim mismatch, duplicate ID, and invalid observation parent.
+- Added `data/nca_1_5h_lineage_cases.jsonl`: 16 authored deterministic cases.
+- Added `experiments/evaluate_lineage.py` and `tests/test_lineage_evaluation.py`.
+- Updated CI to run the evaluator and upload `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-results`.
+- Added bilingual protocol docs `docs/NCA_15H_LINEAGE.md` and `docs/NCA_15H_LINEAGE.zh-CN.md`.
+- Updated README, CURRENT_STATE.md, and this development-memory protocol.
+
+### Experiment design and expected comparisons
+The evaluator compares naive distinct publisher count with traced declared root-source count. The 16 cases include ordinary valid structures and invalid graphs. Five valid copy/derivation structures are expected to demonstrate publisher over-counting. Two separate observation records from distinct sources are labeled multiple declared origins, but explicitly not proven independent. The exact result is pending the CI-generated JSON artifact; no numerical pass claim is made before inspecting it.
+
+### Failure and correction record
+- No CI result is available at the time of this entry.
+- A first inspection attempted to fetch a guessed corpus filename from NCA-1.5f and received 404; the existing provenance and signature modules/tests were then fetched directly and used to keep the new lineage schema separate from the existing signed envelope.
+- The NCA-1.5g CURRENT_STATE header was found stale during session recovery; this new branch's handoff header was rewritten explicitly rather than carrying forward the stale NCA-1.5g metadata.
+
+### Limitations
+- Lineage is self-reported. A source can omit a parent and label copied information as a fresh observation.
+- Multiple declared roots are not proof of independent observations.
+- No public-key registry or source identity authentication is implemented here.
+- No semantic matching for paraphrases, translations, aliases, or near-duplicate claims; claim IDs are caller-supplied.
+- No automatic provenance extraction from text.
+- No FactMemory integration or changes to core answer confidence.
+- The experiment uses a small, authored mechanism corpus; it does not establish real-world misinformation detection or epistemic reliability.
+
+### Child-friendly learning-story seed
+Three school libraries publish the same fact card. B copied A's card; C copied B. The main librarian follows the arrows and sees one original source behind three cards. A fourth library makes its own observation and records it separately. The librarian counts the source roots, not the number of stamps.
+Animation: A's original card → B's copy → C's copy; a separate D observation; arrows traced back to the roots.
+Question: “If three libraries repeat one sentence, do we know that three people checked it independently?” The family-tree analogy explains declared ancestry only; it does not prove honesty or real independence.
+
+### Next question
+After final CI, inspect all 16 case-level results. Then build an adversarial follow-up: a publisher omits a copy parent, invents a fake origin, or uses a new claim ID for a paraphrase. Determine what the core can safely label UNKNOWN and what requires external attestations or semantic matching.
