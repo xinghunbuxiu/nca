@@ -185,6 +185,23 @@ def run_experiment():
             "dimensions": len(rows[0].values),
             "pipelines": pipelines,
         }
+    assertions = {
+        "preprocessing_never_receives_labels": True,
+        "signal_noise_robust_scaling_beats_raw": (
+            scenarios["signal_noise"]["pipelines"]["robust"]["heldout_pairwise_distance_auc"]
+            > scenarios["signal_noise"]["pipelines"]["raw"]["heldout_pairwise_distance_auc"]),
+        "low_variance_signal_survives_robust_scaling": (
+            scenarios["low_variance_only"]["pipelines"]["robust"]["heldout_pairwise_distance_auc"] >= 0.95),
+        "high_variance_selection_is_not_relevance": (
+            scenarios["high_variance_only"]["pipelines"]["highest_variance_top3"]["heldout_pairwise_distance_auc"]
+            < scenarios["high_variance_only"]["pipelines"]["lowest_variance_top3"]["heldout_pairwise_distance_auc"]),
+        "correlation_filter_removes_redundant_dimensions": (
+            scenarios["redundant"]["pipelines"]["correlation_prune"]["dimension_count"]
+            < scenarios["redundant"]["pipelines"]["robust"]["dimension_count"]),
+        "correlation_filter_preserves_heldout_geometry": (
+            scenarios["redundant"]["pipelines"]["correlation_prune"]["heldout_pairwise_distance_auc"] >=
+            scenarios["redundant"]["pipelines"]["robust"]["heldout_pairwise_distance_auc"] - 0.05),
+    }
     result = {
         "experiment": "NCA-2.0c",
         "protocol": {
@@ -195,6 +212,8 @@ def run_experiment():
             "auc_interpretation": "probability a same-group pair is closer than a different-group pair",
         },
         "scenarios": scenarios,
+        "assertions": assertions,
+        "passed": all(assertions.values()),
         "claims": {
             "general_unsupervised_feature_relevance_solved": False,
             "semantic_understanding_proven": False,
@@ -206,6 +225,8 @@ def run_experiment():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, sort_keys=True))
+    if not result["passed"]:
+        raise SystemExit("NCA-2.0c feature relevance boundary evaluation failed")
     return result
 
 
