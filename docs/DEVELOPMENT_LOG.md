@@ -1035,3 +1035,19 @@ Run the full CI on the final branch head, inspect every failure, then decide whe
 - The evaluator submitted the exact same signed event pair twice. The validator correctly returned REPLAY_DETECTED because the event_id appeared more than twice in the same batch. The evaluator incorrectly expected DUPLICATE_OR_MISSING_ROLE.
 - Corrected only the evaluator's expected status to REPLAY_DETECTED. The implementation was not weakened or changed for this mismatch.
 - Preserve Run #142 as a failed run; a fresh CI run on the corrected HEAD is required.
+
+
+### Final NCA-1.5j verification
+
+- Corrected final branch HEAD: 9ab4547efbea2b0578e3ec45071b9a7412e35100.
+- GitHub Actions Run #143 succeeded on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46646344101.
+- Full suite: 176 unit tests passed (10 new NCA-1.5j tests).
+- All historical learner, robustness, Chinese parser/intent, copula, context, adversarial context, provenance, Ed25519, signature-cost, lineage, and signed-lineage steps passed.
+- NCA-1.5j evaluator passed: dual-signed collection event accepted; missing witness rejected; repeated event pair rejected as REPLAY_DETECTED.
+- Artifact nca-1-5j-witness-results uploaded, ID 15486419696. Existing NCA-1.5h, NCA-1.5i, and NCA-1.5g artifacts also uploaded in the same run.
+- Run #142 remains a documented failed run caused solely by the evaluator expecting the wrong replay status; the corrected evaluator and full final HEAD passed in Run #143.
+- PR #8 remains open and unmerged. PR #1–#7 also remain open and unmerged. No merge or retarget action was taken.
+
+### Interpretation
+
+The experiment shows that a verifier can require two enrolled keys to sign the same collection-event declaration and detect incomplete or duplicated event submissions within a supplied batch. It does not show that the witness physically observed the event, that the claim is true, or that the witness is independent. A durable event ledger with externally retained checkpoints is the next engineering question; trusted identity enrollment and trustworthy acquisition remain external assumptions.
