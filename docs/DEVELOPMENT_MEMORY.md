@@ -68,3 +68,15 @@ At the end of a work session:
 
 - Represent missing/unverifiable ancestry explicitly as `UNKNOWN`. Do not silently convert absence of parent links into a declared direct observation.
 - UNKNOWN ancestry propagates through COPY and DERIVATION. Reports with any unresolved target ancestry must be `INCOMPLETE_LINEAGE`, even when some declared roots are known.
+
+
+## Signed evidence-lineage rule (NCA-1.5i)
+
+- Sign the complete lineage declaration: evidence_id, source_id, claim_id, kind, and every parent_id. A partial signature that omits ancestry cannot detect post-signing parent-link removal.
+- Verify the key/source binding and signature before accepting the declaration; then validate the complete reconstructed graph using the NCA-1.5h validator.
+- A valid signature authenticates exact bytes and key control only. It does not prove the signer observed the claim, that the OBSERVATION declaration is true, or that sources are independent.
+- Keep observations_proven=false and independence_proven=false until a separate trusted collection/witness protocol is demonstrated.
+- Distinguish invalid signatures, unknown/mismatched keys, revoked/compromised keys, malformed signed payloads, and structurally invalid lineage graphs.
+- The NCA-1.5i implementation signs each declaration independently. It is not a replay-protected event log; do not imply replay prevention, trusted timestamps, or external anchoring.
+- Never erase failed CI runs from DEVELOPMENT_LOG. Record the reason and exact correction, then verify the corrected HEAD.
+- No FactMemory integration until observation acquisition, identity binding, semantic claim identity, and independent corroboration have separate evidence.
