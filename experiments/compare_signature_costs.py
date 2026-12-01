@@ -27,7 +27,7 @@ def _median_ns_per_item(operation, rounds=5, iterations=500):
 
 
 def evaluate(iterations=500, rounds=5):
-    shared_secret = b"nca-hmac-benchmark-secret-32bytes"
+    shared_secret = b"nca-hmac-benchmark-secret-32byte"
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key()
     public_bytes = public_key.public_bytes(
