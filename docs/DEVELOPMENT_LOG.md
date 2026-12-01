@@ -959,3 +959,71 @@ This milestone demonstrates that explicit declared ancestry can prevent copied r
 - The final handoff-head workflow passed all 153 unit tests, all prior experiment steps, and the revised NCA-1.5h 19-case evaluation (19/19). The lineage and signature benchmark artifacts both uploaded successfully.
 - Final lineage result: 5 valid scenarios showed naive publisher over-counting; 3 cases retained INCOMPLETE_LINEAGE; no case claimed proven independence.
 - PR #6 remains open and unmerged; PR #1–#5 remain open and unmerged. No merge or retarget action was taken.
+
+
+---
+
+## 2026-12-01 — NCA-1.5i signed lineage declarations (recovered and documented)
+
+### Question and decomposition
+Can a publisher cryptographically bind the full evidence ancestry so that deleting or changing parent links after signing is detectable? What can a valid signature still not establish?
+
+### Design and implementation
+- Branch: research/nca-1-5i-signed-lineage-attestations; PR #7 remains open and unmerged.
+- nca/signed_lineage.py signs evidence_id, source_id, claim_id, kind, and every parent_id under NCA_LINEAGE_V1.
+- Verification checks public-key/source registry binding and signature before reconstructing and validating the lineage graph.
+- A signed OBSERVATION declaration may still be fabricated by its signer; observations_proven and independence_proven remain false.
+- Each declaration is independently signed with sequence 1. This is not a replay-protected event log.
+- Tests and evaluator: tests/test_signed_lineage.py, tests/test_signed_lineage_evaluation.py, experiments/evaluate_signed_lineage.py.
+- Bilingual docs: docs/NCA_15I_SIGNED_LINEAGE.md and docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md.
+
+### Evidence
+- Implementation HEAD tested: 299c5d21bf484066f49924ca4f05e3841e180d5f; Run #138 succeeded with 166 tests.
+- Final handoff HEAD: 6ec9f25fe82c8a992ff429b55d2ae401b66d2a37; Actions Run 46643442094 succeeded.
+- Artifact nca-1-5i-signed-lineage-results uploaded (ID 15486153267).
+- Valid signed copy chain accepted; deleting a parent link after signing rejected; valid self-signed OBSERVATION accepted as a declaration only, not as proof of observation.
+- Limitations: no proof of physical observation, real identity, source independence, replay prevention, trusted timestamp, independent witness, semantic duplicate detection, or FactMemory integration.
+
+### Failure and correction
+The current handoff and log did not initially contain a complete NCA-1.5i chronological entry. This recovery session inspected the implementation, tests, CI and artifact metadata, then restored the missing durable record. No prior failed CI evidence was removed.
+
+### Learning-story seed
+A library stamps a card saying “I copied this from A.” Removing that parent after signing breaks verification. But a dishonest library can sign a new card saying “I saw this myself.” The stamp proves who signed the statement, not that the librarian truly observed it.
+Question: Does a valid signature prove the statement is true?
+
+## 2026-12-01 — NCA-1.5j independent witness and collection-event protocol (initial implementation)
+
+### Question
+Can a separate witness co-sign the collection event for an OBSERVATION record, making missing witnesses, inconsistent event statements, and replay within a verification batch detectable?
+
+### Decomposition and decisions
+1. Bind event_id, evidence_id, claim_id, collector_source_id, witness_source_id, observed_at, nonce, and method.
+2. Require two distinct enrolled source keys with COLLECTOR and WITNESS roles, signing identical event fields.
+3. Require the event to match an OBSERVATION record in a valid NCA-1.5i signed-lineage report.
+4. Detect duplicate event IDs and nonces within the supplied verification batch.
+5. Keep physical observation, claim truth, and independence explicitly unproven.
+6. Reject sensor attestation, external timestamp, transparency log, and FactMemory integration as out of scope for this first mechanism test.
+
+### Implementation
+- Added nca/witness.py, tests/test_witness.py, experiments/evaluate_witness.py.
+- Added bilingual protocol docs docs/NCA_15J_WITNESSES.md and docs/NCA_15J_WITNESSES.zh-CN.md.
+- Extended CI to run the evaluator and upload nca-1-5j-witness-results.
+- Added README and DEVELOPMENT_MEMORY links/rules.
+- Branch: research/nca-1-5j-independent-witnesses, based on the NCA-1.5i final handoff HEAD.
+
+### Experiment
+CI runs the complete historical suite plus the new 10-case unit-test module and deterministic evaluator. The result artifact and final-head run are pending; no success is claimed here.
+
+### Failure and correction
+The first replay fixture duplicated an entire event pair. Initial grouping reported a generic incomplete-pair condition. The validator was corrected to classify an event_id repeated more than twice as REPLAY_DETECTED. This is a testable batch-local duplicate check, not global replay protection.
+
+### Limitations
+Two signers may collude or sign a fabricated event. Registry identity is trusted input. observed_at is signed metadata, not a trusted timestamp. Nonce/event ID replay checks cover only the supplied batch. There is no sensor attestation, independent identity enrollment authority, external timestamp, transparency log, durable event ledger, semantic claim matching, or FactMemory integration.
+
+### Learning-story seed
+An observer writes “I saw rain,” and a second child signs that the record was made. If one signature is missing or the two copies disagree, the system detects it. But both children could invent the story together; signatures do not replace observation.
+Animation: collector and witness sign one event; missing signature rejected; changed date rejected; replayed event ID detected; final scene shows that two signatures still do not prove rain occurred.
+Question: If two people sign a record, does that prove they both saw the event?
+
+### Next question
+Run the full CI on the final branch head, inspect every failure, then decide whether a persistent append-only event ledger and independently retained checkpoint can provide cross-batch replay detection without claiming that signatures prove observation.
