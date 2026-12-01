@@ -173,3 +173,14 @@ At the end of a work session:
 - Preserve the identifiability boundary: without extra assumptions, labels, or interventions, general task relevance cannot be inferred from unlabeled observations alone.
 - Report held-out pairwise distance AUC as a geometry-ranking metric, not as clustering accuracy or semantic understanding. Count ties as one half.
 - Next NCA-2.0d should test multiple seeds, heavy-tailed noise, extreme outlier contamination, correlated noise, dimensionality growth, and distribution shift before any production integration.
+
+
+## NCA-2.0d robustness guardrails
+
+- Robust scaling is not universally best. Preserve the outlier-contamination counterexample where its mean held-out AUC is below z-score.
+- Report multiple-seed distributions (at least mean, median, min/max or range); do not select only the best seed.
+- Treat pairwise distance AUC as geometry-ranking evidence, not clustering accuracy or semantic performance.
+- Keep all scaler fitting on training observations; hidden labels are scoring-only.
+- Distribution drift results in this phase measure degradation only; do not claim detection or adaptation.
+- Scaling is not feature selection. Thirty dimensions with only two signal dimensions remain a deliberately hard geometry problem.
+- NCA-2.0e should investigate confidence/UNKNOWN rejection and the trade-off between false confident assignments and coverage before changing the production ConceptLearner.
