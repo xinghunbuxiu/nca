@@ -15,7 +15,7 @@ class Fact:
     evidence: str
     source: str
     def key(self):
-        return (self.subject, self.relation, self.object, self.polarity)
+        return (self.subject, self.relation, self.object, self.polarity, self.evidence, self.source)
 
 @dataclass(frozen=True)
 class ParseResult:
@@ -30,8 +30,8 @@ _PATTERNS = [
     ("属于", re.compile(r"^(.+?)属于(.+)$"), True),
     ("包含", re.compile(r"^(.+?)包含(.+)$"), True),
     ("首都是", re.compile(r"^(.+?)的首都是(.+)$"), True),
-    ("是", re.compile(r"^(.+?)是(.+)$"), True),
     ("是", re.compile(r"^(.+?)不是(.+)$"), False),
+    ("是", re.compile(r"^(.+?)是(.+)$"), True),
 ]
 _FUNCTIONAL_RELATIONS = {"是", "位于", "出生于", "首都是"}
 _SENTENCE_SPLIT = re.compile(r"[。！？!?；;\n]+")
