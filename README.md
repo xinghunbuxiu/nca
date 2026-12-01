@@ -35,6 +35,9 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.3 controlled learner benchmark](docs/NCA_13_BENCHMARK.md)
 - [NCA-1.4 multi-seed/noise robustness (English)](docs/NCA_14_ROBUSTNESS.md)
 - [NCA-1.4 多随机种子与噪声鲁棒性实验（中文）](docs/NCA_14_ROBUSTNESS.zh-CN.md)
+- [NCA-1.5a Chinese fact corpus and annotation protocol](docs/NCA_15A_CORPUS.md)
+- [NCA-1.5a 中文事实语料与标注协议](docs/NCA_15A_CORPUS.zh-CN.md)
+- Chinese parser evaluation: `python -m experiments.evaluate_chinese_corpus`
 - Reproducible benchmark command: `python -m experiments.compare_learners`
 - Robustness sweep command: `python -m experiments.robustness_sweep`
 
