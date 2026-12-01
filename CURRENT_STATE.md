@@ -1,19 +1,33 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #6 — NCA-1.5h evidence lineage](https://github.com/xinghunbuxiu/nca/pull/6)  
-**Latest research branch:** `research/nca-1-5h-evidence-lineage`  
-**NCA-1.5h final verified implementation/handoff HEAD:** `9e8377ad0f15074f9ed206cc557567763b9e3ddd`  
-**NCA-1.5h implementation CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
-**NCA-1.5h final handoff CI:** [Run #134 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641503865), 153 tests, 19/19 lineage cases  
-**Latest research log commit:** `122f7a602e6a5a29d9323d301b91c400086186e7`; state and log updates are covered by Run #134  
-**Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
-**Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
-**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
-**Latest recorded main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#6:** open and unmerged; no merge action has been taken  
+**Latest research PR:** [PR #7 — NCA-1.5i signed evidence-lineage declarations](https://github.com/xinghunbuxiu/nca/pull/7)  
+**Latest research branch:** `research/nca-1-5i-signed-lineage-attestations`  
+**NCA-1.5i implementation HEAD verified by CI:** `299c5d21bf484066f49924ca4f05e3841e180d5f`  
+**NCA-1.5i CI:** [Run #138 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46643136692), 166 tests; signed-lineage evaluator passed  
+**NCA-1.5i artifact:** `nca-1-5i-signed-lineage-results`, ID `15486770644`  
+**NCA-1.5h final verified HEAD:** `54d5e5659f015d433a912fedf7d6e4c1964f10e2`; [Run #135 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641611867)  
+**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
+**Research PRs #1–#7:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
+
+## NCA-1.5i — Signed evidence-lineage declarations
+
+- Module: `nca/signed_lineage.py`; tests: `tests/test_signed_lineage.py`, `tests/test_signed_lineage_evaluation.py`.
+- Evaluator: `experiments/evaluate_signed_lineage.py`; CI artifact: `experiments/results/nca_1_5i_signed_lineage.json`.
+- Signed NCA_LINEAGE_V1 payload binds evidence_id, source_id, claim_id, kind, and all parent_ids.
+- Signature and public-key/source binding are checked before graph validation.
+- Run #138 passed 166 tests and all previous experiment steps on implementation HEAD `299c5d21bf484066f49924ca4f05e3841e180d5f`.
+- Evaluator: valid signed copy chain accepted; post-signing parent deletion rejected; a valid self-signed OBSERVATION remains an unproven declaration.
+- Both `observations_proven` and `independence_proven` remain false.
+- Run #136's two test-fixture failures and corrections are preserved in DEVELOPMENT_LOG.
+- Limitations: no proof of physical observation, real-world identity, source independence, replay prevention, trusted timestamp, independent witness, semantic duplicate detection, or FactMemory integration.
+- Bilingual protocol: `docs/NCA_15I_SIGNED_LINEAGE.md`, `docs/NCA_15I_SIGNED_LINEAGE.zh-CN.md`.
+
+## Next research task
+
+**NCA-1.5j — Independent observation witnesses and trusted collection events.** Test a separate witness/collection attestation for the observation event, including identity enrollment assumptions, event-time trust, replay prevention, and externally retained transparency-log checkpoints. Do not treat witness signatures as truth by themselves; preserve the distinction between a witnessed collection event and the truth of the claim. No FactMemory integration yet.
 
 ## Start here at every new session
 
