@@ -66,6 +66,24 @@ def make_partition(kind, seed, count_per_group=36, split="train"):
     return rows, labels
 
 
+def heldout_distance_auc(rows, labels):
+    """AUC with half credit for ties, computed in O(P log P)."""
+    same, different = [], []
+    for i, left in enumerate(rows):
+        for right in rows[i + 1:]:
+            distance = sqrt(sum((a - b) ** 2 for a, b in zip(left.values, right.values)))
+            target = same if labels[left.observation_id] == labels[right.observation_id] else different
+            target.append(distance)
+    different.sort()
+    wins = ties = 0
+    for positive in same:
+        left = bisect_left(different, positive)
+        right = bisect_right(different, positive)
+        wins += len(different) - right
+        ties += right - left
+    return (wins + 0.5 * ties) / (len(same) * len(different))
+
+
 def evaluate_seed(kind, seed, count_per_group=36):
     train, _ = make_partition(kind, seed, count_per_group, "train")
     test, labels = make_partition(kind, seed, count_per_group, "test")
@@ -73,7 +91,7 @@ def evaluate_seed(kind, seed, count_per_group=36):
     for method in ("raw", "zscore", "robust"):
         fitted = fit_scaler(train, method)
         transformed = apply_scaler(test, fitted)
-        pipelines[method] = pairwise_distance_auc(transformed, labels)
+        pipelines[method] = heldout_distance_auc(transformed, labels)
     return {
         "seed": seed,
         "train_observations": len(train),
