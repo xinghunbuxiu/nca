@@ -1,49 +1,50 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #10 — NCA-1.5l checkpoint gossip](https://github.com/xinghunbuxiu/nca/pull/10), open/unmerged  
-**PR #10 base:** `research/nca-1-5k-persistent-ledger` (stacked, incremental diff)  
-**Latest research branch:** `research/nca-1-5l-checkpoint-gossip`  
-**NCA-1.5l verified implementation HEAD:** `c0111a1ffbc46639d6024be31e6fa2d8a378b82b`  
-**NCA-1.5l CI:** [Run #155 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46651970260), 196 unit tests; all historical experiments and NCA-1.5l evaluation passed  
-**NCA-1.5l artifact:** `nca-1-5l-checkpoint-gossip-results`, ID `15489769517`  
-**NCA-1.5k verified HEAD:** `d0f3c3034d97db5d8cc843931c6377b2c121c6b8`; [Run #151 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46649697897), 189 tests  
+**Latest research PR:** [PR #11 — NCA-1.5m receipt-head anchors](https://github.com/xinghunbuxiu/nca/pull/11), open/unmerged  
+**PR #11 base:** `research/nca-1-5l-checkpoint-gossip` (stacked, incremental diff)  
+**Current research branch:** `research/nca-1-5m-receipt-head-anchors`  
+**NCA-1.5m verified HEAD:** `7e4fdf660a00aa76d568f311c4869ab688f576e7`  
+**NCA-1.5m CI:** [Run #164 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46653957447), 206 unit tests; all historical experiment steps and NCA-1.5m evaluator passed  
+**NCA-1.5m artifact:** `nca-1-5m-receipt-head-anchor-results`, ID `15492146567`  
+**NCA-1.5l verified HEAD:** `4bb9b587b1571fefd4bc4864dc39f8362abae82f`; [Run #158 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46652134930)  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#10:** all open and unmerged; no merge action has been taken  
+**Research PRs #1–#11:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca
 
-## NCA-1.5l — Cross-node checkpoint gossip (implemented; CI passed)
+## NCA-1.5m — Independent retainer receipt-head anchoring (implemented; CI passed)
 
-- Module: `nca/checkpoint_gossip.py`.
-- Tests: `tests/test_checkpoint_gossip.py` (7 adversarial mechanism tests).
-- Evaluator: `experiments/evaluate_checkpoint_gossip.py`.
-- Bilingual protocol: `docs/NCA_15L_CHECKPOINT_GOSSIP.md`, `docs/NCA_15L_CHECKPOINT_GOSSIP.zh-CN.md`.
-- CI evaluates checkpoint gossip and uploads `nca-1-5l-checkpoint-gossip-results`.
-- Run #155 on exact implementation HEAD c0111a1 passed: 196 unit tests and all historical evaluation steps.
-- Evaluator outcomes: matching views = CONSISTENT; same-sequence split view = EQUIVOCATION; older peer view = STALE_OR_BEHIND.
-- The older-view result explicitly keeps `rollback_proven=False`; every report keeps `independence_proven=False`.
+- Module: `nca/receipt_head_anchors.py`.
+- Tests: `tests/test_receipt_head_anchors.py` (10 mechanism tests).
+- Evaluator: `experiments/evaluate_receipt_head_anchors.py`.
+- Bilingual docs: `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.md`, `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md`.
+- CI evaluates the new protocol and uploads `nca-1-5m-receipt-head-anchor-results`.
+- Run #164 passed on exact HEAD 7e4fdf6: 206 unit tests and all historical experiment steps.
+- NCA-1.5m evaluator passed 3/3 assertions: matching attested head, valid prefix behind a previously attested head, and newer unanchored head.
+- The evaluator explicitly keeps `rollback_proven=false` and `independence_proven=false`.
 
 ### Protocol outcomes
 
-- Same ledger + same sequence + different signed head: `EQUIVOCATION`.
-- Lower latest peer sequence: `STALE_OR_BEHIND`, not proven rollback.
-- A retainer's own signed receipt history regresses: `RECEIPT_REGRESSION`.
-- Missing/unexpected peer: `INCOMPLETE_PEERS`.
-- Invalid receipt chain or checkpoint binding is rejected.
+- `MATCHES_ATTESTED_HEAD`: presented receipt head exactly matches a witness-retained envelope.
+- `BEHIND_PREVIOUSLY_ATTESTED_HEAD`: presented valid chain is older than a previously attested receipt head. This proves the presentation is behind that retained statement, not why.
+- `UNANCHORED_NEW_HEAD`: current chain is newer than supplied witness attestations.
+- `RETAINER_EQUIVOCATION`: two different valid retainer-signed receipt envelopes exist at the same sequence.
+- `WITNESS_VIEW_REGRESSION`: a witness later signs an observation of a lower retainer receipt sequence.
+- Missing witness and invalid witness evidence have separate statuses.
+- A witness can maintain a single global attestation chain across multiple retainers; verifier validates the chain before filtering the target.
 
 ### Known limits
 
-Receipt signatures authenticate retention declarations, not actual durable storage. Embedded checkpoint signature verification does not reconstruct the full checkpoint-authority history chain. Different source IDs do not prove real-world or administrative independence. Same-sequence conflicting views do not establish which view is correct. A lower peer view may be caused by offline state, delay, partition, or rollback. No network transport, peer discovery, consensus, quorum finality, Byzantine fault tolerance, automatic repair, trusted timestamp, durable global replay store, or FactMemory integration.
+Witness signatures authenticate declarations, not durable storage. An older presented prefix may be caused by incomplete transfer, offline recovery, delay, or physical rollback. Same-sequence signed conflicts do not identify which version was first served without trusted ordering evidence. A newer head is unanchored, not invalid. Witness public-key enrollment and real-world identity remain trusted inputs. No transport, peer discovery, durable backend, consensus, quorum, Byzantine fault tolerance, trusted timestamp, or FactMemory integration.
 
 ## Immediate next research task
 
-**NCA-1.5m — independently anchor and exchange retainer receipt-log heads.** Determine whether receipt-log rollback can be detected when a peer later presents an older signed receipt chain. Distinguish:
-1. a valid but stale prefix;
-2. a missing suffix due to incomplete synchronization;
-3. a retainer's newly signed regression;
-4. equivocation across peers;
-5. malicious or forged acknowledgements.
-Do not call stale/incomplete data a proven rollback. Do not claim consensus or real-world independence.
+**NCA-1.5n — finite trust root and witness-log anchoring.** Avoid an infinite regress in which every witness attestation log needs another witness, whose log needs yet another witness. Compare explicit finite options:
+1. operator-managed offline root checkpoint key;
+2. a small fixed set of independently retained public checkpoint digests;
+3. periodic public transparency publication;
+4. cross-organization receipts with explicit trust assumptions.
+Define threat model, recovery, key rotation/revocation, and what happens when all external anchors are unavailable. Do not call any option consensus unless implemented and tested.
 
 ## Start here at every new session
 

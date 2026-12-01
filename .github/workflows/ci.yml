@@ -2,9 +2,9 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors]
   pull_request:
-    branches: [main, research/nca-1-5k-persistent-ledger]
+    branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +54,8 @@ jobs:
         run: python -m experiments.evaluate_ledger
       - name: Evaluate cross-node checkpoint gossip
         run: python -m experiments.evaluate_checkpoint_gossip
+      - name: Evaluate independently anchored retainer receipt heads
+        run: python -m experiments.evaluate_receipt_head_anchors
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -83,6 +85,12 @@ jobs:
         with:
           name: nca-1-5l-checkpoint-gossip-results
           path: experiments/results/nca_1_5l_checkpoint_gossip.json
+          if-no-files-found: error
+      - name: Upload retainer receipt head anchor evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-1-5m-receipt-head-anchor-results
+          path: experiments/results/nca_1_5m_receipt_head_anchors.json
           if-no-files-found: error
       - name: Upload signature benchmark result
         uses: actions/upload-artifact@v4
