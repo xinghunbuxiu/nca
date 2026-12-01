@@ -1,3 +1,48 @@
+## 2026-12-01 — NCA-1.4 multi-seed/noise robustness
+
+### Research question and decomposition
+Does the NCA-1.2 result survive changes in deterministic random seeds and nuisance-feature noise, or was the NCA-1.3 result tied to one train/test pair? The work decomposed into (1) parameterize the existing generator without changing its default, (2) use paired distinct train/test seeds, (3) sweep multiple noise probabilities, (4) compare all three learners on identical partitions, (5) preserve per-scenario and aggregate outputs, and (6) run the full sweep in CI.
+
+### Hypotheses and decision
+Hypothesis A: the conjunction learners' accuracy and coverage advantage is stable across seeds/noise. Hypothesis B: it is distribution-specific and some scenarios regress. For NCA-1.2, test whether pruning consistently retains NCA-1.1 held-out behavior with fewer rules. We selected a deterministic 5 × 5 sweep and explicitly did not encode a requirement that the new learners win. Regressions are reported rather than tuned away.
+
+### Implementation
+- Parameterized `experiments/compare_learners.py::make_partition` with `noise_probability`, retaining the NCA-1.3 default of 0.35.
+- Added `experiments/robustness_sweep.py`: five train seeds (2101–2105), five distinct test seeds (3101–3105), and noise levels 0.0/0.2/0.35/0.5/0.7; 25 scenarios total.
+- Added `tests/test_robustness_sweep.py` for deterministic generation, input validation, seed pairing, complete scenario reporting, and model comparisons.
+- Added protocol/results: `docs/NCA_14_ROBUSTNESS.md`.
+- Added exact CI JSON output: `experiments/results/nca_1_4_robustness.json`.
+- CI runs the standard test suite, NCA-1.3 benchmark, and NCA-1.4 sweep. README links the new protocol and command.
+- Implementation and test commits: `7bb02b4`, `be935d2`, `fbfcfa7`; docs and CI: `fd20d74`, `fe43778`; README: `237903e`; preserved results: `2e6dc20`.
+
+### Experiment and evidence
+Each scenario has 90 training and 60 held-out rows (30/20 per class). Train/test seeds are distinct and entity IDs are checked disjoint. Each model receives the same training rows; test rows are used only by evaluation. Shared thresholds are min_support=4, min_precision=0.8, max conjunction size=2. No foundation model or external API is used.
+
+GitHub Actions run #58 on commit `237903e7dad968d2245601d42fcc59b326bdd19f` completed successfully, including the standard tests, NCA-1.3 benchmark, and NCA-1.4 sweep. Exact sweep JSON was retrieved from the successful job log and committed as `experiments/results/nca_1_4_robustness.json`.
+
+Observed across 25 scenarios:
+- NCA-0.9 mean accuracy 0.6667; NCA-1.1 and NCA-1.2 mean accuracy 0.9347 (population SD 0.0750).
+- NCA-0.9 mean coverage 0.6967; NCA-1.1 and NCA-1.2 mean coverage 0.9347 (population SD 0.0750).
+- NCA-1.1 and NCA-1.2 accuracy exceeded NCA-0.9 in 25/25 scenarios.
+- Coverage exceeded NCA-0.9 in 23/25 scenarios, not 25/25.
+- NCA-1.2 matched NCA-1.1 coverage and accuracy in 25/25 scenarios.
+- NCA-1.2 rule count was no greater in 25/25 scenarios; mean rule count 3.92 versus 13.12 (about 70.1% fewer).
+- Mean selective accuracy was 1.0 for both combination learners; NCA-0.9 mean selective accuracy was 0.9622.
+
+### Failures and correction / honest regressions
+Two scenarios (train 2101/test 3101 at noise 0.35 and 0.5) had lower coverage for both combination learners than NCA-0.9, while their accuracy was higher. At noise 0.35, coverage was 0.75 versus 0.8667 and accuracy 0.75 versus 0.6667. At noise 0.5, coverage was 0.80 versus 0.8167 and accuracy 0.80 versus 0.6667. The combination learners abstained more and made fewer wrong predictions. These are retained as trade-offs; thresholds/data were not changed to hide them.
+
+### Interpretation and limitations
+The evidence supports stability within this one synthetic generator family, not broad generalization. Nuisance features are independent additions. We have not tested unrelated tasks, natural-language feature extraction, missing core signals, adversarial corruption, causal reasoning, or real-world distribution shift. Five seed pairs are not a statistical guarantee. Runtime differences are small and runner-dependent; no energy or memory measurement was made. NCA-1.2's lower rule count demonstrates pruning on this task, not general cognitive efficiency.
+
+### Learning-story seed
+Three teams sort the same picture cards. Change the shuffle and add distracting stickers in five strengths. Keep every round's result visible. Two rounds show a useful lesson: the combination team gets more answers right but leaves more cards unsorted. Animation should show the score for each seed/noise round, then compare rule piles. Ask: is a team reliable if it is more accurate but sometimes refuses to answer?
+
+### Next question
+Do not yet claim robust general intelligence. The next experiment should test whether the feature vocabulary itself can be learned from structured natural-language facts, beginning with a tightly scoped Chinese entity/relation corpus, explicit parser error analysis, and held-out compositional queries. Continue separating text parsing errors from inference errors; retain UNKNOWN and evidence provenance.
+ 
+---
+
 # NCA Development Log
 
 ## 2026-12-01 — NCA-1.3 controlled comparison
