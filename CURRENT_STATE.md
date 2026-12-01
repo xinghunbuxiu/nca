@@ -192,3 +192,13 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Run #90 failure is preserved in DEVELOPMENT_LOG; cause was malformed JSONL fields, corrected before Run #91.
 - Current branch continues with documentation/results commits after the tested implementation commit; re-run CI on the final PR head before considering merge.
 - Next research question: source authentication/signatures, richer validity intervals, and stable entity IDs must be separate tests; do not yet integrate this policy into FactMemory.
+
+ 
+## Final verification — NCA-1.5e PR #3
+
+- Latest branch HEAD before this handoff update: 3a787f25f8dddc6b3ffc9aa5ec265a5e0b74339d.
+- GitHub Actions Run #94 succeeded on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46631130305. It passed all 101 unit tests and every experiment step, including the NCA-1.5e evaluator.
+- Measured result artifact: experiments/results/nca_1_5e_adversarial_context.json.
+- PR #3 is open and unmerged: https://github.com/xinghunbuxiu/nca/pull/3.
+- PR #1 and PR #2 are also still open and unmerged. No merge action was taken.
+- The documentation-only handoff commit now being created requires its own final PR CI check; verify it before treating the absolute latest branch HEAD as green.
