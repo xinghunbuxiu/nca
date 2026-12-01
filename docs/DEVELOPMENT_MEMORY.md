@@ -114,3 +114,15 @@ At the end of a work session:
 - A signed receipt authenticates a retention declaration, not actual durable storage. Different source IDs do not prove real-world or administrative independence.
 - Do not call this consensus, quorum finality, Byzantine fault tolerance, or a replicated ledger. No transport, peer discovery, retry, repair, trusted timestamp, or durable global replay store is implied.
 - Keep rollback_proven=false and independence_proven=false in all current reports. Do not integrate with FactMemory.
+
+## Independent retainer receipt-head anchoring rule (NCA-1.5m)
+
+- A witness attestation must embed the complete signed retainer receipt envelope and bind its envelope hash, receipt sequence, ledger identity, and checkpoint-head fields.
+- Validate the witness's own append-only attestation chain, the witness signature, the embedded retainer receipt signature, the embedded checkpoint signature, and every cross-field binding before comparison.
+- A valid presented receipt chain ending below a previously witnessed receipt sequence is BEHIND_PREVIOUSLY_ATTESTED_HEAD. This proves the presentation is behind a retained signed statement; it does not distinguish an incomplete transfer, offline recovery, delayed synchronization, or physical rollback.
+- A presented chain newer than all supplied witness attestations is UNANCHORED_NEW_HEAD, not invalid. It awaits independent retention.
+- Different valid retainer-signed receipt envelopes at the same receipt sequence are RETAINER_EQUIVOCATION evidence. Do not infer which one was first served without trusted ordering evidence.
+- A witness's later signed observation of a lower retainer receipt sequence is WITNESS_VIEW_REGRESSION. This identifies inconsistent signed observations, not necessarily dishonest intent.
+- A witness may keep one global signed attestation chain covering multiple retainers; verification for one retainer must validate the full witness chain and filter target observations only after signature and binding checks.
+- Witness signatures authenticate statements, not durable storage. Public-key enrollment and real-world identity remain trusted inputs; source-ID diversity is not independence proof.
+- Keep rollback_proven=false and independence_proven=false. Do not call this consensus, quorum finality, or Byzantine fault tolerance. No FactMemory integration.
