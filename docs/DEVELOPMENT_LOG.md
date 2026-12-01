@@ -1768,3 +1768,12 @@ NCA-2.0c 的 robust scaling 在单一固定种子下表现很好，但这可能�
 ### 下一步
 
 NCA-2.0e 不应继续堆叠不同scaler。优先研究“何时应当拒绝形成概念/输出UNKNOWN”：用训练数据估计局部密度、距离分布或不确定边界；在留出漂移、离群值和噪声下，比较错误自信分类与UNKNOWN拒绝之间的权衡。仍先做独立评价器，不修改生产ConceptLearner，除非实验跨场景证据支持。
+
+
+### 最新严格断言与双语文档验证
+
+- 在Run #284成功后，新增严格断言：离群污染场景 robust mean AUC 必须低于 z-score mean；漂移场景 robust median 必须低于稳定Gaussian基准。不是把robust scaling预设为获胜者。
+- PR CI Run #296：https://github.com/xinghunbuxiu/nca/actions/runs/46674731287，成功；对应HEAD `d00ecc8a4bc5cd54d0450b55766cb936da7a4db1`。
+- 251/251单元测试通过；NCA-2.0d评价器通过；中英文研究文档、README、开发记忆更新已包含。
+- 最新验证artifact：`nca-2-0d-feature-robustness-results`，ID `15501922925`。
+- 当前分支后续仅更新CURRENT_STATE交接摘要；该元数据提交仍需单独跑一次最终HEAD CI。
