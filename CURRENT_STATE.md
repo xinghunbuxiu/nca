@@ -2,16 +2,16 @@
 
 **Last updated:** 2026-12-01  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0a-unsupervised-concepts`  
-**Latest research PR:** [PR #13 — NCA-2.0a unlabeled concept formation](https://github.com/xinghunbuxiu/nca/pull/13), open/unmerged  
-**PR #13 base:** `research/nca-1-5n-finite-trust-root` (stacked incremental diff)  
-**Latest validated implementation HEAD:** `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`  
-**NCA-2.0a PR CI:** [Run #212 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46660654942)  
-**NCA-2.0a push CI:** [Run #211 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46660641270)  
-**NCA-2.0a tests:** 236/236 unit tests; 11 evaluator assertions passed  
-**NCA-2.0a artifact:** `nca-2-0a-unsupervised-concepts-results`, ID `15494127714`  
-**Latest documentation/log commit before this handoff refresh:** `f8daa000628ceecd159ea6556acc1767c6aac51e`  
-**PRs #1–#13:** all open and unmerged; no merge action has been taken.
+**Current research branch:** `research/nca-2-0b-adversarial-concepts`  
+**Latest research PR:** [PR #14 — NCA-2.0b adversarial concept evaluation](https://github.com/xinghunbuxiu/nca/pull/14), open/unmerged  
+**PR #14 base:** `research/nca-2-0a-unsupervised-concepts` (stacked incremental diff)  
+**Latest validated implementation HEAD:** `72b72a314acfd4c78eb16873e753ad5d32bfac8d`  
+**NCA-2.0b PR CI:** [Run #232 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46662891286)  
+**NCA-2.0b push CI:** [Run #231 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46662881053)  
+**NCA-2.0b tests:** 240/240 unit tests; 8 evaluator assertions passed  
+**NCA-2.0b artifact:** `nca-2-0b-adversarial-concepts-results`, ID `15495641487`  
+**Previous validated implementation:** NCA-2.0a HEAD `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`; current docs/log now include NCA-2.0b.  
+**PRs #1–#14:** all open and unmerged; no merge action has been taken.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
 
@@ -50,7 +50,7 @@
 
 ## Next stage — NCA-2.0 core cognitive model
 
-NCA-1.5n establishes a finite trust boundary. Do not keep adding witness layers unless a concrete deployment failure justifies it. The next research phase should move from trustworthy evidence storage toward the minimum cognitive loop:
+NCA-1.5n establishes a finite trust boundary. Do not keep adding witness layers unless a concrete deployment failure justifies it. The core cognition phase is now active. NCA-2.0a and 2.0b are the first concept formation experiments. The next research phase should move toward the minimum cognitive loop:
 
 1. Raw observations as input, without manually supplied feature labels where possible.
 2. Candidate concept formation and stable concept identity.
@@ -63,6 +63,29 @@ NCA-1.5n establishes a finite trust boundary. Do not keep adding witness layers 
 Start with a tiny controlled environment and measure concept accuracy, relation precision/recall, held-out prediction, coverage, sample efficiency, CPU time, and memory. No pretrained foundation model and no external LLM API. Do not call correlations causal discoveries or narrow synthetic success general intelligence. Do not build a chat interface first.
 
 
+
+
+## NCA-2.0b — Adversarial concept evaluation (implemented; CI passed)
+
+- PR #14: https://github.com/xinghunbuxiu/nca/pull/14 (open/unmerged; base is NCA-2.0a PR #13 branch).
+- Evaluator: `experiments/evaluate_concept_robustness.py`; tests: `tests/test_concept_robustness.py` (4); evaluator assertions: 8.
+- Bilingual docs: `docs/NCA_20B_ADVERSARIAL_CONCEPTS.md` and `docs/NCA_20B_ADVERSARIAL_CONCEPTS.zh-CN.md`.
+- Production learner was deliberately not modified; training-only z-score is an evaluator comparator only.
+- PR Run #232 and push Run #231 passed; 240 repository tests passed.
+- Base control: 4 concepts for 3 hidden groups; pairwise precision 1.0, recall 0.878; held-out 30/30 correct.
+- 1,000x scale change: raw metric yielded zero concepts and all 30 held-out UNKNOWN; training-only z-score restored held-out 30/30, but training pairwise recall was only 0.684 and it produced 5 concepts.
+- Eight irrelevant noise dimensions: zero concepts; all 54 training observations unassigned.
+- Overlap: precision 0.671, recall 0.231; 9 concepts.
+- Noise sigma 0.7/1.0/1.4 reduced recall to 0.301/0.120/0.065.
+- Distribution shift reduced held-out coverage from 1.0 to 0.667; 10/30 UNKNOWN.
+- Missing values explicitly rejected; no imputation.
+- Single-link and centroid-link each scored 1.0/1.0 on this clean base control; complete-link scored 1.0/0.878. No universal winner inferred.
+- Artifact: `nca-2-0b-adversarial-concepts-results`, ID `15495641487`.
+- These are synthetic numeric results, not semantic understanding or general intelligence.
+
+## Next step — NCA-2.0c
+
+Study feature relevance and robust measurement geometry without using hidden labels in preprocessing. Compare raw Euclidean, training-only standardization, robust scaling, and unsupervised dimension filters on signal-plus-noise data. Include counterexamples: low-variance informative dimensions, high-variance irrelevant dimensions, correlated duplicates, outliers, and distribution shift. Keep all held-out labels outside feature-selection logic. Do not modify the learner until evidence supports a specific mechanism.
 
 ## NCA-2.0a — Unlabeled observations to concept candidates
 
