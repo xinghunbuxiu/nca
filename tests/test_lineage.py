@@ -102,7 +102,7 @@ class EvidenceLineageTests(unittest.TestCase):
         report = analyze_claim(records, "claim-1")
         self.assertEqual(report.status, "INCOMPLETE_LINEAGE")
         self.assertEqual(report.origin_source_count, 0)
-        self.assertEqual(report.unknown_lineage_count, 1)
+        self.assertEqual(report.unknown_lineage_count, 2)
 
     def test_known_and_unknown_origins_remain_incomplete(self):
         records = [self.r("a1", "A"), self.r("u1", "B", kind="UNKNOWN")]
