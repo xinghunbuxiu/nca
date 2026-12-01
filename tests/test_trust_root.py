@@ -123,6 +123,33 @@ class FiniteTrustRootTests(unittest.TestCase):
         report = self.verify(root_log=[self.anchor1, rotation, invalid])
         self.assertEqual(report.root_log_status, "INVALID_ROOT_KEY_TRANSITION")
 
+
+    def test_one_root_log_can_anchor_multiple_witnesses(self):
+        other = create_envelope(self.other_witness, "witness-B", "other-witness", 1,
+                                "2026-12-01", {"event": "other"})
+        anchor_other = create_witness_log_anchor(
+            self.root_old, "offline-root", "root-old", 2, "2026-12-01",
+            [other], self.anchor1.envelope_hash()
+        )
+        report = self.verify(root_log=[self.anchor1, anchor_other],
+            witness_log=[self.w1],
+            copies=[RetainedRootHead(2, anchor_other.envelope_hash())])
+        self.assertEqual(report.witness_log_status, "WITNESS_LOG_ANCHORED")
+        self.assertEqual(report.root_log_status, "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY")
+
+    def test_root_cannot_reduce_a_witness_anchor_sequence(self):
+        anchor_two = create_witness_log_anchor(
+            self.root_old, "offline-root", "root-old", 2, "2026-12-01",
+            [self.w1, self.w2], self.anchor1.envelope_hash()
+        )
+        regressed = create_witness_log_anchor(
+            self.root_old, "offline-root", "root-old", 3, "2026-12-01",
+            [self.w1], anchor_two.envelope_hash()
+        )
+        report = self.verify(root_log=[self.anchor1, anchor_two, regressed],
+            witness_log=[self.w1])
+        self.assertEqual(report.root_log_status, "INVALID_ROOT_STATEMENT")
+
     def test_unpinned_root_is_rejected(self):
         report = self.verify(pin="root-new")
         self.assertEqual(report.root_log_status, "UNTRUSTED_PINNED_ROOT")
