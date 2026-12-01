@@ -33,7 +33,7 @@ This measures geometry ranking, not clustering accuracy, semantic understanding,
 
 ## Initial measured results (fixed seed)
 
-The evaluator used 72 training observations and 30 held-out observations, with all three hidden groups represented in both partitions. Held-out pairwise distance AUC:
+The evaluator generated 72 observations total and split them with a fixed seed into 50 training and 22 held-out observations, with all three hidden groups represented in both partitions. Held-out pairwise distance AUC:
 
 | Scenario | Raw | Z-score | Robust | Correlation prune | Highest variance top-3 | Lowest variance top-3 |
 |---|---:|---:|---:|---:|---:|---:|
