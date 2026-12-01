@@ -1,57 +1,230 @@
 # NCA Development Log
 
-Chronological, append-only research history. New entries go at the top. Do not rewrite history to make the project look more successful.
+Chronological research history. New session entries go at the top. Historical entries are reconstructed from the available project records and are marked as such; do not invent missing measurements or details.
 
-## 2026-12-01 — Durable development memory established
+## 2026-12-01 — NCA-1.1 and durable development memory
 
 ### Research question
-How can NCA learn useful combinations of supplied features without treating a narrow rule-learning experiment as general understanding?
+Can the single NCA core learn useful combinations of supplied features when each feature alone is ambiguous?
 
-### Decomposition
-- Keep the existing single-feature learner as a baseline.
-- Enumerate bounded combinations of input features.
-- Require minimum support and precision before accepting a rule.
-- Test whether a combination can be useful when its individual features are insufficient.
-- Keep training and held-out evaluation separate.
-- Record the limits of feature discovery.
+### Decomposition and design
+- Preserve NCA-0.9's one-feature learner as a baseline.
+- Enumerate conjunctions only up to a configured maximum size.
+- Require minimum support and precision.
+- Return UNKNOWN when no complete rule matches and CONFLICT when matching rules disagree.
+- Preserve supporting entity IDs as provenance.
+- Keep feature and label extraction outside the learner and state that limitation explicitly.
 
-### Design decision
-NCA-1.1 implements bounded combination-rule learning. NCA-1.2 is planned to investigate automatic selection of informative feature combinations from supplied, labeled examples. Feature discovery remains an internal learning capability of the single NCA core.
+### Implementation evidence
+- Code: `nca/combination.py`
+- Tests: `tests/test_combination.py`
+- Scope: `docs/NCA_11_COMBINATION.md`
+- Commit: `31215ca27bbe2ca2c81daa46888f7e8fbcca7921`
+- CI: https://github.com/xinghunbuxiu/nca/actions/runs/46593509769 (success)
 
-### Existing implementation evidence
-- NCA-1.1 implementation: `nca/combination.py`
-- NCA-1.1 tests: `tests/test_combination.py`
-- NCA-1.1 scope: `docs/NCA_11_COMBINATION.md`
-- Verified CI run: https://github.com/xinghunbuxiu/nca/actions/runs/46593509769
-- Verified head commit: `31215ca27bbe2ca2c81daa46888f7e8fbcca7921`
+### Experiment and observation
+Six synthetic examples were constructed: three animal examples carried both feature_a and feature_b; plant examples carried either one feature or an unrelated feature. At minimum precision 0.8 and support 2, each single feature had 75% precision and was rejected, while the pair had support 3 and precision 1.0 and was accepted. A new example with both features was classified animal; an example missing the complete pair returned UNKNOWN.
 
-### Experiment observation
-In the constructed test dataset, each of two features alone had 75% precision and failed the 0.8 acceptance threshold, while their pair had support 3 and 100% precision. The learner accepted the pair and rejected the insufficient single-feature rule.
-
-### Interpretation and limits
-This demonstrates the bounded combination-selection mechanism on a deliberately constructed synthetic dataset only. It does not show that NCA can extract features from raw Chinese text, discover semantic concepts, infer causality, or generalize to arbitrary real-world data.
+### Interpretation, failure risks, and limits
+The test intentionally creates a case where conjunction helps. It verifies the algorithmic mechanism, not discovery of real semantic concepts. Small datasets can make precision unstable; exhaustive combination search grows combinatorially; features and labels are externally supplied. No causal inference or raw-language understanding is demonstrated.
 
 ### Learning-story seed
-A child-friendly analogy: imagine two clues on separate cards. Either clue alone can point to more than one answer, but seeing both clues together can narrow the answer. The computer is not magically understanding the world; it is checking which clue combinations worked in the examples it was taught.
-
-Possible animation scenes:
-1. Show a pile of labeled example cards.
-2. Show clue A and clue B separately; each points to mixed answers.
-3. Put A and B together; the examples now mostly point to one answer.
-4. Show a new card and ask the learner whether both clues are present.
-5. Explain that the result is only as trustworthy as the examples.
+Two clue cards: either card alone is confusing, but the pair narrows the answer. Animation: mixed example cards → clue A alone → clue B alone → A+B together → a new card → explain that examples can be incomplete or misleading.
 
 ### Next question
-Can NCA-1.2 automatically rank and select useful feature combinations while controlling search size and overfitting, and can it outperform the single-feature baseline on a separate held-out set?
+Can the system discover and rank useful combinations automatically, control search cost, and avoid overfitting on a held-out test set?
 
 ---
 
-## Earlier milestones summarized from verified project history
+## 2026-12-01 — NCA-1.0 incremental rule revision
 
-- **NCA-0.7:** finite-pattern Chinese fact extraction and evidence-backed fact queries. It is not general Chinese understanding.
-- **NCA-0.8:** bounded IS_A transitivity and REQUIRES inheritance with evidence chains. It is not open-ended reasoning.
-- **NCA-0.9:** supervised single-feature rule induction with held-out evaluation.
-- **NCA-1.0:** incremental observation and rule revision, with append-only examples and JSON snapshot/restore.
-- **NCA-1.1:** bounded feature-combination rule induction, with support, precision, provenance, conflict, and unknown handling.
+### Research question
+When new experience contradicts a previously accepted rule, can the core revise the rule without erasing the observations that led to the earlier conclusion?
 
-The detailed original scope documents and source code remain the authoritative evidence for these milestones. This summary is a navigation aid, not a substitute for them.
+### Decomposition and design
+- Accept examples one at a time.
+- Keep observations append-only and reject duplicate entity identifiers.
+- Rebuild the simple rule set from accumulated examples.
+- Compare old and new rule states and emit explicit revision events.
+- Serialize observations, thresholds, schema version, and event history for later restoration.
+
+### Implementation evidence
+- Code: `nca/revision.py`
+- Tests: `tests/test_revision.py`
+- Scope: `docs/NCA_10_REVISION.md`
+- Code SHA recorded in project history: `0492a52c98e07816012dd0bc93b9167322cf3c01`
+- Test SHA recorded in project history: `5280622a203cdf5678a97944961c23d6cecad254`
+- CI run: https://github.com/xinghunbuxiu/nca/actions/runs/46586871996 (success; commit `485c32c`)
+
+### Experiment and observation
+With minimum support 2 and precision 0.8, three positive examples confirm a rule at 1.0 precision. A contradictory example reduces it to 3/4 = 0.75 and revokes it. A further positive example changes it to 4/5 = 0.8 and confirms it again. The event history records the changes.
+
+### Interpretation, failure risks, and limits
+This is deterministic threshold-based revision, not autonomous truth discovery. Labels and features are still supplied externally. Snapshot/restore is JSON-compatible, but at this milestone there is no atomic file persistence, tamper protection, distributed synchronization, or schema migration. Rebuilding rules from all observations is simple but may become expensive as data grows.
+
+### Learning-story seed
+A child keeps a notebook of animal clues. A new counterexample shows that an earlier shortcut is not always right, so the child changes the rule but does not tear out the old page. Animation: first rule → surprising counterexample → rule temporarily removed → more evidence → rule reconsidered. Explain that changing one's mind when evidence changes is a strength.
+
+### Next question
+Can rules use more than one feature together when individual clues are too ambiguous?
+
+---
+
+## 2026-12-01 — NCA-0.9 bounded single-feature rule induction
+
+### Research question
+Can repeated labeled examples support a simple rule that applies to an unseen entity, while counterexamples and uncertainty remain visible?
+
+### Decomposition and design
+- Represent each example as an entity ID, a supplied feature set, and a supplied label.
+- Enumerate one-feature-to-label candidate rules only.
+- Count support and counterexamples; compute precision.
+- Retain a rule only when minimum support and precision thresholds are met.
+- Preserve supporting entity IDs.
+- At prediction time, return UNKNOWN if no rule fires and CONFLICT if rules disagree.
+- Evaluate only on a separate held-out set; do not update from evaluation examples.
+
+### Implementation evidence
+- Code: `nca/learning.py`
+- Tests: `tests/test_learning.py`
+- Scope: `docs/NCA_09_LEARNING.md`
+- Implementation SHA recorded: `9889294d379c8dda30c75c6c2385eaf7d6dc8ea`
+
+### Experiment and observation
+Synthetic training examples used cat/dog/eagle → animal and oak/fern/moss → plant. Held-out examples included whale, cactus, and robot. The recorded test result was total=3, covered=2, correct=2, coverage=2/3, accuracy=2/3 (UNKNOWN counts incorrect), selective_accuracy=1.0.
+
+### Interpretation, failure risks, and limits
+The result shows that the learner can induce and apply simple one-feature rules in a controlled dataset. It does not show that it can extract features from text, identify natural kinds, learn multi-condition concepts, or generalize to a real-world distribution. The feature and label are supplied by the dataset. Thresholds are engineering cutoffs, not calibrated probabilities.
+
+### Learning-story seed
+A child sorts picture cards using one clue, such as “has a backbone.” Some cards fit and some do not, so the child counts both examples and exceptions before writing a rule. Animation: examples → candidate rule → counterexamples → confidence threshold → unknown new card.
+
+### Next question
+Can a rule be updated safely when new examples arrive later?
+
+---
+
+## 2026-12-01 — NCA-0.8 explicit compositional inference
+
+### Research question
+Can one inspectable reasoning core combine explicit facts using a small number of declared rules and show the evidence chain?
+
+### Decomposition and design
+- Introduce typed relations rather than treating every Chinese copula as class membership.
+- Map only explicit sentence forms `X属于Y` and `X需要Y` to IS_A and REQUIRES.
+- Define IS_A transitivity.
+- Define inheritance of REQUIRES from a known superclass.
+- Preserve premise facts in every derived result.
+- Distinguish DIRECT, DERIVED, CONFLICT, and UNKNOWN.
+- Reject unsupported open-ended questions rather than invent explanations.
+
+### Implementation evidence
+- Code: `nca/inference.py`
+- Tests: `tests/test_inference.py`
+- Scope: `docs/NCA_08_INFERENCE.md`
+- Commit: `4b35426448edcb2d704e322b3d01622508a1530a`
+- CI run: https://github.com/xinghunbuxiu/nca/actions/runs/46584182450 (success)
+
+### Experiment and observation
+Given IS_A(猫, 动物) and REQUIRES(动物, 水), the declared inheritance rule derives REQUIRES(猫, 水), preserving both premises. A generic statement such as “苹果是红色的” is not silently converted into category membership. “为什么猫需要水？” remains UNKNOWN because no causal explanation rule exists.
+
+### Interpretation, failure risks, and limits
+This is a small hand-written grammar and a pair of explicit inference rules, not open-ended reasoning. It does not resolve synonyms, pronouns, time, quantifiers, context, or causal questions. A valid proof under a rule system is only as sound as its facts and rules.
+
+### Learning-story seed
+A family tree of categories: cats belong to animals; animals need water; under the rule, cats inherit the water requirement. Animation: two fact cards → connect them with a rule arrow → show the conclusion → trace the two evidence cards. Explain that the conclusion follows from the stated rule, not from magic.
+
+### Next question
+Can the system learn a reusable rule from examples instead of requiring every rule to be hand-written?
+
+---
+
+## 2026-12-01 — NCA-0.7 structured Chinese fact memory
+
+### Research question
+Can a small offline program turn a narrow set of explicit Chinese statements into structured facts, preserve the original evidence, and answer a few constrained questions without inventing missing information?
+
+### Decomposition and design
+- Define a fact record with subject, relation, object, polarity, evidence sentence, and source.
+- Parse a finite set of explicit sentence templates.
+- Treat uncertainty language cautiously.
+- Deduplicate repeated facts while preserving source evidence.
+- Surface incompatible values for selected functional relations as CONFLICT.
+- Support only a few fixed question templates.
+- Save and restore the fact memory as versioned JSON.
+
+### Implementation evidence
+- Code: `nca/facts.py`
+- Tests: `tests/test_facts.py`
+- Scope: `docs/NCA_07_SCOPE.md`
+- Related commits: `9adec0f...` and `322f3ac...`
+- CI run #8 was recorded as successful in the project history.
+
+### Experiment and observation
+The parser supports a finite collection of forms including 出生于、发明了、位于、属于、包含、的首都是、是、不是. Queries are limited to “是什么”, “位于哪里”, and “出生于哪里”. Uncertain statements and unsupported questions are not promoted to certain answers. Contradictory values for selected functional relations are surfaced as conflicts.
+
+### Interpretation, failure risks, and limits
+This is pattern extraction, not general Chinese parsing. It does not perform word segmentation, coreference, synonym resolution, entity linking, temporal reasoning, or general question understanding. Ambiguous surface forms can be misread. Unit tests verify implementation behavior, not real-world language competence.
+
+### Learning-story seed
+A librarian writes each sentence onto a fact card: who, relation, what, and where the sentence came from. If two cards disagree, the librarian does not hide one; they put a question mark between them. Animation: sentence → fact card → source label → two conflicting cards → answer “we don't know yet.”
+
+### Next question
+Can explicit facts be combined by transparent rules while keeping the proof visible?
+
+---
+
+## Earlier prototype research — NCA-0 through NCA-0.6 (historical reconstruction)
+
+These early prototypes were built before the current GitHub milestone documentation was standardized. The following is a careful summary from the available prior project record; exact source-level details and full reproducibility artifacts are not all present in the current repository history.
+
+### NCA-0 — experience association baseline
+**Question:** Can stored examples be compared with a new case to produce a simple association-based response?
+**Approach:** Match simple features and compare supporting examples with counterexamples.
+**What it established:** A runnable baseline for storing and comparing simple experience patterns.
+**What it did not establish:** Semantic understanding, generalization beyond the represented features, or autonomous reasoning.
+**Story seed:** A child compares a new animal picture with a box of earlier examples and notices similarities and differences.
+
+### NCA-0.2 — uncertainty and competing hypotheses
+**Question:** Can the system avoid committing to a guess when evidence is weak or contradictory?
+**Approach:** Add support/contradiction thresholds, competing hypotheses, explicit UNKNOWN, feedback, and train/test separation.
+**Recorded synthetic result:** One historical synthetic run reported accuracy 95.31% and coverage 88.89%. This was a constructed-data pipeline check only; it is not a real-world capability benchmark.
+**What it did not establish:** Reliable open-domain prediction or calibrated confidence.
+**Story seed:** Two detectives collect clues. If the clues are insufficient or disagree, they say “not enough evidence” instead of choosing a suspect.
+
+### NCA-0.3 — active experiment selection
+**Question:** Can the system choose which observation or experiment would best distinguish competing hypotheses?
+**Approach:** A synthetic world with 20 hypotheses and an eight-round active selection loop.
+**Recorded result:** The prototype produced posterior updates in that artificial setup; no independently validated causal discovery result was established.
+**What it did not establish:** Real-world causal inference. Choosing informative observations is not the same as proving causation.
+**Story seed:** A child has two explanations for why a toy car stopped and chooses the next test that would help tell them apart.
+
+### NCA-0.4 — simple numerical concept clustering
+**Question:** Can numerical examples be grouped into clusters with similar properties?
+**Approach:** A simple numerical clustering prototype.
+**Recorded synthetic result:** Cluster purity was reported as 100% on the constructed dataset.
+**What it did not establish:** Human-like concept formation, semantic understanding, or robust clustering on naturally messy data.
+**Story seed:** Sort colored and shaped blocks by measurable similarities, then explain that neat toy examples are easier than a mixed real-world box.
+
+### NCA-0.5 — concept stability, composition, and persistence
+**Question:** Can simple concepts remain stable across ordering changes, be combined, and survive save/restore?
+**Approach:** Test concept stability, simple composition, and memory persistence.
+**Recorded synthetic results:** Purity 1.0, coverage 1.0, and order stability 1.0 on the constructed data. The “composition” test at that stage was based on adjacent concept IDs and was not evidence of semantic composition.
+**What it did not establish:** Robust concept identity, compositional semantics, or general memory consolidation.
+**Story seed:** A child sorts the same blocks after someone shuffles the table, saves a picture of the groups, and checks whether the groups can be rebuilt later.
+
+### NCA-0.6 — concept evolution and drift
+**Question:** Can a concept representation be monitored as new examples arrive, and can the system detect when a concept may need to split or merge?
+**Approach:** Add early concept evolution and drift diagnostics, with preliminary split/merge logic.
+**Recorded limitation:** Drift did not trigger in the historical test and merge behavior was incomplete. The mechanism was immature and should be treated as an unfinished experiment, not a demonstrated capability.
+**What it did not establish:** Reliable concept drift detection or autonomous concept restructuring.
+**Story seed:** A box that once held mostly red blocks slowly receives blue blocks. The child wonders whether the box still represents one group or should be split—but must test the idea before changing the labels.
+
+### Cross-version lesson from NCA-0 to NCA-0.6
+The early work explored association, uncertainty, active information gathering, clustering, stability, persistence, and concept change. Its main value is a sequence of research questions and engineering prototypes. Synthetic scores are not comparable across versions unless datasets, splits, metrics, and baselines are aligned. The later 0.7–1.1 work narrowed the scope toward explicit facts, transparent inference, supervised rules, revision, and bounded combinations so that each claim could be tested more precisely.
+
+---
+
+## Historical record quality note
+
+The early NCA-0–0.6 entries above are reconstructed summaries, not substitutes for the original prototype source code. Do not fabricate commit hashes, exact algorithms, datasets, or missing metrics. If original archives or source files are later recovered, append a verification note with exact paths and hashes rather than silently rewriting this history.
