@@ -1116,3 +1116,12 @@ The book/fingerprint story is an analogy, not the cryptographic implementation.
 
 ### Next
 Run the new unit tests and deterministic evaluator, inspect CI failures, then add explicit rollback/substitution/malformed-log tests before deciding whether to design cross-node checkpoint exchange.
+
+
+### CI Run #147 failure and correction
+
+- Run #147 on the initial NCA-1.5k implementation failed one unit test: truncating the ledger before a signed checkpoint returned CHECKPOINT_SEQUENCE_INVALID, while the test expected CHECKPOINT_MISMATCH.
+- The verifier had correctly noticed that the checkpoint referenced a sequence beyond the remaining ledger, but the status was too generic. This is specifically evidence of truncation relative to the retained checkpoint, so the verifier now returns CHECKPOINT_MISMATCH.
+- Added adversarial coverage for checkpoint-log rollback (which must be reported as an unanchored tail, not as a proven attack), malformed/partial JSONL, and sequence gaps.
+- The checkpoint rollback test fixture initially encoded a literal backslash-n instead of a JSONL newline; corrected the fixture before the next CI run.
+- Run #147 remains a preserved failed run. The corrected HEAD must pass a fresh full workflow before this milestone is marked verified.
