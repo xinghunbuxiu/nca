@@ -1867,3 +1867,13 @@ Animation: show three towns, fixed circles, local populated zones, a dividing li
 ### Next question
 
 After CI validation, inspect per-seed/per-scenario false-confidence and coverage results. Determine whether each policy fails in a different way. Do not combine policies or modify ConceptLearner unless the evidence identifies a specific, repeatable gap.
+
+
+### First CI failure and research correction — Run #320
+
+- PR CI Run #320 failed in `test_far_directional_outliers_expose_margin_only_risk`; all other 255 tests passed.
+- The original boundary used the ratio `d(second prototype) / d(nearest prototype)`. On the separated training geometry, the training-only 5th percentile threshold was very high (about 4.9 in the observed seed), so the far directional outliers had a ratio around 1.5 and were rejected. The expected acceptance did not occur.
+- This showed the test's proposed counterexample did not match the selected ratio calibration. It was not appropriate to weaken the assertion or pretend the failure was a software bug.
+- Corrective decision: use an absolute prototype margin `d(second) - d(nearest)`, calibrated from training-only leave-one-out observations. A far point may have a large absolute margin even when both prototype distances are large. This gives a direct adversarial test of the distinction between relative prototype separation and evidence of membership.
+- Updated the English and Chinese docs, evaluator, and boundary test. Run #320 remains part of the permanent failure record.
+- Validation of the corrected HEAD is pending; do not treat the new hypothesis as confirmed until CI completes.
