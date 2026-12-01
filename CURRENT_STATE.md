@@ -92,6 +92,19 @@ Start with a small, clearly scoped Chinese entity/relation corpus and explicit p
 
 Do not feed raw dictionary/encyclopedia text into the rule learner and expect open-ended answers. First determine whether the parser produces reliable structured facts. Use public-domain, CC0/CC BY, or user-owned materials only. Keep train/test facts and query templates separated where applicable.
 
+## NCA-1.5a — Chinese fact corpus and parser baseline
+
+- Corpus: `data/nca_1_5a_corpus.jsonl` (20 project-authored examples: 12 PARSED, 4 UNSUPPORTED, 4 AMBIGUOUS; fixed train/test split).
+- Annotation/evaluator: `experiments/evaluate_chinese_corpus.py`; regression tests: `tests/test_chinese_corpus.py`.
+- Protocols: `docs/NCA_15A_CORPUS.md` and `docs/NCA_15A_CORPUS.zh-CN.md`.
+- This milestone measures extraction only; it does not modify parser rules or inference.
+- CI now runs the corpus evaluator. Verify the latest Actions run and transcribe actual metrics before claiming a baseline.
+- Known design risk: generic copula `是` may over-accept descriptive/class-ambiguous sentences; preserve these as ambiguous cases rather than relabeling them.
+
+## Next research task
+
+Inspect the NCA-1.5a per-example errors, then design a bounded entity-normalization experiment. Keep the held-out test examples untouched. After parser evaluation stabilizes, test inference separately by supplying gold facts directly and asking held-out compositional questions.
+
 ## Required end-of-session routine
 
 Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.
