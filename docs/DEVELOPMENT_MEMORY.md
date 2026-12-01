@@ -90,3 +90,15 @@ At the end of a work session:
 - Replay checks over an in-memory verification batch are not durable replay prevention. Cross-batch protection requires a persistent, externally protected event ledger or transparency log.
 - A signed observation date is not a trusted timestamp. Two signatures do not prove physical observation, claim truth, honesty, or independence; signers may collude.
 - Keep observations_proven, claim_truth_proven, and independence_proven false. Do not integrate with FactMemory.
+
+
+## Persistent evidence ledger rule (NCA-1.5k)
+
+- Store signed envelopes as ordered append-only records; validate the complete existing source chain before accepting a new sequence and previous-hash link.
+- A signed checkpoint binds ledger ID, source ID, sequence, and the exact envelope hash at that prefix. The checkpoint authority uses a separately enrolled key and a separate signature chain.
+- Keep checkpoint records outside the ledger's storage/failure domain and distribute/authenticate the authority public key independently. A different source_id is only a declared distinction, not proof of real-world independence.
+- Verify checkpoint prefixes, not only the current head. A valid append after a checkpoint must be reported as UNANCHORED_TAIL until a newer checkpoint is retained.
+- NO_CHECKPOINT means the signature chain may be internally valid but history is not externally anchored. Never call a self-consistent chain tamper-proof.
+- JSONL append plus fsync assumes a single writer. It is not a multi-writer transaction, distributed consensus, durable replication, or secure storage against an administrator.
+- A checkpoint detects divergence from the independently retained checkpoint. If the attacker can rewrite both ledger and checkpoint store, or compromise the checkpoint authority/key registry, this mechanism cannot detect the rewrite.
+- Do not infer truth, physical observation, or independence from signatures/checkpoints. No FactMemory integration.
