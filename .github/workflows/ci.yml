@@ -80,6 +80,12 @@ jobs:
           name: nca-2-0b-adversarial-concepts-results
           path: experiments/results/nca_2_0b_adversarial_concepts.json
           if-no-files-found: error
+      - name: Upload feature relevance evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0c-feature-relevance-results
+          path: experiments/results/nca_2_0c_feature_relevance.json
+          if-no-files-found: error
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
         with:
