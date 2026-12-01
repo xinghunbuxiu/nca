@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Iterable
 
 
-KINDS = frozenset({"OBSERVATION", "COPY", "DERIVATION"})
+KINDS = frozenset({"OBSERVATION", "COPY", "DERIVATION", "UNKNOWN"})
 
 
 class LineageError(ValueError):
@@ -33,6 +33,7 @@ class IndependenceReport:
     publisher_count: int
     origin_source_count: int
     origin_sources: tuple[str, ...]
+    unknown_lineage_count: int
     independence_proven: bool
     explanation: str
 
@@ -52,8 +53,8 @@ def validate_lineage(records: Iterable[EvidenceRecord]) -> dict[str, EvidenceRec
             raise LineageError(f"duplicate parent reference in {item.evidence_id}")
         if item.evidence_id in item.parent_ids:
             raise LineageError(f"self-reference in {item.evidence_id}")
-        if item.kind == "OBSERVATION" and item.parent_ids:
-            raise LineageError(f"OBSERVATION cannot have parents: {item.evidence_id}")
+        if item.kind in {"OBSERVATION", "UNKNOWN"} and item.parent_ids:
+            raise LineageError(f"{item.kind} cannot have parents: {item.evidence_id}")
         if item.kind in {"COPY", "DERIVATION"} and not item.parent_ids:
             raise LineageError(f"{item.kind} requires at least one parent: {item.evidence_id}")
         by_id[item.evidence_id] = item
@@ -88,11 +89,11 @@ def validate_lineage(records: Iterable[EvidenceRecord]) -> dict[str, EvidenceRec
 
 
 def analyze_claim(records: Iterable[EvidenceRecord], claim_id: str) -> IndependenceReport:
-    """Count declared root-source diversity, never equating it with proven independence.
+    """Trace declared origins without treating unknown ancestry as independence.
 
-    OBSERVATION records are declared roots. COPY and DERIVATION records inherit
-    their ancestors' root sources and do not add a new independent origin.
-    Multiple records from one source are deduplicated at source level.
+    OBSERVATION is a source-declared root. UNKNOWN means ancestry was not
+    supplied or cannot be established. COPY and DERIVATION inherit roots and
+    unknown ancestry from their parents. Source IDs are deduplicated.
     """
     if not claim_id.strip():
         raise ValueError("claim_id must be non-empty")
@@ -100,27 +101,36 @@ def analyze_claim(records: Iterable[EvidenceRecord], claim_id: str) -> Independe
     targets = [item for item in by_id.values() if item.claim_id == claim_id]
     if not targets:
         return IndependenceReport(
-            claim_id, "NO_EVIDENCE", 0, 0, 0, (), False,
+            claim_id, "NO_EVIDENCE", 0, 0, 0, (), 0, False,
             "no evidence records were supplied for this claim",
         )
 
-    memo: dict[str, frozenset[str]] = {}
+    memo: dict[str, tuple[frozenset[str], bool]] = {}
 
-    def roots(evidence_id: str) -> frozenset[str]:
+    def ancestry(evidence_id: str) -> tuple[frozenset[str], bool]:
         if evidence_id in memo:
             return memo[evidence_id]
         item = by_id[evidence_id]
         if item.kind == "OBSERVATION":
-            result = frozenset({item.source_id})
+            result = (frozenset({item.source_id}), False)
+        elif item.kind == "UNKNOWN":
+            result = (frozenset(), True)
         else:
-            result = frozenset().union(*(roots(parent_id) for parent_id in item.parent_ids))
+            parent_results = [ancestry(parent_id) for parent_id in item.parent_ids]
+            roots = frozenset().union(*(value[0] for value in parent_results))
+            incomplete = any(value[1] for value in parent_results)
+            result = (roots, incomplete)
         memo[evidence_id] = result
         return result
 
-    origin_sources = tuple(sorted(frozenset().union(*(roots(item.evidence_id) for item in targets))))
+    target_ancestry = [ancestry(item.evidence_id) for item in targets]
+    origin_sources = tuple(sorted(frozenset().union(*(value[0] for value in target_ancestry))))
     publishers = tuple(sorted({item.source_id for item in targets}))
+    unknown_count = sum(1 for _, incomplete in target_ancestry if incomplete)
     count = len(origin_sources)
-    if count == 0:
+    if unknown_count:
+        status = "INCOMPLETE_LINEAGE"
+    elif count == 0:
         status = "NO_ORIGIN"
     elif count == 1:
         status = "SINGLE_ORIGIN"
@@ -134,9 +144,10 @@ def analyze_claim(records: Iterable[EvidenceRecord], claim_id: str) -> Independe
         publisher_count=len(publishers),
         origin_source_count=count,
         origin_sources=origin_sources,
+        unknown_lineage_count=unknown_count,
         independence_proven=False,
         explanation=(
-            "origin diversity follows declared lineage only; signatures and missing "
-            "copy links cannot prove that observations were genuinely independent"
+            "origin diversity follows declared lineage only; unknown ancestry is not "
+            "counted as a new origin, and signatures cannot prove independent observation"
         ),
     )
