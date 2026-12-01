@@ -1786,3 +1786,7 @@ NCA-2.0e 不应继续堆叠不同scaler。优先研究“何时应当拒绝形�
 - 251/251单元测试通过；NCA-2.0d全部5项协议断言通过，其中包含“离群污染下robust mean低于z-score mean”和“漂移下robust median低于稳定基准”。
 - 最终验证artifact：`nca-2-0d-feature-robustness-results`，ID `15502237521`。
 - PR #16 open/unmerged；PR #1–#16均保持开放，没有合并。
+
+
+- Handoff摘要提交HEAD `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec` 已通过 PR CI Run #306：https://github.com/xinghunbuxiu/nca/actions/runs/46675371437 和 push CI Run #305：https://github.com/xinghunbuxiu/nca/actions/runs/46675352522。
+- Run #306再次确认251/251测试通过；artifact ID `15501568745`。此后只更新最终交接中的验证引用。
