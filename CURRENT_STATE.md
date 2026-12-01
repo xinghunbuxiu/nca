@@ -1,66 +1,82 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** [PR #11 — NCA-1.5m receipt-head anchors](https://github.com/xinghunbuxiu/nca/pull/11), open/unmerged  
-**PR #11 base:** `research/nca-1-5l-checkpoint-gossip` (stacked, incremental diff)  
-**Current research branch:** `research/nca-1-5m-receipt-head-anchors`  
-**NCA-1.5m verified HEAD:** `7e4fdf660a00aa76d568f311c4869ab688f576e7`  
-**NCA-1.5m CI:** [Run #164 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46653957447), 206 unit tests; all historical experiment steps and NCA-1.5m evaluator passed  
-**NCA-1.5m artifact:** `nca-1-5m-receipt-head-anchor-results`, ID `15492146567`  
-**NCA-1.5l verified HEAD:** `4bb9b587b1571fefd4bc4864dc39f8362abae82f`; [Run #158 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46652134930)  
-**Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`; [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Research PRs #1–#11:** open and unmerged; no merge action has been taken  
-**Repository:** https://github.com/xinghunbuxiu/nca
+**Repository:** https://github.com/xinghunbuxiu/nca  
+**Current research branch:** `research/nca-1-5n-finite-trust-root`  
+**Latest research PR:** [PR #12 — NCA-1.5n finite offline trust root](https://github.com/xinghunbuxiu/nca/pull/12), open/unmerged  
+**PR #12 base:** `research/nca-1-5m-receipt-head-anchors` (stacked incremental diff)  
+**Latest validated implementation HEAD:** `50e4bb45b37c8714412684ec526c6f68fa6343df`  
+**NCA-1.5n PR CI:** [Run #199 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46659122380)  
+**NCA-1.5n push CI:** [Run #198 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46659110751)  
+**NCA-1.5n tests:** 222/222 unit tests; all historical evaluators and NCA-1.5n evaluator passed  
+**NCA-1.5n artifact:** `nca-1-5n-finite-trust-root-results`, ID `15493432537`  
+**Latest documentation/log commit before this handoff refresh:** `65d288608de837a35a9aeb5f434343e2c49e506d`  
+**PRs #1–#12:** all open and unmerged; no merge action has been taken.
 
-## NCA-1.5m — Independent retainer receipt-head anchoring (implemented; CI passed)
+## NCA-1.5n — Finite trust root (implemented; CI passed)
 
-- Module: `nca/receipt_head_anchors.py`.
-- Tests: `tests/test_receipt_head_anchors.py` (10 mechanism tests).
-- Evaluator: `experiments/evaluate_receipt_head_anchors.py`.
-- Bilingual docs: `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.md`, `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md`.
-- CI evaluates the new protocol and uploads `nca-1-5m-receipt-head-anchor-results`.
-- Run #164 passed on exact HEAD 7e4fdf6: 206 unit tests and all historical experiment steps.
-- NCA-1.5m evaluator passed 3/3 assertions: matching attested head, valid prefix behind a previously attested head, and newer unanchored head.
-- The evaluator explicitly keeps `rollback_proven=false` and `independence_proven=false`.
+- Module: `nca/trust_root.py`.
+- Tests: `tests/test_trust_root.py` (16 mechanism tests).
+- Evaluator: `experiments/evaluate_trust_root.py` (6 assertions).
+- Bilingual docs: `docs/NCA_15N_FINITE_TRUST_ROOT.md`, `docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md`.
+- Development protocol updated in `docs/DEVELOPMENT_MEMORY.md`; detailed research record in `docs/DEVELOPMENT_LOG.md`.
+- An operator-pinned offline Ed25519 root key anchors witness-log heads. The root log can anchor multiple witness identities independently.
+- Root-key rotation is authorized by the active key and binds the successor key ID and exact public key. Old-key signatures after rotation are rejected.
+- Retained root-head copies are compared against the presented root log. A match means equality with the supplied copy only, not proof that no newer statement exists elsewhere.
+- A witness chain is compared at the exact anchored sequence. A fork at that sequence is rejected even if the presented chain has a newer tail.
+- Run #199 verified the exact implementation HEAD above: 222 tests passed, all historical experiment steps passed, and the NCA-1.5n evaluator passed.
+- Reports retain `rollback_proven=false`, `independence_proven=false`.
 
-### Protocol outcomes
+### NCA-1.5n limitations
 
-- `MATCHES_ATTESTED_HEAD`: presented receipt head exactly matches a witness-retained envelope.
-- `BEHIND_PREVIOUSLY_ATTESTED_HEAD`: presented valid chain is older than a previously attested receipt head. This proves the presentation is behind that retained statement, not why.
-- `UNANCHORED_NEW_HEAD`: current chain is newer than supplied witness attestations.
-- `RETAINER_EQUIVOCATION`: two different valid retainer-signed receipt envelopes exist at the same sequence.
-- `WITNESS_VIEW_REGRESSION`: a witness later signs an observation of a lower retainer receipt sequence.
-- Missing witness and invalid witness evidence have separate statuses.
-- A witness can maintain a single global attestation chain across multiple retainers; verifier validates the chain before filtering the target.
+- The initial root-key pin, public-key registry, real-world identity mapping, and private-key custody are operator trust inputs.
+- Root-head copies do not prove global latestness or organizational independence.
+- If the root key is lost/compromised without a usable backup or pre-enrolled recovery key, a new trust epoch must be established out of band; cryptographic continuity cannot be invented.
+- No public transparency service, cross-organization protocol, trusted timestamp, quorum, consensus, Byzantine fault tolerance, secure hardware custody, automated recovery quorum, or FactMemory integration.
 
-### Known limits
+## NCA-1.5m — Independent retainer receipt-head anchoring
 
-Witness signatures authenticate declarations, not durable storage. An older presented prefix may be caused by incomplete transfer, offline recovery, delay, or physical rollback. Same-sequence signed conflicts do not identify which version was first served without trusted ordering evidence. A newer head is unanchored, not invalid. Witness public-key enrollment and real-world identity remain trusted inputs. No transport, peer discovery, durable backend, consensus, quorum, Byzantine fault tolerance, trusted timestamp, or FactMemory integration.
+- Branch: `research/nca-1-5m-receipt-head-anchors`.
+- PR #11: https://github.com/xinghunbuxiu/nca/pull/11 (open/unmerged; base NCA-1.5l).
+- Verified HEAD: `7ff2001a0afd1a6d564cbcb19ba5525806d9ca22`.
+- Run #170 success: https://github.com/xinghunbuxiu/nca/actions/runs/46654217471.
+- 206 unit tests and NCA-1.5m evaluator 3/3 passed.
 
-## Immediate next research task
+## Previous verified baseline
 
-**NCA-1.5n — finite trust root and witness-log anchoring.** Avoid an infinite regress in which every witness attestation log needs another witness, whose log needs yet another witness. Compare explicit finite options:
-1. operator-managed offline root checkpoint key;
-2. a small fixed set of independently retained public checkpoint digests;
-3. periodic public transparency publication;
-4. cross-organization receipts with explicit trust assumptions.
-Define threat model, recovery, key rotation/revocation, and what happens when all external anchors are unavailable. Do not call any option consensus unless implemented and tested.
+- NCA-1.5l HEAD: `4bb9b587b1571fefd4bc4864dc39f8362abae82f`; Run #158 success.
+- Last verified main HEAD: `66299643fe96305dad263df5dca4a4f519fde7cd`; Run #78 success.
+- PRs #1–#10 remain open/unmerged. PR #11 and #12 are also open/unmerged.
+
+## Next stage — NCA-2.0 core cognitive model
+
+NCA-1.5n establishes a finite trust boundary. Do not keep adding witness layers unless a concrete deployment failure justifies it. The next research phase should move from trustworthy evidence storage toward the minimum cognitive loop:
+
+1. Raw observations as input, without manually supplied feature labels where possible.
+2. Candidate concept formation and stable concept identity.
+3. Relation discovery from examples, with explicit counterexamples.
+4. Competing hypothesis generation and complexity control.
+5. Prediction on unseen observations.
+6. Verification, contradiction handling, and revision of internal knowledge.
+7. Active selection of the next observation or experiment.
+
+Start with a tiny controlled environment and measure concept accuracy, relation precision/recall, held-out prediction, coverage, sample efficiency, CPU time, and memory. No pretrained foundation model and no external LLM API. Do not call correlations causal discoveries or narrow synthetic success general intelligence. Do not build a chat interface first.
 
 ## Start here at every new session
 
 1. Read this file.
 2. Read `docs/DEVELOPMENT_MEMORY.md`.
 3. Read the newest entries in `docs/DEVELOPMENT_LOG.md`.
-4. Inspect source, tests, result artifacts, open PRs, and Actions.
-5. Verify the current branch HEAD before changing code.
+4. Verify the actual branch HEAD, PRs, Actions, source files, tests, and result artifacts.
+5. Continue from NCA-2.0's smallest falsifiable experiment.
 
 ## Core research boundaries
 
-- One central NCA cognitive core owns reasoning and final decisions. Storage, retrieval, compute, and execution nodes are subordinate resources.
-- First phase uses no pretrained foundation model and no external LLM API.
+- One central NCA cognitive core owns reasoning and final decisions; storage, retrieval, compute, and execution nodes are subordinate resources.
+- First research phase uses no pretrained foundation model or external LLM API.
 - CPU-first, deterministic, auditable experiments.
 - Keep facts, memory, concepts, learned rules, model parameters, and compute resources distinct.
-- Unknown is valid. Preserve evidence and uncertainty.
+- Unknown is a valid result. Preserve evidence and uncertainty.
 - Do not claim general Chinese understanding, causal discovery, or general intelligence from narrow synthetic experiments.
 - Do not claim distributed consensus, source independence, physical observation, or claim truth without separate evidence.
 - Public GitHub repository; no license has been selected. Do not add one without explicit decision.
