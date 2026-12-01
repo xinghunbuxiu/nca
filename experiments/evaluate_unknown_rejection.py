@@ -198,20 +198,6 @@ def classify(row, learner, members, density_thresholds, boundary_threshold, poli
     }
 
 
-def score(rows, labels, predictions):
-    known = [row for row in rows if labels[row.observation_id] is not None]
-    ood = [row for row in rows if labels[row.observation_id] is None]
-    accepted = [row for row in rows if predictions[row.observation_id]["accepted"]]
-    correct = sum(
-        predictions[row.observation_id]["concept_id"]
-        == predictions[row.observation_id]["expected_concept_id"]
-        for row in []
-    )
-    # Concept IDs are matched to hidden groups only after fitting, by majority
-    # membership. This mapping is evaluator-only and never enters policy fitting.
-    return known, ood, accepted
-
-
 def evaluate_one(seed, scenario):
     train, _ = make_training(seed)
     learner, members = fit_model(train)
