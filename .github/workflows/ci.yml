@@ -24,3 +24,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run controlled learner benchmark
         run: python -m experiments.compare_learners
+      - name: Run multi-seed robustness sweep
+        run: python -m experiments.robustness_sweep
