@@ -2,15 +2,15 @@
 
 **Last updated:** 2026-12-01  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0d-feature-robustness`  
-**Latest research PR:** [PR #16 — NCA-2.0d multi-seed feature robustness](https://github.com/xinghunbuxiu/nca/pull/16), open/unmerged  
+**Current research branch:** `research/nca-2-0e-unknown-rejection`  
+**Latest research PR:** NCA-2.0e branch created; PR creation pending final validation. Previous PR #16 remains open/unmerged.  
 **PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
-**Latest validated NCA-2.0d implementation/docs HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
+**NCA-2.0d validated parent HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
 **NCA-2.0d PR CI:** [Run #306 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675371437)  
 **NCA-2.0d push CI:** [Run #305 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675352522)  
 **NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
 **NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15501568745`  
-**PRs #1–#16:** open and unmerged; no merge action has been taken. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. Handoff metadata and research implementation are validated together by Runs #305/#306.  
+**PRs #1–#16:** open and unmerged; no merge action has been taken. NCA-2.0e is an incremental branch based on the NCA-2.0d branch. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. Handoff metadata and research implementation are validated together by Runs #305/#306.  
 **Previous phase:** NCA-2.0c PR #15 remains open/unmerged; 246/246 tests passed on its validated HEAD.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
@@ -150,3 +150,18 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Do not claim general Chinese understanding, causal discovery, or general intelligence from narrow synthetic experiments.
 - Do not claim distributed consensus, source independence, physical observation, or claim truth without separate evidence.
 - Public GitHub repository; no license has been selected. Do not add one without explicit decision.
+
+
+## NCA-2.0e — Rejection and UNKNOWN boundaries (validation pending)
+
+- Branch: `research/nca-2-0e-unknown-rejection`, based on `research/nca-2-0d-feature-robustness`.
+- Parent validated HEAD: `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`; NCA-2.0d PR #16 remains open/unmerged.
+- Added evaluator `experiments/evaluate_unknown_rejection.py`, tests `tests/test_unknown_rejection.py`, bilingual docs `docs/NCA_20E_UNKNOWN_REJECTION.md` and `.zh-CN.md`.
+- Compares fixed distance threshold (2.5), per-concept local density (training-only 95th percentile of leave-one-out 5-NN distance), and prototype uncertainty margin (training-only 5th percentile of leave-one-out second/best prototype distance ratio).
+- Five seeds × six held-out scenarios: in-distribution, noisy held-out, far directional outliers, boundary overlap, group-specific drift, and novel cluster.
+- Reports total coverage, known coverage, selective accuracy, false-confident rates (all/accepted), and OOD recall.
+- All calibration is training-only; hidden labels are evaluator-only after fitting. Production `nca/concepts.py` remains unchanged.
+- CI workflow updated to run the evaluator and upload `nca-2-0e-unknown-rejection-results`.
+- README, development memory, and development log updated.
+- Final branch HEAD and CI result: pending. Do not call this phase validated until full suite and evaluator pass on the exact final HEAD.
+- Next: inspect per-seed/per-scenario trade-offs, preserve failures, then open an incremental PR targeting NCA-2.0d. Do not merge PRs #1–#16.
