@@ -24,15 +24,22 @@ def main():
                           {"observation": "attestation-2"}, one.envelope_hash())
     anchor = create_witness_log_anchor(root_old, "offline-root", "root-old",
                                        1, "2026-12-01", [one])
-    copies = [RetainedRootHead(1, anchor.envelope_hash())]
+    anchor_two = create_witness_log_anchor(
+        root_old, "offline-root", "root-old", 2, "2026-12-01",
+        [one, two], anchor.envelope_hash()
+    )
+    copies = [RetainedRootHead(2, anchor_two.envelope_hash())]
     anchored = verify_root_anchored_witness_log(
-        [anchor], [one], registry, "root-old", "2026-12-01", copies
+        [anchor, anchor_two], [one, two], registry, "root-old", "2026-12-01", copies
     )
     tail = verify_root_anchored_witness_log(
-        [anchor], [one, two], registry, "root-old", "2026-12-01", copies
+        [anchor, anchor_two], [one, two, create_envelope(
+            witness, "witness-A", "witness", 3, "2026-12-01",
+            {"observation": "attestation-3"}, two.envelope_hash()
+        )], registry, "root-old", "2026-12-01", copies
     )
     behind = verify_root_anchored_witness_log(
-        [anchor], [], registry, "root-old", "2026-12-01", copies
+        [anchor, anchor_two], [one], registry, "root-old", "2026-12-01", copies
     )
     rotation = create_root_key_rotation(
         root_old, "offline-root", "root-old", 2, "2026-12-01",
@@ -57,7 +64,7 @@ def main():
         "assertions": {
             "anchored_head_verified": anchored.root_log_status == "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY" and anchored.witness_log_status == "WITNESS_LOG_ANCHORED" and anchored.root_latestness_proven,
             "tail_is_unanchored": tail.witness_log_status == "WITNESS_LOG_UNANCHORED_TAIL",
-            "older_prefix_is_behind": behind.witness_log_status == "EMPTY_WITNESS_LOG",
+            "older_prefix_is_behind": behind.witness_log_status == "WITNESS_LOG_BEHIND_ROOT_ANCHOR",
             "successor_key_accepted_after_old_key_rotation": rotated.witness_log_status == "WITNESS_LOG_ANCHORED",
             "rollback_not_claimed": not anchored.rollback_proven and not rotated.rollback_proven,
             "independence_not_claimed": not anchored.independence_proven and not rotated.independence_proven,
