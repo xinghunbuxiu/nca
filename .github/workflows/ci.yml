@@ -46,11 +46,19 @@ jobs:
         run: python -m experiments.compare_signature_costs
       - name: Evaluate evidence lineage and origin diversity
         run: python -m experiments.evaluate_lineage
+      - name: Evaluate signed evidence-lineage attestations
+        run: python -m experiments.evaluate_signed_lineage
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
         with:
           name: nca-1-5h-lineage-results
           path: experiments/results/nca_1_5h_lineage.json
+          if-no-files-found: error
+      - name: Upload signed lineage evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-1-5i-signed-lineage-results
+          path: experiments/results/nca_1_5i_signed_lineage.json
           if-no-files-found: error
       - name: Upload signature benchmark result
         uses: actions/upload-artifact@v4
