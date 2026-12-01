@@ -9,54 +9,88 @@
 1. Read this file.
 2. Read `docs/DEVELOPMENT_MEMORY.md`.
 3. Read the newest entries in `docs/DEVELOPMENT_LOG.md`.
-4. Inspect the latest referenced source files and GitHub Actions run.
-5. Verify the repository HEAD and CI status before continuing.
+4. Inspect the latest referenced source files, result artifacts, and GitHub Actions run.
+5. Verify current main HEAD and CI before changing code.
 
-## Current verified implementation milestone
+## Core research boundaries
 
-**NCA-1.2 — Automatic feature discovery (implemented; CI passed)**
+- One central NCA cognitive core owns reasoning and final decisions. Memory, learning, inference, and feature discovery are internal capabilities, not peer agents.
+- First phase uses no pretrained foundation model and no external LLM API.
+- CPU-first, deterministic, auditable experiments.
+- Keep facts, memory, concepts, learned rules, model parameters, and compute resources distinct.
+- Unknown is valid. Preserve evidence and uncertainty.
+- Do not claim general Chinese understanding, causal discovery, or general intelligence from narrow synthetic experiments.
+- Public GitHub repository; no license has been selected. Do not add one without explicit decision.
 
-- Code: `nca/feature_discovery.py`
-- Tests: `tests/test_feature_discovery.py`
-- Scope: `docs/NCA_12_FEATURE_DISCOVERY.md`
-- Code commit: `d4ddb7c4e61b0e027dfdb15b96dabfa2e623fb3a`
-- Test commit: `5fb0ade4342edb56b98a4af48bd0fd0aea9629e3`
-- Documentation correction commit: `1d27ef3e6cde170bc83332c47aeb652cac2b8599`
-- Development log commit: `ca746dda38588bf5b05d1d326f320cdfa6677d16`
-- Verified CI run #42: https://github.com/xinghunbuxiu/nca/actions/runs/46596503367 (success; tested commit bf023003b3a77b0496103e96d5386f5d2ab334d4). Subsequent commits in this session only updated handoff records.
-- Synthetic mechanism expectation: the A+B pair is retained at support 3 and precision 100%; either feature alone has 75% precision and fails the 0.8 threshold. The pair score is 0.48 with complexity penalty 0.02.
+## Implemented milestones
 
-## Development memory and learning-story records
+### NCA-0.7 — Chinese fact memory
+- `nca/facts.py`, `tests/test_facts.py`, `docs/NCA_07_SCOPE.md`.
+- Finite sentence-pattern extraction and question templates; conflict/unknown handling and evidence/source retention.
+- Not general Chinese understanding.
 
-- `docs/DEVELOPMENT_MEMORY.md`: persistent handoff and research rules.
-- `docs/DEVELOPMENT_LOG.md`: chronological milestones, decomposition, decisions, evidence, limitations, and child-friendly story seeds.
-- The historical backfill now covers NCA-0 through NCA-1.2. NCA-0–0.6 are explicitly marked as reconstructed summaries because original prototype artifacts and exact measurements are not all present in the current repository history. Do not invent missing evidence.
+### NCA-0.8 — Bounded composition inference
+- `nca/inference.py`, `tests/test_inference.py`, `docs/NCA_08_INFERENCE.md`.
+- Limited IS_A transitivity and REQUIRES inheritance with evidence chains.
+- Does not support unrestricted natural-language reasoning.
 
-## Important research boundaries
+### NCA-0.9 — Single-feature rule induction
+- `nca/learning.py`, `tests/test_learning.py`, `docs/NCA_09_LEARNING.md`.
+- Supervised single-feature rules with support/precision thresholds and held-out evaluation.
 
-Input features and labels remain externally supplied in the rule-learning milestones. These experiments do not demonstrate general Chinese understanding, causal discovery, or general intelligence. Keep one central cognitive core; learning and memory are internal capabilities, not peer agents. Do not load pretrained foundation models or call external LLM APIs in the core experiments.
+### NCA-1.0 — Incremental rule revision
+- `nca/revision.py`, `tests/test_revision.py`.
+- Append-only examples, rebuild-based updates, rule state events, snapshot/restore schema v1.
 
-## Next implementation task
+### NCA-1.1 — Bounded conjunction learning
+- `nca/combination.py`, `tests/test_combination.py`, `docs/NCA_11_COMBINATION.md`.
+- Enumerates feature conjunctions up to a configured maximum; explicit UNKNOWN/CONFLICT and evidence IDs.
 
-**NCA-1.3 — Controlled comparative benchmark (implemented; CI passed)**
+### NCA-1.2 — Automatic feature-combination discovery
+- `nca/feature_discovery.py`, `tests/test_feature_discovery.py`, `docs/NCA_12_FEATURE_DISCOVERY.md`.
+- Bounded candidate enumeration, complexity-adjusted ranking, redundant-superset pruning.
+- Features and labels are still externally supplied.
 
-1. Benchmark: `experiments/compare_learners.py`; tests: `tests/test_benchmark.py`; protocol: `docs/NCA_13_BENCHMARK.md`.
-2. Fixed disjoint partitions: 90 training rows (seed 1301) and 60 held-out rows (seed 1302), with eight nuisance features at probability 0.35.
-3. Same support/precision thresholds across versions; NCA-1.1 and NCA-1.2 use maximum conjunction length 2.
-4. Metrics include coverage, all-example accuracy, selective accuracy, rule count, max rule length, search size, and fit time.
-5. GitHub Actions run #50 passed, including both the standard-library test suite and the benchmark command: https://github.com/xinghunbuxiu/nca/actions/runs/46597421198.
-6. Exact JSON metric values have not been transcribed into a committed results table. Do not invent values; inspect the benchmark output in Actions logs or run `python -m experiments.compare_learners`.
-7. Current evidence is limited to one deliberately constructed synthetic distribution; it does not establish broad superiority or language understanding.
+### NCA-1.3 — Controlled comparison
+- `experiments/compare_learners.py`, `tests/test_benchmark.py`, `docs/NCA_13_BENCHMARK.md`.
+- Compared NCA-0.9/1.1/1.2 on the same fixed 90-row training and 60-row test partitions with 8 nuisance features at probability 0.35.
+- Synthetic mechanism benchmark only; not broad evidence.
 
-**Next: NCA-1.4 — Multi-seed/noise-sweep robustness study**
+### NCA-1.4 — Multi-seed/noise robustness (implemented; experiment passed CI)
+- Generator parameterization: `experiments/compare_learners.py`.
+- Sweep: `experiments/robustness_sweep.py`.
+- Tests: `tests/test_robustness_sweep.py`.
+- Protocol and measured analysis: `docs/NCA_14_ROBUSTNESS.md`.
+- Exact 25-scenario JSON: `experiments/results/nca_1_4_robustness.json`.
+- Five paired train/test seed pairs; nuisance probabilities 0.0, 0.2, 0.35, 0.5, 0.7; 90 training and 60 held-out rows per scenario.
+- Shared thresholds: min_support=4, min_precision=0.8, max_features=2.
 
-1. Repeat comparisons across multiple deterministic train/test seed pairs.
-2. Sweep nuisance-feature probabilities, including low, medium, and high noise.
-3. Record each seed and each model's metrics; preserve regressions rather than averaging them away.
-4. Report mean, spread, and per-seed failures for coverage, accuracy, selective accuracy, rule count, search size, and runtime.
-5. Keep each test split untouched and do not tune thresholds on final test results.
-6. Only then decide whether NCA-1.2's pruning/scoring should be retained or revised.
+## NCA-1.4 measured results
+
+GitHub Actions run #58 on implementation commit `237903e7dad968d2245601d42fcc59b326bdd19f` completed successfully. The job completed the standard-library tests, NCA-1.3 benchmark, and NCA-1.4 sweep. Later commits preserved the exact result artifact and added analysis/log documentation; verify the latest main run before the next implementation.
+
+Across 25 scenarios:
+- NCA-0.9 mean accuracy 0.6667; NCA-1.1 and NCA-1.2 mean accuracy 0.9347 (population SD 0.0750).
+- NCA-0.9 mean coverage 0.6967; NCA-1.1 and NCA-1.2 mean coverage 0.9347 (population SD 0.0750).
+- Combination learner accuracy exceeded NCA-0.9 in 25/25 scenarios.
+- Combination learner coverage exceeded NCA-0.9 in 23/25 scenarios. Two regressions are preserved: seed pair 2101/3101 at noise 0.35 and 0.5, where combination learners abstained more, reducing coverage but improving accuracy.
+- NCA-1.2 matched NCA-1.1 coverage and accuracy in 25/25 scenarios.
+- NCA-1.2 rule count was no greater in 25/25 scenarios; mean rule count 3.92 versus 13.12 for NCA-1.1.
+- These results support stability only within this synthetic generator family. They do not demonstrate generalization to natural language or unrelated tasks.
+
+## Next research task
+
+**NCA-1.5 — Separate language parsing from concept/inference learning.**
+
+Start with a small, clearly scoped Chinese entity/relation corpus and explicit provenance. Measure:
+1. sentence extraction precision/recall against manually labeled examples;
+2. unknown/ambiguous sentence rejection;
+3. entity and relation normalization errors;
+4. held-out compositional queries after facts are loaded;
+5. evidence-chain correctness.
+
+Do not feed raw dictionary/encyclopedia text into the rule learner and expect open-ended answers. First determine whether the parser produces reliable structured facts. Use public-domain, CC0/CC BY, or user-owned materials only. Keep train/test facts and query templates separated where applicable.
 
 ## Required end-of-session routine
 
-Append the actual question decomposition, hypotheses, decision rationale, files changed, commit, tests, measured evidence, failures/corrections, limitations, next question, and learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file. Do not claim CI success until the workflow for the latest relevant commit has completed successfully.
+Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.
