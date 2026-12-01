@@ -1,8 +1,8 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Last verified implementation HEAD:** `9549cafc1716be077eaf7debdef486579fad50d8`  
-**Latest full CI:** [Run #72 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46610323439)  
+**Last verified implementation HEAD:** `9a4f99e1aacb90a5ece36da7def54d4d513f8eb7`  
+**Latest full CI:** [Run #77 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626277406)  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -108,6 +108,22 @@ Do not feed raw dictionary/encyclopedia text into the rule learner and expect op
 ## Next research task
 
 Inspect the NCA-1.5a per-example errors, then design a bounded entity-normalization experiment. Keep the held-out test examples untouched. After parser evaluation stabilizes, test inference separately by supplying gold facts directly and asking held-out compositional questions.
+
+## NCA-1.5b — Conservative Chinese utterance-intent gate
+
+- Intent classifier: `nca/intent.py`; parser integration: `nca/facts.py`.
+- New corpus: `data/nca_1_5b_intent_corpus.jsonl` (16 authored examples; 6 train, 10 held-out test).
+- Evaluator: `experiments/evaluate_chinese_intent.py`; tests: `tests/test_intent.py`, `tests/test_chinese_intent.py`.
+- Bilingual protocols: `docs/NCA_15B_INTENT.md`, `docs/NCA_15B_INTENT.zh-CN.md`.
+- Run #77 success on HEAD `9a4f99e1aacb90a5ece36da7def54d4d513f8eb7`.
+- NCA-1.5b corpus: precision/recall 1.0 (4/4), unsupported rejection 1.0 (10/10), bare-copula ambiguity rejection 1.0 (2/2); narrow authored-mechanism check only.
+- Re-evaluated NCA-1.5a corpus: precision 0.9231 (12/13), recall 1.0 (12/12), unsupported rejection 1.0 (4/4), ambiguity rejection 0.75 (3/4). `苹果是红色的。` remains an ambiguous acceptance.
+- A false rejection on `法国的首都是巴黎。` was fixed by protecting the explicit `首都是` relation. Run #77 includes the regression test.
+- CI Run #74 failure and the subsequent test correction are documented in DEVELOPMENT_LOG.
+
+## Next research task
+
+NCA-1.5c: construct a separate contrast set for valid copular statements, property descriptions, class membership, identity, and relation-token overlap. Measure false rejection and ambiguity calibration before expanding the parser. Keep entity normalization and inference evaluation separate.
 
 ## Required end-of-session routine
 
