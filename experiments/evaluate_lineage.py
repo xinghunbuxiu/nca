@@ -47,6 +47,7 @@ def evaluate():
                 "publishers": 0,
                 "origins": 0,
                 "independence_proven": False,
+                "unknown": 0,
                 "unknown_lineage_count": 0,
             }
         expected = {
@@ -70,7 +71,7 @@ def evaluate():
         })
     result = {
         "milestone": "NCA-1.5h",
-        "corpus": "16 authored deterministic mechanism cases",
+        "corpus": f"{len(cases)} authored deterministic mechanism cases",
         "case_count": len(cases),
         "passed": passed,
         "naive_publisher_overcount_cases": naive_overcounts,
