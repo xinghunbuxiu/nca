@@ -3,12 +3,24 @@ import unittest
 from experiments.evaluate_feature_robustness import (
     SEEDS,
     evaluate_seed,
+    heldout_distance_auc,
     make_partition,
     run_experiment,
 )
 
 
 class FeatureRobustnessTests(unittest.TestCase):
+    def test_pairwise_auc_treats_equal_distances_as_half(self):
+        from nca.concepts import Observation
+        rows = [
+            Observation("a1", (0.0,)),
+            Observation("a2", (0.0,)),
+            Observation("b1", (0.0,)),
+            Observation("b2", (0.0,)),
+        ]
+        labels = {"a1": 0, "a2": 0, "b1": 1, "b2": 1}
+        self.assertEqual(heldout_distance_auc(rows, labels), 0.5)
+
     def test_each_seed_has_disjoint_train_and_test_observation_ids(self):
         train, _ = make_partition("gaussian_baseline", SEEDS[0], split="train")
         test, _ = make_partition("gaussian_baseline", SEEDS[0], split="test")
