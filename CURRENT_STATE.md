@@ -231,3 +231,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Documentation/result commits after Run #96 require a new CI run on final branch HEAD.
 - Next: investigate independent-source corroboration and chain-head anchoring; evaluate true public-key signing (e.g. Ed25519) separately, with explicit dependency and key-custody design. Do not integrate with FactMemory yet.
 
+
+ 
+## Final verification — NCA-1.5f
+
+- Latest tested branch HEAD before this handoff update: a47b0172f42a7fc29eea92be8ff5c72f837b3d01.
+- GitHub Actions Run #99 succeeded on that exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46632318701.
+- All 12 NCA-1.5f provenance cases passed. The standard test suite and all previous experiment steps also passed.
+- Result artifact: experiments/results/nca_1_5f_provenance.json.
+- PR #4 remains open and unmerged: https://github.com/xinghunbuxiu/nca/pull/4. PR #1–#3 also remain open and unmerged.
+- This final documentation-only handoff commit requires its own PR CI run; verify that latest run before declaring the branch fully green.
+- Next research: independently sourced corroboration and external chain-head anchoring; then a separate Ed25519/public-key signature experiment with explicit dependency and key custody analysis. No FactMemory integration yet.
+
