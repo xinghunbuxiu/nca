@@ -694,3 +694,59 @@ After CI, decide whether the next milestone should add true public-key signature
 - Standard-library test suite, controlled learner benchmark, multi-seed robustness sweep, Chinese parser/intent evaluations, copula/context/adversarial-context evaluations, and NCA-1.5f provenance evaluator all passed.
 - NCA-1.5f evaluator: 12/12 cases passed.
 - PR #4 remains open and unmerged; PR #1–#3 also remain open and unmerged. No merge action was taken.
+
+
+---
+
+## 2026-12-01 — NCA-1.5g Ed25519 public-key evidence signatures (final CI pending)
+
+### Question
+Can separate knowledge nodes exchange evidence without sharing signing secrets, while preserving key rotation, historical revocation semantics, and detection of rewritten/truncated history?
+
+### Decomposition
+1. Sign the complete canonical evidence envelope with a publisher-held Ed25519 private key.
+2. Verify the signature on another node using only the public key.
+3. Bind the signature to source ID, key ID, sequence, issue date, payload digest, and previous-envelope hash.
+4. Rotate a source from an old key to a new key without breaking its evidence sequence.
+5. Preserve historical signature verification after revocation while withholding current trust.
+6. Compare the current chain head with a separately retained checkpoint.
+7. Measure HMAC and Ed25519 CPU and storage costs under the same CI environment.
+
+### Hypotheses and decisions
+- H1: a public-key-only verifier can validate an envelope without receiving the publisher's private key.
+- H2: a sequence/hash chain can continue across key rotation if both key records are trusted and the sequence remains continuous.
+- H3: an independently retained chain-head checkpoint can reveal a rewritten or truncated history.
+- Decision: use the maintained `cryptography` package for Ed25519. Do not implement elliptic-curve arithmetic or signature primitives ourselves.
+- Dependency decision: keep `cryptography` in the optional `requirements-signatures.txt` feature dependency. The core modules do not import it; CI installs it to exercise the new optional capability.
+- Do not integrate this module into FactMemory yet.
+
+### Implementation
+- Added `nca/signatures.py`: keypair generation, public key records, canonical signed envelopes, public-key verification, per-source chain verification, and external chain-head comparison.
+- Added `tests/test_signatures.py` with cases for valid public-only verification, payload/signature/metadata tampering, unknown and mismatched keys, future/inactive keys, revocation, compromise, key rotation, chain continuity, anchor match/mismatch, truncation, and mixed-source rejection.
+- Added `experiments/evaluate_signatures.py` with 12 deterministic mechanism checks and `tests/test_signature_evaluation.py`.
+- Added `experiments/compare_signature_costs.py`, measuring median CPU time per message for HMAC/Ed25519 signing and verification, plus binary/text signature and compact-envelope sizes. It writes a JSON result for CI artifact upload.
+- Added `requirements-signatures.txt`; updated CI to install it, run all previous experiments plus the new evaluator and benchmark, and upload the benchmark JSON.
+- Added bilingual docs: `docs/NCA_15G_SIGNATURES.md`, `docs/NCA_15G_SIGNATURES.zh-CN.md`; updated README.
+- Branch: `research/nca-1-5g-ed25519-signatures`; PR #5: https://github.com/xinghunbuxiu/nca/pull/5.
+
+### Observations and failure/correction record
+- The first benchmark draft accidentally nested a batch loop inside a second iteration loop, which would have measured 500 batches of 500 messages rather than 500 messages. This was identified by code inspection before relying on any benchmark result and corrected so each timed sample processes one prebuilt batch, reporting median nanoseconds per message.
+- The benchmark output field was renamed from an ambiguous per-sample label to `median_ns_per_message`.
+- Initial PR CI Run #101 was triggered on head `0afb5891eb9b95d88e9cc5ac40c53ddd1b998653`: https://github.com/xinghunbuxiu/nca/actions/runs/46636815006. It was still in progress when this entry was written. Later benchmark and handoff commits require a new final-head CI run; no pass is claimed yet.
+
+### Security boundaries and limitations
+- Ed25519 proves that the matching private key signed the exact canonical envelope bytes. It does not prove that the claim is true, unbiased, independently observed, or correctly interpreted.
+- Public verification does not prove real-world source identity. The public-key-to-source binding and registry distribution need a separate trust mechanism.
+- Key activation/revocation/compromise dates and evidence issue dates are caller supplied. Without trusted timestamps or independent witnesses, a compromised signer can backdate forged evidence.
+- A chain anchor only detects rewriting/truncation if the checkpoint is retained independently and its authenticity is protected. The module does not run a transparency log or anchor authority.
+- Private-key persistence, encrypted backup, hardware-backed custody, provisioning, recovery, and secure rotation ceremonies are not implemented. The module intentionally does not serialize private keys.
+- The benchmark compares CPU/storage under one runner only; it is not a hardware-independent performance or security ranking.
+- No FactMemory integration, cross-source independence analysis, certificate authority, trusted timestamp service, or broad language/intelligence claim.
+
+### Child-friendly learning-story seed
+Two school libraries exchange fact cards. Library A stamps its card with a private stamp tool, but sends Library B only a public checking pattern. B can check the stamp without borrowing A's private tool. When A changes its stamp tool, the next card records the previous card's fingerprint so the sequence stays connected. A teacher separately keeps a sealed checkpoint; if someone rewrites the whole pile, the new last fingerprint no longer matches the teacher's copy.
+Animation: private/public key pair → signed card → independent public check → old/new key rotation → linked cards → external checkpoint → rewritten stack rejected.
+Interactive question: “Does a matching stamp prove the statement is true, or only that the holder of a particular private key signed it?” Explain that the stamp analogy is not the literal internal mechanism.
+
+### Next question
+After final CI and the measured cost artifact are available, can NCA distinguish genuinely independent evidence sources from sources that copied the same original claim? This requires lineage and dependence analysis, not merely counting signatures.
