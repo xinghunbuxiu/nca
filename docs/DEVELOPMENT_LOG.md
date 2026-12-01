@@ -769,3 +769,10 @@ After final CI and the measured cost artifact are available, can NCA distinguish
 ### Next research question
 
 NCA-1.5h should examine evidence independence and lineage: if five nodes repeat a claim copied from one upstream source, can the core avoid treating that as five independent confirmations? The next experiment should model source lineage, copied-evidence links, shared upstream dependencies, and independent observations. Signature count alone must not be treated as evidence independence.
+
+
+### Final handoff-head verification
+
+- After bilingual measured results and the current-state handoff were committed, GitHub Actions Run #108 completed successfully on final handoff HEAD `d7a890765dfe8cada6109cdfc71eab4459fe6075`: https://github.com/xinghunbuxiu/nca/actions/runs/46637397311.
+- The final handoff-head workflow passed the 134-test suite, all existing benchmark/parser/context/provenance steps, the 12-case Ed25519 evaluator, the HMAC/Ed25519 cost benchmark, and artifact upload.
+- PR #5 remains open and unmerged. PR #1–#4 remain open and unmerged. No merge action was taken.
