@@ -14,20 +14,23 @@
 
 ## Current verified implementation milestone
 
-**NCA-1.1 — Bounded combination-rule learning**
+**NCA-1.2 — Automatic feature discovery (implementation added; CI verification pending)**
 
-- Code: `nca/combination.py`
-- Tests: `tests/test_combination.py`
-- Scope: `docs/NCA_11_COMBINATION.md`
-- Verified commit: `31215ca27bbe2ca2c81daa46888f7e8fbcca7921`
-- Verified CI: https://github.com/xinghunbuxiu/nca/actions/runs/46593509769
-- Synthetic test observation: A+B was retained at support 3 and precision 100%; either feature alone had 75% precision and failed the 0.8 threshold.
+- Code: `nca/feature_discovery.py`
+- Tests: `tests/test_feature_discovery.py`
+- Scope: `docs/NCA_12_FEATURE_DISCOVERY.md`
+- Code commit: `d4ddb7c4e61b0e027dfdb15b96dabfa2e623fb3a`
+- Test commit: `5fb0ade4342edb56b98a4af48bd0fd0aea9629e3`
+- Documentation correction commit: `1d27ef3e6cde170bc83332c47aeb652cac2b8599`
+- Development log commit: `ca746dda38588bf5b05d1d326f320cdfa6677d16`
+- CI for the final session commit: pending; verify before calling this milestone complete.
+- Synthetic mechanism expectation: the A+B pair is retained at support 3 and precision 100%; either feature alone has 75% precision and fails the 0.8 threshold. The pair score is 0.48 with complexity penalty 0.02.
 
 ## Development memory and learning-story records
 
 - `docs/DEVELOPMENT_MEMORY.md`: persistent handoff and research rules.
 - `docs/DEVELOPMENT_LOG.md`: chronological milestones, decomposition, decisions, evidence, limitations, and child-friendly story seeds.
-- The historical backfill now covers NCA-0 through NCA-1.1. NCA-0–0.6 are explicitly marked as reconstructed summaries because original prototype artifacts and exact measurements are not all present in the current repository history. Do not invent missing evidence.
+- The historical backfill now covers NCA-0 through NCA-1.2. NCA-0–0.6 are explicitly marked as reconstructed summaries because original prototype artifacts and exact measurements are not all present in the current repository history. Do not invent missing evidence.
 
 ## Important research boundaries
 
@@ -35,15 +38,14 @@ Input features and labels remain externally supplied in the rule-learning milest
 
 ## Next implementation task
 
-**NCA-1.2 — Automatic Feature Discovery**
+**Next: NCA-1.3 — Controlled comparative benchmark**
 
-1. Rank candidate feature combinations from training examples.
-2. Bound search using maximum feature count and candidate limits.
-3. Prefer simpler sufficient combinations and reduce redundant supersets.
-4. Keep a strict held-out test set untouched during discovery.
-5. Compare against NCA-0.9 single-feature rules and NCA-1.1 bounded combinations.
-6. Test noise and ambiguity; report coverage, accuracy, selective accuracy, rule count, runtime, and search size.
-7. Document failure cases and avoid claims beyond the tested datasets.
+1. Use identical, documented training and held-out partitions for NCA-0.9, NCA-1.1, and NCA-1.2.
+2. Include ambiguous features and controlled noise.
+3. Report coverage, accuracy, selective accuracy, rule count, maximum rule length, candidate search size, and runtime.
+4. Keep test examples untouched during fitting and model selection.
+5. Determine whether automatic discovery improves a measurable metric, and preserve negative results.
+6. Do not claim generalization beyond the tested synthetic distribution.
 
 ## Required end-of-session routine
 
