@@ -1,14 +1,14 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-01  
-**Latest research PR:** NCA-1.5h evidence lineage — PR creation pending  
+**Latest research PR:** [PR #6 — NCA-1.5h evidence lineage](https://github.com/xinghunbuxiu/nca/pull/6)  
 **Latest research branch:** `research/nca-1-5h-evidence-lineage`  
-**NCA-1.5h implementation under test:** branch commits beginning `88231e0`; full branch head will be recorded after final CI  
+**NCA-1.5h latest CI:** Run #113 passed the initial 16-case version; updated UNKNOWN-lineage model and 19-case final-head verification pending  
 **Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
 **Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
 **Latest recorded main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
-**Earlier research PRs #1–#5:** open and unmerged; no merge action has been taken  
+**Research PRs #1–#6:** open and unmerged; no merge action has been taken  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
@@ -279,12 +279,12 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Validation: non-empty identifiers, unique evidence IDs, supported kinds, observation-without-parents, copy/derivation-with-parent, existing parent references, COPY claim identity consistency, no self-links, no duplicate parent links, and DAG cycle rejection.
 - Analysis: trace declared ancestry to OBSERVATION roots; deduplicate by source ID; compare publisher count with declared origin-source count. Statuses: NO_EVIDENCE, SINGLE_ORIGIN, MULTIPLE_DECLARED_ORIGINS.
 - Critical epistemic boundary: `independence_proven=False` always. Multiple roots mean multiple declared origins, not verified independent observations. Missing or dishonest lineage cannot be detected by this graph alone.
-- Corpus: `data/nca_1_5h_lineage_cases.jsonl` (16 authored deterministic cases).
+- Corpus: `data/nca_1_5h_lineage_cases.jsonl` (19 authored deterministic cases after adding explicit UNKNOWN ancestry).
 - Evaluator: `experiments/evaluate_lineage.py`; tests: `tests/test_lineage.py`, `tests/test_lineage_evaluation.py`.
 - Bilingual docs: `docs/NCA_15H_LINEAGE.md`, `docs/NCA_15H_LINEAGE.zh-CN.md`.
 - CI now runs the lineage evaluator and uploads `experiments/results/nca_1_5h_lineage.json` as `nca-1-5h-lineage-results`.
 - README includes both bilingual research links and the reproducible command.
-- CI status: pending; do not report case results until the final branch-head workflow succeeds and the uploaded JSON is inspected.
+- Initial CI Run #113 passed 150 unit tests and 16/16 initial cases, with 5 naive publisher over-count examples. During post-CI review, an epistemic gap was found: missing ancestry could be misrepresented as OBSERVATION. Added explicit UNKNOWN ancestry, propagated incomplete status through copies/derivations, and added 3 regression cases. The 19-case final-head CI is pending; do not treat Run #113 as final.
 - Limitations: caller-supplied claim IDs; no semantic duplicate/paraphrase detection; no source identity registry; no proof that declared observations happened or are independent; no FactMemory integration; no conversion to probability/confidence.
 - Next: inspect CI and result artifact; add adversarial cases for omitted/forged lineage and test whether a conservative policy can surface unknown ancestry rather than assuming independent origin.
 
