@@ -147,8 +147,8 @@ def ranked_prototype_distances(values, prototypes):
 
 
 def fit_boundary_threshold(members):
-    """Use the 5th percentile of training leave-one-out second/best distance ratios."""
-    ratios = []
+    """Use the 5th percentile of training leave-one-out absolute prototype margins."""
+    margins = []
     for own_id, rows in members.items():
         for row in rows:
             prototypes = {}
@@ -183,10 +183,10 @@ def classify(row, learner, members, density_thresholds, boundary_threshold, poli
         reason = "inside_training_density" if accepted else "outside_training_density"
     elif policy == "uncertainty_boundary":
         if len(ranked) < 2 or best_distance <= 1e-12:
-            margin_ratio = float("inf") if len(ranked) < 2 else 1.0
+            margin_gap = float("inf") if len(ranked) < 2 else 0.0
         else:
-            margin_ratio = ranked[1][0] / best_distance
-        accepted = margin_ratio >= boundary_threshold
+            margin_gap = ranked[1][0] - best_distance
+        accepted = margin_gap >= boundary_threshold
         reason = "clear_prototype_margin" if accepted else "near_decision_boundary"
     else:
         raise ValueError("unknown rejection policy")
@@ -264,7 +264,7 @@ def evaluate_one(seed, scenario):
             "density_thresholds": density_thresholds,
             "density_k": K_NEIGHBORS,
             "density_quantile": QUANTILE,
-            "boundary_margin_ratio_threshold": boundary_threshold,
+            "boundary_margin_gap_threshold": boundary_threshold,
             "boundary_quantile": 0.05,
         },
         "policies": policies,
@@ -346,7 +346,7 @@ def run_experiment():
             "hidden_labels_used_only_for_evaluation_scoring": True,
             "fixed_distance_threshold": FIXED_DISTANCE_THRESHOLD,
             "local_density": f"k={K_NEIGHBORS}, training leave-one-out {QUANTILE:.0%} quantile",
-            "uncertainty_boundary": "training leave-one-out 5th percentile of second/best prototype distance ratio",
+            "uncertainty_boundary": "training leave-one-out 5th percentile of second-minus-best prototype distance gap",
             "metrics": [
                 "coverage", "known_coverage", "selective_accuracy",
                 "false_confident_rate_all", "false_confident_rate_accepted", "ood_recall",
