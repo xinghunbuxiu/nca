@@ -1668,3 +1668,7 @@ NCA-2.0d 优先补齐 NCA-2.0c 的稳健性证据：多随机种子、重尾噪�
 - Push CI Run #267 succeeded on this exact HEAD: https://github.com/xinghunbuxiu/nca/actions/runs/46668349300.
 - 246/246 unit tests passed; NCA-2.0c evaluator and all historical experiment steps passed.
 - Artifact `nca-2-0c-feature-relevance-results`: ID `15499955238`.
+
+
+- 最终 CURRENT_STATE 元数据提交前的完整 push CI Run #271：https://github.com/xinghunbuxiu/nca/actions/runs/46668521571，在 HEAD `1fdf0084968a9ca7b1fc0da8fb9dceb05b41aade` 成功；246项单测通过。
+- 对应 NCA-2.0c artifact ID：`15500970332`。之后仅更新本状态/日志中的CI引用，不修改实验代码或实验数据。
