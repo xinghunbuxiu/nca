@@ -94,11 +94,14 @@ def main():
     shuffled_membership = {concept.member_ids for concept in shuffled_model.fit(shuffled)}
 
     novel = learner.predict(Observation("novel", (100.0, -100.0, 100.0, -100.0)))
+    assigned_count = len(assignments)
+    total_pairs = assigned_count * (assigned_count - 1) // 2
+    actual_positive_pairs = (
+        clustering["true_positive_pairs"] + clustering["false_negative_pairs"]
+    )
     one_cluster = {
-        "precision": clustering["true_positive_pairs"] /
-                     (clustering["true_positive_pairs"] + clustering["false_positive_pairs"]
-                      + clustering["false_negative_pairs"]),
-        "recall": 1.0,
+        "precision": actual_positive_pairs / total_pairs if total_pairs else 0.0,
+        "recall": 1.0 if actual_positive_pairs else 0.0,
     }
     results = {
         "experiment": "NCA-2.0a",
@@ -143,6 +146,7 @@ def main():
             "recovers_expected_supports": sorted(c.support for c in concepts) == [20, 20, 20],
             "training_pairwise_precision_is_one": clustering["precision"] == 1.0,
             "training_pairwise_recall_is_one": clustering["recall"] == 1.0,
+            "beats_single_cluster_baseline": clustering["precision"] > one_cluster["precision"],
             "held_out_coverage_is_one": covered == total,
             "held_out_accuracy_is_one": correct == total,
             "input_order_does_not_change_partition": reversed_membership == expected_membership and shuffled_membership == expected_membership,
