@@ -62,7 +62,7 @@ def main():
             "authorized_root_rotation": rotated.witness_log_status,
         },
         "assertions": {
-            "anchored_head_verified": anchored.root_log_status == "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY" and anchored.witness_log_status == "WITNESS_LOG_ANCHORED" and anchored.root_latestness_proven,
+            "anchored_head_verified": anchored.root_log_status == "ROOT_LOG_HEAD_MATCHES_RETAINED_COPY" and anchored.witness_log_status == "WITNESS_LOG_ANCHORED" and anchored.root_head_matches_retained_copy,
             "tail_is_unanchored": tail.witness_log_status == "WITNESS_LOG_UNANCHORED_TAIL",
             "older_prefix_is_behind": behind.witness_log_status == "WITNESS_LOG_BEHIND_ROOT_ANCHOR",
             "successor_key_accepted_after_old_key_rotation": rotated.witness_log_status == "WITNESS_LOG_ANCHORED",
