@@ -1360,3 +1360,98 @@ NCA-1.5m 的 witness attestation log 也需要外部锚定。如果每个 witnes
 ### 下一步
 
 NCA-1.5n 已经给出有限信任边界。不要继续增加 witness 层。除非出现真实部署中的明确故障，不再扩展这一套信任基础设施。下一阶段应转入 NCA-2.0：原始观察到概念形成、关系发现、假设生成、预测验证和知识修正的最小核心认知闭环。先做可控小实验，不先做聊天外壳，不加载预训练模型或调用外部 LLM API。
+
+---
+
+## 2026-12-01 — NCA-2.0a 从无标签数值观察形成概念候选
+
+### 背景复核
+
+NCA-1.5n 建立有限信任根后，基础设施阶段先收尾，转入核心认知研究。复核历史记录发现 NCA-0.4 曾做简单数值概念聚类，在构造数据上报告 purity=100%；NCA-0.5 报告 purity/coverage/order stability=1.0，但当时“组合”只是相邻 concept ID 的组合，不是语义组合；NCA-0.6 的 drift 未触发，merge 行为不完整。当前主干代码中没有可直接复用的旧 concepts 模块，因此新建 NCA-2.0a 实现，并把历史结果视为早期玩具实验，不作为当前基准。
+
+### 问题与拆解
+
+核心问题：不给系统类别标签、不指定概念数量，只给一批原始数值观察，它能否形成重复模式，并把新观察映射到已形成的概念候选？还必须识别离群和歧义，避免强制归类。
+
+拆为：
+1. 设计无标签观察数据结构，只包含 ID 和数值向量。
+2. 选择一个透明、确定性、无需预设簇数量的基线算法。
+3. 概念候选必须有最小支持量；单例/小簇保持未确认。
+4. 新观察支持 PREDICTED / UNKNOWN / AMBIGUOUS。
+5. 用训练集隐藏标签之外的 held-out 数据评价；标签只由 evaluator 保存，绝不传入 learner。
+6. 比较 pairwise precision/recall、留出准确率/覆盖率、输入顺序稳定性、离群拒绝和朴素基线。
+7. 明确算法、数据尺度、复杂度和不能推导的结论。
+
+### 假设与决策
+
+假设A：在尺度相同且群组明显分离的合成数值空间中，完全链接层次聚类可以不指定簇数量而恢复重复群组。
+
+假设B：如果输入顺序改变后分组发生变化，概念形成可能依赖偶然顺序；因此要求确定性 tie-break 和 order invariance 测试。
+
+假设C：距离太远的观察应保持 UNKNOWN；等距接近两个概念时应保持 AMBIGUOUS。
+
+决定：先用标准 complete-link agglomerative clustering 作为可解释基线。它不是 NCA 发明的新算法，也不代表语义理解。使用普通欧氏距离，不做自动尺度归一化，初期数据所有维度同尺度；批处理、max_observations=128。暂不实现在线更新、稳定语义 ID、概念关系图或语言输入。
+
+### 实现
+
+- 新增 `nca/concepts.py`：
+  - `Observation(observation_id, values)`，只含 ID 和有限数值向量，无 label 字段。
+  - `Concept`：成员 ID、中心向量、半径、支持量、各维度上下界。
+  - `ConceptLearner`：完全链接聚类、最小支持门槛、确定性输入排序/平局处理、数量上限。
+  - `predict`：PREDICTED / UNKNOWN / AMBIGUOUS。
+- 新增 `tests/test_concepts.py`：14 个机制测试。
+- 新增 `experiments/evaluate_concepts.py`：11 项评价断言；hidden labels 只在 evaluator 端使用。
+- 新增中英文文档：`docs/NCA_20A_UNSUPERVISED_CONCEPTS.md`、`docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md`。
+- CI 增加 evaluator 和 artifact：`nca-2-0a-unsupervised-concepts-results`。
+- README 增加双语入口和运行命令。
+- PR #13：https://github.com/xinghunbuxiu/nca/pull/13；branch `research/nca-2-0a-unsupervised-concepts`；base PR #12 的 `research/nca-1-5n-finite-trust-root`；保持 stacked PR，不合并此前 PR。
+
+### 实验设置与证据
+
+- 4维数值观察；3个隐藏群组，每组20条训练观察；4条孤立异常；30条留出观察；高斯噪声标准差0.4。
+- learner 只看到 64 条训练观察的 ID 和数值，不知道3个隐藏群组，也没有接收标签或目标簇数。
+- complete-link distance threshold=2.5；min_support=3；max_observations=128。
+- 最终实现 HEAD：`2cb13027f0f654fefaf78175a5c50aaf0d3a5187`。
+- PR Actions Run #212 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46660654942。
+- Push Actions Run #211 成功：https://github.com/xinghunbuxiu/nca/actions/runs/46660641270。
+- 全仓库 236/236 单元测试通过；NCA-2.0a evaluator 11/11 断言通过；所有历史 CI evaluator 均通过。
+- 训练数据形成3个概念，每个支持数20；pairwise precision=1.0、recall=1.0，570 true-positive pairs，0 false-positive pairs，0 false-negative pairs。
+- 30/30 held-out observation 正确分配，accuracy=1.0、coverage=1.0。
+- 反转和随机打乱输入顺序后，分区完全相同。
+- 4条孤立训练观察保持未分配；远距离新观察返回 UNKNOWN。
+- 单簇朴素基线 precision=0.3220339、recall=1.0；本算法在该合成几何数据上 precision=1.0。
+- Artifact `nca-2-0a-unsupervised-concepts-results`，ID `15494127714`。
+
+### 失败与修正（保留）
+
+- Run #206/#207/#208 发现 `test_far_novel_observation_returns_unknown` 把 `fit()` 的返回值（concept tuple）赋给 learner 变量，导致调用 predict 时出现 tuple 没有 predict 方法。修正为先创建 learner，再调用 fit；这是测试夹具错误，不是聚类机制错误。
+- Run #209/#210 的单测和 evaluator 通过后，检查 evaluator 输出发现“单簇基线”误用了模型自己的 TP/FP/FN，因而错误报告 precision=1.0。这个比较基线计算不正确，即使测试已绿也不能接受。修正为按所有已分配样本对数独立计算全放一簇的 precision，并新增 beats_single_cluster_baseline 断言。
+- 修正后的 Run #211/#212 全部通过。保留前面的失败运行和评估器缺陷，不删除历史记录。
+
+### 局限
+
+- 这是标准几何聚类，不是新认知算法；concept 在本阶段只是有支持量的数值群组。
+- 合成群组刻意分离、维度同尺度；现实重叠和分布漂移尚未测试。
+- 普通欧氏距离没有自动尺度归一化；尺度变化会影响结果。
+- 完全链接为批处理算法，最坏 O(n^3)；当前限制128条。
+- 概念 ID 派生自最小成员 observation ID，群组成员改变时 ID 可能变化。
+- 未实现流式学习、概念合并/分裂、漂移检测、缺失维度、噪声鲁棒性、关系发现、假设生成、预测验证或主动学习。
+- 不证明语义理解、中文理解、因果发现或通用智能。
+
+### 儿童学习故事素材
+
+孩子拿到一堆没有标签的神秘积木。测量台为每块积木记录四个数字，但没有人告诉孩子它属于哪个盒子。孩子把测量结果接近的积木放在一起；离得很远的积木先标记为“还不确定”；同时接近两个盒子的积木标记为“有歧义”。
+
+动画分镜：
+1. 展示无标签积木和四个测量仪表。
+2. 把测量结果相近的积木配对。
+3. 只有当两个组之间所有样本都满足距离限制时才合并。
+4. 孤立积木留在已确认概念之外。
+5. 用学到的概念测试新积木。
+6. 展示一块积木同时接近两个组，提醒孩子保留歧义。
+
+互动问题：两块积木测量结果相似，就能证明它们意思相同吗？不能。几何相似不等于语义相同。积木故事是教学类比，不是语义理解机制。
+
+### 下一步
+
+NCA-2.0b 先不要急着增加语言输入或聊天界面。优先做对抗性几何实验：群组重叠、尺度变化、无关维度、缺失测量、噪声扫描和分布漂移；与单链接、质心阈值、最近邻基线比较。根据失败案例决定是否需要尺度归一化、密度机制或不确定性校准。只有在概念形成稳定后，才增加概念关系和预测性学习。
