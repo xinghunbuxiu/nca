@@ -174,12 +174,10 @@ def run_experiment():
             "correlation_prune": evaluate_pipeline(
                 train, test, labels, "robust",
                 lambda fitted: fit_correlation_filter(fitted)),
-            "highest_variance_top3": evaluate_pipeline(
-                train, test, labels, "robust",
-                lambda fitted: select_variance_dimensions(fitted, count, True)),
-            "lowest_variance_top3": evaluate_pipeline(
-                train, test, labels, "robust",
-                lambda fitted: select_variance_dimensions(fitted, count, False)),
+            "highest_variance_top3": evaluate_variance_pipeline(
+                train, test, labels, count, True),
+            "lowest_variance_top3": evaluate_variance_pipeline(
+                train, test, labels, count, False),
         }
         scenarios[kind] = {
             "train_observations": len(train),
