@@ -2,7 +2,7 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts]
   pull_request:
     branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors]
   workflow_dispatch:
@@ -58,11 +58,19 @@ jobs:
         run: python -m experiments.evaluate_receipt_head_anchors
       - name: Evaluate finite trust root and witness-log anchoring
         run: python -m experiments.evaluate_trust_root
+      - name: Evaluate unlabeled concept formation
+        run: python -m experiments.evaluate_concepts
       - name: Upload finite trust root evaluation
         uses: actions/upload-artifact@v4
         with:
           name: nca-1-5n-finite-trust-root-results
           path: experiments/results/nca_1_5n_finite_trust_root.json
+          if-no-files-found: error
+      - name: Upload concept formation evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0a-unsupervised-concepts-results
+          path: experiments/results/nca_2_0a_unsupervised_concepts.json
           if-no-files-found: error
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
