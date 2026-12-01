@@ -1,0 +1,36 @@
+{
+  "milestone": "NCA-1.5d",
+  "corpus_size": 14,
+  "train_size": 6,
+  "test_size": 8,
+  "baseline_no_context": {
+    "correct": 3,
+    "accuracy": 0.21428571428571427
+  },
+  "context_candidate": {
+    "correct": 14,
+    "errors": 0,
+    "accuracy": 1
+  },
+  "by_split": {
+    "train": {
+      "total": 6,
+      "baseline_no_context_correct": 1,
+      "context_candidate_correct": 6
+    },
+    "test": {
+      "total": 8,
+      "baseline_no_context_correct": 2,
+      "context_candidate_correct": 8
+    }
+  },
+  "limitations": [
+    "Small project-authored corpus deliberately aligned to the supported evidence forms.",
+    "All entity types, identity links, and role frames are supplied as structured context; none are discovered from raw Chinese text.",
+    "The resolver checks evidence shape and provenance labels but does not verify evidence truth, freshness, or authority.",
+    "No fact-memory integration, broad language evaluation, or general intelligence claim."
+  ],
+  "evidence": {
+    "workflow": "Pending full pull-request CI"
+  }
+}
