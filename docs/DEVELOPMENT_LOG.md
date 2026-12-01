@@ -677,3 +677,13 @@ A librarian seals each evidence card with a secret stamp and writes the previous
 
 ### Next question
 After CI, decide whether the next milestone should add true public-key signatures (Ed25519 with a carefully managed dependency) or independent-source corroboration. Do not integrate provenance into FactMemory until key custody, chain-head anchoring, and trust policy are addressed.
+
+### NCA-1.5f measured evidence and CI correction
+- PR #4: https://github.com/xinghunbuxiu/nca/pull/4.
+- GitHub Actions Run #96 completed successfully on tested implementation/handoff HEAD 781caa24e76ae68443b80afbd9590ef748263e2a: https://github.com/xinghunbuxiu/nca/actions/runs/46632169444.
+- All 12 provenance evaluator cases passed; the standard unit-test step and all earlier learner, robustness, parser, context, and adversarial evaluators also completed successfully.
+- Cases: valid envelope; payload tamper; MAC tamper; unknown key; publisher/key mismatch; historical pre-revocation evidence; post-revocation evidence; post-compromise evidence; valid chain; tampered chain link; future evidence; evidence before key activation.
+- Exact result artifact: experiments/results/nca_1_5f_provenance.json.
+- The important policy result: a pre-revocation envelope verifies as VALID_PRE_REVOCATION with trusted_now=False after revocation; post-revocation evidence returns KEY_REVOKED; post-compromise evidence returns KEY_COMPROMISED.
+- No implementation failure occurred in Run #96. The experiment intentionally does not claim public-key signatures: HMAC is symmetric and requires verifier access to the shared secret.
+- Documentation/results commits after Run #96 require a final-head CI run before this branch can be called fully green.
