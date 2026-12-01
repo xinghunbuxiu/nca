@@ -86,7 +86,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nca-2-0c-feature-relevance-results
-          path: experiments/results/nca_2_0c_feature_relevance.json\n          if-no-files-found: error\n      - name: Upload feature robustness evaluation\n        uses: actions/upload-artifact@v4\n        with:\n          name: nca-2-0d-feature-robustness-results\n          path: experiments/results/nca_2_0d_feature_robustness.json
+          path: experiments/results/nca_2_0c_feature_relevance.json
+          if-no-files-found: error
+      - name: Upload feature robustness evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0d-feature-robustness-results
+          path: experiments/results/nca_2_0d_feature_robustness.json
           if-no-files-found: error
       - name: Upload evidence lineage evaluation
         uses: actions/upload-artifact@v4
