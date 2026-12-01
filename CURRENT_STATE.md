@@ -4,7 +4,7 @@
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
 **Latest main CI:** [Run #78 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626457840)  
 **Latest research PR:** [PR #1 — NCA-1.5c](https://github.com/xinghunbuxiu/nca/pull/1)  
-**Latest PR CI:** [Run #82 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46628154164) on latest PR head `c97b922cf6c2926760830e1f9ce52f9807034b69`  
+**Latest PR CI:** [Run #82 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46628154164) on implementation/result head `c97b922cf6c2926760830e1f9ce52f9807034b69`; later commits only update handoff and research log  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
