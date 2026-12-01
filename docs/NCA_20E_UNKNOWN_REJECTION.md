@@ -10,7 +10,7 @@ This milestone is evaluator-only. The production `ConceptLearner` is unchanged.
 
 1. **Fixed distance:** accept the nearest learned prototype only when its Euclidean distance is at most 2.5. This is the existing fixed-radius style of boundary.
 2. **Local density:** for each discovered concept, estimate the 95th percentile of training-only leave-one-out fifth-neighbor distances. Accept only when the query's fifth-neighbor distance to that candidate concept is within its estimated local radius.
-3. **Uncertainty boundary:** estimate the 5th percentile of training-only leave-one-out ratios `second_nearest_prototype_distance / nearest_prototype_distance`. Accept only when the query's ratio is at least that threshold. This measures ambiguity between prototypes; it is not, by itself, an out-of-distribution detector.
+3. **Uncertainty boundary:** estimate the 5th percentile of training-only leave-one-out absolute margins `second_nearest_prototype_distance - nearest_prototype_distance`. Accept only when the query's absolute margin is at least that threshold. This measures ambiguity between prototypes; it is not, by itself, an out-of-distribution detector.
 
 All calibration uses only the unlabeled training observations and the learner's own discovered partition. Hidden group labels are not used for fitting or calibration. They are mapped to discovered concepts only after fitting, for evaluator scoring.
 
