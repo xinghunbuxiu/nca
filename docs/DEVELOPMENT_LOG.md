@@ -750,3 +750,22 @@ Interactive question: “Does a matching stamp prove the statement is true, or o
 
 ### Next question
 After final CI and the measured cost artifact are available, can NCA distinguish genuinely independent evidence sources from sources that copied the same original claim? This requires lineage and dependence analysis, not merely counting signatures.
+
+
+### Final measured evidence — NCA-1.5g
+
+- Corrected the benchmark's HMAC comparison key to exactly 32 bytes so key-material storage is directly comparable to the 32-byte raw Ed25519 public key. This did not change the cryptographic algorithms or the signed message workload.
+- GitHub Actions Run #105 succeeded on code HEAD `e15e95450fbf3529e7a2ea34dc92f11b57d86177`: https://github.com/xinghunbuxiu/nca/actions/runs/46637134884.
+- The full workflow passed 134 unit tests, the controlled learner benchmark, multi-seed robustness sweep, Chinese parser/intent, copula/context/adversarial-context/provenance evaluations, the 12-case Ed25519 mechanism evaluator, the HMAC/Ed25519 cost comparison, and benchmark artifact upload.
+- Environment: Python 3.11.18, cryptography 47.0.0, GitHub-hosted Linux Azure runner.
+- Median CPU time per message (500 messages × 5 rounds): HMAC sign 1,203.1 ns; Ed25519 sign 26,702.7 ns; HMAC verify 1,248.0 ns; Ed25519 verify 88,310.6 ns.
+- On this runner, Ed25519 signing was about 22.2× and verification about 70.8× the HMAC timings.
+- Compact envelope: HMAC 337 bytes; Ed25519 364 bytes (+27 bytes, about 8.0%). Binary signature lengths: 32 vs 64 bytes. Encoded signature lengths: 64 vs 88 bytes. Shared HMAC key and raw Ed25519 public key: both 32 bytes.
+- Artifact: `nca-1-5g-signature-costs`, ID `15481852308`, from Run #105.
+- Interpretation: Ed25519 adds noticeable CPU cost and modest envelope-size overhead but permits independent public verification without distributing a shared signing secret. HMAC remains faster/smaller but requires verifiers to possess the same secret. This is a one-run microbenchmark, not a general performance ranking or security equivalence claim.
+- The initial benchmark draft's nested loop was corrected before the measured result was accepted. The first run also used a 33-byte HMAC benchmark key; it was corrected to 32 bytes and Run #105 is the accepted comparison.
+- PR #5 remains open and unmerged. PR #1–#4 remain open and unmerged. No merge was performed.
+
+### Next research question
+
+NCA-1.5h should examine evidence independence and lineage: if five nodes repeat a claim copied from one upstream source, can the core avoid treating that as five independent confirmations? The next experiment should model source lineage, copied-evidence links, shared upstream dependencies, and independent observations. Signature count alone must not be treated as evidence independence.
