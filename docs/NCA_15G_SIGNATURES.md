@@ -66,3 +66,19 @@ The cost experiment writes `experiments/results/nca_1_5g_signature_costs.json` a
 ## Decision gate
 
 Do not integrate this module into FactMemory yet. First review the CI mechanism results and cost artifact, then design independent-source corroboration and a trustworthy public-key registry/checkpoint distribution model.
+
+
+### Measured CI result (Run #105)
+
+Run #105 passed on implementation HEAD `e15e95450fbf3529e7a2ea34dc92f11b57d86177`: https://github.com/xinghunbuxiu/nca/actions/runs/46637134884. It passed 134 unit tests, all previous experiment steps, the 12-case NCA-1.5g mechanism evaluator, the cost benchmark, and artifact upload.
+
+Environment: Python 3.11.18, cryptography 47.0.0, one GitHub-hosted Linux Azure runner. Median time per message across 500 messages and 5 rounds:
+
+| Operation | HMAC-SHA256 | Ed25519 |
+|---|---:|---:|
+| Sign | 1,203 ns | 26,703 ns |
+| Verify | 1,248 ns | 88,311 ns |
+
+On this runner, Ed25519 signing took about 22.2× and verification about 70.8× the HMAC time. Compact envelope size was 337 bytes for HMAC and 364 bytes for Ed25519 (+27 bytes, about 8.0%). Binary signature sizes were 32 and 64 bytes; encoded signature strings were 64 and 88 bytes. The shared HMAC secret and raw Ed25519 public key were each 32 bytes in this comparison.
+
+These values are a single-run microbenchmark, not a universal performance ranking. The Ed25519 tradeoff is higher CPU cost and somewhat larger signatures in exchange for independent public verification without distributing the signing secret. The benchmark does not compare security equivalence or application-level latency.
