@@ -56,3 +56,44 @@ Give three sorting teams the same picture-card rules. Repeat the game with diffe
 Animation scenes: clean cards at noise 0.0; a few distracting stickers at 0.2; medium distractions at 0.35; heavy distractions at 0.5 and 0.7; a results wall showing every round, including losses.
 
 Question for learners: If a team wins on average but loses badly in some rounds, can we call its method reliable?
+
+
+## Observed CI results (2026-12-01)
+
+The full 25-scenario sweep was executed by GitHub Actions run #58 on commit `237903e7dad968d2245601d42fcc59b326bdd19f`. The exact JSON output, including every scenario and model metric, is preserved at [`experiments/results/nca_1_4_robustness.json`](../experiments/results/nca_1_4_robustness.json).
+
+### Aggregate held-out metrics
+
+| Model | Accuracy mean (population SD) | Coverage mean (population SD) | Selective accuracy mean | Mean rule count |
+|---|---:|---:|---:|---:|
+| NCA-0.9 | 0.6667 (0.0000) | 0.6967 (0.0550) | 0.9622 | 1.40 |
+| NCA-1.1 | 0.9347 (0.0750) | 0.9347 (0.0750) | 1.0000 | 13.12 |
+| NCA-1.2 | 0.9347 (0.0750) | 0.9347 (0.0750) | 1.0000 | 3.92 |
+
+NCA-1.2 and NCA-1.1 had identical coverage and accuracy in all 25 scenarios. NCA-1.2 used no more rules in all 25 scenarios; its mean rule count was about 70.1% lower (3.92 versus 13.12). This is evidence that the pruning step reduced the number of retained rules on this generated task, not proof that it reduces general reasoning complexity.
+
+### Per-scenario comparison rates
+
+| Comparison | Scenarios | Rate |
+|---|---:|---:|
+| NCA-1.1 accuracy greater than NCA-0.9 | 25/25 | 100% |
+| NCA-1.2 accuracy greater than NCA-0.9 | 25/25 | 100% |
+| NCA-1.1 coverage greater than NCA-0.9 | 23/25 | 92% |
+| NCA-1.2 coverage greater than NCA-0.9 | 23/25 | 92% |
+| NCA-1.2 matches NCA-1.1 coverage and accuracy | 25/25 | 100% |
+| NCA-1.2 rule count no greater than NCA-1.1 | 25/25 | 100% |
+
+### Regressions preserved
+
+Two scenarios did not show a coverage improvement over NCA-0.9:
+
+- Train seed 2101 / test seed 3101, nuisance probability 0.35: NCA-0.9 coverage 0.8667 and accuracy 0.6667; NCA-1.1 and NCA-1.2 coverage 0.75 and accuracy 0.75.
+- Same seed pair, nuisance probability 0.5: NCA-0.9 coverage 0.8167 and accuracy 0.6667; NCA-1.1 and NCA-1.2 coverage 0.80 and accuracy 0.80.
+
+In both cases the combination learners abstained on more test examples, improving accuracy while reducing coverage. This is a real trade-off, not an implementation failure to hide. NCA-1.2 matched NCA-1.1 and retained fewer rules in both cases.
+
+### Interpretation
+
+Within this one synthetic data-generation family, the combination learners' accuracy advantage was stable across the tested seeds and noise levels. Their coverage advantage was not universal. NCA-1.2's pruning behavior was stable relative to NCA-1.1 for these scenarios.
+
+This still does not establish performance on unrelated distributions, real language, missing or corrupted core signals, adversarial examples, causal reasoning, or general intelligence. Five paired seeds and five nuisance rates are a useful stress test, not a broad statistical guarantee. Fit-time averages (about 1.91 ms for NCA-1.1 and 1.94 ms for NCA-1.2 on this runner) are environment-dependent and should not be treated as a meaningful performance difference.
