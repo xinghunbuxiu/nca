@@ -24,6 +24,7 @@ NCA-1.5b 的保守门控拒绝了裸名词系词句，但没有完整处理否�
   2. “北京是中国的首都。”裸系词门控因谓语中出现“的”未触发，泛化“是”模板接收了名词性角色判断。
 - 候选表层策略24/24匹配预先定义动作，准确率1.0；train 12/12，test 12/12。它把名词性肯定/否定系词标为 NEEDS_CONTEXT，把句末“的”谓词标为属性候选，并把显式关系交给既有关系解析器。
 - GitHub Actions Run #79：https://github.com/xinghunbuxiu/nca/actions/runs/46627987529，completed/success；标准测试、NCA-1.3 benchmark、NCA-1.4 robustness、NCA-1.5a/1.5b评价和新增 NCA-1.5c 评价全部通过。
+- 文档、handoff 和结果证据补齐后的最新 PR HEAD `c97b922cf6c2926760830e1f9ce52f9807034b69` 又由 Actions Run #82 完整验证成功：https://github.com/xinghunbuxiu/nca/actions/runs/46628154164。
 
 ### 失败、修正与未解决问题
 - 本次不是修补现有 parser，而是先保留两个现有误接收作为对照证据，避免通过修改解析器消除基线错误、污染比较。
