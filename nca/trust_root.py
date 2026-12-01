@@ -239,7 +239,7 @@ def verify_root_anchored_witness_log(
     presented_seq = witnesses[-1].sequence
     if presented_seq < anchored_seq:
         status = "WITNESS_LOG_BEHIND_ROOT_ANCHOR"
-    elif presented_seq == anchored_seq and witnesses[-1].envelope_hash() != anchored_hash:
+    elif witnesses[anchored_seq - 1].envelope_hash() != anchored_hash:
         status = "WITNESS_LOG_ANCHOR_MISMATCH"
     elif presented_seq == anchored_seq:
         status = "WITNESS_LOG_ANCHORED"
