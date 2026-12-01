@@ -15,7 +15,7 @@
 ## NCA-1.5m — Independent retainer receipt-head anchoring (implemented; CI passed)
 
 - Module: `nca/receipt_head_anchors.py`.
-- Tests: `tests/test_receipt_head_anchors.py` (9 mechanism tests).
+- Tests: `tests/test_receipt_head_anchors.py` (10 mechanism tests).
 - Evaluator: `experiments/evaluate_receipt_head_anchors.py`.
 - Bilingual docs: `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.md`, `docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md`.
 - CI evaluates the new protocol and uploads `nca-1-5m-receipt-head-anchor-results`.
