@@ -11,7 +11,7 @@
   "candidate_surface_policy": {
     "correct": 24,
     "errors": 0,
-    "accuracy": 1.0
+    "accuracy": 1
   },
   "by_split": {
     "train": {
@@ -44,7 +44,8 @@
     "No parser integration, world-knowledge validation, broad language evaluation, or inference claim."
   ],
   "evidence": {
-    "workflow": "Pending pull-request CI",
-    "branch": "research/nca-1-5c-copula-boundaries"
+    "workflow_run": 79,
+    "commit": "2c8236d2f7e4bcb617cb306fc8e1e99b63e9604a",
+    "url": "https://github.com/xinghunbuxiu/nca/actions/runs/46627987529"
   }
 }
