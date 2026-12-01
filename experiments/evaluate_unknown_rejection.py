@@ -182,8 +182,8 @@ def classify(row, learner, members, density_thresholds, boundary_threshold, poli
         accepted = local_radius <= density_thresholds[best_id]
         reason = "inside_training_density" if accepted else "outside_training_density"
     elif policy == "uncertainty_boundary":
-        if len(ranked) < 2 or best_distance <= 1e-12:
-            margin_gap = float("inf") if len(ranked) < 2 else 0.0
+        if len(ranked) < 2:
+            margin_gap = float("inf")
         else:
             margin_gap = ranked[1][0] - best_distance
         accepted = margin_gap >= boundary_threshold
