@@ -1,0 +1,45 @@
+# NCA — Neural Cognitive Architecture
+
+NCA is an experimental, CPU-first research project exploring a small, inspectable cognitive system that does not depend on a pretrained large language model or a hosted LLM API.
+
+The design has **one central cognitive core**. Memory stores, retrieval indexes, compute helpers, and execution machines are subordinate resources; they do not become peer agents and do not own final decisions.
+
+## Research status
+
+This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
+
+The next research milestone is a reproducible, testable foundation for learning structured knowledge from text while preserving evidence and uncertainty.
+
+## Principles
+
+- No pretrained model, external LLM API, GPU, or network dependency in the core experiments.
+- One central reasoning authority; helper nodes provide bounded services only.
+- Separate observations, concepts, hypotheses, evidence, and decisions.
+- Unknown is a valid result. Never turn missing evidence into confident claims.
+- Distinguish correlation, rule induction, prediction, and causal claims.
+- Every capability claim must be backed by a reproducible test and stated limitations.
+- Measure correctness, coverage, generalization, runtime, and memory use separately.
+
+## Current baseline
+
+The initial repository commit establishes the research protocol and CI checks. It intentionally does not claim that the future text-learning system is already implemented.
+
+## Run tests
+
+Requires Python 3.11+; standard library only.
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Project map
+
+- `docs/RESEARCH_PROTOCOL.md` — experiment rules and evaluation discipline.
+- `docs/ARCHITECTURE.md` — single-core and subordinate-node boundaries.
+- `nca/` — core implementation (introduced incrementally).
+- `tests/` — deterministic regression tests.
+- `.github/workflows/ci.yml` — automated tests on pushes and pull requests.
+
+## License
+
+No license has been selected yet. Until one is added, the repository is publicly readable but reuse is not granted by default.
