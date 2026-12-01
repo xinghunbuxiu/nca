@@ -3,10 +3,10 @@
 **Last updated:** 2026-12-01  
 **Latest research PR:** [PR #6 — NCA-1.5h evidence lineage](https://github.com/xinghunbuxiu/nca/pull/6)  
 **Latest research branch:** `research/nca-1-5h-evidence-lineage`  
-**NCA-1.5h final verified implementation/handoff HEAD:** `dafed47685f55c912900860654e635f40864e7c1`  
+**NCA-1.5h final verified implementation/handoff HEAD:** `9e8377ad0f15074f9ed206cc557567763b9e3ddd`  
 **NCA-1.5h implementation CI:** [Run #128 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641064443), 153 tests, 19/19 lineage cases  
-**NCA-1.5h final handoff CI:** [Run #132 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641344575), 153 tests, 19/19 lineage cases  
-**Latest research log commit:** `122f7a602e6a5a29d9323d301b91c400086186e7`; current-state update CI pending  
+**NCA-1.5h final handoff CI:** [Run #134 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46641503865), 153 tests, 19/19 lineage cases  
+**Latest research log commit:** `122f7a602e6a5a29d9323d301b91c400086186e7`; state and log updates are covered by Run #134  
 **Previous milestone PR #5:** [NCA-1.5g Ed25519 signatures](https://github.com/xinghunbuxiu/nca/pull/5), open/unmerged  
 **Previous milestone final CI:** [Run #112 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46637749263), commit `55ffe22b9708f4874a38def37b424f5cd696c75b`  
 **Last verified main HEAD:** `66299643fe96305dad263df5dca4a4f519fde7cd`  
