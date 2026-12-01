@@ -42,7 +42,7 @@ class TrustRootReport:
     anchored_witness_sequence: int | None
     presented_witness_sequence: int
     retained_copy_count: int
-    root_latestness_proven: bool
+    root_head_matches_retained_copy: bool
     rollback_proven: bool
     independence_proven: bool
     findings: tuple[str, ...]
@@ -244,5 +244,5 @@ def verify_root_anchored_witness_log(
         findings.append("ROOT_LOG_HAS_UNANCHORED_TAIL")
     return report(
         root_status, status, anchored_seq, latestness, findings,
-        "root signatures and witness chain verified; root-copy latestness and witness-head status are reported separately",
+        "root signatures and witness chain verified; root-copy equality and witness-head status are reported separately",
     )
