@@ -65,3 +65,6 @@ At the end of a work session:
 - Missing lineage must not silently be interpreted as independent evidence. Unknown ancestry is a first-class limitation and should be tested explicitly.
 - Claim identity, source identity, and independence validation are not solved by exact-string IDs. Do not imply semantic duplicate detection or source authentication where none exists.
 - Do not convert root counts into probabilities or confidence scores without a separately justified statistical model.
+
+- Represent missing/unverifiable ancestry explicitly as `UNKNOWN`. Do not silently convert absence of parent links into a declared direct observation.
+- UNKNOWN ancestry propagates through COPY and DERIVATION. Reports with any unresolved target ancestry must be `INCOMPLETE_LINEAGE`, even when some declared roots are known.
