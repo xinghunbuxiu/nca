@@ -7,10 +7,10 @@
 **PR #15 base:** `research/nca-2-0b-adversarial-concepts` (stacked incremental diff)  
 **Latest validated implementation and research-doc HEAD:** `e5ded8b63a91066f5f094dbd60d3f72cf12750fa`  
 **NCA-2.0c PR CI:** [Run #264 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668138844)  
-**NCA-2.0c latest push CI:** [Run #267 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668349300)  
+**NCA-2.0c latest push CI:** [Run #271 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668521571)  
 **NCA-2.0c tests:** 246/246 unit tests; 6 evaluator assertions passed  
-**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15499955238`  
-**PRs #1–#15:** open and unmerged; no merge action has been taken. Latest validated HEAD above includes corrected bilingual sample counts and the complete NCA-2.0c handoff; a metadata-only log refresh follows.  
+**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15500970332`  
+**PRs #1–#15:** open and unmerged; no merge action has been taken. Latest validated HEAD above includes corrected bilingual sample counts and the complete NCA-2.0c implementation/docs; subsequent commits only refresh CI audit references.  
 **Previous validated implementation:** NCA-2.0a HEAD `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`; current docs/log now include NCA-2.0b.  
 **PRs #1–#14:** all open and unmerged; no merge action has been taken.
 
