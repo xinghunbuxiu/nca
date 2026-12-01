@@ -60,6 +60,7 @@ Evaluation commands:
 - Cross-node checkpoint gossip: `python -m experiments.evaluate_checkpoint_gossip`
 - Independent receipt-head anchors: `python -m experiments.evaluate_receipt_head_anchors`
 - Finite trust root: `python -m experiments.evaluate_trust_root`
+- Unsupervised concept formation: `python -m experiments.evaluate_concepts`
 - Evidence lineage: `python -m experiments.evaluate_lineage`
 - Signed evidence lineage: `python -m experiments.evaluate_signed_lineage`
 - Controlled learner benchmark: `python -m experiments.compare_learners`
@@ -99,3 +100,5 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-1.5m 独立锚定节点回执链头](docs/NCA_15M_RECEIPT_HEAD_ANCHORS.zh-CN.md)
 - [NCA-1.5n Finite trust root and witness-log anchoring](docs/NCA_15N_FINITE_TRUST_ROOT.md)
 - [NCA-1.5n 有限信任根与见证日志锚定](docs/NCA_15N_FINITE_TRUST_ROOT.zh-CN.md)
+- [NCA-2.0a Unsupervised concept formation](docs/NCA_20A_UNSUPERVISED_CONCEPTS.md)
+- [NCA-2.0a 无标签观察形成概念](docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md)
