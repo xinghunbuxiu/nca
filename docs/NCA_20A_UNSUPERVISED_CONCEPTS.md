@@ -65,6 +65,20 @@ It does not mean that:
 
 The dimensions are numeric measurement channels, not discovered words or semantic features. The synthetic groups are intentionally well separated. Real-world distributions may overlap, drift, have missing dimensions, or use incompatible units.
 
+
+## Verified result
+
+- GitHub Actions PR Run #212 and push Run #211 succeeded; all 236 repository unit tests passed.
+- The evaluator passed all 11 assertions.
+- The 60 labeled-only-for-evaluation training observations formed 3 concepts with support 20 each; pairwise precision=1.0 and recall=1.0 (570 true-positive pairs, zero false-positive merges, zero false-negative pairs).
+- All 30 held-out observations were assigned correctly (accuracy 1.0, coverage 1.0).
+- Reversed and shuffled input orders produced exactly the same partition.
+- Four isolated training observations remained unassigned; a far novel observation returned UNKNOWN.
+- The trivial one-cluster baseline had pairwise precision 0.3220 and recall 1.0, versus learned-partition precision 1.0 on this synthetic dataset.
+- Result file: `experiments/results/nca_2_0a_unsupervised_concepts.json`; Actions artifact: `nca-2-0a-unsupervised-concepts-results`.
+
+These metrics come from deliberately separated, same-scale synthetic numeric data. They validate only this clustering mechanism, not real-world semantic concept understanding.
+
 ## Limitations and next experiments
 
 - Raw values currently use ordinary Euclidean distance without automatic scale normalization. The initial benchmark therefore assumes comparable measurement units.
