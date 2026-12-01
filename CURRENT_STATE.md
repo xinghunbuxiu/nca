@@ -5,12 +5,12 @@
 **Current research branch:** `research/nca-2-0d-feature-robustness`  
 **Latest research PR:** [PR #16 — NCA-2.0d multi-seed feature robustness](https://github.com/xinghunbuxiu/nca/pull/16), open/unmerged  
 **PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
-**Latest validated NCA-2.0d implementation/docs HEAD:** `d00ecc8a4bc5cd54d0450b55766cb936da7a4db1`  
-**NCA-2.0d PR CI:** [Run #296 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46674731287)  
-**NCA-2.0d push CI:** [Run #295 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46674715436)  
+**Latest validated NCA-2.0d implementation/docs HEAD:** `92a357acb6aae8624afc2760a0d489795780599b`  
+**NCA-2.0d PR CI:** [Run #302 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675077282)  
+**NCA-2.0d push CI:** [Run #301 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675063419)  
 **NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
-**NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15501922925`  
-**PRs #1–#16:** open and unmerged; no merge action has been taken. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. The CURRENT_STATE/log metadata is being refreshed and needs one final HEAD CI check.  
+**NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15502237521`  
+**PRs #1–#16:** open and unmerged; no merge action has been taken. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. The final handoff metadata commit follows this validated implementation.  
 **Previous phase:** NCA-2.0c PR #15 remains open/unmerged; 246/246 tests passed on its validated HEAD.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
