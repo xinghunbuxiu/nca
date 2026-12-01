@@ -2,17 +2,15 @@
 
 **Last updated:** 2026-12-01  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0c-unsupervised-feature-relevance`  
-**Latest research PR:** [PR #15 — NCA-2.0c unsupervised feature relevance](https://github.com/xinghunbuxiu/nca/pull/15), open/unmerged  
-**PR #15 base:** `research/nca-2-0b-adversarial-concepts` (stacked incremental diff)  
-**Latest validated implementation and research-doc HEAD:** `e5ded8b63a91066f5f094dbd60d3f72cf12750fa`  
-**NCA-2.0c PR CI:** [Run #264 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668138844)  
-**NCA-2.0c latest push CI:** [Run #271 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46668521571)  
-**NCA-2.0c tests:** 246/246 unit tests; 6 evaluator assertions passed  
-**NCA-2.0c artifact:** `nca-2-0c-feature-relevance-results`, ID `15500970332`  
-**PRs #1–#15:** open and unmerged; no merge action has been taken. Latest validated HEAD above includes corrected bilingual sample counts and the complete NCA-2.0c implementation/docs; subsequent commits only refresh CI audit references.  
-**Previous validated implementation:** NCA-2.0a HEAD `2cb13027f0f654fefaf78175a5c50aaf0d3a5187`; current docs/log now include NCA-2.0b.  
-**PRs #1–#14:** all open and unmerged; no merge action has been taken.
+**Current research branch:** `research/nca-2-0d-feature-robustness`  
+**Latest research PR:** [PR #16 — NCA-2.0d multi-seed feature robustness](https://github.com/xinghunbuxiu/nca/pull/16), open/unmerged  
+**PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
+**Latest validated NCA-2.0d experiment HEAD:** `e235010cb2a6780dcdfde3ef525b73126615faa9`  
+**NCA-2.0d initial push CI:** [Run #284 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46673969515)  
+**NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
+**NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15502356238`  
+**PRs #1–#16:** open and unmerged; no merge action has been taken. A stricter outlier/drift assertion and bilingual research/handoff documentation have been added after Run #284 and require final HEAD CI verification.  
+**Previous phase:** NCA-2.0c PR #15 remains open/unmerged; 246/246 tests passed on its validated HEAD.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
 
@@ -99,9 +97,25 @@ Start with a tiny controlled environment and measure concept accuracy, relation 
 - Artifact: `nca-2-0b-adversarial-concepts-results`, ID `15495641487`.
 - These are synthetic numeric results, not semantic understanding or general intelligence.
 
-## Next step — NCA-2.0d
+## Next step — NCA-2.0e
 
-Extend NCA-2.0c with multi-seed evaluation, heavy-tailed noise, extreme outlier contamination, correlated noise, dimensionality growth, and distribution shift. Determine whether robust scaling remains effective across these changes. Do not integrate it into the production ConceptLearner until the evidence supports it. Preserve the identifiability boundary between independent signal and independent noise.
+Investigate when the concept learner should reject a concept assignment and return UNKNOWN. Estimate training-only local density, distance distributions, or uncertainty boundaries; compare false confident assignments against UNKNOWN rejection and coverage under outliers, noise, and held-out drift. Keep this as an evaluator first. Do not change production ConceptLearner until cross-scenario evidence supports a specific mechanism.
+
+
+## NCA-2.0d — Multi-seed feature geometry robustness
+
+- PR #16: https://github.com/xinghunbuxiu/nca/pull/16 (open/unmerged; base NCA-2.0c branch).
+- Branch: `research/nca-2-0d-feature-robustness`.
+- Evaluator: `experiments/evaluate_feature_robustness.py`; tests: `tests/test_feature_robustness.py`.
+- Bilingual docs: `docs/NCA_20D_FEATURE_ROBUSTNESS.md`, `docs/NCA_20D_FEATURE_ROBUSTNESS.zh-CN.md`.
+- Five seeds × six scenarios = 30 evaluations; each run 108 train + 108 held-out observations.
+- Scenarios: Gaussian baseline, Student-t heavy tails, magnitude-80 outlier contamination, correlated noise, 30 dimensions with 2 signal dimensions, held-out group-specific drift.
+- Compare raw, training-only z-score, and training-only robust scaling; hidden labels are scoring-only.
+- Initial CI Run #284 success: 251 unit tests; artifact `nca-2-0d-feature-robustness-results`, ID `15502356238`.
+- Median held-out pairwise AUC (raw/z-score/robust): Gaussian 0.5830/0.6821/0.9888; heavy-tail 0.5304/0.6667/0.8732; outliers 0.5254/0.6574/0.6616; correlated 0.5700/0.6316/0.8816; 30D 0.5465/0.6110/0.9472; drift 0.5721/0.6561/0.9158.
+- Robust mean AUC under outlier contamination (0.6446) is below z-score (0.6521), despite a slightly higher median. Under drift, robust median falls about 0.073 from Gaussian baseline.
+- The latest stricter assertions and documentation commits require current HEAD CI verification; Run #284 predates those changes.
+- No drift detection/adaptation; no production ConceptLearner changes; synthetic results only.
 
 ## NCA-2.0a — Unlabeled observations to concept candidates
 
