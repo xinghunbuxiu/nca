@@ -1148,3 +1148,56 @@ NCA-1.5k demonstrates detection of a rewritten or truncated ledger prefix when a
 - After updating CURRENT_STATE.md and the NCA-1.5k final analysis, Actions Run #150 succeeded on documentation HEAD d918d466404dcf9b7c7dac31b3b6c9d64f36021d: https://github.com/xinghunbuxiu/nca/actions/runs/46649556049.
 - Run #150 passed all 189 tests and every experiment step; the NCA-1.5k result artifact was uploaded as ID 15488673204.
 - This confirms the complete NCA-1.5k implementation plus the refreshed handoff documents pass CI. PR #9 remains open and unmerged.
+
+---
+
+## 2026-12-01 — NCA-1.5l 跨节点检查点交换与历史回退检测（初始实现，CI待验证）
+
+### 问题与拆解
+NCA-1.5k 已能利用账本之外保留的签名检查点发现已锚定前缀被改写，但检查点日志本身回退时，单节点只能看到较旧检查点和未锚定尾部，不能证明检查点回退。NCA-1.5l 拆分为：① 节点对检查点签署保留回执；② 回执绑定检查点完整信封及其哈希；③ 节点交换回执后检测同序号分叉；④ 区分节点落后、网络分区与历史回退；⑤ 检查节点自身签名回执历史是否倒退。
+
+### 假设与决策
+假设A：若不同保留节点分别签署其所保留的检查点声明，验证器可以发现同一账本同一序号出现不同链头的 split view。假设B：节点报告较低序号只能说明当前视图落后，不能单凭该现象证明回退。假设C：同一节点先签署较高序号、后签署较低序号，可发现签名声明历史内部矛盾，但仍不能证明物理存储实际发生回滚。
+
+决定：新增独立模块 `nca/checkpoint_gossip.py`，不修改 NCA-1.5k 的账本写入路径。每个 retainer 以自己的 Ed25519 key 签署 receipt，receipt 内嵌完整 checkpoint envelope 并绑定其哈希和账本字段。验证器验证 receipt 链、内嵌 checkpoint 签名和字段，再分类视图。暂不做网络传输、节点发现、共识、自动修复或 FactMemory 集成。
+
+### 实现
+- 新增 `create_checkpoint_receipt()`：签署 retainer 对指定 checkpoint 的保留声明。
+- 新增 `verify_checkpoint_gossip()`：验证各 retainer 的 receipt chain、checkpoint 签名和 payload binding。
+- 新增状态：CONSISTENT、EQUIVOCATION、STALE_OR_BEHIND、RECEIPT_REGRESSION、INCOMPLETE_PEERS、INVALID_RECEIPT_CHAIN、INVALID_RECEIPT、NO_VIEWS。
+- 新增7个机制测试和独立评价器；新增中英文协议文档。
+- CI 增加 NCA-1.5l evaluator 和结果 artifact；README 增加入口。
+- 分支：`research/nca-1-5l-checkpoint-gossip`，从 NCA-1.5k 已验证 HEAD `d0f3c3034d97db5d8cc843931c6377b2c121c6b8` 创建。
+- 当前实现和文档已提交到该分支；等待 PR Actions 验证，暂不宣称实验通过。
+
+### 实验设计
+固定机制用例：
+1. 两个节点对同一检查点签署回执，预期 CONSISTENT。
+2. 同一 ledger 同一 sequence 的不同 head hash，预期 EQUIVOCATION。
+3. 节点A报告较新序号、节点B报告较旧序号，预期 STALE_OR_BEHIND，且 rollback_proven=false。
+4. 同一 retainer 的签名回执链由高序号退回低序号，预期 RECEIPT_REGRESSION。
+5. 缺少预期节点，预期 INCOMPLETE_PEERS。
+6. 内嵌 checkpoint 或其签名被篡改，预期拒绝。
+7. 出现未配置节点，预期 INCOMPLETE_PEERS。
+
+### 失败与修正
+本轮尚未获得 Actions 结果。若 CI 失败，保留失败运行并按实际错误修复；不能把待验证状态写成成功。
+
+### 局限
+- receipt 证明密钥签署了“我保留了该检查点”的声明，不证明节点真的持久保存。
+- 仅独立验证内嵌 checkpoint 的签名和字段，不重建完整 checkpoint authority 历史链；完整历史链验证仍需独立交换 authority checkpoint log。
+- 不同 source_id 不证明现实组织、人员、设备或管理权限独立。
+- 同序号不同 head 证明存在冲突签名视图，不证明哪一个正确。
+- 较旧视图可能来自离线、延迟、分区或回退，当前只报告 STALE_OR_BEHIND。
+- 没有节点发现、网络协议、重试、共识、quorum、拜占庭容错、全局防重放存储或自动恢复。
+- 没有可信时间戳、密钥轮换集成或 FactMemory 集成。
+
+### 儿童学习故事素材
+三所学校图书馆各自保存一张签名纸条，写着共同借阅记录最后一页的编号和指纹。两所图书馆都报告第12页且指纹一致，第三所只报告第9页。我们可以说第三所落后了，但不知道它是断网了，还是有人给它看了旧纸条。如果两所图书馆都报告第12页，却指纹不同，就说明有人签署了互相冲突的版本。
+
+动画分镜：① 两所图书馆交换签名检查点；② 同一序号、不同指纹，出现“视图冲突”；③ 一所图书馆离线，恢复后报告较旧检查点；④ 屏幕显示“落后，原因未知”，而不是“攻击已确认”。
+
+互动问题：如果一所图书馆报告的页码更旧，我们能证明它的记录被人回滚了吗？不能，它也可能只是断网了。图书馆纸条只是教学类比，不是密码学协议本身。
+
+### 下一步
+先由 PR Actions 验证实现和评价器；通过后再考虑第二阶段：把 retainer receipt log 的链头通过另一条独立路径交换，研究 receipt log 自身回退检测。仍不把协议称为分布式共识。
