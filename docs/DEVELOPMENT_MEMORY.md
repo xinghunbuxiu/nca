@@ -102,3 +102,15 @@ At the end of a work session:
 - JSONL append plus fsync assumes a single writer. It is not a multi-writer transaction, distributed consensus, durable replication, or secure storage against an administrator.
 - A checkpoint detects divergence from the independently retained checkpoint. If the attacker can rewrite both ledger and checkpoint store, or compromise the checkpoint authority/key registry, this mechanism cannot detect the rewrite.
 - Do not infer truth, physical observation, or independence from signatures/checkpoints. No FactMemory integration.
+
+## Cross-node checkpoint gossip rule (NCA-1.5l)
+
+- A retainer receipt must bind the complete signed checkpoint envelope, its envelope hash, ledger identity, sequence, and head hash. The retainer signs the receipt with its own enrolled key and a per-retainer append-only receipt chain.
+- Verify the retainer receipt chain and the embedded checkpoint's own signature and exact payload binding before comparing views.
+- Same ledger + same checkpoint sequence + different head hash is EQUIVOCATION evidence. It exposes conflicting signed views but does not establish which view is correct.
+- A peer reporting a lower latest sequence is STALE_OR_BEHIND, never automatically “rollback detected.” Offline, delayed, partitioned, and rolled-back peers are indistinguishable without additional independent evidence.
+- A single retainer's signed receipt history moving from a higher ledger sequence to a lower one is RECEIPT_REGRESSION. This proves conflicting declarations under the enrolled key, not physical storage rollback.
+- Missing or unexpected peers are INCOMPLETE_PEERS, not evidence of attack.
+- A signed receipt authenticates a retention declaration, not actual durable storage. Different source IDs do not prove real-world or administrative independence.
+- Do not call this consensus, quorum finality, Byzantine fault tolerance, or a replicated ledger. No transport, peer discovery, retry, repair, trusted timestamp, or durable global replay store is implied.
+- Keep rollback_proven=false and independence_proven=false in all current reports. Do not integrate with FactMemory.
