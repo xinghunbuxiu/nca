@@ -40,3 +40,16 @@ All scenarios are synthetic and deliberately small. The test isolates one geomet
 `python -m unittest tests.test_secondary_view_geometry_stress -v`
 
 `python -m experiments.evaluate_secondary_view_geometry_stress`
+
+
+## Exact-head results
+
+- Implementation HEAD `b5d9b89a60c3389ecaedf3a5346c797b43a64040` passed Push Run #46841534631 and PR Run #46841546441. The PR artifact `15584112638` was downloaded and parsed; all six evaluator assertions passed.
+- 64 cases: 24 pure and 40 mixed. At the frozen 0.55 threshold, pure false-split count was 10/24 (41.7%); mixed split-signal count was 16/40 (40.0%).
+- Per scenario (8 seeds each): isotropic pure 0/8 false splits; elongated pure 4/8; skewed pure 6/8; clearly separated mixture 8/8 detected; unequal-density mixture 8/8 detected; partial-overlap mixture 0/8 detected; irrelevant-dimension mixture 0/8 detected; scale-imbalance mixture 0/8 detected.
+- Mean silhouette by scenario: 0.352, 0.540, 0.594, 0.827, 0.780, 0.361, 0.121, and 0.488 respectively in the scenario order above.
+- Threshold sweep showed that 0.75 yielded zero false splits in these 24 pure cases while retaining 16/40 mixed detections. This is a post-hoc sensitivity observation on the same synthetic cases, not a validated operating threshold and must not be promoted to production.
+
+## Interpretation
+
+The diagnostic is strongly geometry-dependent. It spuriously splits some elongated and skewed single distributions, while missing partial-overlap mixtures and mixtures whose signal is obscured by nuisance dimensions or scale imbalance. The same fixed threshold therefore has both a substantial false-split rate and a low mixed-detection rate in this test. This is not a semantic purity detector. No automatic split/merge or production integration is justified.

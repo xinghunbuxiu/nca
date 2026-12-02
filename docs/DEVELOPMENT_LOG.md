@@ -2368,3 +2368,39 @@ A sorter looks at a pile of beads using a picture. A long single row of one colo
 
 ### Next question
 After exact-head results, decide whether the diagnostic needs robust scaling, a density-aware test, an explicit multi-cluster alternative, or stronger abstention. Do not select changes from the same hidden-label results used for scoring.
+
+
+---
+
+## 2026-12-02 — NCA-2.0n secondary-view geometry stress: exact-head results
+
+### Problem and decomposition
+NCA-2.0m showed a strong signal in a deliberately separated secondary view but missed a secondary-overlapping mixture. NCA-2.0n isolated the same two-means/silhouette diagnostic and stressed it against elongated/skewed pure distributions, unequal density, partial overlap, nuisance dimensions, and scale imbalance. Each complete dataset was supplied as one hypothetical cluster so this tests the diagnostic, not primary ConceptLearner discovery.
+
+### Hypotheses and decisions
+A geometric split score may spuriously divide a single elongated or skewed distribution. Irrelevant dimensions and scale imbalance may obscure a real mixture. Keep the threshold fixed at 0.55, report a threshold sweep without selecting from hidden labels, and leave production unchanged.
+
+### Implementation
+- Added `experiments/evaluate_secondary_view_geometry_stress.py`, seven focused tests, bilingual protocol docs, and CI artifact upload.
+- Eight scenarios × eight seeds = 64 cases: 24 pure and 40 mixed.
+- Branch `research/nca-2-0n-secondary-view-geometry-stress`; PR #26 https://github.com/xinghunbuxiu/nca/pull/26.
+- Exact implementation HEAD `b5d9b89a60c3389ecaedf3a5346c797b43a64040`.
+
+### Experiment and evidence
+- Push Run #46841534631 and PR Run #46841546441 passed. PR artifact `15584112638` was downloaded and parsed; all six evaluator assertions passed.
+- At threshold 0.55, pure false split = 10/24 (41.7%); mixed split-signal rate = 16/40 (40.0%).
+- Pure isotropic 0/8 false split; elongated 4/8; skewed 6/8.
+- Mixed clear 8/8 detected; unequal density 8/8; partial overlap 0/8; seven irrelevant dimensions 0/8; scale imbalance 0/8.
+- Threshold 0.75 yielded zero false splits in these 24 pure cases while retaining 16/40 mixed detections. This is a post-hoc sensitivity observation only, not a validated threshold.
+- Per-scenario mean silhouette: 0.352, 0.540, 0.594, 0.827, 0.780, 0.361, 0.121, 0.488 in scenario order.
+
+### Failure, correction, and limits
+- First run at SHA `5dc67591807c639f3511fcebdb06a9ef1b008a49` failed the evaluator assertion because monotonicity was checked in the wrong direction. The seven unit tests passed; all metrics were produced; the threshold sweep assertion alone was false due to the assertion bug. Corrected the logic: if a higher threshold accepts, every lower threshold must also accept.
+- Corrected HEAD `b5d9b89a60c3389ecaedf3a5346c797b43a64040` passed Push and PR CI. The failure was retained and not erased.
+- The diagnostic is geometry-dependent and misses several mixed scenarios. The sample is synthetic and small; no real-world calibration or semantic identity inference is established. No production integration or automatic split/merge.
+
+### Learning-story seed
+A single long ribbon can look like two piles when viewed from above; a crooked banana-shaped line can also look like two groups. Meanwhile, two different colored piles can look like one when the camera has too much background noise. Ask: “Does a neat-looking split prove there are two kinds of things?” No. The silhouette score is a geometric clue, not a label or truth detector. The ribbon/camera are teaching analogies, not the algorithm.
+
+### Next question
+NCA-2.0o: compare robust standardization, density-aware validity, and conservative multi-signal abstention under the same frozen scenario suite. Use separate development and held-out seeds. Do not select the 0.75 threshold using the current hidden-label results.
