@@ -96,3 +96,14 @@ Can a verifier-initiated acquisition challenge add genuinely new observable evid
 ### Learning-story seed
 
 A researcher swaps the familiar tree for a fern and divides the classification path into two steps. The system can connect the new entity names through explicit evidence while retaining each source card. When the animal link is absent, it says UNKNOWN. This is a real test scenario, not a claim that the system has learned biological taxonomy generally.
+
+
+## 2026-12-02 — NCA-2.0z append-only evidence lifecycle prototype opened
+
+- NCA-2.0y exact head c0270327253ad3a13a6e9b994d646be5142957a3 passed both Push CI #46889395927 and PR CI #46889468258. Its evaluator JSON artifacts were downloaded, parsed, and found byte-identical (3,427 bytes; SHA-256 0b59d461addd93e463de076ead772dab273d05d957750f46608868025c5a5318); all six assertions passed.
+- Code audit found the cognitive loop can accumulate counter-evidence and report conflict, but has no explicit evidence lifecycle for withdrawal/correction while preserving an immutable historical trail.
+- Opened research/nca-2-0z-evidence-lifecycle-revision from the NCA-2.0y head.
+- Added an isolated evidence lifecycle prototype, seven focused tests, six evaluator assertions, bilingual semantics docs, and CI wiring. The prototype does not modify production cognition, inference, fusion, or learner modules.
+- Validation is pending. No success claim until both workflow runs and result artifacts are checked.
+- Design guardrail: an explicit correction records source and reason; it is not autonomous truth discovery. Retracting one evidence ID must not erase another source's record. Failed correction must be atomic. Historical evidence remains inspectable; inference uses only ACTIVE evidence.
+- Child-friendly story seed records a real software behavior: correction marks the old note superseded and links the replacement rather than silently erasing history.
