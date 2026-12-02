@@ -60,3 +60,14 @@
 - Explicit human/source correction is not autonomous truth discovery. Do not infer that the latest claim is true merely because it is newer.
 - Keep the prototype isolated until tests and adversarial cases justify integration. No production fusion/learning changes as a shortcut.
 - Child-facing growth stories should show actual correction history without claiming the system independently discovered truth.
+
+
+## NCA-2.0z measured validation memory — exact HEAD 30c2afb
+
+- Push CI #46903861838 and PR CI #46903878943 both passed at exact HEAD `30c2afb86a2ad8b8337cd3a8b3ffdfb297e4978d`.
+- Push artifact #15617941355 and PR artifact #15616194513 contain byte-identical embedded evaluator JSON (1,014 bytes; SHA-256 `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608`).
+- Six of six evaluator assertions passed. Totals: 4 historical records, 2 active, 2 closed, 5 lifecycle events.
+- Durable invariant: a supersession link must point to an existing later evidence record. A backward link is invalid even if coupled event fields are tampered consistently.
+- Test-quality lesson: do not assume inference emits one proof path; validate semantic properties across all paths. For tamper tests, change coupled fields only when isolating the intended invariant, otherwise an earlier validator may correctly reject the fixture.
+- Keep distinctions explicit: append-only application-level history is not tamper-proof storage; a human/source correction is not autonomous truth discovery; source labels do not prove source independence.
+- Next attack surface: rejected-observation events, strict event schemas, malformed fact payloads, duplicate/reordered/extra events, longer correction chains, and restore after mixed retract/correct transitions.
