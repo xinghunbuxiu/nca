@@ -75,3 +75,24 @@ Can a verifier-initiated acquisition challenge add genuinely new observable evid
 - Added a bounded integration of explicit sentence parsing, evidence-backed facts, IS_A transitivity, inherited REQUIRES, conflict/UNKNOWN, append-only event sequence, and snapshot/restore.
 - Added child-science seed and synthetic counterexample scenario; no claims of unrestricted language learning or general intelligence.
 - Added focused tests and deterministic evaluator; CI validation pending.
+
+
+## 2026-12-02 — NCA-2.0x exact-head validation closed; NCA-2.0y opened
+
+### NCA-2.0x validation
+
+- Exact HEAD cf5f3f983a560d8278e760817329a9d033fb5f5f passed Push CI #46887919483 and PR CI #46887929861; Push completed 78 steps and PR completed 81 steps, both successful.
+- Both workflow cognitive-cycle artifacts were downloaded. Their embedded JSON files were 4,196 bytes and byte-identical; SHA-256 ee8050f771062de19453ad56fc486c26292c112fc321aff2b91d8c975f5eb525.
+- Seven evaluator assertions passed: four facts learned, transitive inference, inherited requirement, unsupported claim remains UNKNOWN, counterexample yields CONFLICT, restart preserves knowledge, and event sequence is contiguous.
+
+### NCA-2.0y experiment
+
+- Opened branch research/nca-2-0y-heldout-composition-provenance from the validated NCA-2.0x HEAD.
+- Added a held-out botany fixture (fern → moss → plant → living thing; plant requires water) to test two-hop composition using only the existing IS_A transitivity and IS_A-inherits-REQUIRES rules.
+- Added tests that derived proofs preserve every evidence sentence and source label, identical propositions from two declared sources remain separate records, provenance survives snapshot/restore, and missing links remain UNKNOWN.
+- Added bilingual protocol docs and CI evaluation/artifact steps. No production inference or learner logic changed.
+- Current implementation head da612726ff22d1270cc5a186212e69dd5133afad; CI pending. No result is claimed until both workflow runs and artifacts are checked.
+
+### Learning-story seed
+
+A researcher swaps the familiar tree for a fern and divides the classification path into two steps. The system can connect the new entity names through explicit evidence while retaining each source card. When the animal link is absent, it says UNKNOWN. This is a real test scenario, not a claim that the system has learned biological taxonomy generally.
