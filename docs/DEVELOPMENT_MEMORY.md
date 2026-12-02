@@ -489,3 +489,24 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Two distinct source IDs can declare two roots while belonging to one real actor. If actor identity is not independently verified, this is indistinguishable from two actors. Always keep independence_proven=false.
 - NCA-2.0r passed 328 full tests, 8 focused tests, and 8/8 evaluator assertions on exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693. Artifact IDs 15588703059 and 15587748759 both show 64 cases and matching results.
 - Candidate labels are not identity proof. Do not fuse geometry/attributes/lineage by majority vote; preserve conflicts, missingness, and UNKNOWN.
+
+
+
+## NCA-2.0s durable rule — conflict-aware evidence fusion
+
+- Geometry and attributes are evidence channels, not votes. Emit consensus candidates only when both decisive channels agree and declared lineage is complete.
+- If geometry and attributes disagree, return EVIDENCE_CONFLICT; do not use majority vote or choose the higher-confidence channel without a validated calibration protocol.
+- Incomplete, missing, conflicting, or unknown lineage must remain UNKNOWN; do not let geometry overrule provenance uncertainty.
+- COPY/DERIVATION inherit roots. Multiple declared roots still do not prove distinct real-world observers.
+- Include an indistinguishability control: identical observable declarations with different hidden actor/label realities must produce identical decisions.
+- Consensus is a candidate, not identity proof. No production integration without held-out validation, source-trust calibration, and a clear error/coverage tradeoff.
+
+
+
+## NCA-2.0s durable result memory — consensus is not truth
+
+- Require complete declared lineage and agreement between geometry and attributes before issuing a consensus candidate. Disagreement -> EVIDENCE_CONFLICT; unknown/missing/conflicting evidence -> explicit UNKNOWN.
+- NCA-2.0s exact HEAD passed 337 full tests, 9 focused tests, 9/9 assertions; Push/PR artifacts #15589237169 and #15589151834 match.
+- Across 88 cases, candidate coverage was 54.5%, candidate accuracy 66.7%, with 16 false SAME and zero false DIFFERENT. This is a synthetic test, not a generalization estimate.
+- Identical observables with different hidden realities must produce identical outputs. Attribute collision and spoofed source IDs each generated 8/8 false SAME candidates; majority vote or channel consensus cannot overcome absent information.
+- Do not promote CONSENSUS_*_CANDIDATE to identity proof. No production integration based on this experiment.

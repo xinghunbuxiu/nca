@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0r-lineage-aware-attribute-evidence`  
+**Active branch:** `research/nca-2-0s-conflict-aware-evidence-fusion`  
 **Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
 **Current experiment:** NCA-2.0q structured attribute evidence boundary.  
 **PR:** pending exact-head CI and artifact inspection.  
@@ -70,3 +70,33 @@ Exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583
 ## Next step
 
 NCA-2.0s should test conflict-aware evidence fusion across geometry, structured attributes, and declared lineage. A channel disagreement, copied-source ambiguity, incomplete lineage, or attribute collision must not be resolved by majority vote. Preserve provenance and explicit UNKNOWN; no final identity or production merge.
+
+
+
+## NCA-2.0s — conflict-aware evidence fusion
+
+### Question
+
+Can geometry, structured attributes, and declared lineage be combined conservatively without majority voting, while making channel disagreement, missingness, provenance uncertainty, and non-identifiability explicit?
+
+### Implementation
+
+- Reuses NCA-2.0q geometry/attribute comparators and NCA-2.0r lineage analysis.
+- 11 synthetic scenarios × 8 seeds (141–148) = 88 cases.
+- Candidate output requires complete declared lineage and geometry/attribute agreement. Disagreement -> EVIDENCE_CONFLICT; incomplete evidence -> UNKNOWN.
+- Includes paired independent-root and spoofed-source-ID controls with identical observable declarations but different evaluator-only actual actors/hidden labels.
+- Production modules unchanged; no automatic merge.
+
+### Validation
+
+Implementation and bilingual protocol committed. Exact-head Push/PR CI and artifact inspection pending.
+
+### PR
+
+PR #32 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/32
+
+
+
+## NCA-2.0s exact-head result
+
+Exact implementation HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204. Full suite 337 tests; focused suite 9 tests; 9/9 evaluator assertions. Push artifact #15589237169 and PR artifact #15589151834 were downloaded and parsed. Across 88 cases, fusion issued 48 candidates (54.5% coverage) with 32/48 correct (66.7% accuracy), 16 false SAME and zero false DIFFERENT. The system abstained on channel disagreement, unknown lineage, conflicts, missing fields, and undecided geometry. Attribute collision and spoofed source IDs each caused 8/8 false SAME candidates. Identical observable declarations with different hidden realities produced identical decisions. Production modules unchanged; PR #32 open/unmerged.

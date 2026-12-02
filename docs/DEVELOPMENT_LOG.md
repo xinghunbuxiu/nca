@@ -2646,3 +2646,52 @@ After validating lineage-aware support accounting, test conflict-aware fusion ac
 ### Interpretation and limits
 
 This validates declared-lineage accounting only. It does not prove real-world source identity, physical observation, honesty, or independence. Cryptographic signatures authenticate declarations but do not make false declarations true. No production lineage or ConceptLearner change.
+
+
+
+## 2026-12-02 — NCA-2.0s conflict-aware evidence fusion
+
+### Problem and decomposition
+
+NCA-2.0q showed geometry and structured attributes can disagree; NCA-2.0r showed declared lineage can suppress duplicate repost counting but cannot prove real source independence. The next question is how to combine channels without majority voting. Decompose into: geometry decision, attribute decision, lineage completeness, cross-channel conflict, explicit abstention, and a paired non-identifiability control.
+
+### Hypothesis and decision
+
+Hypothesis: a conservative policy requiring complete declared lineage and agreement between geometry and attributes will prevent some one-channel false candidates, at the cost of lower coverage. Decision: no weighted score or majority vote. Agreement produces only a CONSENSUS_*_CANDIDATE; disagreement becomes EVIDENCE_CONFLICT; missing or uncertain lineage remains UNKNOWN.
+
+### Implementation
+
+- Reuses existing NCA-2.0q and NCA-2.0r evaluators; no production module changes.
+- Adds 11 synthetic scenarios × 8 seeds (141–148) = 88 cases, focused tests, bilingual protocol, README and CI artifact.
+- Paired controls have identical observable source declarations but differ in hidden actual-actor mapping and evaluator labels.
+
+### Experiment and evidence
+
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+
+Synthetic only. Geometry and attributes are not inherently independent. A consensus candidate is not identity proof. If observables are identical but hidden realities differ, the system must produce identical outputs; this is a hard information limit. No production integration.
+
+### Learning-story seed
+
+Two detectives bring different clues. If one says “same” and the other says “different,” taking a vote may be wrong; they should mark the case “needs more evidence.” A copied newspaper article is still one original report. Two different reporter names do not prove two different reporters. These are analogies, not the algorithm.
+
+### Next question
+
+Evaluate coverage-versus-error tradeoffs under held-out source dependency, noisy attributes, and incomplete lineage. Do not turn consensus into a final identity decision.
+
+
+
+### NCA-2.0s experiment and evidence
+
+- Exact HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204.
+- Full suite 337 tests; focused NCA-2.0s suite 9 tests; evaluator assertions 9/9. Push artifact #15589237169 and PR #15589151834 were both downloaded and parsed; summaries match.
+- 88 cases: 40 CONSENSUS_SAME_CANDIDATE, 8 CONSENSUS_DIFFERENT_CANDIDATE, 8 EVIDENCE_CONFLICT, 8 UNKNOWN_CONFLICT, 8 UNKNOWN_INCOMPLETE_CROSS_CHANNEL, 8 UNKNOWN_INSUFFICIENT, 8 UNKNOWN_PROVENANCE.
+- Candidate coverage 54.5%; accuracy among candidates 66.7%; 16 false SAME and zero false DIFFERENT.
+- Geometry/attribute disagreement abstained. Unknown lineage, conflicting sources, missing fields, and undecided geometry each remained explicit UNKNOWN.
+- Attribute collision and spoofed source IDs each yielded 8/8 false SAME candidates. The independent-root and spoofed-root controls had identical observable declarations but different hidden actor/label realities and identical fusion outputs.
+
+### Interpretation and limits
+
+The conservative fusion policy reduces some one-channel decisions but does not solve non-identifiability. Consensus can still be wrong when observables collide or source IDs are spoofed. The measured candidate accuracy and false SAME rate are not acceptable evidence for production identity resolution. No production integration or automatic merge.

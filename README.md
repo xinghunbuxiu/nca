@@ -221,3 +221,18 @@ NCA-2.0r reuses the existing evidence-lineage graph to test whether copied publi
 ## NCA-2.0r measured result — lineage-aware attribute evidence
 
 NCA-2.0r exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485 (328 full tests, 8 focused tests, 8/8 evaluator assertions). Both artifacts were downloaded and parsed (Push #15588703059; PR #15587748759). Across 64 cases, COPY reposts were correctly reduced to one declared origin despite three publishers; unknown lineage, conflicts, and missing fields produced separate UNKNOWN states. A spoofed-source-ID control demonstrated that two declared roots can still belong to one actual actor, so independence remains unproven. Production lineage and ConceptLearner unchanged. See bilingual NCA-2.0r protocol and PR #31.
+
+
+
+## NCA-2.0s — Conflict-aware evidence fusion
+
+NCA-2.0s tests conservative fusion of geometry, structured attributes, and declared lineage. A candidate is emitted only when geometry and attributes agree and lineage is complete; channel disagreement becomes EVIDENCE_CONFLICT, while missing or untrusted lineage remains UNKNOWN. The evaluator includes a paired control where independent sources and spoofed source IDs have identical observable declarations but different evaluator-only realities.
+
+- [English protocol](docs/NCA_20S_CONFLICT_AWARE_EVIDENCE_FUSION.md) / [中文协议](docs/NCA_20S_CONFLICT_AWARE_EVIDENCE_FUSION.zh-CN.md)
+- Evaluator: `python -m experiments.evaluate_conflict_aware_evidence_fusion`
+
+
+
+## NCA-2.0s measured result — conflict-aware evidence fusion
+
+NCA-2.0s exact HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204 (337 full tests, 9 focused tests, 9/9 evaluator assertions). Both artifacts were downloaded and parsed (#15589237169, #15589151834). Across 88 cases, fusion candidate coverage was 54.5% and accuracy among candidates 66.7%, with 16 false SAME and zero false DIFFERENT. It abstained on channel disagreement, missing/unknown lineage and conflicts, but attribute collision and spoofed source IDs still caused 8/8 false SAME candidates each. Identical observables with different hidden realities produced identical outputs. No production modules changed. See bilingual NCA-2.0s protocol and PR #32.
