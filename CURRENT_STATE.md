@@ -5,7 +5,7 @@
 **Active branch:** `research/nca-2-0m-multiview-cluster-integrity`  
 **Base:** `c101d6f6dab1bed403186164bcf4de399decf254` (NCA-2.0l validated docs HEAD)  
 **Current experiment:** NCA-2.0m multi-view cluster-integrity diagnostics.  
-**PR:** to be opened after implementation commit.  
+**PR:** #25 https://github.com/xinghunbuxiu/nca/pull/25 (open, unmerged).  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
 ## Previous milestone: NCA-2.0l
@@ -26,4 +26,8 @@ Can a second observation view diagnose a cluster's internal multimodality while 
 
 ## Validation status
 
-Implementation is being committed on a dedicated research branch. Do not claim results until exact-head Push and PR CI complete and the JSON artifact is inspected.
+Exact implementation HEAD `efe6b677929914698705b532b60920f8057feffd` passed Push Run #46839292279 and PR Run #46839317646. Artifact `15584536158` was parsed: 40 cases; status counts 16 NO_SPLIT_SIGNAL_NOT_PROOF, 8 MULTIMODAL_SPLIT_SIGNAL, 8 INSUFFICIENT_SUPPORT, 8 UNRESOLVED_MISSING_VIEW. All 6 evaluator assertions passed. Split-signal recall was 0.25 over 32 evaluator-labeled mixed clusters; zero false split signals among 8 pure synthetic cases. These results are not production calibration and do not justify automatic split/merge. Production learner unchanged.
+
+## Next research step
+
+NCA-2.0n should test whether this diagnostic's threshold and two-means assumption survive controlled secondary-view geometry changes: elongated unimodal distributions, skewed distributions, unequal-density mixtures, partial overlap gradients, feature scaling, and added irrelevant dimensions. Freeze thresholds before held-out seeds; report false-split rate, mixed-cluster detection, abstention, and coverage separately. Do not tune with hidden labels or change production behavior.
