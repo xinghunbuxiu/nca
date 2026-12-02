@@ -2646,3 +2646,37 @@ After validating lineage-aware support accounting, test conflict-aware fusion ac
 ### Interpretation and limits
 
 This validates declared-lineage accounting only. It does not prove real-world source identity, physical observation, honesty, or independence. Cryptographic signatures authenticate declarations but do not make false declarations true. No production lineage or ConceptLearner change.
+
+
+
+## 2026-12-02 — NCA-2.0s conflict-aware evidence fusion
+
+### Problem and decomposition
+
+NCA-2.0q showed geometry and structured attributes can disagree; NCA-2.0r showed declared lineage can suppress duplicate repost counting but cannot prove real source independence. The next question is how to combine channels without majority voting. Decompose into: geometry decision, attribute decision, lineage completeness, cross-channel conflict, explicit abstention, and a paired non-identifiability control.
+
+### Hypothesis and decision
+
+Hypothesis: a conservative policy requiring complete declared lineage and agreement between geometry and attributes will prevent some one-channel false candidates, at the cost of lower coverage. Decision: no weighted score or majority vote. Agreement produces only a CONSENSUS_*_CANDIDATE; disagreement becomes EVIDENCE_CONFLICT; missing or uncertain lineage remains UNKNOWN.
+
+### Implementation
+
+- Reuses existing NCA-2.0q and NCA-2.0r evaluators; no production module changes.
+- Adds 11 synthetic scenarios × 8 seeds (141–148) = 88 cases, focused tests, bilingual protocol, README and CI artifact.
+- Paired controls have identical observable source declarations but differ in hidden actual-actor mapping and evaluator labels.
+
+### Experiment and evidence
+
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+
+Synthetic only. Geometry and attributes are not inherently independent. A consensus candidate is not identity proof. If observables are identical but hidden realities differ, the system must produce identical outputs; this is a hard information limit. No production integration.
+
+### Learning-story seed
+
+Two detectives bring different clues. If one says “same” and the other says “different,” taking a vote may be wrong; they should mark the case “needs more evidence.” A copied newspaper article is still one original report. Two different reporter names do not prove two different reporters. These are analogies, not the algorithm.
+
+### Next question
+
+Evaluate coverage-versus-error tradeoffs under held-out source dependency, noisy attributes, and incomplete lineage. Do not turn consensus into a final identity decision.
