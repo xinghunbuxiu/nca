@@ -24,6 +24,7 @@ SCENARIOS = (
     "overlap_both_views",
     "identical_observables_distinct_truth",
 )
+PRIMARY_LEARNER_DISTANCE_THRESHOLD = 1.0
 PRIMARY_THRESHOLD = 5.0
 SECONDARY_CONTRADICTION_THRESHOLD = 1.5
 SECONDARY_BRIDGE_K = 3
@@ -32,7 +33,7 @@ POLICIES = (
     "baseline_no_merge",
     "primary_geometry_only",
     "secondary_noncontradiction_filter",
-    "secondary_continuity_filter",
+    "naive_overlap_merge",
     "explicit_abstention",
 )
 
@@ -131,7 +132,7 @@ def _view_pair_diagnostics(left_ids, right_ids, rows):
 
 def evaluate_case(seed: int, scenario: str):
     primary_rows, secondary_rows, labels = make_multiview_dataset(seed, scenario)
-    learner = ConceptLearner(distance_threshold=2.5, min_support=3, max_observations=128)
+    learner = ConceptLearner(distance_threshold=PRIMARY_LEARNER_DISTANCE_THRESHOLD, min_support=3, max_observations=128)
     concepts = learner.fit(primary_rows)
     primary_groups = _groups(concepts, primary_rows)
     secondary_by_id = {c.concept_id: c for c in concepts}
@@ -278,6 +279,7 @@ def run_experiment():
         "experiment": "NCA-2.0k",
         "protocol": {
             "seeds": list(SEEDS), "scenarios": list(SCENARIOS),
+            "primary_learner_distance_threshold": PRIMARY_LEARNER_DISTANCE_THRESHOLD,
             "primary_candidate_threshold": PRIMARY_THRESHOLD,
             "secondary_contradiction_threshold": SECONDARY_CONTRADICTION_THRESHOLD,
             "secondary_bridge_k": SECONDARY_BRIDGE_K,

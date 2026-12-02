@@ -36,6 +36,7 @@ class MultiViewEvidenceTests(unittest.TestCase):
         contradicted = [item for result in results
                         for item in result["candidate_diagnostics"]
                         if item["evidence_status"] == "CONTRADICTED_BY_SECOND_VIEW"]
+        self.assertGreater(sum(r["candidate_count"] for r in results), 0)
         self.assertGreater(len(contradicted), 0)
 
     def test_evaluation_is_deterministic(self):

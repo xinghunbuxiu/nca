@@ -10,7 +10,7 @@ NCA-2.0j showed that geometric and auxiliary signals can agree and still merge o
 
 - Four synthetic scenarios × eight deterministic seeds (31–38).
 - Each observation has two aligned views with the same observation ID.
-- The primary view alone creates the initial ConceptLearner partition and mutual-nearest merge candidates at normalized gap threshold 5.0 (permissive candidate-recall setting).
+- The primary view alone creates the initial ConceptLearner partition using complete-link distance threshold 1.0, then mutual-nearest merge candidates at normalized gap threshold 5.0 (permissive candidate-recall setting). The lower learner threshold deliberately exposes fragmented candidate groups; it is fixed across scenarios and does not use hidden labels.
 - The secondary view is not used to create candidates. It reports normalized cross-group gap and cross-neighbor bridge ratio (k=3; bridge threshold 0.08).
 - Evidence statuses:
   - `CONTRADICTED_BY_SECOND_VIEW`: secondary gap ratio exceeds 1.5.
