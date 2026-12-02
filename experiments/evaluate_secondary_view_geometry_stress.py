@@ -146,8 +146,8 @@ def run_experiment():
         ),
         "threshold_sweep_is_monotonic": all(
             all(
-                not case["threshold_sweep"][str(left)]
-                or case["threshold_sweep"][str(right)]
+                not case["threshold_sweep"][str(right)]
+                or case["threshold_sweep"][str(left)]
                 for left, right in zip(THRESHOLD_SWEEP, THRESHOLD_SWEEP[1:])
             )
             for case in cases
