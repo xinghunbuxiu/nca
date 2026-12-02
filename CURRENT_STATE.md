@@ -2,32 +2,35 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0m-multiview-cluster-integrity`  
-**Base:** `c101d6f6dab1bed403186164bcf4de399decf254` (NCA-2.0l validated docs HEAD)  
-**Current experiment:** NCA-2.0m multi-view cluster-integrity diagnostics.  
-**PR:** #25 https://github.com/xinghunbuxiu/nca/pull/25 (open, unmerged).  
+**Active branch:** `research/nca-2-0n-secondary-view-geometry-stress`  
+**Base:** `2ff1854699340b0454284410fba618d8cf0d9e88` (NCA-2.0m docs and result record)  
+**Current experiment:** NCA-2.0n secondary-view geometry stress.  
+**PR:** pending implementation CI and artifact inspection.  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
-## Previous milestone: NCA-2.0l
+## Previous milestone: NCA-2.0m
 
-NCA-2.0l completed 1,792 synthetic fits. Exact implementation HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9` passed Push Run #46824936704 and PR Run #46824952910. Docs/handoff HEAD `c101d6f6dab1bed403186164bcf4de399decf254` passed Push Run #46836681242 and PR Run #46836684757. Candidate discovery remained sensitive to threshold/noise; mean unassigned observations rose from 0.04 to 21.57 out of 48 as noise sigma rose from .004 to .20. Production learner remained unchanged.
+Implementation HEAD `efe6b677929914698705b532b60920f8057feffd` passed Push Run #46839292279 and PR Run #46839317646. Artifact `15584536158` was downloaded and parsed; all six evaluator assertions passed. Forty cases produced 16 NO_SPLIT_SIGNAL_NOT_PROOF, 8 MULTIMODAL_SPLIT_SIGNAL, 8 INSUFFICIENT_SUPPORT, and 8 UNRESOLVED_MISSING_VIEW. The diagnostic detected 8/8 primary-overlap/secondary-separated mixtures, 0/8 secondary-overlapping mixtures, and 0/8 false split signals among eight pure synthetic cases. Aggregate mixed-cluster split-signal recall was 8/32 = 0.25 because the denominator also includes low-support and missing-view abstentions. No production learner change.
 
-## NCA-2.0m question
+The subsequent docs/handoff HEAD `2ff1854699340b0454284410fba618d8cf0d9e88` is undergoing exact-head Push Run #46840156581 and PR Run #46840145113; both were still in progress at handoff. The implementation SHA above is independently validated.
 
-Can a second observation view diagnose a cluster's internal multimodality while explicitly separating (a) a detectable split signal, (b) insufficient support, and (c) missing view data—without asserting that no detected split means the cluster is pure?
+## NCA-2.0n question
 
-## Implementation plan
+Does the fixed two-means/silhouette secondary-view diagnostic remain useful under elongated and skewed pure distributions, unequal-density mixtures, partial overlap, irrelevant dimensions, and feature-scale imbalance?
 
-- Label-free primary-view concept formation using existing ConceptLearner.
-- Secondary-view two-means/silhouette diagnostic only, joined by observation ID.
-- Five scenarios × eight seeds, including pure unimodal, secondary-separated mixture, non-identifiable overlap, low support, and missing view.
-- Hidden labels used only after decisions for evaluator scoring.
-- Production `nca/concepts.py` unchanged; no automatic split/merge.
+## Implementation
+
+- Reuses NCA-2.0m's deterministic farthest-pair two-means and silhouette diagnostic.
+- Isolates the secondary-view diagnostic by treating all 48 observations in each case as one hypothetical primary cluster.
+- Eight scenarios × eight seeds = 64 cases.
+- Fixed decision threshold 0.55; threshold sweep 0.35–0.75 is sensitivity reporting only.
+- Hidden labels are post-hoc scoring only; production `nca/concepts.py` unchanged.
+- Added evaluator, seven protocol tests, bilingual docs, CI step, and artifact upload.
 
 ## Validation status
 
-Exact implementation HEAD `efe6b677929914698705b532b60920f8057feffd` passed Push Run #46839292279 and PR Run #46839317646. Artifact `15584536158` was parsed: 40 cases; status counts 16 NO_SPLIT_SIGNAL_NOT_PROOF, 8 MULTIMODAL_SPLIT_SIGNAL, 8 INSUFFICIENT_SUPPORT, 8 UNRESOLVED_MISSING_VIEW. All 6 evaluator assertions passed. Split-signal recall was 0.25 over 32 evaluator-labeled mixed clusters; zero false split signals among 8 pure synthetic cases. These results are not production calibration and do not justify automatic split/merge. Production learner unchanged.
+Implementation is committed on the dedicated branch. Do not claim detection results until exact-head Push and PR CI complete and the JSON artifact is downloaded and parsed. Preserve per-scenario false split and detection rates; do not select a threshold using hidden labels.
 
-## Next research step
+## Next step
 
-NCA-2.0n should test whether this diagnostic's threshold and two-means assumption survive controlled secondary-view geometry changes: elongated unimodal distributions, skewed distributions, unequal-density mixtures, partial overlap gradients, feature scaling, and added irrelevant dimensions. Freeze thresholds before held-out seeds; report false-split rate, mixed-cluster detection, abstention, and coverage separately. Do not tune with hidden labels or change production behavior.
+Inspect exact-head CI and artifact. If results show false splits on elongated/skewed pure data or missed mixed groups under nuisance dimensions/scale imbalance, keep the method evaluator-only and use the failure to define the next candidate diagnostic. No automatic split/merge.
