@@ -2216,3 +2216,16 @@ Two maps can check the same puzzle pieces. A second map that clearly puts them a
 
 ### Next
 Run dedicated tests and full CI. Inspect whether the second view rejects primary-view false candidates in the separated-view control, and whether it abstains in overlap/identical-observation controls. Then vary view correlation and missing-view rates; do not use hidden labels to tune the evidence thresholds.
+
+
+## NCA-2.0k correction — 2026-12-02
+
+- **Problem:** Multi-view contradiction control expected the learner to generate candidates, but exact-head CI showed zero candidates. Both Push and PR runs failed the same assertion; downstream evaluator steps were skipped.
+- **Decomposition:** Candidate discovery and evidence classification are separate stages. A failure in candidate discovery cannot be repaired by asserting the classifier works.
+- **Hypothesis/decision:** Test the secondary-view classifier with a controlled explicit candidate pair, while separately reporting the learner's naturally generated candidate count. Do not fabricate candidates or use hidden labels to construct them.
+- **Implementation:** Added _classify_secondary_evidence; changed unit tests to verify a supplied pair is contradicted and missing evidence is unresolved; removed evaluator assertions that claimed the learner had exercised contradiction/non-identifiability; added explicit empty-candidate reporting flags.
+- **Evidence:** Previous exact HEAD 289cd040db47112f67d68aa2c906700ad6d3a659 failed both Push run 46817276708 and PR run 46817283476 at test_secondary_view_contradicts_candidate_in_separated_control (0 > 0 assertion). New commits must pass exact-head CI before any success claim.
+- **Failure/correction:** Multiple geometry and threshold changes failed to yield candidate pairs. Preserve this as a candidate-generation failure, not a positive multi-view result.
+- **Limits:** The isolated classifier test does not validate learner candidate recall or end-to-end multi-view merge safety. Production ConceptLearner is unchanged.
+- **Child-facing analogy:** A referee can judge whether a supplied pair of puzzle pieces is contradicted by a second map, but this does not prove the referee's search process can find the right pair. Analogy only, not the mechanism.
+- **Next:** Validate full CI and artifact, then design an independent candidate-recall experiment without hidden-label leakage.
