@@ -199,7 +199,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - First Run #362 failed due concepts with <=5 members not meeting the density estimator's leave-one-out support requirement. Corrected by returning explicit UNKNOWN for uncalibrated nearest concepts; failure retained.
 - Results: fixed distance has no fitted threshold variation by construction; local-density threshold range across seeds was 0.105–0.260 across conditions; prototype-margin range was 0.183–0.643. Under higher training noise, mean margin threshold fell to 0.125 and accepted 100% of directional OOD points. Local density rejected all directional OOD points in this synthetic set while retaining 90.4–96.4% known coverage in balanced sample-size conditions.
 - PR #18 is open/unmerged and mergeable; no earlier PR has been merged.
-- These are first-run synthetic diagnostics, not calibrated probabilities or universal rankings. Exact final documentation HEAD still needs CI.
+- These are first-run synthetic diagnostics, not calibrated probabilities or universal rankings. Exact documentation HEAD `2726971c491ac2bce7bdb75cbe07303b0bbf6787` passed CI Run #377; 259/259 tests and NCA-2.0f 5/5 assertions passed. Artifact ID `15561242849`.
 - Next: add repeated resampling/bootstrap-style intervals and more diverse OOD directions before considering production integration.
 
 
@@ -210,3 +210,12 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Current documentation HEAD before this handoff update: `cddef457597f38a1742575cd89bb5cd1728caab5`; exact final-HEAD CI is queued/running.
 - PR #18 remains open, unmerged, and GitHub reports mergeable=true. No earlier PR was merged.
 - Do not report the documentation-updated HEAD as validated until its exact-HEAD workflow completes.
+
+
+### Final NCA-2.0f handoff verification
+
+- Documentation/README/current-state handoff HEAD: `2726971c491ac2bce7bdb75cbe07303b0bbf6787`.
+- Exact HEAD push CI Run #377 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46789724617.
+- Full suite: 259/259 tests passed; NCA-2.0f evaluator 5/5 assertions passed.
+- Artifact: `nca-2-0f-rejection-stability-results`, ID `15561242849`.
+- PR #18 remains open, unmerged, and mergeable. The first failed run #362 remains documented.
