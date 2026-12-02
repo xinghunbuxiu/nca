@@ -2,19 +2,37 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0f-rejection-stability`  
-**Latest research PR:** NCA-2.0f branch created from validated NCA-2.0e HEAD; PR creation pending CI validation. PR #17 remains open/unmerged.  
-**PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
-**NCA-2.0d validated parent HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
-**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`\n**NCA-2.0e final handoff HEAD:** `314360a7781d11736f282563634718c259f73392`; PR CI Run #346 success.  
-**NCA-2.0d PR CI:** [Run #306 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675371437)  
-**NCA-2.0d push CI:** [Run #305 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675352522)  
-**NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
-**NCA-2.0e PR CI:** [Run #340 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46680410752); 256/256 unit tests; evaluator 6/6 assertions  
-**NCA-2.0e artifact:** `nca-2-0e-unknown-rejection-results`, ID `15505238116`  
-**NCA-2.0d artifact:** `nca-2-0d-feature-robustness-results`, ID `15501568745`  
-**PRs #1–#16:** open and unmerged; no merge action has been taken. NCA-2.0e is an incremental branch based on the NCA-2.0d branch. A stricter outlier/drift assertion and bilingual research documentation are included in the validated HEAD above. Handoff metadata and research implementation are validated together by Runs #305/#306.  
-**Previous phase:** NCA-2.0c PR #15 remains open/unmerged; 246/246 tests passed on its validated HEAD.
+**Current research branch:** `research/nca-2-0h-concept-calibration-decomposition`  
+**Current base HEAD:** `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb` (validated NCA-2.0g)  
+**Latest research PR:** [PR #20](https://github.com/xinghunbuxiu/nca/pull/20) — open, unmerged, mergeable.  
+**Previous PR #19:** https://github.com/xinghunbuxiu/nca/pull/19 — open, unmerged, mergeable; NCA-2.0g exact HEAD `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb`, Push Run #398 and PR Run #399 succeeded (263/263 tests, evaluator 5/5).  
+**NCA-2.0g artifact:** `nca-2-0g-rejection-resampling-geometry-results`, ID `15560643010`.  
+**NCA-2.0h validated implementation HEAD:** `71d24d1426d3999cd44b415d60b1580ccf16cdd5`; Push Run #412 and PR Run #413 succeeded (267/267 tests, evaluator 5/5). Artifact ID `15568217512`. The initial unequal-budget artifact `15567933585` is preliminary only.  
+**PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge. Do not merge PRs #1–#20.
+
+> Historical sections below preserve earlier milestone records. For the active branch, HEAD, and next action, this handoff block takes precedence over older historical status text.
+
+## Active research — NCA-2.0h
+
+- Question: disentangle concept-structure instability from rejection-calibration instability.
+- Three evaluator-only modes: refit concepts + recalibrate; freeze reference concepts + recalibrate; refit concepts + freeze reference calibration.
+- Six seeds × eight unstratified 80% subsamples per noise condition; sigma 0.35 and 0.70.
+- Four evaluation geometries remain separate: directional OOD, radial OOD, dense novel cluster, ambiguous near-boundary known samples.
+- Metrics: concept count, partition Jaccard against the reference partition, nearest-reference prototype drift, known coverage, OOD acceptance/rejection, selective accuracy.
+- Hidden group IDs are post-fit scoring-only. The reference model is an experimental control, not a production design.
+- Production `nca/concepts.py` remains unchanged. No universal winner or causal conclusion is assumed.
+- Corrected equal-budget results: clean concept count 3.00, partition Jaccard 1.000, prototype drift 0.053; noisy concept count 6.90, Jaccard 0.632, drift 0.412.
+- Under noisy training, local-density clear-known coverage was 97.6% with frozen concepts, 95.3% with full refit/recalibration, and 94.9% with refit/frozen calibration; all three rejected all tested OOD geometries but covered only 30.9–32.9% of ambiguous known samples.
+- Prototype-margin OOD acceptance under noisy training remained geometry/mode-dependent (directional 90.1–100%, radial 92.1–92.9%, dense novel 79.3–92.2%). No mode is a universal winner.
+- Exact tested HEAD `71d24d1...` passed Push Run #412 and PR Run #413: 267 tests, evaluator 5/5; artifact `15568217512`.
+- PR #20 is open/unmerged. First unequal-budget artifact `15567933585` is preliminary only.
+
+## Session startup checklist
+
+1. Read this active handoff.
+2. Read the latest NCA-2.0h section in DEVELOPMENT_MEMORY and DEVELOPMENT_LOG.
+3. Verify branch HEAD, PR state, exact-HEAD Actions, tests, and result artifact.
+4. Continue with the smallest falsifiable experiment; do not merge PRs.
 
 ## NCA-1.5n — Finite trust root (implemented; CI passed)
 

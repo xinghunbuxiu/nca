@@ -116,3 +116,17 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-2.0a 无标签观察形成概念](docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md)
 - [NCA-2.0b Adversarial concept evaluation](docs/NCA_20B_ADVERSARIAL_CONCEPTS.md)
 - [NCA-2.0b 概念形成对抗性评估](docs/NCA_20B_ADVERSARIAL_CONCEPTS.zh-CN.md)
+
+
+## NCA-2.0h — Concept and calibration decomposition
+
+The evaluator separates concept-structure changes from rejection-threshold changes using three controlled modes: refit both, freeze reference concepts and recalibrate, or refit concepts while freezing reference calibration. All modes now use an equal 80% training budget; the first full-pool reference attempt is retained as a preliminary method correction, not final evidence. It reports partition stability, prototype drift, coverage, selective accuracy, and OOD outcomes across four synthetic geometries. Production ConceptLearner remains unchanged.
+
+Reproduce with `python -m unittest tests.test_rejection_decomposition -v` and `python -m experiments.evaluate_rejection_decomposition`.
+
+Research notes: [English](docs/NCA_20H_REJECTION_DECOMPOSITION.md) · [中文](docs/NCA_20H_REJECTION_DECOMPOSITION.zh-CN.md)
+
+
+### NCA-2.0h corrected findings
+
+Equal-budget validation passed on the tested HEAD: 267 tests and 5/5 evaluator assertions; artifact ID 15568217512. At sigma 0.70, concept count averaged 6.90, partition Jaccard against the 80% reference averaged 0.632, and nearest-reference prototype drift averaged 0.412. Freezing concepts changed rejection outcomes, but no mode dominated: local density rejected all tested OOD while covering only about 31–33% of ambiguous known samples; prototype margin accepted 79–100% of OOD depending on geometry and mode. See the bilingual research notes for details and limitations.
