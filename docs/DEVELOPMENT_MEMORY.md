@@ -520,3 +520,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Channel disagreement is EVIDENCE_CONFLICT. Unknown lineage and attributes remain UNKNOWN; never count them as negative votes.
 - Run deterministic fuzz invariants after exhaustive table comparison.
 - A state machine that follows its specification can still make false candidate proposals when inputs are correlated or non-identifiable. Correct execution is not truth.
+
+
+
+## NCA-2.0t durable memory — a correct policy is not true evidence
+
+- Exact-head CI passed on Push/PR, 345 full tests and 8 focused tests.
+- Exhaust all finite status combinations against an independent specification; fuzz the invariants afterward.
+- 48/48 combinations matched and 1,000 seeded fuzz cases preserved invariants.
+- Candidate consensus requires complete declared lineage and equal decisive channel statuses. Unknown/conflicting/incomplete inputs remain explicit UNKNOWN or conflict.
+- This only proves implementation/specification agreement. It cannot validate the truth, independence, or semantic meaning of upstream evidence. Never equate software consistency with world truth.

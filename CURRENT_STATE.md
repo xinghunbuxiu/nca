@@ -124,3 +124,9 @@ Exact-head Push/PR CI and artifact inspection pending.
 ### PR
 
 PR #33 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/33
+
+
+
+## NCA-2.0t exact-head result
+
+Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63 passed Push #46853052947 and PR #46853084990 (73/73 steps each), full suite 345 tests, focused suite 8 tests. Exhaustive matrix 48/48 matches; 1,000 seeded fuzz cases pass; all 8 assertions pass. Push artifact #15589847386 and PR artifact #15590248463 were downloaded and matched. Production fusion/learning modules unchanged. This validates the finite decision policy, not truth or independence of upstream evidence. PR #33 remains open/unmerged.

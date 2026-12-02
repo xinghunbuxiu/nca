@@ -2730,3 +2730,17 @@ Before a referee uses a rulebook, test every possible combination of “same,”
 ### Next question
 
 After validating the fusion state machine, test whether its candidate coverage and error rates remain stable under held-out correlated channel errors, noisy attributes, and source-dependency perturbations. Do not equate correct software execution with correct knowledge.
+
+
+
+## 2026-12-02 — NCA-2.0t exact-head results
+
+- Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63: Push CI #46853052947 and PR CI #46853084990 passed, 73/73 workflow steps each.
+- Full suite 345 tests; focused NCA-2.0t suite 8 tests.
+- Exhaustive matrix 48/48 matches independent specification; 1,000 seeded fuzz cases pass; all 8 evaluator assertions pass.
+- Push artifact #15589847386 and PR artifact #15590248463 downloaded and parsed; JSON outputs match.
+- State counts: 1 SAME candidate, 1 DIFFERENT candidate, 2 EVIDENCE_CONFLICT, 15 UNKNOWN_CONFLICT, 15 UNKNOWN_INSUFFICIENT, 12 UNKNOWN_PROVENANCE, 2 UNKNOWN_INCOMPLETE_CROSS_CHANNEL.
+
+### Interpretation
+
+The implementation conforms to its finite decision table for all enumerated inputs. This is a software correctness result, not evidence truth. Upstream signals can still be correlated, spoofed, or observationally indistinguishable. No production identity logic was changed and no production decision is authorized.

@@ -31,3 +31,19 @@ NCA-2.0s 的融合函数是否对几何、属性、谱系状态的所有组合�
 python -m unittest tests.test_fusion_state_machine_validation -v
 
 python -m experiments.evaluate_fusion_state_machine_validation
+
+
+## 精确 HEAD 验证结果
+
+- 精确验证 HEAD：53be721b66da16de159b7ee3e4c4ce7f42581a63。
+- Push CI #46853052947 与 PR CI #46853084990 均在该 SHA 上通过，各自完成 73/73 个工作流步骤。
+- 完整单元测试：345 项。NCA-2.0t 专项测试：8 项。
+- 穷举矩阵：48/48 种组合与独立规范一致，零差异。
+- 固定种子的模糊测试：1,000/1,000 组均保持候选不变量。
+- Push artifact #15589847386 与 PR artifact #15590248463 均已下载解析，JSON 语义内容完全一致；摘要与断言相同。
+- 48 种组合输出：1 个 CONSENSUS_SAME_CANDIDATE、1 个 CONSENSUS_DIFFERENT_CANDIDATE、2 个 EVIDENCE_CONFLICT、15 个 UNKNOWN_CONFLICT、15 个 UNKNOWN_INSUFFICIENT、12 个 UNKNOWN_PROVENANCE、2 个 UNKNOWN_INCOMPLETE_CROSS_CHANNEL。
+- 8/8 项评价断言通过。生产融合与学习模块未修改。
+
+### 解释与边界
+
+这说明当前有限融合状态机在穷举的状态组合上遵循书面规则，但不能证明上游几何、属性或声明谱系是真实、独立或语义有效的。它不能解决 NCA-2.0s 中由可观察信息碰撞/伪造 ID 导致的错误 SAME 候选，也不授权生产环境进行身份判定。
