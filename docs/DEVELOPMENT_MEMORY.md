@@ -39,3 +39,12 @@
 - Hidden controller/upstream truth remains evaluator-only; byte-identical visible transcripts must yield identical verifier outputs.
 - Existing cognition components are narrow and separate: numeric concept clustering, one-feature supervised rules, bounded incremental rule revision, template-based Chinese fact memory, and two explicit inference rules. They are not yet an integrated general cognitive model.
 - Child-friendly story seeds must preserve scientific limitations rather than exaggerate protocol results.
+
+
+## NCA-2.0x integration guardrails
+
+- Keep the first cognition cycle auditable and narrow: explicit parse -> sourced fact -> explicit proof path -> counter-evidence -> CONFLICT/UNKNOWN -> persisted event history.
+- Unsupported or uncertain sentences must not become facts. Never overwrite conflicting evidence to force a single answer.
+- Snapshot/restore must preserve fact provenance and contiguous event order.
+- The first integration does not induce general rules from unrestricted text; numeric concept clustering and supervised feature-rule induction remain separate until a justified representation bridge is tested.
+- Child-facing growth-book stories should show actual observed experiments, mistakes, revisions, and UNKNOWN honestly; do not anthropomorphize a capability the system does not have.
