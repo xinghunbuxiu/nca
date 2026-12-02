@@ -30,7 +30,7 @@ class MultiViewEvidenceTests(unittest.TestCase):
                 "UNRESOLVED_MISSING_VIEW",
             })
 
-    def test_evaluation_is_deterministic(self):
+    def test_secondary_view_contradicts_candidate_in_separated_control(self):\n        results = [evaluate_case(seed, "primary_overlap_secondary_separated")\n                   for seed in range(31, 39)]\n        contradicted = [item for result in results\n                        for item in result["candidate_diagnostics"]\n                        if item["evidence_status"] == "CONTRADICTED_BY_SECOND_VIEW"]\n        self.assertGreater(len(contradicted), 0)\n\n    def test_evaluation_is_deterministic(self):
         self.assertEqual(
             evaluate_case(32, "overlap_both_views"),
             evaluate_case(32, "overlap_both_views"),
