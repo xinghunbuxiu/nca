@@ -146,10 +146,10 @@ def run_experiment():
         "all_runs_have_expected_pair_count": all(
             row["pair_count"] == PAIR_COUNT for row in results
         ),
-        "empirical_channel_marginals_remain_near_target": all(
-            abs(row["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
-            and abs(row["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
-            for row in results
+        "aggregate_channel_marginals_remain_near_target": all(
+            abs(grouped[str(rho)]["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
+            and abs(grouped[str(rho)]["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
+            for rho in CORRELATIONS
         ),
         "joint_error_rate_increases_with_correlation": all(
             grouped[str(left)]["joint_empirical_error_rate"]
