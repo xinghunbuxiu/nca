@@ -34,22 +34,84 @@ class EvidenceLifecycle:
         ids = [record.evidence_id for record in self.records]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate evidence id")
+        record_by_id = {}
         for index, record in enumerate(self.records, start=1):
-            if record.evidence_id != f"ev-{index:06d}":
+            expected_id = f"ev-{index:06d}"
+            if record.evidence_id != expected_id:
                 raise ValueError("evidence ids must be contiguous and ordered")
             if record.state not in {"ACTIVE", "RETRACTED", "SUPERSEDED"}:
                 raise ValueError("invalid evidence state")
             if record.state == "ACTIVE" and (record.superseded_by or record.retraction_reason):
                 raise ValueError("active evidence cannot carry closure metadata")
-            if record.state == "RETRACTED" and not record.retraction_reason:
-                raise ValueError("retracted evidence requires a reason")
-            if record.state == "SUPERSEDED" and not record.superseded_by:
-                raise ValueError("superseded evidence requires a replacement")
+            if record.state == "RETRACTED":
+                if not record.retraction_reason or record.superseded_by:
+                    raise ValueError("retracted evidence requires only a retraction reason")
+            if record.state == "SUPERSEDED":
+                if not record.superseded_by or not record.retraction_reason:
+                    raise ValueError("superseded evidence requires a replacement and reason")
+                target_index = index
+                for candidate_index, candidate in enumerate(self.records, start=1):
+                    if candidate.evidence_id == record.superseded_by:
+                        target_index = candidate_index
+                        break
+                if target_index == index:
+                    raise ValueError("supersession target must exist and be a later record")
+            record_by_id[record.evidence_id] = record
+
+        introduced = {}
+        closed = {}
         for index, event in enumerate(self.events, start=1):
+            if not isinstance(event, dict):
+                raise ValueError("invalid evidence lifecycle event")
             if event.get("sequence") != index:
                 raise ValueError("event sequence must be contiguous and ordered")
-            if event.get("type") not in {"OBSERVED", "OBSERVATION_REJECTED", "RETRACTED", "CORRECTED"}:
+            event_type = event.get("type")
+            if event_type not in {"OBSERVED", "OBSERVATION_REJECTED", "RETRACTED", "CORRECTED"}:
                 raise ValueError("invalid evidence lifecycle event")
+            if event_type == "OBSERVATION_REJECTED":
+                if not isinstance(event.get("source"), str) or not isinstance(event.get("reason"), str):
+                    raise ValueError("rejected observation event requires source and reason")
+                continue
+            if event_type == "OBSERVED":
+                evidence_id = event.get("evidence_id")
+                record = record_by_id.get(evidence_id)
+                if record is None or record.fact.source != event.get("source"):
+                    raise ValueError("observation event references unknown or mismatched evidence")
+                if evidence_id in introduced:
+                    raise ValueError("evidence record has multiple introduction events")
+                introduced[evidence_id] = event_type
+            elif event_type == "RETRACTED":
+                evidence_id = event.get("evidence_id")
+                record = record_by_id.get(evidence_id)
+                if (record is None or record.state != "RETRACTED"
+                        or record.retraction_reason != event.get("reason")):
+                    raise ValueError("retraction event does not match its evidence record")
+                if evidence_id in closed:
+                    raise ValueError("evidence record has multiple closure events")
+                closed[evidence_id] = event_type
+            elif event_type == "CORRECTED":
+                old_id = event.get("old_evidence_id")
+                new_id = event.get("new_evidence_id")
+                old_record = record_by_id.get(old_id)
+                new_record = record_by_id.get(new_id)
+                if (old_record is None or new_record is None
+                        or old_record.state != "SUPERSEDED"
+                        or old_record.superseded_by != new_id
+                        or old_record.retraction_reason != event.get("reason")
+                        or new_record.fact.source != event.get("source")):
+                    raise ValueError("correction event does not match its evidence records")
+                if old_id in closed or new_id in introduced:
+                    raise ValueError("duplicate evidence lifecycle event")
+                closed[old_id] = event_type
+                introduced[new_id] = event_type
+
+        for record in self.records:
+            if record.evidence_id not in introduced:
+                raise ValueError("evidence record has no introduction event")
+            if record.state == "ACTIVE" and record.evidence_id in closed:
+                raise ValueError("active evidence has a closure event")
+            if record.state != "ACTIVE" and record.evidence_id not in closed:
+                raise ValueError("closed evidence has no matching lifecycle event")
 
     def _event(self, event_type, **payload):
         self.events.append({"sequence": len(self.events) + 1, "type": event_type, **payload})
