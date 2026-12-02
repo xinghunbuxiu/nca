@@ -314,3 +314,14 @@ jobs:
           name: nca-2-0u-correlated-evidence-stress-results
           path: experiments/results/nca_2_0u_correlated_evidence_stress.json
           if-no-files-found: error
+
+      - name: Test and evaluate cross-layer observational indistinguishability
+        run: |
+          python -m unittest tests.test_cross_layer_observational_indistinguishability -v
+          python -m experiments.evaluate_cross_layer_observational_indistinguishability
+      - name: Upload cross-layer observational indistinguishability results
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0v-cross-layer-observational-indistinguishability-results
+          path: experiments/results/nca_2_0v_cross_layer_observational_indistinguishability.json
+          if-no-files-found: error
