@@ -327,6 +327,32 @@ class EvidenceLifecycleTests(unittest.TestCase):
             self.assertEqual([record.state for record in restored.records], states)
             self.assertEqual(restored.snapshot(), snapshot)
 
+    def test_restore_rejects_observation_events_out_of_evidence_id_order(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于动物", "source-A")
+        ledger.observe("树属于植物", "source-B")
+        snapshot = ledger.snapshot()
+        first = snapshot["events"][0]
+        second = snapshot["events"][1]
+        snapshot["events"][0] = {"sequence": 1, **{k: v for k, v in second.items() if k != "sequence"}}
+        snapshot["events"][1] = {"sequence": 2, **{k: v for k, v in first.items() if k != "sequence"}}
+
+        with self.assertRaisesRegex(ValueError, "creation order"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_correction_before_original_observation(self):
+        ledger = EvidenceLifecycle()
+        first = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(first, "树属于植物", "source-B", "correction")
+        snapshot = ledger.snapshot()
+        original = snapshot["events"][0]
+        correction = snapshot["events"][1]
+        snapshot["events"][0] = {"sequence": 1, **{k: v for k, v in correction.items() if k != "sequence"}}
+        snapshot["events"][1] = {"sequence": 2, **{k: v for k, v in original.items() if k != "sequence"}}
+
+        with self.assertRaises(ValueError):
+            EvidenceLifecycle.restore(snapshot)
+
 
 
 if __name__ == "__main__":
