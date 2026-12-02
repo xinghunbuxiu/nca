@@ -2091,3 +2091,15 @@ NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结
 - Interpretation: concept structure changes materially under noise and affects rejection outcomes; calibration also contributes, but no mode consistently dominates. This is diagnostic, not causal proof.
 - Initial unequal-budget artifact `15567933585` remains preliminary and is not used for final interpretation.
 - PR #20 remains open/unmerged; no PR merge was performed.
+
+
+### NCA-2.0i implementation started — label-free concept merge diagnostics
+
+- Research branch created from NCA-2.0h documentation HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.
+- Added evaluator-only script `experiments/evaluate_label_free_merge.py`, tests `tests/test_label_free_merge.py`, and bilingual research notes.
+- Proposal rule: mutual-nearest concept pair with minimum cross-member distance normalized by the larger median within-concept nearest-neighbor spacing; primary threshold 1.5, threshold sweep 0.75/1.0/1.5/2.0/3.0.
+- Four synthetic cases × eight deterministic seeds: elongated single source concept; nearby distinct concepts; overlapping distinct concepts; well-separated negative control.
+- Hidden group labels are separate from the proposal function and are used only for post-proposal pairwise scoring.
+- Production `nca/concepts.py` was not changed.
+- Added CI branch trigger, test/evaluator invocation, and result artifact upload.
+- Initial implementation and workflow commits are on the research branch; exact-HEAD CI has not yet been inspected. Do not report experimental success before CI and evaluator output are verified.
