@@ -7,7 +7,7 @@
 **Latest research PR:** NCA-2.0h branch and PR creation pending exact-HEAD CI validation.  
 **Previous PR #19:** https://github.com/xinghunbuxiu/nca/pull/19 — open, unmerged, mergeable; NCA-2.0g exact HEAD `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb`, Push Run #398 and PR Run #399 succeeded (263/263 tests, evaluator 5/5).  
 **NCA-2.0g artifact:** `nca-2-0g-rejection-resampling-geometry-results`, ID `15560643010`.  
-**NCA-2.0h status:** evaluator, tests, bilingual docs, CI workflow, README, and handoff updates added; exact-HEAD validation pending.  
+**NCA-2.0h current HEAD:** `ac57af714b9c334d7a007e5e839bd3e0a1b337c2` (equal-sample-budget correction; CI pending). Initial HEAD `31fb344c7414c51c6a39a79262f7872a950bb644` passed Push Run #400 and PR Run #401 (267 tests, evaluator 5/5), but its frozen reference used 100% training data versus 80% in refit groups; its artifact ID 15567933585 is preliminary only.  
 **PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge. Do not merge PRs #1–#19.
 
 > Historical sections below preserve earlier milestone records. For the active branch, HEAD, and next action, this handoff block takes precedence over older historical status text.
@@ -21,7 +21,7 @@
 - Metrics: concept count, partition Jaccard against the reference partition, nearest-reference prototype drift, known coverage, OOD acceptance/rejection, selective accuracy.
 - Hidden group IDs are post-fit scoring-only. The reference model is an experimental control, not a production design.
 - Production `nca/concepts.py` remains unchanged. No universal winner or causal conclusion is assumed.
-- Next: inspect exact HEAD CI and artifact; analyze per-noise/per-geometry results; preserve failures; update this file with verified metrics and open an incremental PR against NCA-2.0g.
+- Method correction: use a deterministic 80% reference sample (same sample budget as each replicate) for frozen structure and frozen calibration. Re-run CI; only corrected exact-HEAD results may be interpreted. Preserve the first run as a documented method correction.
 
 ## Session startup checklist
 
