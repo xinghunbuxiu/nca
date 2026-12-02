@@ -10,7 +10,7 @@ NCA-2.0j showed that geometric and auxiliary signals can agree and still merge o
 
 - Four synthetic scenarios × eight deterministic seeds (31–38).
 - Each observation has two aligned views with the same observation ID.
-- The primary view alone creates the initial ConceptLearner partition using complete-link distance threshold 1.0 (0.10 in the deliberately tight primary-overlap contradiction control), then mutual-nearest merge candidates at normalized gap threshold 5.0 (permissive candidate-recall setting). The lower learner threshold deliberately exposes fragmented candidate groups; it is fixed across scenarios and does not use hidden labels.
+- The primary view alone creates the initial ConceptLearner partition using complete-link distance threshold 1.0 (0.015 in the deliberately tight primary-overlap contradiction control), then mutual-nearest merge candidates at normalized gap threshold 5.0 (permissive candidate-recall setting). The lower learner threshold deliberately exposes fragmented candidate groups; it is fixed across scenarios and does not use hidden labels.
 - The secondary view is not used to create candidates. It reports normalized cross-group gap and cross-neighbor bridge ratio (k=3; bridge threshold 0.08).
 - Evidence statuses:
   - `CONTRADICTED_BY_SECOND_VIEW`: secondary gap ratio exceeds 1.5.
@@ -23,7 +23,7 @@ NCA-2.0j showed that geometric and auxiliary signals can agree and still merge o
 ## Scenarios
 
 1. One elongated latent concept, independently observed in both views.
-2. Two tightly overlapping primary-view groups (centers ±0.06, noise σ=0.02) that remain separate under a stricter complete-link threshold 0.10, but are widely separated in the secondary view.
+2. Two tightly overlapping primary-view groups (centers ±0.01, noise σ=0.004) that remain separate under a stricter complete-link threshold 0.10, but are widely separated in the secondary view.
 3. Two distinct concepts overlapping in both views.
 4. Two different hidden labels with identical observable distributions in both views, an explicit non-identifiability control.
 

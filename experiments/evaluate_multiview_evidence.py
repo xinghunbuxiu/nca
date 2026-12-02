@@ -62,7 +62,7 @@ def make_multiview_dataset(seed: int, scenario: str):
         for group in range(2):
             for i in range(24):
                 if scenario == "primary_overlap_secondary_separated":
-                    pcx, psigma = (-.06 if group == 0 else .06), .02
+                    pcx, psigma = (-.01 if group == 0 else .01), .004
                     scx, ssigma = (-3.0 if group == 0 else 3.0), .25
                 elif scenario == "overlap_both_views":
                     pcx, psigma = (-.72 if group == 0 else .72), .38
@@ -132,7 +132,7 @@ def _view_pair_diagnostics(left_ids, right_ids, rows):
 
 def evaluate_case(seed: int, scenario: str):
     primary_rows, secondary_rows, labels = make_multiview_dataset(seed, scenario)
-    learner_threshold = (0.10 if scenario == "primary_overlap_secondary_separated"
+    learner_threshold = (0.015 if scenario == "primary_overlap_secondary_separated"
                           else PRIMARY_LEARNER_DISTANCE_THRESHOLD)
     learner = ConceptLearner(distance_threshold=learner_threshold, min_support=3, max_observations=128)
     concepts = learner.fit(primary_rows)
@@ -193,7 +193,7 @@ def evaluate_case(seed: int, scenario: str):
             p for p in proposals
             if p["evidence_status"] == "NO_CONTRADICTION_BUT_NOT_PROOF"
         ],
-        "secondary_continuity_filter": [
+        "naive_overlap_merge": [
             p for p in proposals
             if p["evidence_status"] == "NON_IDENTIFIABLE_OVERLAP"
         ],
@@ -282,7 +282,7 @@ def run_experiment():
         "protocol": {
             "seeds": list(SEEDS), "scenarios": list(SCENARIOS),
             "primary_learner_distance_threshold": PRIMARY_LEARNER_DISTANCE_THRESHOLD,
-            "separated_control_learner_threshold": 0.10,
+            "separated_control_learner_threshold": 0.015,
             "primary_candidate_threshold": PRIMARY_THRESHOLD,
             "secondary_contradiction_threshold": SECONDARY_CONTRADICTION_THRESHOLD,
             "secondary_bridge_k": SECONDARY_BRIDGE_K,
