@@ -86,3 +86,10 @@
 - PR CI #46912191184 on b929f85 failed 1 of 417 tests: restore accepted out-of-order observation payloads despite contiguous event sequence numbers. This was a real implementation defect, not a fixture error.
 - Correction commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8 enforces sequential evidence introduction and active-state lifecycle replay. Its Push/PR verification runs #46912456808 and #46912470708 were pending at record time.
 - Preserve the failed run and its diagnosis even if the fix passes. Future lifecycle validation must replay transitions, not merely inspect final record states and event sequence counters.
+## 2026-12-02 — event-history completeness boundary
+
+- NCA-2.0z-EVENT-HISTORY-02 is archived at `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- Restore should reject duplicate lifecycle transitions and omitted introductions needed to explain retained evidence records.
+- Restore cannot detect deletion of a rejected-only event from a plain snapshot because no record remains to expose the omission. This is an integrity limitation, not a parser or inference defect.
+- A future tamper-evidence stage needs a hash chain plus an externally retained checkpoint/anchor. A self-contained local chain alone cannot prove completeness if both data and chain head can be rewritten.
+- Preserve the characterization test and its limitation; do not turn it into an expected rejection without implementing and validating an external integrity mechanism.
