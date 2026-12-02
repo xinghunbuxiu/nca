@@ -326,3 +326,8 @@ Investigate when the concept learner should reject a concept assignment and retu
 ## 2026-12-02 — NCA-2.0k candidate-generation correction
 
 NCA-2.0k is not complete. Exact-head Push and PR CI for commit 289cd040db47112f67d68aa2c906700ad6d3a659 failed because the ConceptLearner generated zero candidate pairs in the separated-view contradiction control. The previous geometry/threshold tuning did not solve candidate discovery. The evidence classifier is now isolated in a helper and has direct unit tests using an explicitly supplied candidate pair; this validates classification only, not end-to-end candidate discovery. The evaluator reports empty candidate sets honestly and no longer equates scenario inclusion with successful evidence exercise. Production nca/concepts.py remains unchanged. PR #23 stays open and unmerged. Next: validate the exact new HEAD with full CI and artifact, then research primary-view candidate recall independently.
+
+
+## NCA-2.0k exact-head validation and results (2026-12-02)
+
+Commit a6821b10064f2a597a6d9ad9cab24e4ce9d39b62 passed both Push run 46820837567 and PR run 46820844029. Artifact 15575268099 was downloaded and inspected. All eight evaluator assertions passed. Critical negative result: the primary-overlap/secondary-separated control yielded zero naturally generated CONTRADICTED_BY_SECOND_VIEW diagnostics. The explicit classifier test is stage-isolated only. In the identical-observables/distinct-truth control, overlap-based naive merging caused 1,806 false-positive pairs; the secondary non-contradiction filter reduced but did not eliminate false positives (1,077). No production merge integration. NCA-2.0k end-to-end contradiction claim remains unvalidated. PR #23 stays open/unmerged.
