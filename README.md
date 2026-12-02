@@ -200,3 +200,9 @@ NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic. The pri
 - [NCA-2.0q structured attribute evidence (English)](docs/NCA_20Q_STRUCTURED_ATTRIBUTE_EVIDENCE.md)
 - [NCA-2.0q 结构化属性证据与语义身份边界（中文）](docs/NCA_20Q_STRUCTURED_ATTRIBUTE_EVIDENCE.zh-CN.md)
 - NCA-2.0q structured attribute evidence: `python -m experiments.evaluate_structured_attribute_evidence`
+
+
+
+## Latest research status — NCA-2.0q
+
+NCA-2.0q exact HEAD 58f0b19a97bb1df8bf254042a01552011e45fede passed Push Run #46848545873 and PR Run #46848555218 (320 full tests, 8 focused tests, 6/6 evaluator assertions). The 56-dataset / 63,168-pair artifact shows that supplied structured attributes can complement geometry on two designed disagreement controls, but identical observable attributes across different hidden groups remain non-identifiable (0.489 attribute accuracy with 576 false SAME candidates per dataset). Missing fields correctly abstain; noisy fields trade coverage for errors. Production ConceptLearner unchanged. See bilingual NCA-2.0q protocol and PR #29.

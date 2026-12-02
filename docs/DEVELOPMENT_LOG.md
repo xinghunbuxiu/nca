@@ -2582,3 +2582,18 @@ Two exact-head CI attempts failed at the structured-attribute evaluator after al
 ### Limitations
 
 An undefined accuracy is not zero accuracy and must not be treated as evidence of correctness or failure. Coverage and abstention remain separately reported. Wait for the updated exact-head artifacts before stating NCA-2.0q results.
+
+
+### Experiment and evidence
+
+- Exact HEAD 58f0b19a97bb1df8bf254042a01552011e45fede passed Push Run #46848545873 and PR Run #46848555218.
+- Full suite: 320 tests; NCA-2.0q focused suite: 8 tests; evaluator assertions: 6/6 passed. Artifacts: Push 15587034420, PR 15588075867; both JSON outputs parsed successfully.
+- 56 datasets × 1,128 pairs = 63,168 pairs.
+- Same semantic group / two distant geometry modes: geometry accuracy 0.489 and 576 false DIFFERENT candidates per dataset; attribute channel 1.0 accuracy and coverage.
+- Different groups / overlapping geometry: geometry accuracy 0.490 and ~560 false SAME candidates per dataset; attribute channel 1.0 accuracy and coverage.
+- Attribute collision: attribute accuracy 0.489 despite full coverage; 576 false SAME candidates per dataset. This confirms observable non-identifiability, not a threshold defect.
+- Missing fields: attribute coverage 0 and accuracy undefined; conflicting profile: coverage 0.489 and decided accuracy 1.0; noisy attributes: decided accuracy 0.915, coverage 0.834, and 80 false DIFFERENT candidates per dataset.
+
+### Interpretation and limits
+
+Structured attributes can complement geometry only when the supplied fields are discriminative and reliable. The collision control shows that complete but non-discriminative evidence can be worse than abstention. These are synthetic pairwise comparisons, not language extraction, semantic understanding, source-truth verification, or a general identity model. No fusion policy or production ConceptLearner change is justified.

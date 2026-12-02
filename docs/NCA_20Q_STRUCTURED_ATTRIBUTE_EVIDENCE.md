@@ -39,3 +39,15 @@ The attribute values are synthetic structured observations, not automatically ex
 - Earlier exact-head runs failed after the focused seven unit tests passed. The evaluator attempted to average `accuracy_when_decided` values when a scenario had zero decided attribute pairs; the metric is legitimately undefined (`None`), not zero.
 - The evaluator now uses `_mean_metric`, which excludes undefined values and returns `None` when no case defines the metric. A regression test covers both all-undefined and mixed defined/undefined inputs.
 - The failed runs remain part of the experiment history; only the newer exact-head runs can establish validation success.
+
+
+## Exact-head results
+
+- Exact docs/test HEAD: 58f0b19a97bb1df8bf254042a01552011e45fede.
+- Push CI Run #46848545873 and PR CI Run #46848555218 both passed on that exact SHA. The full suite ran 320 tests; the NCA-2.0q focused suite ran 8 tests. The evaluator artifact was downloaded and parsed from both runs (Push artifact 15587034420; PR artifact 15588075867). All six evaluator assertions passed.
+- 56 datasets × 1,128 pairs = 63,168 pairs.
+- Same evaluator-defined group with two distant geometry modes: geometry accuracy among decided pairs averaged 0.489 and generated 576 false DIFFERENT candidates per dataset; attribute channel coverage and decided accuracy were both 1.0.
+- Different groups with overlapping geometry: geometry accuracy averaged 0.490 with about 560 false SAME candidates per dataset; attribute coverage and decided accuracy were both 1.0 in this synthetic control.
+- Different groups with identical observable attributes: attribute coverage was 1.0 but accuracy was 0.489, with 576 false SAME candidates per dataset. This is the explicit non-identifiability result: no comparator can recover hidden distinctions absent from its inputs.
+- Missing attribute fields: attribute coverage 0; accuracy remains undefined (null), not zero. Conflicting profiles: attribute coverage 0.489 and decided accuracy 1.0. Noisy attributes: decided accuracy 0.915, coverage 0.834, and 80 false DIFFERENT candidates per dataset on average.
+- All results are synthetic and evaluator-defined. SAME_CANDIDATE/DIFFERENT_CANDIDATE remain proposals, not identity proof. Production nca/concepts.py remains unchanged.

@@ -28,8 +28,12 @@ Can independently observed structured attributes help compare candidate identity
 
 ## Validation status
 
-Implementation, protocol, and metric-aggregation regression test committed. Earlier runs failed because the evaluator tried to average an all-None accuracy metric; `_mean_metric` now skips undefined values and returns None when no value exists. New exact-head Push/PR CI runs are pending. Do not claim results until both complete and the JSON artifact is downloaded and parsed.
+Implementation, protocol, and metric-aggregation regression test committed. Exact docs/test HEAD `58f0b19a97bb1df8bf254042a01552011e45fede` passed Push Run #46848545873 and PR Run #46848555218. Full suite: 320 tests; NCA-2.0q focused suite: 8 tests. Artifacts 15587034420 and 15588075867 were downloaded and parsed; all 6 evaluator assertions passed. See the bilingual protocol for per-scenario results and retained failure history.
+
+## Measured result
+
+Across 56 datasets / 63,168 pairs, attributes corrected the two designed geometry-disagreement controls (1.0 accuracy and coverage) but failed completely on attribute collision (0.489 accuracy despite 1.0 coverage). Missing fields correctly produced 0 coverage and undefined accuracy. Noisy attributes produced 0.915 decided accuracy at 0.834 coverage. All results remain synthetic; production learner unchanged.
 
 ## Next step
 
-Compare per-channel accuracy and coverage, with special attention to geometry/attribute disagreement and attribute-collision non-identifiability. SAME_CANDIDATE is only a proposal, never a final identity assertion.
+Do not fuse channels by majority vote. The next research stage should test conflict-aware evidence fusion with explicit provenance, missingness, collision/non-identifiability, and UNKNOWN outcomes; any fusion result remains a candidate proposal, never a final identity assertion.

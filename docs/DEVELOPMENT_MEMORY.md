@@ -457,3 +457,14 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - UNKNOWN-only scenarios may have undefined accuracy among decided pairs. Preserve this as None; never coerce it to zero or attempt an unguarded mean.
 - Aggregate only defined metric values. Report coverage/abstention separately so that an undefined accuracy cannot hide zero decision coverage.
 - A passing focused unit test is not enough: run the full evaluator and inspect the JSON artifact after exact-head CI.
+
+
+
+## NCA-2.0q measured rule — evidence complementarity and collision
+
+- Geometry and attributes are separate evidence channels; disagreement is information, not a reason to pick one channel blindly.
+- In the tested synthetic controls, supplied attributes corrected geometry's false separation of one class with two distant modes and false sameness of overlapping distinct classes.
+- Complete attribute coverage does not imply discriminative information: the collision control yielded 576 false SAME candidates per dataset and 0.489 accuracy. When inputs are observationally identical, preserve non-identifiability/UNKNOWN rather than inventing distinctions.
+- Missing attributes: coverage 0 and accuracy undefined; never coerce undefined accuracy to zero.
+- Noisy attributes: report accuracy among decided pairs together with coverage and false candidates; selective accuracy alone hides abstention and residual errors.
+- SAME_CANDIDATE/DIFFERENT_CANDIDATE are proposals, not confirmed identity. No majority-vote fusion or production merge without source provenance, conflict policy, calibration, and held-out evidence.
