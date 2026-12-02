@@ -36,3 +36,12 @@ This is not a reason to weaken the tests. It defines a separate future requireme
 
 ## Limits
 This experiment does not implement tamper-evident storage, external anchoring, trusted timestamps, distributed consensus, authorization, independent sources, or truth verification.
+
+
+## Dated amendment — 2026-12-02 CI failure and validation-order correction
+
+- The original test commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937` failed both Push CI #46913644614 and PR CI #46913660414: 421 tests ran, one failed. The duplicate-observation test received `evidence introduction events violate creation order` instead of the more specific `evidence record has multiple introduction events`.
+- The same single test failure persisted on subsequent documentation/update heads `418afa20b4a720089836a69878fe1c732e9ab4dc` (Push #46913713384; PR #46913732233) and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877` (Push #46913771461).
+- Classification: validator precedence defect / overly broad error classification. The duplicate event was rejected, so this failure does not show that a duplicate was accepted. It shows the validator checked creation order before the already-introduced ID condition.
+- Corrective commit: `13928c6d9620cd6dbf9a356798becb03c0039a9f`. It checks whether an evidence ID has already been introduced before checking the next sequential ID, preserving the distinct duplicate-event diagnostic.
+- This amendment does not mark the experiment passed. Push and PR CI for the corrective commit must both pass before the experiment can be closed.
