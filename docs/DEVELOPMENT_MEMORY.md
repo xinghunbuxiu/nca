@@ -337,3 +337,8 @@ At the end of a work session:
 ## NCA-2.0k durable learning — candidate discovery is not evidence classification
 
 When an evaluator expects a downstream stage to execute, first verify the upstream stage actually produced inputs. A zero-candidate result means the contradiction classifier was never exercised. Do not keep tuning synthetic parameters until a test passes without diagnosing the algorithmic reason. Split pipeline claims: (1) candidate discovery recall, (2) evidence classification conditional on a supplied candidate, and (3) end-to-end decision quality. Controlled fixtures may test stage (2), but must be explicitly labelled as supplied candidates and must not be represented as natural discoveries. Scenario presence is not scenario coverage. Keep empty outputs visible; hidden labels stay scoring-only; no production integration from a stage-isolated test.
+
+
+## NCA-2.0k durable result memory — agreement is not identity
+
+Exact-head CI success validates code execution and declared evaluator assertions, not every scientific hypothesis. Always inspect the artifact. A scenario can be present in a generated dataset yet fail to exercise the intended pipeline branch. For NCA-2.0k, the separated-view control generated zero contradiction diagnostics; do not describe the system as detecting those contradictions end-to-end. In the identical-observables/distinct-hidden-truth control, naive overlap merging generated 1,806 false-positive pairs; a second-view non-contradiction filter reduced this to 1,077 but did not solve non-identifiability. More conservative rejection can reduce false positives while sharply reducing recall. Preserve this trade-off and keep production merging disabled.
