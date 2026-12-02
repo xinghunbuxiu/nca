@@ -33,3 +33,18 @@ NCA-2.0k showed that a dataset may contain a separated second view while learner
 ## Limits and next step
 
 No production changes. If candidate discovery is unstable, investigate a principled alternative proposal mechanism or explicit UNKNOWN/abstention at the cluster level. Any future method must be compared on held-out seeds and adversarial overlap controls before a production change is considered.
+
+
+## Measured results — exact HEAD 798c9a7
+
+- Push Run #46824936704 and PR Run #46824952910 both succeeded on exact HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`; full repository test suite and the 1,792-fit evaluator completed. Artifact: `nca-2-0l-candidate-discovery-results`, ID `15577685592`; valid JSON; all 7 evaluator assertions passed.
+- Full factorial: 8 seeds × 7 separations × 4 noise levels × 8 learner thresholds = 1,792 fits. Candidate proposals remained label-free; hidden labels were used only after proposals for diagnostics/scoring. Production `nca/concepts.py` unchanged.
+- Across all fits: mean 0.632 candidates/fit; 674 cross-hidden-label candidate pairs appeared across 475 fits; 678 fits produced at least one candidate. This is a warning that candidate generation can create false-merge opportunities, not evidence that those proposals are safe.
+- Mean unassigned observations per fit rose with noise: 0.04 at sigma 0.004, 3.73 at 0.02, 13.80 at 0.08, and 21.57 at 0.20 (48 observations per fit). Mean discovered concept count was 1.66, 3.30, 3.29, and 3.01 respectively. Noise therefore creates both fragmentation and loss of coverage; concept count alone hides this.
+- At identical centers (separation 0), every generated candidate across the four noise levels was cross-hidden-label (8, 33, 49, 48 respectively). This is the intended non-identifiability boundary: labels cannot be recovered from identical observable distributions. Do not interpret these as algorithmically knowable mistakes.
+- Averaged over fits with defined pair F1, post-candidate-merge F1 was higher than baseline by +0.020, +0.045, +0.043, and +0.052 at the four increasing noise levels. This average is not a held-out score and masks severe per-condition false merges; it must not be used to justify automatic merging.
+- Some clean, clearly separated conditions produced useful same-label fragment candidates; other threshold/noise combinations collapsed both groups into one mixed concept, or left many observations unassigned. A threshold that works in one cell is not a universal operating point.
+
+## Conclusion and next step
+
+NCA-2.0l locates the upstream bottleneck more clearly: candidate availability depends strongly on the partition threshold and noise, while mixed clusters and unassigned observations are separate failure modes. A downstream evidence classifier cannot fix missing candidate pairs; nor can it safely repair a mixed concept after distinct groups have already been combined. The next experiment should separate three outcomes explicitly—fragmented-but-pure, mixed/irrecoverable, and insufficiently assigned—and test a conservative cluster-level UNKNOWN/abstention rule on held-out seeds and adversarial overlap. Do not change production ConceptLearner or enable automatic merges.
