@@ -2565,3 +2565,20 @@ Two objects may look different because one is painted and one is unpainted, yet 
 
 ### Next question
 After exact-head results, decide whether structured attributes provide useful candidate evidence and whether UNKNOWN behavior is calibrated. Any future fusion rule must preserve provenance and must not treat synthetic attribute agreement as proof of truth or source independence.
+
+
+## 2026-12-02 — NCA-2.0q evaluation aggregation failure and correction
+
+### Failure
+
+Two exact-head CI attempts failed at the structured-attribute evaluator after all seven focused tests passed. The scenario summary attempted to sum `accuracy_when_decided` values even when every pair was UNKNOWN, producing a TypeError for int + NoneType. This was an evaluator aggregation defect, not a classifier exception and not a reason to replace UNKNOWN with a numeric score.
+
+### Correction
+
+- Added `_mean_metric` to average only defined numeric values and return None when a metric has no defined observations.
+- Added a regression test covering an all-undefined metric and a mixture of defined/undefined values.
+- Kept the original failed runs visible; reran Push and PR CI on the updated exact HEAD.
+
+### Limitations
+
+An undefined accuracy is not zero accuracy and must not be treated as evidence of correctness or failure. Coverage and abstention remain separately reported. Wait for the updated exact-head artifacts before stating NCA-2.0q results.

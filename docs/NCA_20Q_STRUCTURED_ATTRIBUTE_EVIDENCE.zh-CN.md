@@ -32,3 +32,10 @@ SAME_CANDIDATE 和 DIFFERENT_CANDIDATE 是基于证据的候选建议，不是�
 `python -m unittest tests.test_structured_attribute_evidence -v`
 
 `python -m experiments.evaluate_structured_attribute_evidence`
+
+
+## 失败记录与修正
+
+- 早期精确提交的 CI 在 7 个专项单元测试通过后，仍于评价器汇总阶段失败：某些场景没有任何已决策属性样本，因此 accuracy_when_decided 合法地为 None，旧逻辑却尝试直接求平均。
+- 当前评价器使用 _mean_metric 跳过未定义值；若整组都未定义，则保留 None，不伪造为 0。新增回归测试覆盖“全部未定义”和“部分未定义”两种情况。
+- 保留早期失败记录；只有更新后的精确 HEAD CI 才能证明验证通过。

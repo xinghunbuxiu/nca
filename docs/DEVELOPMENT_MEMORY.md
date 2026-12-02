@@ -449,3 +449,11 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Balanced matches/mismatches return UNKNOWN_CONFLICT rather than forced classification.
 - Include an attribute-collision control where different hidden groups share identical observable attributes; no method can infer hidden distinctions from absent evidence.
 - Compare coverage and accuracy separately. Hidden labels are post-hoc only; production ConceptLearner remains unchanged.
+
+
+
+## NCA-2.0q metric aggregation correction
+
+- UNKNOWN-only scenarios may have undefined accuracy among decided pairs. Preserve this as None; never coerce it to zero or attempt an unguarded mean.
+- Aggregate only defined metric values. Report coverage/abstention separately so that an undefined accuracy cannot hide zero decision coverage.
+- A passing focused unit test is not enough: run the full evaluator and inspect the JSON artifact after exact-head CI.

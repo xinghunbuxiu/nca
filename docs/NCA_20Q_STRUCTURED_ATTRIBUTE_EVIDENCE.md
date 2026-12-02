@@ -32,3 +32,10 @@ The attribute values are synthetic structured observations, not automatically ex
 `python -m unittest tests.test_structured_attribute_evidence -v`
 
 `python -m experiments.evaluate_structured_attribute_evidence`
+
+
+## Failure retained and correction
+
+- Earlier exact-head runs failed after the focused seven unit tests passed. The evaluator attempted to average `accuracy_when_decided` values when a scenario had zero decided attribute pairs; the metric is legitimately undefined (`None`), not zero.
+- The evaluator now uses `_mean_metric`, which excludes undefined values and returns `None` when no case defines the metric. A regression test covers both all-undefined and mixed defined/undefined inputs.
+- The failed runs remain part of the experiment history; only the newer exact-head runs can establish validation success.

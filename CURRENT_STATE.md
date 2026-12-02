@@ -28,7 +28,7 @@ Can independently observed structured attributes help compare candidate identity
 
 ## Validation status
 
-Implementation and protocol committed. Do not claim results until exact-head Push and PR CI complete and the JSON artifact is downloaded and parsed.
+Implementation, protocol, and metric-aggregation regression test committed. Earlier runs failed because the evaluator tried to average an all-None accuracy metric; `_mean_metric` now skips undefined values and returns None when no value exists. New exact-head Push/PR CI runs are pending. Do not claim results until both complete and the JSON artifact is downloaded and parsed.
 
 ## Next step
 
