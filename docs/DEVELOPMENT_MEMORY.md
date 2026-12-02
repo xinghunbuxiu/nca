@@ -468,3 +468,14 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Missing attributes: coverage 0 and accuracy undefined; never coerce undefined accuracy to zero.
 - Noisy attributes: report accuracy among decided pairs together with coverage and false candidates; selective accuracy alone hides abstention and residual errors.
 - SAME_CANDIDATE/DIFFERENT_CANDIDATE are proposals, not confirmed identity. No majority-vote fusion or production merge without source provenance, conflict policy, calibration, and held-out evidence.
+
+
+
+## NCA-2.0r lineage-aware support rule
+
+- Count declared origin roots, not publishers. COPY/DERIVATION inherit parent roots; copied reposts do not create new origins.
+- UNKNOWN ancestry is incomplete evidence, not an independent root and not proof of fraud.
+- Multiple declared OBSERVATION roots mean multiple declared origins only. They do not prove distinct real-world actors, physical observation, or source independence.
+- Include a spoofed-source-ID control where two declared roots map to one evaluator-only actual actor; the decision process must not read that hidden mapping.
+- Conflicting supported values remain CONFLICT/UNKNOWN; missing fields remain UNKNOWN_INSUFFICIENT.
+- Keep source-lineage and candidate identity separate. No production ConceptLearner or lineage changes without external identity/trust evidence and held-out validation.
