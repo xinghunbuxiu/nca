@@ -12,20 +12,18 @@
 
 > Historical sections below preserve earlier milestone records. For the active branch, HEAD, and next action, this handoff block takes precedence over older historical status text.
 
-## Active research — NCA-2.0h
+## Active research — NCA-2.0i
 
-- Question: disentangle concept-structure instability from rejection-calibration instability.
-- Three evaluator-only modes: refit concepts + recalibrate; freeze reference concepts + recalibrate; refit concepts + freeze reference calibration.
-- Six seeds × eight unstratified 80% subsamples per noise condition; sigma 0.35 and 0.70.
-- Four evaluation geometries remain separate: directional OOD, radial OOD, dense novel cluster, ambiguous near-boundary known samples.
-- Metrics: concept count, partition Jaccard against the reference partition, nearest-reference prototype drift, known coverage, OOD acceptance/rejection, selective accuracy.
-- Hidden group IDs are post-fit scoring-only. The reference model is an experimental control, not a production design.
-- Production `nca/concepts.py` remains unchanged. No universal winner or causal conclusion is assumed.
-- Corrected equal-budget results: clean concept count 3.00, partition Jaccard 1.000, prototype drift 0.053; noisy concept count 6.90, Jaccard 0.632, drift 0.412.
-- Under noisy training, local-density clear-known coverage was 97.6% with frozen concepts, 95.3% with full refit/recalibration, and 94.9% with refit/frozen calibration; all three rejected all tested OOD geometries but covered only 30.9–32.9% of ambiguous known samples.
-- Prototype-margin OOD acceptance under noisy training remained geometry/mode-dependent (directional 90.1–100%, radial 92.1–92.9%, dense novel 79.3–92.2%). No mode is a universal winner.
-- Exact tested HEAD `71d24d1...` passed Push Run #412 and PR Run #413: 267 tests, evaluator 5/5; artifact `15568217512`.
-- PR #20 is open/unmerged. First unequal-budget artifact `15567933585` is preliminary only.
+- Question: can a label-free geometric diagnostic identify accidental fragmentation without merging genuinely distinct nearby concepts?
+- Current branch: `research/nca-2-0i-label-free-concept-merge-diagnostics`.
+- Base: validated NCA-2.0h documentation HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.
+- Initial NCA-2.0i implementation HEAD: `c8203fc99315c88ea634bce34f4583a228b7325b`; evaluator assertion strengthening followed in `e20bd73ba425d9fffd30e3a10e0700196b014873`; CI workflow integration at `c8203fc99315c88ea634bce34f4583a228b7325b` (verify actual branch HEAD before next action).
+- Evaluator-only proposal: mutual-nearest concept pairs whose minimum cross-member gap divided by the larger median within-concept nearest-neighbor spacing is <= 1.5. Sweep: 0.75, 1.0, 1.5, 2.0, 3.0.
+- Four synthetic cases: elongated single source group, nearby distinct groups, overlapping distinct groups, well-separated negative control; eight seeds each.
+- Hidden labels are used only for post-proposal pairwise precision/recall/F1 scoring. Proposal function receives no labels.
+- Production `nca/concepts.py` remains unchanged. The mechanism is a geometric heuristic, not semantic concept understanding.
+- CI must validate all existing tests plus `tests.test_label_free_merge`, evaluator assertions, and artifact upload.
+- Next: inspect exact-HEAD CI, preserve full threshold sweep, report false merges on overlapping groups honestly, update measured docs/state/log/memory, then open PR #21 against NCA-2.0h. Keep all PRs unmerged.
 
 ## Session startup checklist
 
