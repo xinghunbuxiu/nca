@@ -42,3 +42,12 @@ Design, but do not yet implement, a verifier-initiated acquisition-challenge exp
 - Existing-code review: nca/witness.py binds dual signatures to collection-event declarations and detects nonce reuse only within the supplied batch; no verifier-issued challenge registry is present. nca/revision.py provides bounded incremental rule revision; facts/inference provide narrow fact memory and explicit rule reasoning; concepts provides numeric unlabeled clustering. These remain separate components, not an integrated cognitive learning loop.
 - Next: implement an isolated acquisition-challenge evaluator (M0-M2 first; M3 optional). Hidden controller/upstream maps remain evaluator-only; common-controller and undeclared-shared-upstream cases must remain UNKNOWN. No production fusion/learning/witness/lineage/signature changes.
 - Child-friendly story seed is preserved in both protocol docs. No implementation or result is claimed yet.
+
+
+## NCA-2.0x — first integrated symbolic cognition cycle
+
+- Branch: research/nca-2-0x-first-integrated-cognitive-cycle (stacked on NCA-2.0w research branch; no merge performed).
+- Adds nca/cognitive_cycle.py, joining explicit Chinese fact parsing, evidence memory, two auditable inference rules, counter-evidence/conflict handling, UNKNOWN, and snapshot/restore.
+- Child-science seed: plants are living things; plants need water; trees are plants; animals are living things. Expected derivations, unknown soil claim, synthetic counterexample conflict.
+- This is a narrow symbolic integration, not general intelligence or broad language learning. Numeric concept clustering and supervised feature rules remain separate.
+- Focused tests and deterministic evaluator are added; CI result pending.

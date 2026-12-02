@@ -68,3 +68,10 @@ Can a verifier-initiated acquisition challenge add genuinely new observable evid
 - Paired worlds reuse byte-identical visible transcripts under evaluator-only hidden ownership/dependency maps. Preserve UNKNOWN; no third vote channel; no production module changes.
 - Child-learning story seed records the difference between fresh task cards and proof of independent work.
 - Design only; no evaluator, implementation, or results claimed.
+
+
+## 2026-12-02 — NCA-2.0x first integrated cognition cycle
+
+- Added a bounded integration of explicit sentence parsing, evidence-backed facts, IS_A transitivity, inherited REQUIRES, conflict/UNKNOWN, append-only event sequence, and snapshot/restore.
+- Added child-science seed and synthetic counterexample scenario; no claims of unrestricted language learning or general intelligence.
+- Added focused tests and deterministic evaluator; CI validation pending.

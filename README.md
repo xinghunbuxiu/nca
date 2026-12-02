@@ -290,3 +290,8 @@ Next research is protocol design only: test whether verifier-initiated acquisiti
 
 - [English research protocol](docs/NCA_20W_ACQUISITION_CHALLENGE.md) / [中文研究协议](docs/NCA_20W_ACQUISITION_CHALLENGE.zh-CN.md)
 - Evaluator-only design: compare current witness baseline, verifier-issued challenge binding, and commit-before-reveal. No production modules changed.
+
+
+## NCA-2.0x — First integrated symbolic cognition cycle
+
+- [English protocol](docs/NCA_20X_COGNITIVE_CYCLE.md) / [中文协议](docs/NCA_20X_COGNITIVE_CYCLE.zh-CN.md)
