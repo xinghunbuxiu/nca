@@ -80,3 +80,9 @@
 - Child-facing growth-book content must be based on actual archived experiments and show attempts, mistakes, corrections, and uncertainty honestly.
 - Canonical policy: docs/EXPERIMENT_ARCHIVE_STANDARD.md.
 - NCA-2.0z exact HEAD f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558; evaluator artifacts matched byte-for-byte (1,014 bytes; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608). Four new strict-event-validation adversarial tests are included.
+## 2026-12-02 — permanent event-order failure lesson
+
+- NCA-2.0z-EVENT-ORDER-01 is recorded at experiments/NCA-2.0z-EVENT-ORDER-01/README.md.
+- PR CI #46912191184 on b929f85 failed 1 of 417 tests: restore accepted out-of-order observation payloads despite contiguous event sequence numbers. This was a real implementation defect, not a fixture error.
+- Correction commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8 enforces sequential evidence introduction and active-state lifecycle replay. Its Push/PR verification runs #46912456808 and #46912470708 were pending at record time.
+- Preserve the failed run and its diagnosis even if the fix passes. Future lifecycle validation must replay transitions, not merely inspect final record states and event sequence counters.
