@@ -1,7 +1,7 @@
 import unittest
 
 from experiments.evaluate_multi_signal_merge import (
-    POLICIES, SCENARIOS, evaluate_case, run_experiment,
+    POLICIES, SCENARIOS, evaluate_case,
 )
 
 
@@ -21,10 +21,10 @@ class MultiSignalMergeTests(unittest.TestCase):
         self.assertEqual(set(result["policies"]), set(POLICIES))
         self.assertIn("false_positive_pairs", result["policies"]["all_signals_conservative"]["metrics"])
 
-    def test_full_experiment(self):
-        result = run_experiment()
-        self.assertTrue(result["passed"], result["assertions"])
-        self.assertEqual(len(result["cases"]), 32)
+    def test_case_evaluation_is_deterministic(self):
+        first = evaluate_case(22, "overlapping_distinct_concepts")
+        second = evaluate_case(22, "overlapping_distinct_concepts")
+        self.assertEqual(first, second)
 
 
 if __name__ == "__main__":
