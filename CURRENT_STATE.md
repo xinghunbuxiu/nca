@@ -153,11 +153,11 @@ Evaluator, 8 focused tests, bilingual docs, README, CI artifact, state/log/memor
 
 ### Validation
 
-Exact-head Push/PR CI and artifact inspection pending.
+Exact-head Push/PR CI #46856008292 and #46856014830 passed on implementation HEAD; artifacts #15591626113 and #15591876160 were parsed and matched.
 
 ### PR
 
-Pending PR creation after branch validation.
+PR #34 is open/unmerged: https://github.com/xinghunbuxiu/nca/pull/34
 
 
 ## NCA-2.0u exact-head validation result
