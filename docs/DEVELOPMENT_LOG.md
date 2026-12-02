@@ -2229,3 +2229,13 @@ Run dedicated tests and full CI. Inspect whether the second view rejects primary
 - **Limits:** The isolated classifier test does not validate learner candidate recall or end-to-end multi-view merge safety. Production ConceptLearner is unchanged.
 - **Child-facing analogy:** A referee can judge whether a supplied pair of puzzle pieces is contradicted by a second map, but this does not prove the referee's search process can find the right pair. Analogy only, not the mechanism.
 - **Next:** Validate full CI and artifact, then design an independent candidate-recall experiment without hidden-label leakage.
+
+
+## NCA-2.0k exact-head experiment results — 2026-12-02
+
+- Validation: Push run 46820837567 and PR run 46820844029 passed on exact HEAD a6821b10064f2a597a6d9ad9cab24e4ce9d39b62. Artifact 15575268099 downloaded and parsed; all eight evaluator assertions passed; 4 scenarios × 8 seeds.
+- Critical negative result: the separated-view control produced zero naturally generated CONTRADICTED_BY_SECOND_VIEW diagnostics. The classifier unit test uses an explicit fixture candidate and is not evidence of learner candidate recall.
+- Non-identifiability evidence: in identical-observables/distinct-truth, naive overlap merge F1=.426 and 1,806 false-positive pairs; secondary non-contradiction filter F1=.310 and 1,077 false-positive pairs. Overlap is not identity proof.
+- Trade-off: in primary-overlap/secondary-separated, primary geometry F1=.903 with 123 false-positive pairs; conservative secondary filter F1=.714 with 46 false-positive pairs. In overlap-both-views, F1=.722→.493 and false positives 131→58. Lower false positives came with substantial recall/F1 loss.
+- Conclusion: stage tests and honest abstention are validated; end-to-end contradiction detection is not. No production integration or automatic merge.
+- Next: NCA-2.0l should focus on candidate discovery/recall as its own experiment, with cluster partition diagnostics, unassigned observations, candidate pair ground-truth scoring only after proposals, and explicit separation of algorithm tuning from held-out evaluation.
