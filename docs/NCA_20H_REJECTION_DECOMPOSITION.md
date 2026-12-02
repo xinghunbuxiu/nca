@@ -9,10 +9,10 @@ NCA-2.0g showed that noisy training both increased the number of discovered conc
 For each of six base seeds and two training-noise levels (sigma 0.35 and 0.70), build one unlabeled training pool and draw eight unstratified 80% subsamples. Compare three evaluator-only modes on the same held-out observations:
 
 1. **Refit concepts + recalibrate:** refit the concept learner and all rejection thresholds from each subsample.
-2. **Freeze reference concepts + recalibrate:** fit a reference concept structure once on the full unlabeled training pool; assign each subsample to those frozen prototypes, then recalibrate local density and prototype-margin thresholds from that subsample.
-3. **Refit concepts + freeze calibration:** refit concepts on each subsample, but reuse global density and margin thresholds calibrated once from the full reference pool.
+2. **Freeze reference concepts + recalibrate:** fit a reference concept structure once on a deterministic 80% reference subsample; assign each replicate to those frozen prototypes, then recalibrate local density and prototype-margin thresholds from that subsample.
+3. **Refit concepts + freeze calibration:** refit concepts on each subsample, but reuse global density and margin thresholds calibrated once from the 80% reference subsample.
 
-The frozen reference model is an experimental control, not a proposed production architecture. The global density threshold in mode 3 is the median of the reference model's supported per-concept density thresholds; this is an explicit scalar ablation, not a replacement for the per-concept estimator.
+The frozen reference model is an experimental control, not a proposed production architecture. It uses the same 80% training budget as every refit replicate; the reference sample is replicate 0 for each seed. The global density threshold in mode 3 is the median of the reference model's supported per-concept density thresholds; this is an explicit scalar ablation, not a replacement for the per-concept estimator.
 
 ## Measurements
 
@@ -42,3 +42,10 @@ A child first draws a village map from a whole tray of stones. Then the child re
 ## Reproduce
 
 Run `python -m unittest tests.test_rejection_decomposition -v` and `python -m experiments.evaluate_rejection_decomposition`.
+
+
+## Method correction before final interpretation
+
+The first implementation fitted the frozen reference model on the full 100% training pool while each refit used only 80%. Although the initial implementation passed CI (267 tests; evaluator 5/5), this gave the frozen controls extra training information. The initial artifact (ID 15567933585) is retained as a preliminary run, not the final fair comparison.
+
+The evaluator was corrected so the frozen reference structure and its calibration are fitted from a deterministic 80% sample. This is the same sample size as every resample and is also replicate 0. Final interpretation must use the corrected exact-HEAD run only.
