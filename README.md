@@ -54,7 +54,9 @@ The project preserves its research decomposition, decisions, experiments, failur
 
 Evaluation commands:
 - NCA-2.0c feature relevance: `python -m experiments.evaluate_feature_relevance`
-- NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`\n- NCA-2.0f rejection calibration stability: `python -m experiments.evaluate_rejection_stability`\n- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
+- NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`
+- NCA-2.0f rejection calibration stability: `python -m experiments.evaluate_rejection_stability`
+- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
 - Chinese parser: `python -m experiments.evaluate_chinese_corpus`
 - Chinese intent: `python -m experiments.evaluate_chinese_intent`
 - Copula boundaries: `python -m experiments.evaluate_copula_boundaries`
