@@ -274,5 +274,5 @@ Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #4685600829
 NCA-2.0v is the next protocol-design stage. It extends the existing NCA-2.0r/s indistinguishability controls across signed lineage, dual-signed collection events, ledger/checkpoint chains, gossip receipts, receipt-head attestations, and the finite trust root. The paired worlds must have byte-identical verifier inputs but different evaluator-only hidden governance/dependency maps; all verifier outputs must remain identical and independence must remain unproven.
 
 - [English protocol](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.md) / [中文协议](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.zh-CN.md)
-- Status: protocol and decomposition committed; evaluator, tampering controls, focused tests, and CI integration not yet implemented.
+- Status: bilingual protocol, deterministic cross-layer evaluator, tampering controls, focused tests, and CI integration are committed; exact-head CI and artifact validation are pending.
 - No production modules changed.
