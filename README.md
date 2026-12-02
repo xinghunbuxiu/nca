@@ -184,3 +184,11 @@ NCA-2.0l completed a 1,792-fit synthetic candidate-discovery diagnostic. Exact-h
 NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic. The primary view forms concepts; a secondary view can expose an internal geometric split, missing coverage, or insufficient support. A lack of split signal is explicitly not proof of purity. Production ConceptLearner remains unchanged. See [English protocol](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.md) and [中文协议](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.zh-CN.md).
 
 - NCA-2.0m multi-view cluster integrity: `python -m experiments.evaluate_multiview_cluster_integrity`
+
+
+## NCA-2.0n — Multi-view geometry stress
+
+NCA-2.0n freezes the NCA-2.0m silhouette threshold at 0.55 and stress-tests the diagnostic on eight held-out synthetic geometry scenarios: elongated, skewed, ring-shaped, single-class density-bimodal, clearly separated, unequal-density, partially overlapping, and irrelevant high-variance dimensions. Hidden labels are evaluator-only; production ConceptLearner remains unchanged. Results must report false split signals, mixed-cluster split signals, abstentions, and coverage separately.
+
+- [English protocol](docs/NCA_20N_MULTIVIEW_GEOMETRY_STRESS.md) / [中文协议](docs/NCA_20N_MULTIVIEW_GEOMETRY_STRESS.zh-CN.md)
+- Evaluator: `python -m experiments.evaluate_multiview_geometry_stress`
