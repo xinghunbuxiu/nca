@@ -510,3 +510,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Across 88 cases, candidate coverage was 54.5%, candidate accuracy 66.7%, with 16 false SAME and zero false DIFFERENT. This is a synthetic test, not a generalization estimate.
 - Identical observables with different hidden realities must produce identical outputs. Attribute collision and spoofed source IDs each generated 8/8 false SAME candidates; majority vote or channel consensus cannot overcome absent information.
 - Do not promote CONSENSUS_*_CANDIDATE to identity proof. No production integration based on this experiment.
+
+
+
+## NCA-2.0t durable rule — validate the decision table exhaustively
+
+- Enumerate every geometry × attribute × lineage status combination; hand-picked happy-path tests are insufficient.
+- Consensus requires complete declared lineage and equal decisive geometry/attribute statuses.
+- Channel disagreement is EVIDENCE_CONFLICT. Unknown lineage and attributes remain UNKNOWN; never count them as negative votes.
+- Run deterministic fuzz invariants after exhaustive table comparison.
+- A state machine that follows its specification can still make false candidate proposals when inputs are correlated or non-identifiable. Correct execution is not truth.

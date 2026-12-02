@@ -2695,3 +2695,38 @@ Evaluate coverage-versus-error tradeoffs under held-out source dependency, noisy
 ### Interpretation and limits
 
 The conservative fusion policy reduces some one-channel decisions but does not solve non-identifiability. Consensus can still be wrong when observables collide or source IDs are spoofed. The measured candidate accuracy and false SAME rate are not acceptable evidence for production identity resolution. No production integration or automatic merge.
+
+
+
+## 2026-12-02 — NCA-2.0t exhaustive fusion state-machine validation
+
+### Problem and decomposition
+
+NCA-2.0s introduced conservative fusion, but a correct idea can still be implemented incorrectly in edge cases. Decompose the policy into geometry status, attribute status, lineage status, conflict precedence, and consensus eligibility. Enumerate the complete finite state space rather than sampling only hand-picked cases.
+
+### Hypothesis and decision
+
+Hypothesis: the current fusion function matches its documented policy for all 48 status combinations and preserves invariants under seeded fuzz inputs. Decision: compare against a separately authored specification, exhaust all combinations, then test 1,000 seeded combinations. This validates state-machine consistency, not evidence truth.
+
+### Implementation
+
+- Added experiments/evaluate_fusion_state_machine_validation.py and tests/test_fusion_state_machine_validation.py.
+- Added 48-combination exhaustive matrix and 1,000 deterministic fuzz cases.
+- Added bilingual protocol docs, README, CI evaluator/artifact, and project state/memory/log.
+- Branch research/nca-2-0t-fusion-state-machine-validation, based on NCA-2.0s.
+
+### Experiment and evidence
+
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+
+A correct state machine can still make wrong candidate proposals when evidence channels collide or are correlated. This stage cannot repair NCA-2.0s false SAME candidates. No production integration.
+
+### Learning-story seed
+
+Before a referee uses a rulebook, test every possible combination of “same,” “different,” and “unknown.” A referee who handles only easy examples may make mistakes on edge cases. The truth table is a testing tool, not the mind itself.
+
+### Next question
+
+After validating the fusion state machine, test whether its candidate coverage and error rates remain stable under held-out correlated channel errors, noisy attributes, and source-dependency perturbations. Do not equate correct software execution with correct knowledge.

@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0s-conflict-aware-evidence-fusion`  
+**Active branch:** `research/nca-2-0t-fusion-state-machine-validation`  
 **Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
 **Current experiment:** NCA-2.0q structured attribute evidence boundary.  
 **PR:** pending exact-head CI and artifact inspection.  
@@ -100,3 +100,27 @@ PR #32 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/32
 ## NCA-2.0s exact-head result
 
 Exact implementation HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204. Full suite 337 tests; focused suite 9 tests; 9/9 evaluator assertions. Push artifact #15589237169 and PR artifact #15589151834 were downloaded and parsed. Across 88 cases, fusion issued 48 candidates (54.5% coverage) with 32/48 correct (66.7% accuracy), 16 false SAME and zero false DIFFERENT. The system abstained on channel disagreement, unknown lineage, conflicts, missing fields, and undecided geometry. Attribute collision and spoofed source IDs each caused 8/8 false SAME candidates. Identical observable declarations with different hidden realities produced identical decisions. Production modules unchanged; PR #32 open/unmerged.
+
+
+
+## NCA-2.0t — exhaustive fusion state-machine validation
+
+### Question
+
+Does the NCA-2.0s fusion function implement the written decision policy for all geometry/attribute/lineage status combinations?
+
+### Implementation
+
+- Exhaust 3 geometry × 4 attribute × 4 lineage states = 48 combinations.
+- Compare against an independent decision-table specification.
+- Run 1,000 seeded fuzz combinations for candidate invariants.
+- Add focused tests, bilingual protocol docs, README, CI evaluator/artifact.
+- No production fusion or learning code changes.
+
+### Validation
+
+Exact-head Push/PR CI and artifact inspection pending.
+
+### PR
+
+PR #33 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/33
