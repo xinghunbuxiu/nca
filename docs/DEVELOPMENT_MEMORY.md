@@ -27,3 +27,15 @@
 - NCA-2.0v is validated as an information-boundary demonstration: protocol validation 100%, independence verification 0%, 6/6 independence flags unproven, zero false-independence assertions. This does not establish real-world independence or generalization.
 - Next research should test verifier-initiated acquisition challenges under explicit threat tiers, not add a third vote channel. Hidden actor/dependency truth must remain evaluator-only; byte-identical visible transcripts must produce identical outputs. Cases outside the verifier's trust boundary remain UNKNOWN.
 - PR #34 and PR #36 remain open and unmerged unless the user explicitly approves merging.
+
+
+## NCA-2.0w durable guardrails
+
+- Current witness nonce replay checks are batch-scoped. Do not describe them as verifier-issued freshness or durable cross-session replay prevention.
+- Verifier-generated unpredictable nonces can establish freshness/request binding only under verifier-key, nonce, and challenge-registry assumptions; they do not establish independent actors, acquisition, or error sources.
+- Commit-before-reveal constrains simple post-reveal copying under timing assumptions, but cannot defeat one controller coordinating all participants.
+- Shared upstreams can produce correlated/identical observations under fresh challenges. Declared shared upstream may be flagged; undeclared opaque common feeds remain UNKNOWN.
+- Distinguish freshness, response integrity/binding, declared identity separation, device/organization attestation, acquisition independence, and error independence. Do not collapse them into one score.
+- Hidden controller/upstream truth remains evaluator-only; byte-identical visible transcripts must yield identical verifier outputs.
+- Existing cognition components are narrow and separate: numeric concept clustering, one-feature supervised rules, bounded incremental rule revision, template-based Chinese fact memory, and two explicit inference rules. They are not yet an integrated general cognitive model.
+- Child-friendly story seeds must preserve scientific limitations rather than exaggerate protocol results.

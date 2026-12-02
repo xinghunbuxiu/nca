@@ -284,3 +284,9 @@ On final documentation HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa, Push CI #4
 
 
 Next research is protocol design only: test whether verifier-initiated acquisition challenges add meaningful observable evidence under explicit adversary tiers, and preserve UNKNOWN when a shared controller can produce the same visible transcript. No third vote channel or production fusion/learning change is authorized by this research direction.
+
+
+## NCA-2.0w — Verifier-initiated acquisition challenge
+
+- [English research protocol](docs/NCA_20W_ACQUISITION_CHALLENGE.md) / [中文研究协议](docs/NCA_20W_ACQUISITION_CHALLENGE.zh-CN.md)
+- Evaluator-only design: compare current witness baseline, verifier-issued challenge binding, and commit-before-reveal. No production modules changed.
