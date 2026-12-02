@@ -41,7 +41,7 @@ def make_training(seed, counts, sigma):
 
 
 def summarize(values):
-    ordered = sorted(values)
+    ordered = sorted(value for value in values if value is not None)
     if not ordered:
         return {"mean": None, "median": None, "min": None, "max": None, "range": None}
     mean = sum(ordered) / len(ordered)
