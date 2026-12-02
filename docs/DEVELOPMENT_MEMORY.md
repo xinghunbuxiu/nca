@@ -358,3 +358,24 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Average same-data F1 improvements after candidate merging do not justify automatic merging; they hide condition-specific false merges and are not held-out results.
 - Separate upstream states: (a) pure fragments that might be reconnected, (b) mixed concepts that already combine distinct sources, and (c) insufficiently supported/unassigned observations. A downstream classifier cannot fix absent candidates or safely undo mixed clusters.
 - Next: test cluster-level UNKNOWN/abstention and state decomposition on held-out seeds and adversarial overlap. No production learner modification until replicated evidence.
+
+
+## NCA-2.0m multi-view cluster-integrity guardrails
+
+- Primary-view clustering remains label-free. A secondary view is aligned by stable observation ID and cannot rewrite primary memberships in this experiment.
+- Internal multimodality is only a diagnostic signal. `MULTIMODAL_SPLIT_SIGNAL` is not proof of multiple semantic concepts.
+- `NO_SPLIT_SIGNAL_NOT_PROOF` must never be described as confirmed purity or identity.
+- Missing secondary observations produce `UNRESOLVED_MISSING_VIEW`; low support produces `INSUFFICIENT_SUPPORT`. Do not impute missing evidence or invent a threshold.
+- Hidden labels are evaluation-only after status decisions. Production ConceptLearner remains unchanged; no auto split/merge.
+- Two-means/silhouette can over-split elongated/skewed distributions and miss overlapping mixtures. Report false split and missed mixture rates together, then test on held-out seeds before any production proposal.
+
+
+## NCA-2.0m multi-view cluster-integrity rule
+
+- Form primary concepts from the primary view only. Join secondary observations by stable observation ID; never infer correspondence by row order.
+- A secondary-view two-means/silhouette split is a geometric diagnostic only. `MULTIMODAL_SPLIT_SIGNAL` is not proof of multiple semantic concepts.
+- `NO_SPLIT_SIGNAL_NOT_PROOF` is mandatory wording: absence of a detected split is not proof of purity.
+- Missing secondary evidence and insufficient support must remain distinct explicit abstentions. Do not impute or silently drop missing members.
+- Hidden labels are evaluator-only after all candidate/status decisions. Do not use them to tune per-case thresholds.
+- NCA-2.0m found 8/8 split signals in one clear separated-view mixture, 0/8 in a secondary-overlap mixture, and 0/8 false split signals in eight pure synthetic cases. The aggregate 8/32 mixed-cluster split-signal recall includes low-support and missing-view abstentions; report those separately.
+- Keep this diagnostic out of production ConceptLearner until held-out tests across skew, elongation, unequal density, overlap, scaling, irrelevant dimensions, and real data justify a change.

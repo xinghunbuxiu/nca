@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-**Current phase: NCA-2.0 core cognition.** NCA-2.0h separated concept-structure instability from rejection-calibration instability (267 tests; evaluator 5/5 on its corrected equal-budget HEAD). NCA-2.0i now tests label-free concept-merge proposals against elongated single-group, nearby distinct, overlapping distinct, and well-separated synthetic scenarios. This is an evaluator-only diagnostic; production ConceptLearner remains unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
+**Current phase: NCA-2.0 core cognition.** NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic (40 synthetic cases): it detects all 8 clear secondary-view-separated mixtures, misses all 8 secondary-overlapping mixtures, and abstains on 16 low-support/missing-view cases. This is not semantic purity detection or production calibration; production ConceptLearner remains unchanged. NCA-2.0h separated concept-structure instability from rejection-calibration instability (267 tests; evaluator 5/5 on its corrected equal-budget HEAD). NCA-2.0i now tests label-free concept-merge proposals against elongated single-group, nearby distinct, overlapping distinct, and well-separated synthetic scenarios. This is an evaluator-only diagnostic; production ConceptLearner remains unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
 
 ## Principles
 
@@ -25,6 +25,8 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
+- [NCA-2.0m multi-view cluster integrity (English)](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.md)
+- [NCA-2.0m 多视角概念簇完整性诊断（中文）](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.zh-CN.md)
 - [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)
 - [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)
 - [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)
@@ -175,3 +177,10 @@ NCA-2.0k adds a two-view synthetic experiment. Candidate pairs are generated fro
 ## Latest research status — NCA-2.0l
 
 NCA-2.0l completed a 1,792-fit synthetic candidate-discovery diagnostic. Exact-head Push and PR CI both passed (HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`). The sweep found strong threshold/noise sensitivity, rising unassigned observations under noise, and cross-hidden-label candidate proposals. This is a diagnostic, not held-out generalization or semantic understanding; production concept learning and automatic merging remain unchanged. See [English protocol/results](docs/NCA_20L_CANDIDATE_DISCOVERY.md), [中文协议/结果](docs/NCA_20L_CANDIDATE_DISCOVERY.zh-CN.md), and [PR #24](https://github.com/xinghunbuxiu/nca/pull/24).
+
+
+## Latest research status — NCA-2.0m
+
+NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic. The primary view forms concepts; a secondary view can expose an internal geometric split, missing coverage, or insufficient support. A lack of split signal is explicitly not proof of purity. Production ConceptLearner remains unchanged. See [English protocol](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.md) and [中文协议](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.zh-CN.md).
+
+- NCA-2.0m multi-view cluster integrity: `python -m experiments.evaluate_multiview_cluster_integrity`
