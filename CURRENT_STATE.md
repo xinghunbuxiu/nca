@@ -2,29 +2,34 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0p-heldout-gap-validation`  
-**PR:** #28 https://github.com/xinghunbuxiu/nca/pull/28 (open, unmerged).  
+**Active branch:** `research/nca-2-0q-structured-attribute-evidence`  
+**Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
+**Current experiment:** NCA-2.0q structured attribute evidence boundary.  
+**PR:** pending exact-head CI and artifact inspection.  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
-## NCA-2.0o result
+## Previous milestone: NCA-2.0p
 
-NCA-2.0o's fixed density-gap filter reduced pure false splits from 10/24 to 6/24 on new synthetic seeds while retaining 16/40 mixed detections. This was encouraging but incomplete: six skewed-pure false splits remained, and the test was not an independent held-out evaluation.
+Implementation HEAD `524157f00e29a85eb71ae76141bdbacdd11b011c` passed Push Run #46845447891 and PR Run #46845471424. Documentation/handoff HEAD `f814fd3ef804770d54872437ec5e83af8212c35f` passed Push Run #46846207063 and PR Run #46846215333. Artifact `15587570782` was parsed; all six assertions passed. On 64 held-out cases, the fixed density-gap rule still falsely split 14/32 pure cases (43.8%) and detected only 8/32 mixed cases (25.0%). A pure two-lobed bridge distribution was split in 7/8 cases. Conclusion: geometry alone cannot establish semantic identity. Production learner unchanged.
 
-## NCA-2.0p held-out result
+## NCA-2.0q question
 
-Implementation HEAD `524157f00e29a85eb71ae76141bdbacdd11b011c` passed PR Run #46845471424. Artifact `15587570782` was downloaded and parsed; all six evaluator assertions passed. Push Run #46845447891 was still running when this handoff was prepared.
+Can independently observed structured attributes help compare candidate identity when geometry disagrees, while preserving UNKNOWN for missing, conflicting, or non-identifiable evidence?
 
-- 64 cases on new seeds 91–98: 32 pure and 32 mixed.
-- Baseline: 21/32 pure false splits (65.6%), 8/32 mixed detections (25.0%).
-- Gap corroboration: 14/32 pure false splits (43.8%), 8/32 mixed detections (25.0%).
-- The filter removed seven false alerts but added no detections.
-- Pure curved arc 7/8 baseline false splits, 2/8 after filter; pure ring 0/8; pure skewed 6/8 baseline, 5/8 after; pure two-lobed bridge (one semantic group) 8/8 baseline, 7/8 after.
-- Only clearly separated mixed data detected (8/8); partial overlap, irrelevant dimensions, scale imbalance each 0/8.
+## Implementation
 
-## Conclusion
+- Pairwise geometry and structured-attribute channels are evaluated independently.
+- Four fields: function, shape, material, usage; require at least three shared fields.
+- Attribute status is SAME_CANDIDATE, DIFFERENT_CANDIDATE, UNKNOWN_INSUFFICIENT, or UNKNOWN_CONFLICT.
+- Seven scenarios × eight seeds (101–108) = 56 datasets; 48 observations and 1,128 pairs per dataset.
+- Includes one semantic group with two distant geometry modes, distinct groups with overlapping geometry, attribute collision, missing fields, conflicting profiles, and noisy attributes.
+- Hidden labels post-hoc only; production `nca/concepts.py` unchanged.
+- Added evaluator, seven tests, bilingual docs, CI step and artifact.
 
-The fixed two-means/silhouette plus projection-gap rule is not a reliable general cluster-integrity diagnostic. A geometrically multimodal cluster may still represent one semantic group. No production `nca/concepts.py` change and no automatic split/merge.
+## Validation status
 
-## Next research step
+Implementation and protocol committed. Do not claim results until exact-head Push and PR CI complete and the JSON artifact is downloaded and parsed.
 
-NCA-2.0q should stop treating geometric cluster splitting as semantic concept discovery. Investigate what additional independent evidence is needed to distinguish geometric modes from semantic categories, using explicitly supplied context/attributes or prediction consistency, while retaining UNKNOWN when evidence is absent. Keep the current geometric diagnostic evaluator-only.
+## Next step
+
+Compare per-channel accuracy and coverage, with special attention to geometry/attribute disagreement and attribute-collision non-identifiability. SAME_CANDIDATE is only a proposal, never a final identity assertion.
