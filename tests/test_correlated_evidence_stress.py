@@ -7,6 +7,10 @@ from experiments.evaluate_correlated_evidence_stress import (
 
 
 class CorrelatedEvidenceStressTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.result = self.result
+
     def test_channel_error_marginal_is_preserved(self):
         import random
         for rho in CORRELATIONS:
@@ -43,9 +47,9 @@ class CorrelatedEvidenceStressTests(unittest.TestCase):
     def test_empirical_marginal_error_rates_stay_near_target(self):
         result = run_experiment()
         self.assertTrue(all(
-            abs(row["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
-            and abs(row["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
-            for row in result["runs"]
+            abs(result["grouped_summary"][str(rho)]["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
+            and abs(result["grouped_summary"][str(rho)]["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
+            for rho in CORRELATIONS
         ))
         self.assertTrue(result["assertions"]["joint_error_rate_increases_with_correlation"])
 
