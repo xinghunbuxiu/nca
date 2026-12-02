@@ -60,17 +60,29 @@ class EvidenceLifecycle:
 
         introduced = {}
         closed = {}
+        event_fields = {
+            "OBSERVATION_REJECTED": {"sequence", "type", "source", "text", "status", "reason"},
+            "OBSERVED": {"sequence", "type", "evidence_id", "source", "statement"},
+            "RETRACTED": {"sequence", "type", "evidence_id", "reason"},
+            "CORRECTED": {"sequence", "type", "old_evidence_id", "new_evidence_id",
+                          "source", "reason", "statement"},
+        }
         for index, event in enumerate(self.events, start=1):
             if not isinstance(event, dict):
                 raise ValueError("invalid evidence lifecycle event")
             if event.get("sequence") != index:
                 raise ValueError("event sequence must be contiguous and ordered")
             event_type = event.get("type")
-            if event_type not in {"OBSERVED", "OBSERVATION_REJECTED", "RETRACTED", "CORRECTED"}:
-                raise ValueError("invalid evidence lifecycle event")
+            if event_type not in event_fields or set(event) != event_fields[event_type]:
+                raise ValueError("invalid evidence lifecycle event schema")
             if event_type == "OBSERVATION_REJECTED":
-                if not isinstance(event.get("source"), str) or not isinstance(event.get("reason"), str):
-                    raise ValueError("rejected observation event requires source and reason")
+                source, statement = event.get("source"), event.get("text")
+                if not isinstance(source, str) or not isinstance(statement, str):
+                    raise ValueError("rejected observation event requires source and text")
+                parsed = parse_sentence(statement, source)
+                if (parsed.fact is not None or event.get("status") != parsed.status
+                        or event.get("reason") != parsed.reason):
+                    raise ValueError("rejected observation event does not match parser result")
                 continue
             if event_type == "OBSERVED":
                 evidence_id = event.get("evidence_id")
