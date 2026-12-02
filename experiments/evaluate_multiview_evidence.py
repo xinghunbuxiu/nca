@@ -270,7 +270,7 @@ def run_experiment():
         ),
         "nonidentifiability_control_included": (
             summary["identical_observables_distinct_truth"]["evidence_status_counts"]
-            is not None
+            ["NON_IDENTIFIABLE_OVERLAP"] > 0
         ),
         "production_learner_unchanged": True,
     }
