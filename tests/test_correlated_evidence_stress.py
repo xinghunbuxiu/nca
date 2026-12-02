@@ -9,7 +9,7 @@ from experiments.evaluate_correlated_evidence_stress import (
 class CorrelatedEvidenceStressTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.result = self.result
+        cls.result = run_experiment()
 
     def test_channel_error_marginal_is_preserved(self):
         import random
