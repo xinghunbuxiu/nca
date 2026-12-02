@@ -149,6 +149,15 @@ def evaluate_case(seed: int, scenario: str):
     }
 
 
+def _mean_metric(cases, channel, key):
+    values = [
+        case[channel][key]
+        for case in cases
+        if case[channel][key] is not None
+    ]
+    return sum(values) / len(values) if values else None
+
+
 def run_experiment():
     cases = [evaluate_case(seed, scenario) for scenario in SCENARIOS for seed in SEEDS]
     scenario_summary = {}
@@ -157,11 +166,11 @@ def run_experiment():
         scenario_summary[scenario] = {
             "case_count": len(subset),
             "geometry": {
-                key: sum(case["geometry"][key] for case in subset) / len(subset)
+                key: _mean_metric(subset, "geometry", key)
                 for key in ("coverage", "accuracy_when_decided", "false_same_candidates", "false_different_candidates")
             },
             "attributes": {
-                key: sum(case["attributes"][key] for case in subset) / len(subset)
+                key: _mean_metric(subset, "attributes", key)
                 for key in ("coverage", "accuracy_when_decided", "false_same_candidates", "false_different_candidates")
             },
         }
