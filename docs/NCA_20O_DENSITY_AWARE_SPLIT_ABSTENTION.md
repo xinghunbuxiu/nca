@@ -26,3 +26,17 @@ This is a heuristic geometric filter, not a general density estimator or semanti
 `python -m unittest tests.test_density_aware_split_abstention -v`
 
 `python -m experiments.evaluate_density_aware_split_abstention`
+
+
+## Exact-head results
+
+- Exact implementation HEAD `8cb60adf88b9d7098bbba5dd233508a4f2e559a0` passed Push Run #46843564285 and PR Run #46843586556. PR artifact `15585777877` was downloaded and parsed; all five evaluator assertions passed.
+- 64 cases on new seeds 71–78. Baseline at silhouette 0.55: 10/24 pure false splits (41.7%) and 16/40 mixed detections (40.0%).
+- With the fixed projection-gap ratio threshold 5.0: 6/24 pure false splits (25.0%) and 16/40 mixed detections (40.0%). Thus four baseline false split alerts were filtered without losing the 16 detections in this sample.
+- Pure elongated: baseline 3/8, corroborated 0/8. Pure skewed: baseline 7/8, corroborated 6/8. Pure isotropic: 0/8 for both.
+- Clear mixed: 8/8 retained; unequal-density mixed: 8/8 retained. Partial-overlap, irrelevant-dimension, and scale-imbalance mixtures remain 0/8 detected by the baseline and corroborated method.
+- Mean gap ratios: clear mixed 55.61; unequal-density mixed 42.67; partial overlap 2.98; irrelevant dimensions 5.82; scale imbalance 2.16; pure elongated 2.96; pure skewed 13.84; pure isotropic 2.84.
+
+## Interpretation
+
+The gap filter reduced false split alerts by 40% relative to the baseline count (10 to 6) without reducing the baseline's 16 mixed detections on these new seeds. However, it did not solve skewed-unimodal false splits (6/8 remain) or recover mixtures that the baseline silhouette test already misses. The result is a useful but incomplete filter, not a general density estimator or semantic purity proof. No production integration or automatic split/merge is justified.

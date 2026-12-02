@@ -410,3 +410,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Use new deterministic seeds; do not tune thresholds using hidden labels from the evaluation set.
 - A reduction in false splits is not a success if useful mixture detection collapses. Report both sides of the tradeoff.
 - This method is not a general density estimator and may fail on curved, non-convex, or overlapping clusters.
+
+
+## NCA-2.0o density-gap corroboration rule
+
+- Compare baseline silhouette alerts with corroborated alerts; never replace the baseline result silently.
+- A corroborated split requires both silhouette ≥ 0.55 and centroid-axis projection-gap ratio ≥ 5.0 in this research protocol.
+- Report pure false splits and mixed detections separately. A reduction in false alerts is not sufficient if detection collapses.
+- NCA-2.0o reduced pure false splits from 10/24 to 6/24 on new synthetic seeds while retaining 16/40 mixed detections, but six skewed-pure false splits remained.
+- The gap ratio is a heuristic, not a general density estimator. Validate on untouched seeds and curved/non-convex controls before considering any broader use.
+- Keep production ConceptLearner unchanged; no automatic split/merge.

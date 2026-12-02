@@ -2434,3 +2434,39 @@ Two groups of beads may leave a visible empty space between them. But if one pil
 
 ### Next question
 After results, determine whether the corroboration reduces false splits at an acceptable detection cost. If so, validate on a separate seed set and additional curved/non-convex controls. If not, preserve the negative result and do not keep adding ad hoc thresholds.
+
+
+---
+
+## 2026-12-02 — NCA-2.0o density-gap corroboration: exact-head results
+
+### Problem and decomposition
+NCA-2.0n showed high false split rates for elongated/skewed pure distributions and low detection for partial-overlap, irrelevant-dimension, and scale-imbalance mixtures. NCA-2.0o tests whether a projection-gap ratio can filter some false splits without reducing detections on a new seed set.
+
+### Hypotheses and decisions
+Hypothesis: a real separated mixture may leave a larger low-density gap along the two-means centroid axis than an arbitrary partition of one continuous distribution. Decision: keep silhouette threshold 0.55 and gap-ratio threshold 5.0 fixed; compare baseline and corroborated outputs; no hidden-label tuning and no production changes.
+
+### Implementation
+- Added density-gap evaluator, six focused tests, bilingual protocol docs, and CI artifact.
+- Eight scenarios × eight new seeds (71–78) = 64 cases.
+- Branch `research/nca-2-0o-density-aware-split-abstention`; PR #27 https://github.com/xinghunbuxiu/nca/pull/27.
+- Exact implementation HEAD `8cb60adf88b9d7098bbba5dd233508a4f2e559a0`.
+
+### Experiment and evidence
+- Push Run #46843564285 and PR Run #46843586556 passed. PR artifact `15585777877` was downloaded and parsed; all five evaluator assertions passed.
+- Baseline: 10/24 pure false splits (41.7%); 16/40 mixed detections (40.0%).
+- Density-gap corroboration: 6/24 pure false splits (25.0%); 16/40 mixed detections (40.0%). Four false alerts filtered; no baseline detections lost in this sample.
+- Elongated pure false split fell 3/8→0/8; skewed pure remained 6/8 after filtering (baseline 7/8).
+- Clear and unequal-density mixtures retained 8/8 detections each. Partial-overlap, irrelevant-dimension, and scale-imbalance mixtures remained 0/8.
+- These are synthetic, small-sample results. No general density-estimation or semantic identity claim.
+
+### Failures, corrections, and limits
+- No CI failure at the exact implementation HEAD. The filter is incomplete: six skewed pure cases still produce corroborated split signals; the method does not recover mixtures that fail the baseline silhouette threshold.
+- The projection-gap ratio is sensitive to projection axis, sample spacing, shape, and density. It is not a general cluster validity measure.
+- No production integration or automatic split/merge.
+
+### Learning-story seed
+A large pile of one kind of sand can have a narrow gap after a careless shovel cut. Two different piles can be touching and leave no visible gap. A gap is evidence to inspect, not proof of two kinds. Ask: “Can we trust the gap if the shape is curved?” The sand/shovel is an analogy, not the algorithm.
+
+### Next question
+NCA-2.0p: validate the fixed rule on an untouched seed set and add curved/non-convex and multi-lobed pure controls. Keep thresholds frozen. If performance does not generalize, record the limitation rather than adding per-case exceptions.
