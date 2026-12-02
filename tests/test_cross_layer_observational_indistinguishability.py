@@ -22,6 +22,10 @@ class CrossLayerObservationalIndistinguishabilityTests(unittest.TestCase):
 
     def test_paired_hidden_worlds_share_identical_observable_bytes(self):
         visible = observable_input(self.package)
+        self.assertNotEqual(
+            self.fixture.hidden_worlds["independent_control"],
+            self.fixture.hidden_worlds["shared_control"],
+        )
         self.assertEqual(canonical_bytes(visible), canonical_bytes(observable_input(self.package)))
         self.assertNotIn("hidden_worlds", visible)
 
