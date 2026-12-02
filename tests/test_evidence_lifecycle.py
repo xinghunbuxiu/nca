@@ -131,6 +131,25 @@ class EvidenceLifecycleTests(unittest.TestCase):
             EvidenceLifecycle.restore(snapshot)
 
 
+    def test_restore_rejects_observation_statement_fact_mismatch(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["statement"] = "树属于动物"
+
+        with self.assertRaisesRegex(ValueError, "observation statement"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_correction_statement_fact_mismatch(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(old_id, "树属于植物", "source-A", "corrected")
+        snapshot = ledger.snapshot()
+        snapshot["events"][-1]["statement"] = "树属于动物"
+
+        with self.assertRaisesRegex(ValueError, "correction statement"):
+            EvidenceLifecycle.restore(snapshot)
+
     def test_restore_rejects_retraction_before_observation(self):
         ledger = EvidenceLifecycle()
         evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
