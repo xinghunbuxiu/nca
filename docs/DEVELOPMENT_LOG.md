@@ -2165,3 +2165,17 @@ Three clues help a child decide whether two map pieces belong together: a road b
 
 ### Next
 Run dedicated tests and full CI. Inspect signal agreement and trade-offs per scenario. If consensus fails to reduce false merges without unacceptable loss of legitimate repairs, retain abstention and investigate better independent evidence rather than tune thresholds against hidden labels.
+
+
+### NCA-2.0j — measured results and decision (validated HEAD 34ce9a5)
+
+- Branch: `research/nca-2-0j-multi-signal-merge-abstention`; PR #22 remains open/unmerged.
+- Exact tested HEAD: `34ce9a523113aff33cf790237ae6c89e0b05f348`.
+- Push Run #46811311934 and PR Run #46811318139 both succeeded.
+- Full repository suite 275/275; dedicated tests 4/4; evaluator assertions 5/5.
+- Artifact `nca-2-0j-multi-signal-merge-abstention-results`, ID `15570528019`, valid JSON.
+- Elongated scenario: baseline F1 0.363; geometry-only 0.531; bridge 0.380; stability 0.363; feature robustness 0.484; two-of-three and all-three conservative 0.363.
+- Overlapping distinct scenario: baseline F1 0.850 / 782 false-positive pairs; geometry-only 0.778 / 2,534; bridge 0.850 / 782; stability 0.844 / 1,142; feature robustness 0.838 / 1,502; two-of-three 0.844 / 1,142; all-three conservative 0.850 / 782.
+- Elongated candidates: bridge 1/10, stability 0/10, feature robustness 7/10. Overlap candidates: bridge 0/4, stability 1/4, feature robustness 2/4.
+- Decision: no production auto-merge. Conservative all-three policy avoided added false positives but also repaired none of the elongated fragmentation. Two-of-three consensus retained false merges. Keep unresolved/abstain as the safe outcome and seek new evidence rather than tuning against hidden labels.
+- The final exact-HEAD run followed a lightweight-test refactor; the earlier c638 implementation commit also passed the full evaluator and dedicated 4-test suite. The current exact HEAD passed 275 full tests and 4 dedicated tests.

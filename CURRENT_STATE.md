@@ -3,22 +3,29 @@
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0j-multi-signal-merge-abstention`  
-**Current branch HEAD:** `c6389286a89e8bf02a852c1b74dc9215081dc1d2` (NCA-2.0j initial implementation; exact-HEAD CI pending).  
+**Current tested HEAD:** `34ce9a523113aff33cf790237ae6c89e0b05f348`.  
+**Push Run #46811311934:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811311934  
+**PR Run #46811318139:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811318139  
+**Validation:** full suite 275/275; dedicated NCA-2.0j tests 4/4; evaluator assertions 5/5.  
+**NCA-2.0j artifact:** `nca-2-0j-multi-signal-merge-abstention-results`, ID `15570528019`.  
 **Current PR:** [PR #22](https://github.com/xinghunbuxiu/nca/pull/22) — open, unmerged.  
 **Previous PR #21:** [NCA-2.0i](https://github.com/xinghunbuxiu/nca/pull/21) — open, unmerged.  
 **Base HEAD:** `0fbcc4014cdd25ec06c2dbd0cda2b9c4cff1ab7a`; its Push Run #428 and PR Run #429 succeeded.  
 **PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge.
 
-## Active research — NCA-2.0j
+## Active research — NCA-2.0j measured conclusion
 
-- Question: can multiple label-free diagnostics improve on the single geometric merge proposal from NCA-2.0i, and when should the system abstain?
-- Signals: local kNN bridge support, repeated-resampling stability, and anisotropic feature-space stress robustness.
-- Policies: geometry only, each auxiliary signal alone, two-of-three consensus, and all-three conservative abstention.
-- Four synthetic scenarios × eight deterministic seeds. Hidden labels are used only after proposals are fixed for pairwise scoring.
-- Production `nca/concepts.py` remains unchanged. Signal agreement is not proof of truth or statistical independence.
-- NCA-2.0i validated implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`: 271 tests, 4 dedicated tests, 7 evaluator assertions; final artifact ID `15570081023`.
-- Exact NCA-2.0j implementation and full CI evidence are pending. Do not report results before matching-HEAD CI and artifact validation.
-- A documentation update briefly replaced historical handoff/log/memory content instead of appending. The full original files from base HEAD `0fbcc4014cdd25ec06c2dbd0cda2b9c4cff1ab7a` are being restored, then this active handoff is prepended and new log/memory entries appended. Preserve this correction in the research record.
+- Tested four synthetic scenarios × eight deterministic seeds.
+- Geometry-only improves elongated-fragmentation F1 0.363→0.531 but worsens overlapping-distinct F1 0.850→0.778 (false-positive pairs 782→2,534).
+- Two-of-three consensus still worsens overlap F1 to 0.844 and does not repair elongated fragmentation.
+- All-three conservative abstention adds no false-positive pairs over baseline, but makes no elongated repair proposals. Safety improves only by abstaining; recall/coverage does not.
+- No evidence supports automatic production merge. Keep `nca/concepts.py` unchanged; expose unresolved/abstain rather than force merges.
+- Auxiliary signals are not proven independent or truthful. Synthetic numeric results do not demonstrate semantic understanding or general intelligence.
+- Exact current tested HEAD and CI evidence are listed above. Documentation-only handoff commit may follow; do not replace the tested code SHA with an unverified claim.
+
+A documentation-update attempt initially overwrote historical state/log/memory content. The complete original files from base HEAD `0fbcc4014cdd25ec06c2dbd0cda2b9c4cff1ab7a` were restored before the tested HEAD; the correction is preserved in DEVELOPMENT_LOG. All earlier milestone records remain present.
+
+---
 
 ---
 

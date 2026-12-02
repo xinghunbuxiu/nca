@@ -311,3 +311,12 @@ At the end of a work session:
 - Keep production ConceptLearner unchanged until evidence across controls supports a safe change.
 - Hidden synthetic labels may only be used after candidate proposals are fixed.
 - When signals conflict, an explicit unresolved/abstain outcome is preferable to an invented merge.
+
+
+### NCA-2.0j measured result and production boundary
+
+- Exact tested HEAD `34ce9a523113aff33cf790237ae6c89e0b05f348`; Push Run #46811311934 and PR Run #46811318139 succeeded; 275 full tests, 4 dedicated tests, 5 evaluator assertions; artifact ID `15570528019`.
+- Geometry-only repaired elongated synthetic fragmentation (F1 0.363→0.531) but worsened overlapping distinct groups (F1 0.850→0.778; false-positive pairs 782→2,534).
+- Two-of-three consensus still worsened overlap F1 (0.844) and produced no elongated repair. All-three conservative abstention did not add false positives but also produced no elongated repair.
+- Do not add automatic merge to production ConceptLearner. Keep ambiguous candidates unresolved and explicitly abstain when evidence is insufficient.
+- Signal agreement is not proof of independence, truth, semantic identity, or causal explanation.

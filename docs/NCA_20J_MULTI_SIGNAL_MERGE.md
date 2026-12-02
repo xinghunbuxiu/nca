@@ -44,3 +44,39 @@ A child has three clues before joining two pieces of a map: do roads connect acr
 `python -m unittest tests.test_multi_signal_merge -v`
 
 `python -m experiments.evaluate_multi_signal_merge`
+
+
+## Measured results — validated
+
+Exact tested branch HEAD: `34ce9a523113aff33cf790237ae6c89e0b05f348`. Push Run #46811311934 and PR Run #46811318139 both succeeded. Full repository suite: 275/275 tests; dedicated NCA-2.0j suite: 4/4 tests; evaluator assertions: 5/5. Final JSON artifact: `nca-2-0j-multi-signal-merge-abstention-results`, ID `15570528019`.
+
+### Main results
+
+Mean pairwise F1 and total false-positive pairs across eight seeds:
+
+| Scenario | Baseline F1 / FP | Geometry only F1 / FP | Bridge F1 / FP | Stability F1 / FP | Feature robustness F1 / FP | Two-of-three F1 / FP | All-three F1 / FP |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Elongated single concept | 0.363 / 0 | 0.531 / 0 | 0.380 / 0 | 0.363 / 0 | 0.484 / 0 | 0.363 / 0 | 0.363 / 0 |
+| Nearby distinct concepts | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 |
+| Overlapping distinct concepts | 0.850 / 782 | 0.778 / 2,534 | 0.850 / 782 | 0.844 / 1,142 | 0.838 / 1,502 | 0.844 / 1,142 | 0.850 / 782 |
+| Well-separated distinct concepts | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 | 1.000 / 0 |
+
+FP counts are totals across the eight seeds, not per-seed rates. In the overlapping scenario, geometry-only adds 1,752 false-positive pairs over the baseline. Stability-only adds 360; feature-robustness-only adds 720; two-of-three consensus adds 360. The all-three conservative policy adds none—but it also makes no repair proposals in the elongated scenario.
+
+### Candidate signal support
+
+- Elongated scenario: 10 geometric candidate pairs; bridge passed 1/10, resampling stability 0/10, feature robustness 7/10.
+- Overlapping scenario: 4 geometric candidate pairs; bridge passed 0/4, resampling stability 1/4, feature robustness 2/4.
+- Nearby and well-separated controls produced no geometric candidates.
+
+### Interpretation
+
+1. Geometry-only is the most useful repair signal for elongated fragmentation in this finite synthetic test (F1 0.363→0.531), but it harms overlapping distinct concepts (0.850→0.778).
+2. Bridge and stability filters reject nearly all useful elongated candidates. Feature robustness retains some repairs but still allows false merges in overlap.
+3. Two-of-three consensus does not resolve the trade-off: it leaves elongated fragmentation unrepaired and still lowers overlap F1 to 0.844.
+4. All-three conservative abstention avoids additional false merges, but does not improve the baseline partition. This is a safety/coverage trade-off, not a successful merge learner.
+5. No auxiliary signal is demonstrated to be independent, truthful, or sufficient for semantic identity. Agreement among signals is not proof.
+
+### Decision
+
+Do not add automatic concept merging to production `ConceptLearner`. Keep candidate pairs as diagnostics only. Where evidence conflicts or fails the conservative gate, retain the existing partition and expose an unresolved/abstain state rather than force a merge. Future work should seek genuinely new evidence, not tune these thresholds against hidden labels.
