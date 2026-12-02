@@ -65,7 +65,8 @@ def evaluate_condition(name, counts, sigma):
             concept.concept_id: [by_id[oid] for oid in concept.member_ids]
             for concept in learner.concepts
         }
-        density = fit_density_thresholds(members)
+        density_eligible = {cid: rows for cid, rows in members.items() if len(rows) > 5}
+        density = fit_density_thresholds(density_eligible) if density_eligible else {}
         margin = fit_boundary_threshold(members)
         prototypes = {concept.concept_id: concept.prototype for concept in learner.concepts}
 
@@ -96,7 +97,24 @@ def evaluate_condition(name, counts, sigma):
         for policy in POLICIES:
             accepted_known = accepted_ood = correct = 0
             for row, label in known_points + ood_points:
-                prediction = classify(row, learner, members, density, margin, policy)
+                if policy == "local_density":
+                    ranked = sorted(
+                        ((sum((a - b) ** 2 for a, b in zip(row.values, concept.prototype)) ** 0.5,
+                          concept.concept_id)
+                         for concept in learner.concepts),
+                        key=lambda item: (item[0], item[1]),
+                    )
+                    best_id = ranked[0][1]
+                    if best_id not in density:
+                        prediction = {
+                            "accepted": False,
+                            "concept_id": None,
+                            "reason": "insufficient_density_calibration_support",
+                        }
+                    else:
+                        prediction = classify(row, learner, members, density, margin, policy)
+                else:
+                    prediction = classify(row, learner, members, density, margin, policy)
                 if prediction["accepted"]:
                     if label is None:
                         accepted_ood += 1
@@ -109,9 +127,11 @@ def evaluate_condition(name, counts, sigma):
                 "selective_accuracy": correct / accepted_known if accepted_known else None,
             }
         scores["calibration"] = {
-            "density_threshold_mean": sum(density.values()) / len(density),
-            "density_threshold_min": min(density.values()),
-            "density_threshold_max": max(density.values()),
+            "density_threshold_mean": sum(density.values()) / len(density) if density else None,
+            "density_threshold_min": min(density.values()) if density else None,
+            "density_threshold_max": max(density.values()) if density else None,
+            "density_calibrated_concepts": len(density),
+            "density_uncalibrated_concepts": len(members) - len(density),
             "prototype_margin_threshold": margin,
             "concept_count": len(learner.concepts),
             "concept_supports": sorted(len(rows) for rows in members.values()),
