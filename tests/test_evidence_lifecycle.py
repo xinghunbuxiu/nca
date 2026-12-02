@@ -178,5 +178,43 @@ class EvidenceLifecycleTests(unittest.TestCase):
             EvidenceLifecycle.restore(snapshot)
 
 
+    def test_restore_rejects_tampered_rejected_observation_status(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("我猜树可能属于动物", "user")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["status"] = "PARSED"
+
+        with self.assertRaisesRegex(ValueError, "rejected observation event"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_tampered_rejected_observation_reason(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("我猜树可能属于动物", "user")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["reason"] = "fabricated parser reason"
+
+        with self.assertRaisesRegex(ValueError, "rejected observation event"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_extra_event_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["hidden_truth"] = "树属于动物"
+
+        with self.assertRaisesRegex(ValueError, "event schema"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_extra_rejected_event_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("我猜树可能属于动物", "user")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["trusted"] = True
+
+        with self.assertRaisesRegex(ValueError, "event schema"):
+            EvidenceLifecycle.restore(snapshot)
+
+
+
 if __name__ == "__main__":
     unittest.main()
