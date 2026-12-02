@@ -111,3 +111,11 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Test commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937` adds duplicate observation, duplicate retraction, omitted introduction, and intentionally accepted omission of a rejected-only event tests.
 - The rejected-only omission test documents a real integrity boundary: without a cryptographic commitment/external checkpoint, restore cannot know a rejected observation was deleted because it created no evidence record.
 - CI for the test commit was not yet confirmed at the time of this entry. Do not claim pass until exact-SHA Push and PR workflows complete.
+
+
+### NCA-2.0z-EVENT-HISTORY-02 — CI failure retained; correction pending
+
+- Push #46913644614 and PR #46913660414 for code commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937` both failed after 421 tests, with one diagnostic-precedence failure in `test_restore_rejects_duplicate_observation_event`.
+- Duplicate OBSERVED event was rejected, but creation-order validation ran before duplicate-introduction detection. The same failure persisted on later heads `418afa20b4a720089836a69878fe1c732e9ab4dc` and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877`; see experiment archive amendment for exact runs and classification.
+- Fix commit: `13928c6d9620cd6dbf9a356798becb03c0039a9f`, with duplicate detection now preceding sequential-ID validation.
+- Archive and development log amended without replacing the original failed results. Exact-SHA Push/PR CI for the fix is still required; do not mark this experiment passed yet.
