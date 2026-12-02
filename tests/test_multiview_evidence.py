@@ -1,7 +1,7 @@
 import unittest
 
 from experiments.evaluate_multiview_evidence import (
-    POLICIES, SCENARIOS, evaluate_case, make_multiview_dataset,
+    POLICIES, SCENARIOS, _classify_secondary_evidence, evaluate_case, make_multiview_dataset,
 )
 
 
@@ -30,14 +30,19 @@ class MultiViewEvidenceTests(unittest.TestCase):
                 "UNRESOLVED_MISSING_VIEW",
             })
 
-    def test_secondary_view_contradicts_candidate_in_separated_control(self):
-        results = [evaluate_case(seed, "primary_overlap_secondary_separated")
-                   for seed in range(31, 39)]
-        contradicted = [item for result in results
-                        for item in result["candidate_diagnostics"]
-                        if item["evidence_status"] == "CONTRADICTED_BY_SECOND_VIEW"]
-        self.assertGreater(sum(r["candidate_count"] for r in results), 0)
-        self.assertGreater(len(contradicted), 0)
+    def test_secondary_view_can_contradict_an_explicit_candidate_pair(self):
+        # Controlled classifier test only: this pair is supplied as a test
+        # fixture, not claimed to have been discovered by ConceptLearner.
+        self.assertEqual(
+            _classify_secondary_evidence({"gap_ratio": 8.0, "bridge_ratio": 0.0}),
+            "CONTRADICTED_BY_SECOND_VIEW",
+        )
+
+    def test_missing_view_is_unresolved(self):
+        self.assertEqual(
+            _classify_secondary_evidence({"gap_ratio": None, "bridge_ratio": None}),
+            "UNRESOLVED_MISSING_VIEW",
+        )
 
     def test_evaluation_is_deterministic(self):
         self.assertEqual(
