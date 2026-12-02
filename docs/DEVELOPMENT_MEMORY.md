@@ -530,3 +530,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - 48/48 combinations matched and 1,000 seeded fuzz cases preserved invariants.
 - Candidate consensus requires complete declared lineage and equal decisive channel statuses. Unknown/conflicting/incomplete inputs remain explicit UNKNOWN or conflict.
 - This only proves implementation/specification agreement. It cannot validate the truth, independence, or semantic meaning of upstream evidence. Never equate software consistency with world truth.
+
+
+
+## NCA-2.0u durable memory — agreement can amplify shared errors
+
+- Two channels with fixed individual error rates do not remain equally informative when their errors are dependent.
+- Vary joint error dependence while holding each marginal error rate fixed; report false consensus separately from disagreement and UNKNOWN.
+- Declared provenance completeness does not prove real source independence.
+- Hidden truth and actual source-dependency labels are evaluator-only. Never leak them into the decision path.
+- Synthetic stress results are sensitivity evidence, not a real-world error-rate estimate.

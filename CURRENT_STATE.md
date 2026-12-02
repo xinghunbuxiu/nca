@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0t-fusion-state-machine-validation`  
+**Active branch:** `research/nca-2-0u-correlated-evidence-stress`  
 **Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
 **Current experiment:** NCA-2.0q structured attribute evidence boundary.  
 **PR:** pending exact-head CI and artifact inspection.  
@@ -130,3 +130,31 @@ PR #33 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/33
 ## NCA-2.0t exact-head result
 
 Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63 passed Push #46853052947 and PR #46853084990 (73/73 steps each), full suite 345 tests, focused suite 8 tests. Exhaustive matrix 48/48 matches; 1,000 seeded fuzz cases pass; all 8 assertions pass. Push artifact #15589847386 and PR artifact #15590248463 were downloaded and matched. Production fusion/learning modules unchanged. This validates the finite decision policy, not truth or independence of upstream evidence. PR #33 remains open/unmerged.
+
+
+
+## NCA-2.0u — correlated upstream evidence stress
+
+### Question
+
+Can agreement-based fusion remain reliable when geometry and attribute errors become correlated while their marginal error rates stay fixed?
+
+### Protocol
+
+- 10 seeds × 5 correlation parameters × 2,000 pairs = 100,000 synthetic pair cases.
+- Fixed 12% marginal error rate per channel, 5% missingness per channel.
+- Shared-error mixture varies joint error frequency while preserving channel marginals.
+- Complete declared lineage is supplied; actual source dependency is hidden and not falsely asserted as known.
+- Hidden pair truth is used only after decisions for evaluation.
+
+### Implementation
+
+Evaluator, 8 focused tests, bilingual docs, README, CI artifact, state/log/memory updates. Production fusion and learning modules unchanged.
+
+### Validation
+
+Exact-head Push/PR CI and artifact inspection pending.
+
+### PR
+
+Pending PR creation after branch validation.

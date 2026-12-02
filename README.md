@@ -251,3 +251,12 @@ NCA-2.0t exhausts all 48 combinations of geometry, attribute, and lineage status
 ## NCA-2.0t validated — exhaustive fusion state machine
 
 Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63 passed Push/PR CI (345 full tests, 8 focused tests, 73/73 workflow steps each). The 48-state matrix matched an independent specification with zero mismatches; 1,000 seeded fuzz cases and all 8 assertions passed. Both artifacts were downloaded and matched. This validates software policy execution only, not evidence truth or source independence. See bilingual NCA-2.0t docs and PR #33.
+
+
+
+## NCA-2.0u — Correlated upstream evidence stress
+
+NCA-2.0u tests how false consensus changes when geometry and attribute channels have correlated errors but fixed marginal error rates. It uses 10 seeds × 5 correlation settings × 2,000 pairs (100,000 total), with 12% error per channel and 5% missingness. The synthetic model is not a real-world error estimate.
+
+- [English protocol](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.md) / [中文协议](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.zh-CN.md)
+- Evaluator: `python -m experiments.evaluate_correlated_evidence_stress`

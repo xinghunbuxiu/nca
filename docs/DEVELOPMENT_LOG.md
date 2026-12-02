@@ -2744,3 +2744,35 @@ After validating the fusion state machine, test whether its candidate coverage a
 ### Interpretation
 
 The implementation conforms to its finite decision table for all enumerated inputs. This is a software correctness result, not evidence truth. Upstream signals can still be correlated, spoofed, or observationally indistinguishable. No production identity logic was changed and no production decision is authorized.
+
+
+
+## 2026-12-02 — NCA-2.0u correlated upstream evidence stress
+
+### Problem
+
+NCA-2.0s showed that two channels can agree incorrectly under identical observable collisions or spoofed lineage. NCA-2.0t proved the fusion state machine follows its policy, but this does not make upstream evidence independent. Need isolate the effect of correlated channel errors from changes in individual channel quality.
+
+### Hypothesis and decomposition
+
+Hold each channel's marginal error rate constant at 12%; vary only the probability of a shared error shock. Also include 5% missingness per channel. Balanced hidden SAME/DIFFERENT labels are evaluation-only. Declared lineage is marked complete in all cases, while actual source dependency remains hidden from the algorithm.
+
+### Decision and implementation
+
+Use a mixture model: with probability rho both channels share one Bernoulli(0.12) error; otherwise each has an independent Bernoulli(0.12) error. Ten seeds × five rho settings × 2,000 pairs = 100,000 pairs. Record candidate coverage, accuracy, false SAME/DIFFERENT and false consensus. Add eight focused tests and CI artifact. No production code changes.
+
+### Experiment
+
+Pending exact-head CI and artifact inspection.
+
+### Limits
+
+This is a synthetic stress model, not a real-world error estimate. It measures sensitivity to dependence under a deliberately simple error model; it does not estimate the real dependence between geometry and attributes or validate the source independence claim.
+
+### Learning-story seed
+
+Two witnesses may repeat the same rumor. Counting them as two independent confirmations is wrong if both copied the same original. The experiment changes how often both channels share the same mistake while keeping each one's personal error rate fixed. This story is an analogy, not the mathematical mechanism.
+
+### Next
+
+Compare observed false consensus to the theoretical joint-error baseline, inspect coverage/accuracy tradeoffs, then test whether any additional evidence can detect dependency without using hidden labels.
