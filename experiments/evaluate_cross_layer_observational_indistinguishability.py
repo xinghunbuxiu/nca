@@ -73,7 +73,7 @@ def _keypair(seed: int):
     return private, public
 
 
-def build_package() -> Package:
+def build_package() -> EvaluationFixture:
     private, registry = {}, {}
     for role, (source, key_id, seed) in ROLE_IDS.items():
         private[role], public = _keypair(seed)
