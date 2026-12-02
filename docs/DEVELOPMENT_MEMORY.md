@@ -71,3 +71,12 @@
 - Test-quality lesson: do not assume inference emits one proof path; validate semantic properties across all paths. For tamper tests, change coupled fields only when isolating the intended invariant, otherwise an earlier validator may correctly reject the fixture.
 - Keep distinctions explicit: append-only application-level history is not tamper-proof storage; a human/source correction is not autonomous truth discovery; source labels do not prove source independence.
 - Next attack surface: rejected-observation events, strict event schemas, malformed fact payloads, duplicate/reordered/extra events, longer correction chains, and restore after mixed retract/correct transitions.
+## Permanent experiment-history rule
+
+- Treat every NCA experiment as a durable research artifact, including failures, negative results, inconclusive results, superseded hypotheses, and invalid test fixtures.
+- Never delete or overwrite an earlier result to make the current narrative cleaner. Give new runs distinct identities; use dated amendments for corrections and retain the original evidence.
+- Record exact code SHA, inputs/fixture hashes, method, environment, commands, raw logs/results, CI IDs, artifact SHA-256, failure classification, limitations, and reproduction steps.
+- Classify implementation defects separately from test-oracle/fixture defects, environment failures, and scientific/hypothesis failures. A malformed fixture is not evidence of a system defect; a later passing run does not erase the earlier failure.
+- Child-facing growth-book content must be based on actual archived experiments and show attempts, mistakes, corrections, and uncertainty honestly.
+- Canonical policy: docs/EXPERIMENT_ARCHIVE_STANDARD.md.
+- NCA-2.0z exact HEAD f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558; evaluator artifacts matched byte-for-byte (1,014 bytes; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608). Four new strict-event-validation adversarial tests are included.
