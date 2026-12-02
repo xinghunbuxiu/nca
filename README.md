@@ -120,7 +120,7 @@ No license has been selected yet. Until one is added, the repository is publicly
 
 ## NCA-2.0h — Concept and calibration decomposition
 
-The evaluator separates concept-structure changes from rejection-threshold changes using three controlled modes: refit both, freeze reference concepts and recalibrate, or refit concepts while freezing reference calibration. It reports partition stability, prototype drift, coverage, selective accuracy, and OOD outcomes across four synthetic geometries. Production ConceptLearner remains unchanged.
+The evaluator separates concept-structure changes from rejection-threshold changes using three controlled modes: refit both, freeze reference concepts and recalibrate, or refit concepts while freezing reference calibration. All modes now use an equal 80% training budget; the first full-pool reference attempt is retained as a preliminary method correction, not final evidence. It reports partition stability, prototype drift, coverage, selective accuracy, and OOD outcomes across four synthetic geometries. Production ConceptLearner remains unchanged.
 
 Reproduce with `python -m unittest tests.test_rejection_decomposition -v` and `python -m experiments.evaluate_rejection_decomposition`.
 
