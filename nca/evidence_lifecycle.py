@@ -77,6 +77,9 @@ class EvidenceLifecycle:
                 record = record_by_id.get(evidence_id)
                 if record is None or record.fact.source != event.get("source"):
                     raise ValueError("observation event references unknown or mismatched evidence")
+                parsed = parse_sentence(event.get("statement", ""), event.get("source", ""))
+                if parsed.fact != record.fact:
+                    raise ValueError("observation statement does not match its evidence fact")
                 if evidence_id in introduced:
                     raise ValueError("evidence record has multiple introduction events")
                 introduced[evidence_id] = event_type
@@ -100,6 +103,9 @@ class EvidenceLifecycle:
                         or old_record.retraction_reason != event.get("reason")
                         or new_record.fact.source != event.get("source")):
                     raise ValueError("correction event does not match its evidence records")
+                parsed = parse_sentence(event.get("statement", ""), event.get("source", ""))
+                if parsed.fact != new_record.fact:
+                    raise ValueError("correction statement does not match replacement fact")
                 if old_id not in introduced or old_id in closed or new_id in introduced:
                     raise ValueError("correction must follow one active observation")
                 closed[old_id] = event_type
@@ -161,7 +167,8 @@ class EvidenceLifecycle:
         self.records[old_index] = EvidenceRecord(old.evidence_id, old.fact,
                                                  "SUPERSEDED", new_id, reason.strip())
         self._event("CORRECTED", old_evidence_id=evidence_id,
-                    new_evidence_id=new_id, source=source, reason=reason.strip())
+                    new_evidence_id=new_id, source=source, reason=reason.strip(),
+                    statement=replacement)
         return {"status": "CORRECTED", "old_evidence_id": evidence_id,
                 "new_evidence_id": new_id}
 
