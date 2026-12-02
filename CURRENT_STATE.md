@@ -230,5 +230,16 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Protocol: six base seeds × eight unstratified 80% subsamples = 48 fits per noise level; sigma 0.35/0.70; directional OOD, radial OOD, dense novel cluster, and ambiguous near-boundary known observations.
 - Measures threshold spread, known coverage, OOD acceptance/rejection, selective accuracy, false-confident rate, and per-observation outcome instability across resampled fits.
 - All calibration uses only the selected training observations. Synthetic group IDs are scoring-only after fitting. Production `nca/concepts.py` remains unchanged.
-- Workflow and artifact upload added; PR #19 creation and exact-HEAD CI validation pending.
+- Workflow and artifact upload added; PR #19 is open/unmerged. Exact implementation HEAD `2aad5c333e0df2de98b32a2b8616b06f847cc47d` passed Push Run #388 and PR Run #389: 263/263 tests and 5/5 evaluator assertions; artifact ID `15560622534`.
 - Next: inspect the four geometry results separately; do not collapse ambiguity and OOD into one label, and do not integrate any policy without repeatable cross-geometry evidence.
+
+
+### NCA-2.0g first measured findings
+
+- Clean training: local-density threshold mean/range 0.546/0.160; margin 3.685/0.473; exactly 3 discovered concepts.
+- Noisy training: density 1.060/0.312; margin 0.115/0.236; concept count mean 6.90 (5–9).
+- Prototype margin accepted 100% directional, 37% radial, and 0% dense-novel OOD in clean conditions; under noisy conditions it accepted 90.1%, 92.5%, and 79.3%, respectively.
+- Local density rejected all tested OOD in these synthetic geometries, but only covered 30.6–32.7% of ambiguous near-boundary known samples; accepted selective accuracy was 99.2–100%.
+- Fixed distance had 93–100% ambiguous-known coverage but only 67.9–69.6% selective accuracy.
+- Under noisy training, margin outcome instability reached 8.3–17.4%; density remained 1.5–4.2%.
+- These are finite synthetic observations; do not generalize to real OOD detection.
