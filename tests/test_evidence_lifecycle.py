@@ -15,7 +15,8 @@ class EvidenceLifecycleTests(unittest.TestCase):
         self.assertEqual(ledger.records[1].state, "ACTIVE")
         answer = ledger.query("树", "IS_A", "植物")
         self.assertEqual(answer["status"], "DIRECT")
-        self.assertEqual([p["facts"][0]["source"] for p in answer["proofs"]], ["source-B"])
+        self.assertTrue(answer["proofs"])
+        self.assertEqual({fact["source"] for proof in answer["proofs"] for fact in proof["facts"]}, {"source-B"})
 
     def test_correction_supersedes_without_erasing_original(self):
         ledger = EvidenceLifecycle()
