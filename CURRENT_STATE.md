@@ -62,3 +62,14 @@ Design, but do not yet implement, a verifier-initiated acquisition-challenge exp
 - Current NCA-2.0y head after initial implementation: da612726ff22d1270cc5a186212e69dd5133afad. CI pending.
 - Limit: this is a small deterministic symbolic composition test, not a broad language-generalization benchmark. Source labels do not prove real-world independence.
 - PR #39 remains open/unmerged. Do not merge without explicit user approval.
+
+
+## NCA-2.0z — append-only evidence lifecycle prototype (validation pending)
+
+- Branch: research/nca-2-0z-evidence-lifecycle-revision; based on validated NCA-2.0y HEAD c0270327253ad3a13a6e9b994d646be5142957a3.
+- Added isolated prototype nca/evidence_lifecycle.py. Production CognitiveCycle, FactMemory, InferenceEngine, fusion, and learners remain unchanged.
+- Semantics: stable evidence IDs; immutable historical facts; explicit ACTIVE / RETRACTED / SUPERSEDED states; scoped retraction; explicit correction with replacement link; active-only inference projection; snapshot/restore.
+- Added tests/test_evidence_lifecycle.py (7 focused tests), experiments/evaluate_evidence_lifecycle.py (6 evaluator assertions), bilingual docs, and CI branch/test/artifact wiring.
+- CI has not yet been observed for this branch. Do not claim validation until Push and PR workflows pass and their JSON artifacts are compared.
+- Known boundary: correction is an explicit source/human operation, not autonomous truth discovery. No authorization, trusted timestamp, distributed consensus, or tamper-proof storage.
+- Child-story seed: a mistaken tree classification is corrected without erasing the original note; the system uses only active evidence while preserving the revision trail.
