@@ -2404,3 +2404,69 @@ A single long ribbon can look like two piles when viewed from above; a crooked b
 
 ### Next question
 NCA-2.0o: compare robust standardization, density-aware validity, and conservative multi-signal abstention under the same frozen scenario suite. Use separate development and held-out seeds. Do not select the 0.75 threshold using the current hidden-label results.
+
+
+---
+
+## 2026-12-02 — NCA-2.0o density-gap corroboration (implementation pending validation)
+
+### Problem and decomposition
+NCA-2.0n showed that raw two-means/silhouette splits some elongated/skewed pure distributions and misses partial-overlap, irrelevant-dimension, and scale-imbalance mixtures. NCA-2.0o tests a simple corroborating signal: after two-means, project onto the centroid axis and compare the gap between nearest points in opposite groups with typical within-group spacing.
+
+### Hypotheses and decisions
+Hypothesis: a real separated mixture may contain a larger low-density gap than an arbitrary two-way partition of one continuous distribution. Counter-risk: the ratio is sample-size and geometry dependent and may fail for overlapping/non-convex mixtures. Decision: keep thresholds fixed (silhouette 0.55, gap ratio 5.0), use new seeds 71–78, and leave production unchanged.
+
+### Implementation
+- Added `experiments/evaluate_density_aware_split_abstention.py`.
+- Added six tests in `tests/test_density_aware_split_abstention.py`.
+- Added bilingual protocol docs and CI evaluation/artifact.
+- Reuses the NCA-2.0n eight scenario families with new seeds, 64 cases.
+- Branch `research/nca-2-0o-density-aware-split-abstention`, based on NCA-2.0n docs HEAD `40ea8ce474561e7e8afb01c1b9fd6344d85d0a9b`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection. No detection/false-split claims yet.
+
+### Limitations
+The projection-gap ratio is a one-dimensional heuristic along the centroid axis. It may miss curved, overlapping, or non-convex structure, and its value depends on sample size and within-cluster spacing. Hidden labels are post-hoc only. No production learner modification or automatic split/merge.
+
+### Learning-story seed
+Two groups of beads may leave a visible empty space between them. But if one pile is a long continuous ribbon, a sorting machine can cut it in half even though there is no real empty gap. Ask: “Does a cut always mean there were two kinds?” No. The gap is a clue, not proof. The bead/ribbon story is an analogy, not the algorithm.
+
+### Next question
+After results, determine whether the corroboration reduces false splits at an acceptable detection cost. If so, validate on a separate seed set and additional curved/non-convex controls. If not, preserve the negative result and do not keep adding ad hoc thresholds.
+
+
+---
+
+## 2026-12-02 — NCA-2.0o density-gap corroboration: exact-head results
+
+### Problem and decomposition
+NCA-2.0n showed high false split rates for elongated/skewed pure distributions and low detection for partial-overlap, irrelevant-dimension, and scale-imbalance mixtures. NCA-2.0o tests whether a projection-gap ratio can filter some false splits without reducing detections on a new seed set.
+
+### Hypotheses and decisions
+Hypothesis: a real separated mixture may leave a larger low-density gap along the two-means centroid axis than an arbitrary partition of one continuous distribution. Decision: keep silhouette threshold 0.55 and gap-ratio threshold 5.0 fixed; compare baseline and corroborated outputs; no hidden-label tuning and no production changes.
+
+### Implementation
+- Added density-gap evaluator, six focused tests, bilingual protocol docs, and CI artifact.
+- Eight scenarios × eight new seeds (71–78) = 64 cases.
+- Branch `research/nca-2-0o-density-aware-split-abstention`; PR #27 https://github.com/xinghunbuxiu/nca/pull/27.
+- Exact implementation HEAD `8cb60adf88b9d7098bbba5dd233508a4f2e559a0`.
+
+### Experiment and evidence
+- Push Run #46843564285 and PR Run #46843586556 passed. PR artifact `15585777877` was downloaded and parsed; all five evaluator assertions passed.
+- Baseline: 10/24 pure false splits (41.7%); 16/40 mixed detections (40.0%).
+- Density-gap corroboration: 6/24 pure false splits (25.0%); 16/40 mixed detections (40.0%). Four false alerts filtered; no baseline detections lost in this sample.
+- Elongated pure false split fell 3/8→0/8; skewed pure remained 6/8 after filtering (baseline 7/8).
+- Clear and unequal-density mixtures retained 8/8 detections each. Partial-overlap, irrelevant-dimension, and scale-imbalance mixtures remained 0/8.
+- These are synthetic, small-sample results. No general density-estimation or semantic identity claim.
+
+### Failures, corrections, and limits
+- No CI failure at the exact implementation HEAD. The filter is incomplete: six skewed pure cases still produce corroborated split signals; the method does not recover mixtures that fail the baseline silhouette threshold.
+- The projection-gap ratio is sensitive to projection axis, sample spacing, shape, and density. It is not a general cluster validity measure.
+- No production integration or automatic split/merge.
+
+### Learning-story seed
+A large pile of one kind of sand can have a narrow gap after a careless shovel cut. Two different piles can be touching and leave no visible gap. A gap is evidence to inspect, not proof of two kinds. Ask: “Can we trust the gap if the shape is curved?” The sand/shovel is an analogy, not the algorithm.
+
+### Next question
+NCA-2.0p: validate the fixed rule on an untouched seed set and add curved/non-convex and multi-lobed pure controls. Keep thresholds frozen. If performance does not generalize, record the limitation rather than adding per-case exceptions.

@@ -2,35 +2,30 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0n-secondary-view-geometry-stress`  
-**Current experiment:** NCA-2.0n secondary-view geometry stress.  
-**PR:** #26 https://github.com/xinghunbuxiu/nca/pull/26 (open, unmerged).  
+**Active branch:** `research/nca-2-0o-density-aware-split-abstention`  
+**PR:** #27 https://github.com/xinghunbuxiu/nca/pull/27 (open, unmerged).  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
-## Previous milestone: NCA-2.0m
+## NCA-2.0n result
 
-Implementation HEAD `efe6b677929914698705b532b60920f8057feffd` passed Push Run #46839292279 and PR Run #46839317646. The docs/handoff HEAD `2ff1854699340b0454284410fba618d8cf0d9e88` also passed Push Run #46840145113 and PR Run #46840156581. Artifact `15584536158` was parsed; all six assertions passed. Across 40 cases, 8/8 primary-overlap/secondary-separated mixtures showed a split signal, 0/8 secondary-overlapping mixtures did, and the diagnostic abstained for all low-support and missing-view cases. Aggregate split-signal recall was 8/32 = 0.25. Production learner unchanged.
+Documentation/handoff HEAD `40ea8ce474561e7e8afb01c1b9fd6344d85d0a9b` passed Push Run #46842425766 and PR Run #46842433884. At fixed threshold 0.55, raw two-means/silhouette produced 10/24 pure false splits (41.7%) and 16/40 mixed detections (40.0%). It falsely split elongated and skewed pure distributions and missed partial-overlap, nuisance-dimension, and scale-imbalance mixtures. The initial reversed monotonicity assertion failure and correction are recorded in DEVELOPMENT_LOG.
 
-## NCA-2.0n results
+## NCA-2.0o result
 
-Exact implementation HEAD `b5d9b89a60c3389ecaedf3a5346c797b43a64040` passed Push Run #46841534631 and PR Run #46841546441. PR artifact `15584112638` was downloaded and parsed; all six evaluator assertions passed.
+Exact implementation HEAD `8cb60adf88b9d7098bbba5dd233508a4f2e559a0` passed Push Run #46843564285 and PR Run #46843586556. Artifact `15585777877` was downloaded and parsed; all five evaluator assertions passed.
 
-- 64 cases: 24 pure and 40 mixed.
-- Frozen threshold 0.55: 10/24 pure cases falsely split (41.7%); 16/40 mixed cases detected (40.0%).
-- Pure elongated: 4/8 false splits; pure skewed: 6/8 false splits.
-- Clear separated mixture: 8/8 detected; unequal-density mixture: 8/8 detected.
-- Partial overlap, irrelevant dimensions, and scale imbalance: each 0/8 detected.
-- A threshold sweep shows 0.75 had zero false splits in this sample while retaining 16/40 detections, but this is post-hoc on the same synthetic cases and is not a validated production threshold.
-- The experiment supplies each full dataset as one hypothetical cluster, isolating the secondary diagnostic; it does not test upstream ConceptLearner partitioning.
-
-## Failure and correction
-
-The first NCA-2.0n run at `5dc67591807c639f3511fcebdb06a9ef1b008a49` failed because the threshold monotonicity assertion was reversed. The seven focused unit tests passed and the evaluator produced all 64 metrics, but the assertion incorrectly required a positive result at a lower threshold to imply a positive result at a higher threshold. Corrected it so a positive result at the higher threshold must also be positive at the lower threshold. The corrected exact HEAD above passed both CI workflows and produced the inspected artifact. The original failure remains in DEVELOPMENT_LOG.
+- 64 cases, new seeds 71–78.
+- Baseline at silhouette 0.55: pure false split 10/24 (41.7%), mixed detection 16/40 (40.0%).
+- With centroid-axis projection-gap ratio ≥ 5.0: pure false split 6/24 (25.0%), mixed detection 16/40 (40.0%).
+- Four false split alerts were filtered without losing the 16 baseline detections in this sample.
+- Pure elongated false split: 3/8 → 0/8; pure skewed: 7/8 → 6/8.
+- Clear and unequal-density mixtures: 8/8 retained. Partial-overlap, irrelevant-dimension, and scale-imbalance mixtures remain 0/8 detected.
+- The method remains evaluator-only. It is a one-dimensional heuristic, not a general density estimator.
 
 ## Current interpretation
 
-The fixed two-means/silhouette diagnostic is not a safe general cluster-integrity test. It over-splits some elongated/skewed pure distributions and misses partial-overlap, nuisance-dimension, and scale-imbalance mixtures. No production `nca/concepts.py` change; no automatic split/merge.
+The projection-gap signal is a useful corroborating feature in some cases, but it does not solve skewed distributions or mixtures hidden by overlap/nuisance/scale. No production `nca/concepts.py` change and no automatic split/merge.
 
 ## Next research step
 
-NCA-2.0o should compare alternative label-free diagnostics under the same frozen scenario suite: robustly standardized geometry, density-aware cluster validity, and a conservative multi-signal abstention rule. Use a development seed set for design and a separate held-out seed set for evaluation. Keep hidden labels out of fitting and threshold selection. Do not select the 0.75 threshold from NCA-2.0n for production.
+NCA-2.0p should validate the filter on a separate, untouched seed set and add curved/non-convex and multi-lobed pure controls. Compare false split, detection, and abstention separately. Do not adjust the fixed 0.55/5.0 thresholds based on the current artifact.
