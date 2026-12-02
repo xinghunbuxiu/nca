@@ -31,15 +31,16 @@ class EvidenceLifecycle:
         self._validate()
 
     def _validate(self):
-        ids = [record.evidence_id for record in self.records]
-        if len(ids) != len(set(ids)):
-            raise ValueError("duplicate evidence id")
         record_by_id = {}
+        seen_ids = set()
         for index, record in enumerate(self.records, start=1):
             if not isinstance(record, EvidenceRecord):
                 raise ValueError("invalid evidence record type")
             if not isinstance(record.evidence_id, str):
                 raise ValueError("evidence id must be a string")
+            if record.evidence_id in seen_ids:
+                raise ValueError("duplicate evidence id")
+            seen_ids.add(record.evidence_id)
             expected_id = f"ev-{index:06d}"
             if record.evidence_id != expected_id:
                 raise ValueError("evidence ids must be contiguous and ordered")
@@ -78,6 +79,8 @@ class EvidenceLifecycle:
 
         introduced = {}
         closed = {}
+        active_ids = set()
+        next_evidence_number = 1
         event_fields = {
             "OBSERVATION_REJECTED": {"sequence", "type", "source", "text", "status", "reason"},
             "OBSERVED": {"sequence", "type", "evidence_id", "source", "statement"},
@@ -91,7 +94,8 @@ class EvidenceLifecycle:
             if type(event.get("sequence")) is not int or event.get("sequence") != index:
                 raise ValueError("event sequence must be contiguous and ordered")
             event_type = event.get("type")
-            if event_type not in event_fields or set(event) != event_fields[event_type]:
+            if (not isinstance(event_type, str) or event_type not in event_fields
+                    or set(event) != event_fields[event_type]):
                 raise ValueError("invalid evidence lifecycle event schema")
             if event_type == "OBSERVATION_REJECTED":
                 source, statement = event.get("source"), event.get("text")
@@ -114,9 +118,14 @@ class EvidenceLifecycle:
                 parsed = parse_sentence(event.get("statement", ""), event.get("source", ""))
                 if parsed.fact != record.fact:
                     raise ValueError("observation statement does not match its evidence fact")
+                expected_id = f"ev-{next_evidence_number:06d}"
+                if evidence_id != expected_id:
+                    raise ValueError("evidence introduction events violate creation order")
                 if evidence_id in introduced:
                     raise ValueError("evidence record has multiple introduction events")
                 introduced[evidence_id] = event_type
+                active_ids.add(evidence_id)
+                next_evidence_number += 1
             elif event_type == "RETRACTED":
                 if not isinstance(event.get("evidence_id"), str) or not isinstance(event.get("reason"), str):
                     raise ValueError("retraction event fields must be strings")
@@ -125,9 +134,10 @@ class EvidenceLifecycle:
                 if (record is None or record.state != "RETRACTED"
                         or record.retraction_reason != event.get("reason")):
                     raise ValueError("retraction event does not match its evidence record")
-                if evidence_id not in introduced or evidence_id in closed:
+                if evidence_id not in introduced or evidence_id in closed or evidence_id not in active_ids:
                     raise ValueError("retraction must follow one active observation")
                 closed[evidence_id] = event_type
+                active_ids.remove(evidence_id)
             elif event_type == "CORRECTED":
                 if not all(isinstance(event.get(key), str) for key in
                            ("old_evidence_id", "new_evidence_id", "source", "reason", "statement")):
@@ -145,10 +155,15 @@ class EvidenceLifecycle:
                 parsed = parse_sentence(event.get("statement", ""), event.get("source", ""))
                 if parsed.fact != new_record.fact:
                     raise ValueError("correction statement does not match replacement fact")
-                if old_id not in introduced or old_id in closed or new_id in introduced:
-                    raise ValueError("correction must follow one active observation")
+                expected_id = f"ev-{next_evidence_number:06d}"
+                if (old_id not in introduced or old_id in closed or old_id not in active_ids
+                        or new_id in introduced or new_id != expected_id):
+                    raise ValueError("correction must follow one active observation in creation order")
                 closed[old_id] = event_type
+                active_ids.remove(old_id)
                 introduced[new_id] = event_type
+                active_ids.add(new_id)
+                next_evidence_number += 1
 
         for record in self.records:
             if record.evidence_id not in introduced:
