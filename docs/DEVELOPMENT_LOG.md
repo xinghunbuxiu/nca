@@ -2063,3 +2063,14 @@ NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结
 
 ### 下一步
 运行新测试和完整评价器，检查分区对照是否正确、是否出现小样本校准不足；保留失败并修正；只有精确HEAD的Push与PR CI通过后，才记录为验证完成。
+
+
+### NCA-2.0h first implementation passed, then methodological flaw discovered
+
+- Initial implementation HEAD `31fb344c7414c51c6a39a79262f7872a950bb644` passed Push Run #400 and PR Run #401.
+- Full suite: 267 tests passed; NCA-2.0h evaluator 5/5 assertions passed.
+- Initial artifact ID: `15567933585`.
+- During result review, found a comparison flaw: frozen reference structure/calibration used all 108 training observations, while each refit used only 80% (86 observations). This gave frozen controls more training information and confounded the ablation.
+- Decision: retain the first run and artifact as preliminary, but do not use its metrics as final evidence. Change reference fitting to a deterministic 80% sample with the same budget as every replicate; reference sample is replicate 0.
+- This is a methodological correction, not a code-test failure. The earlier CI success remains true for that implementation, but it does not validate the fairness of its comparison.
+- Corrected HEAD `ac57af714b9c334d7a007e5e839bd3e0a1b337c2` is awaiting exact-HEAD CI.
