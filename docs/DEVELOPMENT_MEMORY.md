@@ -420,3 +420,22 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - NCA-2.0o reduced pure false splits from 10/24 to 6/24 on new synthetic seeds while retaining 16/40 mixed detections, but six skewed-pure false splits remained.
 - The gap ratio is a heuristic, not a general density estimator. Validate on untouched seeds and curved/non-convex controls before considering any broader use.
 - Keep production ConceptLearner unchanged; no automatic split/merge.
+
+
+## NCA-2.0p held-out validation rule
+
+- A threshold chosen in one seed set must be frozen before evaluating a separate seed set.
+- Add pure curved, ring-shaped, and multi-lobed controls; semantic unity can coexist with geometric multimodality.
+- Compare baseline and corroborated outputs side by side and report pure false splits separately from mixed detections.
+- Do not use hidden labels to alter thresholds during held-out evaluation.
+- A synthetic held-out set is not real-world validation. Production ConceptLearner remains unchanged.
+
+
+## NCA-2.0p held-out validation rule
+
+- Freeze thresholds before an untouched seed set; do not retune against hidden labels.
+- Include pure curved, ring-shaped, and multi-lobed controls. A single semantic category may be geometrically multimodal.
+- Report pure false splits separately from mixed detections.
+- NCA-2.0p showed 14/32 pure false splits after corroboration and only 8/32 mixed detections on held-out synthetic cases. Treat this as a negative result for general-purpose semantic concept discovery.
+- Geometric multimodality is not semantic identity. Additional independent evidence (context, attributes, or predictive consistency) is required; otherwise retain UNKNOWN.
+- Keep production ConceptLearner unchanged.

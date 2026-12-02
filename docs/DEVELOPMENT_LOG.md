@@ -2470,3 +2470,68 @@ A large pile of one kind of sand can have a narrow gap after a careless shovel c
 
 ### Next question
 NCA-2.0p: validate the fixed rule on an untouched seed set and add curved/non-convex and multi-lobed pure controls. Keep thresholds frozen. If performance does not generalize, record the limitation rather than adding per-case exceptions.
+
+
+---
+
+## 2026-12-02 — NCA-2.0p held-out validation of density-gap corroboration (pending validation)
+
+### Problem and decomposition
+NCA-2.0o reduced some pure false splits without losing its baseline detections, but six skewed-pure false splits remained and mixtures hidden by overlap/nuisance/scale were still missed. NCA-2.0p tests whether the fixed thresholds generalize to untouched seeds and adds pure curved, ring-shaped, and multi-lobed controls.
+
+### Hypotheses and decisions
+A centroid-axis gap may help when two groups leave a real separation, but geometric shape alone can produce multiple modes within one semantic group. Freeze NCA-2.0o thresholds (silhouette 0.55, gap ratio 5.0); do not tune on this held-out set.
+
+### Implementation
+- Added `experiments/evaluate_heldout_gap_validation.py`, six focused tests, bilingual docs, and CI artifact.
+- Eight scenarios × eight new seeds (91–98) = 64 cases.
+- Pure: curved arc, ring, two-lobed bridge, skewed. Mixed: clear, partial overlap, irrelevant dimensions, scale imbalance.
+- Branch `research/nca-2-0p-heldout-gap-validation`, based on NCA-2.0o handoff HEAD `5d347a36d9e7b2bb1061606f9466028a8c1f2932`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+Synthetic held-out seeds do not establish real-world generalization. A multi-lobed pure distribution is intentionally labeled as one semantic group to test the distinction between geometric multimodality and semantic identity. Hidden labels are post-hoc only; production ConceptLearner remains unchanged.
+
+### Learning-story seed
+A winding road may pass through two wide bends but is still one road; two separate roads may run close together. A geometric split does not automatically tell us how many roads there are. Ask: “What extra evidence would tell us whether there are one or two roads?” The road is an analogy, not the algorithm.
+
+### Next question
+After results, decide whether the fixed filter generalizes. If it fails on pure curved/multilobed controls, preserve the negative result and avoid threshold exceptions. If it holds, test on an independently authored dataset before production integration.
+
+
+---
+
+## 2026-12-02 — NCA-2.0p held-out density-gap validation: exact-head results
+
+### Problem and decomposition
+NCA-2.0o reduced some false splits on a new seed set, but skewed-pure false splits remained. NCA-2.0p froze both thresholds and evaluated on untouched seeds with curved, ring, multi-lobed pure controls plus mixed controls.
+
+### Hypotheses and decisions
+Hypothesis: the fixed density-gap rule may generalize beyond the original eight scenario seeds. Counter-hypothesis: geometrically multimodal pure data will still be misread as multiple concepts. Decision: no tuning; compare baseline and corroborated alerts; hidden labels only post-hoc.
+
+### Implementation
+- Added held-out evaluator, six focused tests, bilingual docs, and CI artifact.
+- Eight scenarios × eight seeds (91–98) = 64 cases; 32 pure, 32 mixed.
+- Exact implementation HEAD `524157f00e29a85eb71ae76141bdbacdd11b011c`; PR #28 https://github.com/xinghunbuxiu/nca/pull/28.
+
+### Experiment and evidence
+- PR Run #46845471424 passed; artifact `15587570782` parsed; all six assertions passed. Push Run #46845447891 was pending when recorded.
+- Baseline: 21/32 pure false splits (65.6%), 8/32 mixed detections (25.0%).
+- Corroborated: 14/32 pure false splits (43.8%), 8/32 mixed detections (25.0%).
+- The filter removed seven false alerts without adding detections.
+- Pure curved arc 7/8→2/8; ring 0/8; skewed 6/8→5/8; pure two-lobed bridge 8/8→7/8.
+- Only clearly separated mixed control detected (8/8); partial overlap, irrelevant dimensions, and scale imbalance each 0/8.
+- Key conclusion: a strong geometric split can exist inside one evaluator-defined semantic group. Geometry alone cannot establish semantic identity.
+
+### Failures and limitations
+- No CI failure at the exact PR implementation SHA. The negative result is empirical: held-out performance is poor for the broad intended use.
+- The two-lobed bridge control exposes a conceptual limitation, not merely a threshold defect. Lowering or raising a geometric threshold cannot in general infer semantic unity.
+- No production integration or automatic split/merge.
+
+### Learning-story seed
+One city can have several neighborhoods separated by parks; two different cities can touch at their borders. A map's shapes do not alone tell us which places belong to one city. Ask: “What other information do we need besides distance?” The map is an analogy, not the mechanism.
+
+### Next question
+NCA-2.0q: separate geometric modes from semantic categories by requiring independent context, attributes, or predictive behavior. Test whether extra evidence improves discrimination and whether the system correctly returns UNKNOWN when such evidence is absent. Do not reinterpret geometry as semantic identity.
