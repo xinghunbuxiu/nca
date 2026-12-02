@@ -2786,3 +2786,21 @@ Compare observed false consensus to the theoretical joint-error baseline, inspec
 - Corrected the criterion to inspect aggregated 20,000-pair group marginals with a ±1 percentage-point tolerance; retained per-run empirical rates for transparency.
 - Five test methods had each rerun the entire evaluator and surfaced its deliberate SystemExit as test errors. Changed the test fixture to run the deterministic experiment once per test class and reuse the result.
 - The first failure remains part of the research record. Revalidation on the updated exact HEAD is pending.
+
+ 
+## 2026-12-02 — NCA-2.0u exact-head results and validation closure
+
+- Exact tested HEAD: `a4d4ccd6d05029fad940a8feb280ec8968029748`.
+- Push CI #46856008292 and PR CI #46856014830 both succeeded. Each passed 353 full tests, the 8-test NCA-2.0u focused suite, and all 8 evaluator assertions.
+- Push artifact #15591626113 and PR artifact #15591876160 were downloaded, parsed as JSON, and byte-matched (SHA-256 `16b98929912a9a66bd12f353ca576e7c0d7316de155ceb6e9c647329678b1cde`).
+- False consensus rate by rho: 0.00=1.250%, 0.25=3.805%, 0.50=6.025%, 0.75=8.405%, 1.00=10.910%. This is an 8.73× increase from independent to fully shared errors.
+- Marginal geometry/attribute error rates remain near 12%. Candidate coverage rises 71.09% to 90.37%, while candidate accuracy falls 98.24% to 87.93%.
+- All 8 assertions pass, including complete 50-run matrix, 100,000 cases, monotonic joint-error/false-consensus behavior within declared tolerances, candidate invariants, and unchanged production modules.
+
+### Interpretation and limits
+
+This is synthetic sensitivity evidence, not a real-world error-rate estimate. It demonstrates that agreement does not establish independence: correlated upstream errors create false consensus even when marginal channel error rates stay fixed and declared lineage is complete. It does not estimate real channel dependence or prove a general dependency detector. No production fusion or learning logic changed. PR #34 remains open and unmerged.
+
+### Preserved first failure and correction
+
+The initial exact-head Push run #46855392235 failed because the marginal-rate assertion was applied to each 2,000-pair seed batch, and multiple test methods each reran the full evaluator. The correction evaluates marginal rates over each 20,000-pair correlation group (±1 percentage point) while retaining per-run measurements, and reuses one deterministic evaluator result per test class. The original failed run remains preserved as evidence; the corrected exact HEAD is the one validated above.
