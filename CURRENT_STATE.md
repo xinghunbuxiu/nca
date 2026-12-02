@@ -96,3 +96,11 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - All six evaluator assertions remain true; 4 records, 2 active, 2 closed, 5 events. This evaluator artifact is unchanged from the prior validated baseline; the new commit adds strict event-schema and rejected-observation/parser-consistency tests.
 - Four additional adversarial tests were added for tampered rejected-observation status/reason and extra fields in observed/rejected events.
 - Scope remains an isolated evidence-lifecycle prototype. This does not establish autonomous truth discovery or general model capability.
+## NCA-2.0z-EVENT-ORDER-01 — failure retained, correction under verification
+
+- Permanent record: `experiments/NCA-2.0z-EVENT-ORDER-01/README.md`.
+- Test commit `b929f85d39c284718147cb77f7ef114e6e85f3a1` exposed a real restore-validation defect: PR CI #46912191184 failed after 417 tests, with exactly one failure: `test_restore_rejects_observation_events_out_of_evidence_id_order` — expected ValueError was not raised.
+- The malformed snapshot swapped two valid observation payloads while retaining contiguous event sequence numbers. Restore accepted it, proving that event sequence continuity alone did not enforce evidence creation chronology.
+- Classification: implementation defect; test fixture is valid. The failed run is permanent evidence and is not superseded or erased.
+- Corrective code commit: `47d65632f64e9082d82bc5ecc8908d68b404e2b8`; it enforces sequential evidence introduction IDs and active-state replay across OBSERVED, CORRECTED, and RETRACTED events.
+- Verification for corrected commit: Push CI #46912456808 and PR CI #46912470708 were running when recorded. Do not mark fixed/verified until both complete successfully on the exact corrected HEAD.
