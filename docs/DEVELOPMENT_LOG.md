@@ -124,3 +124,12 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Validate exact event schemas and record/fact types; test duplicate, reordered, omitted, and extra-field events.
 - Exercise longer correction chains, retraction after correction, and restore after each lifecycle transition.
 - Keep PR #41 open until the next adversarial pass and user approval; do not merge automatically.
+## 2026-12-02 — permanent experiment archive standard adopted
+
+- Established docs/EXPERIMENT_ARCHIVE_STANDARD.md: every NCA experiment is retained regardless of outcome, including failed, negative, inconclusive, superseded, and invalidated experiments.
+- Required records include hypothesis, exact commit, inputs/method, raw outputs, failure classification, final disposition, reproduction instructions, CI run IDs, artifact hashes, limitations, and links to follow-up experiments.
+- Historical results must not be overwritten. Corrections are dated amendments; invalid test fixtures remain recorded and are classified as invalid tests rather than silently discarded.
+- This standard explicitly separates implementation defects, experiment-design defects, test-oracle/fixture defects, infrastructure failures, and scientific/hypothesis failures.
+- NCA-2.0z strict-event-validation commit f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558.
+- Push artifact #15618292300 and PR artifact #15619056176 contain byte-identical 1,014-byte evaluator JSON; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608. All six evaluator assertions passed.
+- The four new tests specifically reject tampered rejected-observation status/reason and unexpected event fields. Passing evaluator metrics are unchanged; this is a validation-hardening step, not a new cognition capability.
