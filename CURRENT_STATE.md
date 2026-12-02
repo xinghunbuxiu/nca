@@ -51,3 +51,14 @@ Design, but do not yet implement, a verifier-initiated acquisition-challenge exp
 - Child-science seed: plants are living things; plants need water; trees are plants; animals are living things. Expected derivations, unknown soil claim, synthetic counterexample conflict.
 - This is a narrow symbolic integration, not general intelligence or broad language learning. Numeric concept clustering and supervised feature rules remain separate.
 - Focused tests and deterministic evaluator are added; CI result pending.
+
+
+## NCA-2.0y — held-out composition and provenance (validation pending)
+
+- Branch: research/nca-2-0y-heldout-composition-provenance, based on validated NCA-2.0x HEAD cf5f3f983a560d8278e760817329a9d033fb5f5f.
+- NCA-2.0x Push CI #46887919483 and PR CI #46887929861 both passed; their cognitive-cycle JSON artifacts were downloaded and the embedded 4,196-byte JSON files matched byte-for-byte (SHA-256 ee8050f771062de19453ad56fc486c26292c112fc321aff2b91d8c975f5eb525).
+- NCA-2.0y adds held-out fern/moss/plant entities to test two-hop IS_A composition and inherited REQUIRES; it checks proof-level evidence/source preservation, distinct declared sources, snapshot restore, and UNKNOWN for missing links.
+- Adds six focused tests, deterministic evaluator, bilingual protocol docs, and CI artifact upload. No inference or production learning rule changed.
+- Current NCA-2.0y head after initial implementation: da612726ff22d1270cc5a186212e69dd5133afad. CI pending.
+- Limit: this is a small deterministic symbolic composition test, not a broad language-generalization benchmark. Source labels do not prove real-world independence.
+- PR #39 remains open/unmerged. Do not merge without explicit user approval.
