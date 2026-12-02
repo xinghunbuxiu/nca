@@ -2,6 +2,28 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
+**Active branch:** `research/nca-2-0l-candidate-discovery-diagnostics`  
+**Current PR:** [PR #24](https://github.com/xinghunbuxiu/nca/pull/24) — open, unmerged.  
+**Exact tested HEAD:** `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`.  
+**Push Run #46824936704:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46824936704  
+**PR Run #46824952910:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46824952910  
+**Artifact:** `nca-2-0l-candidate-discovery-results`, ID `15577685592`; 1,792 fits; 7/7 evaluator assertions; valid JSON.  
+**PR policy:** keep PRs open and unmerged unless explicitly asked to merge.
+
+## Active result — NCA-2.0l
+
+Candidate discovery is threshold/noise-sensitive. Across 1,792 fits, mean candidates/fit = 0.632; 674 cross-hidden-label candidate pairs appeared in 475 fits. Mean unassigned observations (48 per fit) rose from 0.04 at sigma .004 to 21.57 at sigma .20. At separation 0, all candidates were cross-hidden-label, demonstrating the non-identifiability control. Average same-data F1 gains after candidate merging are not held-out evidence and do not justify automatic merging. Production `nca/concepts.py` remains unchanged.
+
+## Next action
+
+Investigate explicit cluster states—pure fragments, mixed clusters, and insufficient-support/unassigned—and evaluate cluster-level UNKNOWN/abstention on held-out seeds and adversarial overlap. Report false-merge reduction and coverage/repair loss together. Do not select a universal threshold or enable production auto-merge from this sweep.
+
+---
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-02  
+**Repository:** https://github.com/xinghunbuxiu/nca  
 **Active branch:** `research/nca-2-0k-multiview-evidence-abstention`  
 **Base:** NCA-2.0j branch HEAD `4b1eada17b177fc26dceeafabb6c5f76b2f5f171` (PR #22 remains open/unmerged).  
 **Current implementation HEAD before handoff/docs:** `a23422a748322f128d88cda205eb0a7783aab370` (CI pending).  
@@ -331,3 +353,8 @@ NCA-2.0k is not complete. Exact-head Push and PR CI for commit 289cd040db47112f6
 ## NCA-2.0k exact-head validation and results (2026-12-02)
 
 Commit a6821b10064f2a597a6d9ad9cab24e4ce9d39b62 passed both Push run 46820837567 and PR run 46820844029. Artifact 15575268099 was downloaded and inspected. All eight evaluator assertions passed. Critical negative result: the primary-overlap/secondary-separated control yielded zero naturally generated CONTRADICTED_BY_SECOND_VIEW diagnostics. The explicit classifier test is stage-isolated only. In the identical-observables/distinct-truth control, overlap-based naive merging caused 1,806 false-positive pairs; the secondary non-contradiction filter reduced but did not eliminate false positives (1,077). No production merge integration. NCA-2.0k end-to-end contradiction claim remains unvalidated. PR #23 stays open/unmerged.
+
+
+## NCA-2.0l — candidate discovery diagnostics (in progress)
+
+Branch research/nca-2-0l-candidate-discovery-diagnostics created from the NCA-2.0k branch. Added an evaluator and five unit tests to measure ConceptLearner partition purity, mixed concepts, unassigned observations, candidate counts, and post-hoc same-label/cross-label candidate types across 1,792 deterministic synthetic fits (8 seeds × 7 separations × 4 noise levels × 8 learner thresholds). Proposals use only numeric geometry; hidden labels are scoring-only after proposal generation. Added bilingual docs and CI artifact upload. Production nca/concepts.py remains unchanged. Await exact-HEAD CI and artifact inspection. This experiment diagnoses candidate discovery; it is not a held-out generalization test.

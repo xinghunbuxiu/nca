@@ -2239,3 +2239,41 @@ Run dedicated tests and full CI. Inspect whether the second view rejects primary
 - Trade-off: in primary-overlap/secondary-separated, primary geometry F1=.903 with 123 false-positive pairs; conservative secondary filter F1=.714 with 46 false-positive pairs. In overlap-both-views, F1=.722→.493 and false positives 131→58. Lower false positives came with substantial recall/F1 loss.
 - Conclusion: stage tests and honest abstention are validated; end-to-end contradiction detection is not. No production integration or automatic merge.
 - Next: NCA-2.0l should focus on candidate discovery/recall as its own experiment, with cluster partition diagnostics, unassigned observations, candidate pair ground-truth scoring only after proposals, and explicit separation of algorithm tuning from held-out evaluation.
+
+
+## NCA-2.0l — Candidate discovery diagnostics opened (2026-12-02)
+
+- **Problem:** NCA-2.0k's separated-view control had zero natural contradiction diagnostics. Need to know whether primary learner partitions are mixed, too fragmented, or simply not connected by the mutual-nearest candidate rule.
+- **Decomposition:** separate cluster partition quality (purity/mixedness/unassigned), candidate proposal availability, and post-hoc candidate correctness. Hidden labels cannot enter fit/proposal code.
+- **Hypothesis:** the combination of complete-link distance threshold and min-support can produce mixed clusters or small fragments that the current mutual-nearest proposal rule fails to connect. This is a testable diagnosis, not assumed truth.
+- **Implementation:** NCA-2.0l evaluator sweeps 8 seeds × 7 center separations × 4 noise levels × 8 learner thresholds = 1,792 fits. Reports concept counts, weighted purity, mixed concepts, unassigned points, candidate counts, candidate label composition post hoc, and pairwise metrics before/after candidate merges. Production ConceptLearner unchanged.
+- **Evidence:** pending exact-HEAD CI and artifact inspection.
+- **Limits:** synthetic two-group 2D data; no held-out generalization; label purity is evaluator-only; no production parameter selection.
+- **Child-friendly analogy:** before asking a second referee to judge whether two puzzle groups differ, first check whether the first referee has actually separated the pieces into sensible piles. Analogy only, not the algorithm.
+- **Next:** inspect the full threshold/noise/separation surfaces, identify failure regimes, then design a held-out candidate proposal comparison if the diagnostics support it.
+
+
+## 2026-12-02 — NCA-2.0l candidate discovery diagnostics
+
+### Problem and decomposition
+NCA-2.0k showed that a downstream second-view evidence classifier could not exercise its intended contradiction path because the primary-view candidate generator did not naturally produce the required pairs. Decompose the pipeline into (1) concept partition quality, (2) candidate availability/type, and (3) post-hoc pairwise outcome. Keep hidden labels out of fitting and proposal generation.
+
+### Hypothesis and decision
+Hypothesis: candidate discovery is sensitive to learner partition thresholds and observation noise; missing candidates, mixed concepts, and unassigned observations are distinct upstream failure modes. Decision: run a full factorial diagnostic, without modifying production `ConceptLearner` or selecting a production threshold.
+
+### Implementation and experiment
+Added `experiments/evaluate_candidate_discovery.py` and dedicated tests. Eight seeds × seven center separations × four noise levels × eight complete-link thresholds = 1,792 fits. Each fit generated candidates using the existing label-free proposal rule. Hidden labels were revealed only after proposals were fixed for purity and pairwise scoring.
+
+### Evidence
+Exact HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`; Push Run #46824936704 and PR Run #46824952910 succeeded. Full tests and evaluator ran; 7/7 evaluator assertions passed. Artifact `nca-2-0l-candidate-discovery-results`, ID `15577685592`, valid JSON.
+
+Across 1,792 fits, mean candidates/fit = 0.632; 674 cross-hidden-label candidates appeared in 475 fits; 678 fits had any candidate. Mean unassigned observations (out of 48) by noise sigma 0.004/0.02/0.08/0.20 = 0.04/3.73/13.80/21.57. Mean concept count = 1.66/3.30/3.29/3.01. At separation 0, all candidates were cross-hidden-label, illustrating non-identifiability rather than a recoverable target. Average post-proposal F1 deltas by noise were +0.020/+0.045/+0.043/+0.052, but these in-sample averages conceal false merges and are not held-out evidence.
+
+### Failure, correction, and limits
+The factorial sweep reveals no universal threshold. Noise increases both fragmentation and unassigned observations; mixed concepts can destroy the distinction before candidate discovery. Candidate count alone is not a quality metric. Center separation 0 is an identifiability control; hidden labels are not inferable from identical observables. This remains a synthetic diagnostic, not a generalization benchmark, not semantic concept discovery, and not evidence for automatic merging. Production `nca/concepts.py` remains unchanged.
+
+### Next experiment
+Introduce an explicit cluster-state decomposition: PURE_FRAGMENT, MIXED_CLUSTER, and INSUFFICIENT_SUPPORT/UNASSIGNED. Evaluate conservative cluster-level UNKNOWN/abstention on held-out seeds and adversarial overlap. Report both false-merge reduction and lost repair/coverage. No production integration until replicated held-out evidence supports it.
+
+### Child-friendly analogy (analogy only, not mechanism)
+Imagine sorting 48 puzzle pieces into piles. Some piles contain pieces from two different puzzles; some pieces are left on the table; some piles are pure but accidentally split into two. Before asking a second referee whether two piles belong together, first record which of these three situations happened. **Question/experiment:** if we hide the puzzle names, can the sorting process still tell “two clean piles,” “a mixed pile,” and “pieces not confidently placed” apart? Test with new shuffled sets, not the same set used to tune the rules.
