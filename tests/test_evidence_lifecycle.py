@@ -131,5 +131,30 @@ class EvidenceLifecycleTests(unittest.TestCase):
             EvidenceLifecycle.restore(snapshot)
 
 
+    def test_restore_rejects_retraction_before_observation(self):
+        ledger = EvidenceLifecycle()
+        evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        ledger.retract(evidence_id, "withdrawn")
+        snapshot = ledger.snapshot()
+        snapshot["events"] = list(reversed(snapshot["events"]))
+        for sequence, event in enumerate(snapshot["events"], start=1):
+            event["sequence"] = sequence
+
+        with self.assertRaisesRegex(ValueError, "retraction must follow"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_correction_before_original_observation(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(old_id, "树属于植物", "source-A", "corrected")
+        snapshot = ledger.snapshot()
+        snapshot["events"] = list(reversed(snapshot["events"]))
+        for sequence, event in enumerate(snapshot["events"], start=1):
+            event["sequence"] = sequence
+
+        with self.assertRaisesRegex(ValueError, "correction must follow"):
+            EvidenceLifecycle.restore(snapshot)
+
+
 if __name__ == "__main__":
     unittest.main()
