@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-**Current phase: NCA-2.0 core cognition.** NCA-2.0g evaluates rejection and concept-assignment stability across repeated training subsamples and diverse OOD geometries. The first run passed 263 tests and 5 evaluator assertions; results remain synthetic and the production concept learner is unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
+**Current phase: NCA-2.0 core cognition.** NCA-2.0h separated concept-structure instability from rejection-calibration instability (267 tests; evaluator 5/5 on its corrected equal-budget HEAD). NCA-2.0i now tests label-free concept-merge proposals against elongated single-group, nearby distinct, overlapping distinct, and well-separated synthetic scenarios. This is an evaluator-only diagnostic; production ConceptLearner remains unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
 
 ## Principles
 
@@ -25,9 +25,15 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
-- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0g repeated rejection resampling and OOD geometry (English)](docs/NCA_20G_REJECTION_RESAMPLING.md)
+- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)
+- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)
+- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)
+- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)
+- [NCA-2.0g repeated rejection resampling and OOD geometry (English)](docs/NCA_20G_REJECTION_RESAMPLING.md)
 - [NCA-2.0g 重复重采样与未知样本几何（中文）](docs/NCA_20G_REJECTION_RESAMPLING.zh-CN.md)
-- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
+- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)
+- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)
+- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
 - [NCA-2.0d 特征几何鲁棒性（中文）](docs/NCA_20D_FEATURE_ROBUSTNESS.zh-CN.md)
 - [NCA-2.0c unsupervised feature relevance (English)](docs/NCA_20C_FEATURE_RELEVANCE.md)
 - [NCA-2.0c 无标签特征相关性与测量几何](docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md)
@@ -130,3 +136,20 @@ Research notes: [English](docs/NCA_20H_REJECTION_DECOMPOSITION.md) · [中文](d
 ### NCA-2.0h corrected findings
 
 Equal-budget validation passed on the tested HEAD: 267 tests and 5/5 evaluator assertions; artifact ID 15568217512. At sigma 0.70, concept count averaged 6.90, partition Jaccard against the 80% reference averaged 0.632, and nearest-reference prototype drift averaged 0.412. Freezing concepts changed rejection outcomes, but no mode dominated: local density rejected all tested OOD while covering only about 31–33% of ambiguous known samples; prototype margin accepted 79–100% of OOD depending on geometry and mode. See the bilingual research notes for details and limitations.
+
+
+### NCA-2.0h and NCA-2.0i
+
+- [NCA-2.0h concept/calibration decomposition (English)](docs/NCA_20H_REJECTION_DECOMPOSITION.md)
+- [NCA-2.0h 概念结构与拒绝校准分解（中文）](docs/NCA_20H_REJECTION_DECOMPOSITION.zh-CN.md)
+- [NCA-2.0i label-free concept merge diagnostics (English)](docs/NCA_20I_LABEL_FREE_MERGE.md)
+- [NCA-2.0i 无标签概念合并诊断（中文）](docs/NCA_20I_LABEL_FREE_MERGE.zh-CN.md)
+
+NCA-2.0i's merge proposals use only fitted concept memberships and numeric geometry. Synthetic labels are scoring-only after proposals are fixed. Its primary threshold is predeclared at 1.5 and a full threshold sweep is retained. No production learner change is implied.
+
+
+### NCA-2.0i measured results
+
+Validated implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`: Push Run #424 and PR Run #425 succeeded; 271 tests, 4 dedicated tests, 7/7 evaluator assertions. Valid JSON artifact ID `15570081023`.
+
+At primary threshold 1.5, the elongated single-source scenario improved pair F1 from 0.351 to 0.513 (recall 0.214 to 0.349) with no added false-positive pairs. Nearby distinct and well-separated controls were not merged. But overlapping distinct groups worsened from F1 0.934 to 0.911, with precision 0.888 and 792 false-positive pairs. Raising the threshold to 3.0 reduced F1 to 0.775. This is a clear reason not to add automatic concept merging to production. See bilingual notes for the full threshold sweep and limitations.

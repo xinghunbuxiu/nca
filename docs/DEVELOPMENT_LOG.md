@@ -2091,3 +2091,33 @@ NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结
 - Interpretation: concept structure changes materially under noise and affects rejection outcomes; calibration also contributes, but no mode consistently dominates. This is diagnostic, not causal proof.
 - Initial unequal-budget artifact `15567933585` remains preliminary and is not used for final interpretation.
 - PR #20 remains open/unmerged; no PR merge was performed.
+
+
+### NCA-2.0i implementation started — label-free concept merge diagnostics
+
+- Research branch created from NCA-2.0h documentation HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.
+- Added evaluator-only script `experiments/evaluate_label_free_merge.py`, tests `tests/test_label_free_merge.py`, and bilingual research notes.
+- Proposal rule: mutual-nearest concept pair with minimum cross-member distance normalized by the larger median within-concept nearest-neighbor spacing; primary threshold 1.5, threshold sweep 0.75/1.0/1.5/2.0/3.0.
+- Four synthetic cases × eight deterministic seeds: elongated single source concept; nearby distinct concepts; overlapping distinct concepts; well-separated negative control.
+- Hidden group labels are separate from the proposal function and are used only for post-proposal pairwise scoring.
+- Production `nca/concepts.py` was not changed.
+- Added CI branch trigger, test/evaluator invocation, and result artifact upload.
+- Initial implementation and workflow commits are on the research branch; exact-HEAD CI has not yet been inspected. Do not report experimental success before CI and evaluator output are verified.
+
+
+### NCA-2.0i — validated label-free merge diagnostics
+
+- Branch: `research/nca-2-0i-label-free-concept-merge-diagnostics`.
+- PR #21: https://github.com/xinghunbuxiu/nca/pull/21 — open, unmerged.
+- Exact tested implementation HEAD: `f4a4a81d6930392b28024647acab8492eca75ec5`.
+- Push Run #424: https://github.com/xinghunbuxiu/nca/actions/runs/46808452718 — success.
+- PR Run #425: https://github.com/xinghunbuxiu/nca/actions/runs/46808458150 — success.
+- Full suite 271/271; dedicated NCA-2.0i tests 4/4; evaluator assertions 7/7.
+- Final valid JSON artifact: `nca-2-0i-label-free-merge-diagnostics-results`, ID `15570081023`.
+- Eight seeds per scenario. At threshold 1.5: elongated single source concept baseline count 4.625; pair F1 0.351→0.513; recall 0.214→0.349; precision 1.0; no added false positives. Nearby distinct concepts: no proposals. Well-separated distinct concepts: no proposals.
+- Overlapping distinct concepts: baseline F1 0.934, post-merge F1 0.911, precision 0.888, recall 0.937→0.956, 792 false-positive pairs. At threshold 3.0 F1 fell to 0.775 and false-positive pairs rose to 2,928.
+- Interpretation: one geometric signal helps a continuous elongated source distribution but can merge genuinely distinct overlapping groups. Do not modify production ConceptLearner.
+- First run Push #416 at HEAD `c8203fc99315c88ea634bce34f4583a228b7325b` passed 271 tests and six assertions, but emitted an invalid JSON artifact due to a literal backslash-n suffix (artifact `15569532287`). Preserve this as an output-format defect.
+- Corrected output writer to emit a real newline and added a seventh assertion to ensure overlap false-merge tradeoff is explicitly tested. Final HEAD above passes and artifact parses.
+- Child-story seed: a long village map is split into pieces; nearby fragments may fit, but two distinct villages can also overlap. The child must decide when not to join maps. Analogy only, not NCA internals.
+- Next phase recommendation: NCA-2.0j should test whether independent label-free evidence signals reduce false merges; if evidence conflicts, abstain rather than automatically merge.
