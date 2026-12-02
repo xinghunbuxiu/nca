@@ -133,3 +133,10 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - NCA-2.0z strict-event-validation commit f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558.
 - Push artifact #15618292300 and PR artifact #15619056176 contain byte-identical 1,014-byte evaluator JSON; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608. All six evaluator assertions passed.
 - The four new tests specifically reject tampered rejected-observation status/reason and unexpected event fields. Passing evaluator metrics are unchanged; this is a validation-hardening step, not a new cognition capability.
+## 2026-12-02 — NCA-2.0z-EVENT-ORDER-01: event chronology defect discovered
+
+- Added permanent experiment record at experiments/NCA-2.0z-EVENT-ORDER-01/README.md.
+- PR CI #46912191184 for test commit b929f85d39c284718147cb77f7ef114e6e85f3a1 failed: 417 tests run, 1 failure. The failing test `test_restore_rejects_observation_events_out_of_evidence_id_order` expected ValueError but restore accepted two valid observation events whose payloads had been swapped while sequence numbers remained 1 and 2.
+- Classification: genuine implementation defect. The prior validator checked contiguous event sequence but did not check monotonically increasing evidence introduction IDs.
+- Corrected in commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8: enforce next sequential evidence ID on OBSERVED/CORRECTED introductions, replay active IDs through corrections/retractions, and reject non-string event type safely.
+- Corrected commit Push CI #46912456808 and PR CI #46912470708 were pending at documentation time. Preserve the failure as an immutable historical result; do not relabel it as a successful test.
