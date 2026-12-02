@@ -219,3 +219,16 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Full suite: 259/259 tests passed; NCA-2.0f evaluator 5/5 assertions passed.
 - Artifact: `nca-2-0f-rejection-stability-results`, ID `15561242849`.
 - PR #18 remains open, unmerged, and mergeable. The first failed run #362 remains documented.
+
+
+## NCA-2.0g — Repeated resampling and diverse OOD geometry (validation pending)
+
+- Branch: `research/nca-2-0g-rejection-resampling-geometry`, created from validated NCA-2.0f HEAD `82765245018d03824bb5c0f817f7cb69a2e58310`.
+- NCA-2.0f exact HEAD Push Run #380 and PR Run #381 both succeeded: 259/259 tests, 5/5 evaluator assertions; artifact ID `15560921470`.
+- PR #18 remains open/unmerged; no prior PR has been merged.
+- New evaluator: `experiments/evaluate_rejection_resampling.py`; tests: `tests/test_rejection_resampling.py`; bilingual docs: `docs/NCA_20G_REJECTION_RESAMPLING.md` and `.zh-CN.md`.
+- Protocol: six base seeds × eight unstratified 80% subsamples = 48 fits per noise level; sigma 0.35/0.70; directional OOD, radial OOD, dense novel cluster, and ambiguous near-boundary known observations.
+- Measures threshold spread, known coverage, OOD acceptance/rejection, selective accuracy, false-confident rate, and per-observation outcome instability across resampled fits.
+- All calibration uses only the selected training observations. Synthetic group IDs are scoring-only after fitting. Production `nca/concepts.py` remains unchanged.
+- Workflow and artifact upload added; PR #19 creation and exact-HEAD CI validation pending.
+- Next: inspect the four geometry results separately; do not collapse ambiguity and OOD into one label, and do not integrate any policy without repeatable cross-geometry evidence.
