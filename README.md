@@ -170,3 +170,8 @@ NCA-2.0k adds a two-view synthetic experiment. Candidate pairs are generated fro
 - [中文实验方案](docs/NCA_20L_CANDIDATE_DISCOVERY.zh-CN.md)
 - Evaluator: `python -m experiments.evaluate_candidate_discovery`
 - Scope: 1,792 deterministic synthetic fits across separation, noise, and learner distance-threshold sweeps. Candidate proposals remain label-free; hidden labels are post-fit diagnostics only. Production ConceptLearner remains unchanged.
+
+
+## Latest research status — NCA-2.0l
+
+NCA-2.0l completed a 1,792-fit synthetic candidate-discovery diagnostic. Exact-head Push and PR CI both passed (HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`). The sweep found strong threshold/noise sensitivity, rising unassigned observations under noise, and cross-hidden-label candidate proposals. This is a diagnostic, not held-out generalization or semantic understanding; production concept learning and automatic merging remain unchanged. See [English protocol/results](docs/NCA_20L_CANDIDATE_DISCOVERY.md), [中文协议/结果](docs/NCA_20L_CANDIDATE_DISCOVERY.zh-CN.md), and [PR #24](https://github.com/xinghunbuxiu/nca/pull/24).
