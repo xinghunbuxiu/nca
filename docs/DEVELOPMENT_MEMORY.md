@@ -237,3 +237,13 @@ At the end of a work session:
 - Synthetic hidden group IDs may be used after fitting for scoring only; they must not enter model fitting or threshold calibration.
 - Insufficient calibration support is a valid UNKNOWN reason; never invent fallback thresholds.
 - No production ConceptLearner change or universal OOD claim from these finite synthetic experiments.
+
+
+## NCA-2.0g first findings
+
+- Prototype-margin OOD failure depends on geometry: it accepted all directional, 37% radial, and 0% dense-novel OOD under clean training; under noisy training it accepted about 79–93% across those geometries.
+- Local density rejected all tested OOD but rejected about two-thirds of ambiguous near-boundary known samples. This demonstrates why ambiguity and OOD must be scored separately.
+- Fixed distance had high known coverage but poor selective accuracy on deliberately overlapping/ambiguous known populations.
+- Noisy training increased discovered concept count from 3 to a mean of 6.9; inspect concept fragmentation before attributing all instability to rejection thresholds.
+- Report resampling outcome disagreement separately from threshold spread. The eight subsamples overlap and are not independent statistical replicates.
+- No universal policy winner, calibrated probability, production integration, or real-world OOD guarantee.
