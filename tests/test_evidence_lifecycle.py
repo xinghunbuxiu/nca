@@ -1,3 +1,4 @@
+import copy
 import unittest
 
 from nca.evidence_lifecycle import EvidenceLifecycle
@@ -76,6 +77,58 @@ class EvidenceLifecycleTests(unittest.TestCase):
         self.assertIsNone(result["evidence_id"])
         self.assertEqual(ledger.query("树", "IS_A", "动物")["status"], "UNKNOWN")
         self.assertEqual(ledger.events[-1]["type"], "OBSERVATION_REJECTED")
+
+
+    def test_restore_rejects_missing_supersession_target(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(old_id, "树属于植物", "source-A", "corrected")
+        snapshot = ledger.snapshot()
+        snapshot["records"][0]["superseded_by"] = "ev-000099"
+
+        with self.assertRaisesRegex(ValueError, "supersession target"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_supersession_cycle_or_backward_link(self):
+        ledger = EvidenceLifecycle()
+        first = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(first, "树属于植物", "source-A", "first correction")
+        second = ledger.records[1].evidence_id
+        ledger.correct(second, "树属于植物", "source-B", "second correction")
+        snapshot = ledger.snapshot()
+        snapshot["records"][1]["superseded_by"] = first
+
+        with self.assertRaisesRegex(ValueError, "supersession target"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_event_referencing_unknown_evidence(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["evidence_id"] = "ev-999999"
+
+        with self.assertRaisesRegex(ValueError, "unknown or mismatched evidence"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_retraction_event_record_mismatch(self):
+        ledger = EvidenceLifecycle()
+        evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        ledger.retract(evidence_id, "withdrawn")
+        snapshot = ledger.snapshot()
+        snapshot["events"][-1]["reason"] = "different reason"
+
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_closed_record_without_matching_event(self):
+        ledger = EvidenceLifecycle()
+        evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        ledger.retract(evidence_id, "withdrawn")
+        snapshot = ledger.snapshot()
+        snapshot["events"].pop()
+
+        with self.assertRaisesRegex(ValueError, "no matching lifecycle event"):
+            EvidenceLifecycle.restore(snapshot)
 
 
 if __name__ == "__main__":
