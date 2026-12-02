@@ -86,8 +86,8 @@ class EvidenceLifecycle:
                 if (record is None or record.state != "RETRACTED"
                         or record.retraction_reason != event.get("reason")):
                     raise ValueError("retraction event does not match its evidence record")
-                if evidence_id in closed:
-                    raise ValueError("evidence record has multiple closure events")
+                if evidence_id not in introduced or evidence_id in closed:
+                    raise ValueError("retraction must follow one active observation")
                 closed[evidence_id] = event_type
             elif event_type == "CORRECTED":
                 old_id = event.get("old_evidence_id")
@@ -100,8 +100,8 @@ class EvidenceLifecycle:
                         or old_record.retraction_reason != event.get("reason")
                         or new_record.fact.source != event.get("source")):
                     raise ValueError("correction event does not match its evidence records")
-                if old_id in closed or new_id in introduced:
-                    raise ValueError("duplicate evidence lifecycle event")
+                if old_id not in introduced or old_id in closed or new_id in introduced:
+                    raise ValueError("correction must follow one active observation")
                 closed[old_id] = event_type
                 introduced[new_id] = event_type
 
