@@ -325,3 +325,14 @@ jobs:
           name: nca-2-0v-cross-layer-observational-indistinguishability-results
           path: experiments/results/nca_2_0v_cross_layer_observational_indistinguishability.json
           if-no-files-found: error
+
+      - name: Test and evaluate acquisition challenge observability
+        run: |
+          python -m unittest tests.test_acquisition_challenge -v
+          python -m experiments.evaluate_acquisition_challenge
+      - name: Upload acquisition challenge results
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0w-acquisition-challenge-results
+          path: experiments/results/nca_2_0w_acquisition_challenge.json
+          if-no-files-found: error
