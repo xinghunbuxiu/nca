@@ -173,3 +173,18 @@ PR #34 is open/unmerged: https://github.com/xinghunbuxiu/nca/pull/34
 ## Next research boundary
 
 Investigate whether observable provenance or collection metadata can detect shared upstream causes without reading hidden evaluator truth. Include indistinguishable-observable controls where actual dependence differs; if outputs cannot differ, preserve UNKNOWN and independence-unproven rather than inventing a dependency signal.
+
+
+## NCA-2.0v — observable provenance and independence identifiability
+
+- Branch: research/nca-2-0v-observable-provenance-identifiability
+- PR #35 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/35
+- Exact validated HEAD: d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de
+- Push CI #46873917231 and PR CI #46873926887 both passed, 77/77 workflow steps each.
+- Both workflows passed 363 full tests and 10 focused NCA-2.0v tests; all 13 evaluator assertions passed.
+- Push artifact #15599656694 and PR artifact #15599312797 were downloaded, parsed, and byte-matched (JSON SHA-256 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe).
+- One 3,740-byte observable packet (SHA-256 e0d0e87b6ccec28171862913a26594839faeafcbc4c2eca4d83ae299641fdc7e) was reused in three hidden worlds. Actor counts were 2/1/2 and upstream counts 2/1/1, but every world returned UNKNOWN_INDEPENDENCE.
+- Both signed declarations and both dual-signed collection events verified. The system still did not prove observations, claim truth, or independence.
+- Declared copy chain: 3 publishers -> 1 declared origin. UNKNOWN ancestry stayed incomplete. Missing witness, replay, tampered signature, and unknown key controls were rejected.
+- Production modules unchanged. This is a deterministic identifiability result, not a real-world independence detector.
+- PR #35 remains open and unmerged.

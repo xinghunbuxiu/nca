@@ -267,3 +267,15 @@ NCA-2.0u tests how false consensus changes when geometry and attribute channels 
 Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #46856008292 and PR CI #46856014830: 353 full tests, 8 focused tests, and 8/8 evaluator assertions on each workflow. Push artifact #15591626113 and PR artifact #15591876160 were downloaded and byte-matched. Across 100,000 synthetic pairs, with both channel marginals held near 12%, false consensus increased from 1.25% at rho=0 to 10.91% at rho=1 (8.73×). Candidate coverage increased from 71.09% to 90.37%, while candidate accuracy fell from 98.24% to 87.93%. This is synthetic sensitivity evidence, not a real-world error estimate; complete declared lineage does not prove source independence. Production fusion and learning modules remain unchanged. PR #34 remains open/unmerged.
 
 - [NCA-2.0u measured protocol (English)](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.md) / [中文实测协议](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.zh-CN.md)
+
+
+## NCA-2.0v — Observable provenance and independence identifiability
+
+NCA-2.0v tests whether cryptographic signatures and dual-signed collection events can establish real-world operator or upstream independence. One byte-identical observable packet is reused across three hidden worlds: independent operators/upstreams, one shared operator/upstream, and distinct operators sharing an upstream. The decision function never receives hidden actor/upstream truth and must return UNKNOWN_INDEPENDENCE when the relationships are not observable.
+
+- [English protocol](docs/NCA_20V_OBSERVABLE_PROVENANCE_IDENTIFIABILITY.md) / [中文协议](docs/NCA_20V_OBSERVABLE_PROVENANCE_IDENTIFIABILITY.zh-CN.md)
+- Evaluator: python -m experiments.evaluate_observable_provenance_identifiability
+
+## NCA-2.0v exact-head result
+
+Exact HEAD d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de passed Push CI #46873917231 and PR CI #46873926887 (77/77 workflow steps each, 363 full tests, 10 focused tests, and 13/13 evaluator assertions). Push artifact #15599656694 and PR artifact #15599312797 were downloaded and byte-matched (JSON SHA-256 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe). The same 3,740-byte signed observable packet was used in all three hidden worlds; its SHA-256 is e0d0e87b6ccec28171862913a26594839faeafcbc4c2eca4d83ae299641fdc7e. Hidden actor counts were 2/1/2 and upstream counts 2/1/1, but every decision was UNKNOWN_INDEPENDENCE. Signatures and dual witnesses verified without proving observation, truth, or independence. Missing witness, replay, tampered signature, and unknown key controls were rejected. No production modules changed. PR #35 remains open/unmerged.
