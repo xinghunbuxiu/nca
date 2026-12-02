@@ -1,12 +1,12 @@
 # NCA — Current State and Session Handoff
 
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0e-unknown-rejection`  
-**Latest research PR:** [PR #17 — NCA-2.0e UNKNOWN rejection](https://github.com/xinghunbuxiu/nca/pull/17), open/unmerged; base NCA-2.0d branch. Previous PR #16 remains open/unmerged.  
+**Current research branch:** `research/nca-2-0f-rejection-stability`  
+**Latest research PR:** NCA-2.0f branch created from validated NCA-2.0e HEAD; PR creation pending CI validation. PR #17 remains open/unmerged.  
 **PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
 **NCA-2.0d validated parent HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
-**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`  
+**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`\n**NCA-2.0e final handoff HEAD:** `314360a7781d11736f282563634718c259f73392`; PR CI Run #346 success.  
 **NCA-2.0d PR CI:** [Run #306 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675371437)  
 **NCA-2.0d push CI:** [Run #305 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675352522)  
 **NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
@@ -185,3 +185,14 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Far directional OOD: fixed distance and local density reject all OOD (100% OOD recall); absolute margin accepts all 24/24, with 21.05% false-confident rate and 0% OOD recall.
 - This is a synthetic trade-off, not a universal policy ranking. Production `ConceptLearner` remains unchanged.
 - Final documentation/handoff commits after implementation validation require one more exact-HEAD CI check.
+
+
+## NCA-2.0f — Rejection calibration stability (validation pending)
+
+- Branch: `research/nca-2-0f-rejection-stability`, created from validated NCA-2.0e handoff HEAD `314360a7781d11736f282563634718c259f73392`.
+- NCA-2.0e final handoff commit Run #346 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46681413779. This resolves the older CURRENT_STATE mismatch: `b8e5984` was the validated implementation snapshot; `314360a` was the later handoff commit.
+- New evaluator: `experiments/evaluate_rejection_stability.py`; tests: `tests/test_rejection_stability.py`; bilingual docs: `docs/NCA_20F_REJECTION_STABILITY.md`, `docs/NCA_20F_REJECTION_STABILITY.zh-CN.md`.
+- Five seeds across small/medium/large balanced samples, noisy training, and imbalanced groups. Reports threshold spread and known/OOD coverage for fixed distance, local density, and absolute prototype margin.
+- All calibration uses training-only data; hidden labels are scoring-only after fitting. Production `nca/concepts.py` is unchanged.
+- CI and artifact upload added. Exact branch HEAD validation is pending; do not report numerical results until CI completes.
+- Next: inspect threshold spread and decision stability; if five seeds are insufficient, expand repeated resampling rather than choosing a preferred policy.
