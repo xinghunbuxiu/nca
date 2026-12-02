@@ -2239,3 +2239,15 @@ Run dedicated tests and full CI. Inspect whether the second view rejects primary
 - Trade-off: in primary-overlap/secondary-separated, primary geometry F1=.903 with 123 false-positive pairs; conservative secondary filter F1=.714 with 46 false-positive pairs. In overlap-both-views, F1=.722→.493 and false positives 131→58. Lower false positives came with substantial recall/F1 loss.
 - Conclusion: stage tests and honest abstention are validated; end-to-end contradiction detection is not. No production integration or automatic merge.
 - Next: NCA-2.0l should focus on candidate discovery/recall as its own experiment, with cluster partition diagnostics, unassigned observations, candidate pair ground-truth scoring only after proposals, and explicit separation of algorithm tuning from held-out evaluation.
+
+
+## NCA-2.0l — Candidate discovery diagnostics opened (2026-12-02)
+
+- **Problem:** NCA-2.0k's separated-view control had zero natural contradiction diagnostics. Need to know whether primary learner partitions are mixed, too fragmented, or simply not connected by the mutual-nearest candidate rule.
+- **Decomposition:** separate cluster partition quality (purity/mixedness/unassigned), candidate proposal availability, and post-hoc candidate correctness. Hidden labels cannot enter fit/proposal code.
+- **Hypothesis:** the combination of complete-link distance threshold and min-support can produce mixed clusters or small fragments that the current mutual-nearest proposal rule fails to connect. This is a testable diagnosis, not assumed truth.
+- **Implementation:** NCA-2.0l evaluator sweeps 8 seeds × 7 center separations × 4 noise levels × 8 learner thresholds = 1,792 fits. Reports concept counts, weighted purity, mixed concepts, unassigned points, candidate counts, candidate label composition post hoc, and pairwise metrics before/after candidate merges. Production ConceptLearner unchanged.
+- **Evidence:** pending exact-HEAD CI and artifact inspection.
+- **Limits:** synthetic two-group 2D data; no held-out generalization; label purity is evaluator-only; no production parameter selection.
+- **Child-friendly analogy:** before asking a second referee to judge whether two puzzle groups differ, first check whether the first referee has actually separated the pieces into sensible piles. Analogy only, not the algorithm.
+- **Next:** inspect the full threshold/noise/separation surfaces, identify failure regimes, then design a held-out candidate proposal comparison if the diagnostics support it.
