@@ -98,6 +98,7 @@ class EvidenceLifecycleTests(unittest.TestCase):
         snapshot = ledger.snapshot()
         snapshot["records"][1]["superseded_by"] = first
         snapshot["events"][-1]["new_evidence_id"] = first
+        snapshot["events"][-1]["source"] = "source-A"
         snapshot["events"][-1]["statement"] = "树属于动物"
 
         with self.assertRaisesRegex(ValueError, "supersession target"):
