@@ -2179,3 +2179,63 @@ Run dedicated tests and full CI. Inspect signal agreement and trade-offs per sce
 - Elongated candidates: bridge 1/10, stability 0/10, feature robustness 7/10. Overlap candidates: bridge 0/4, stability 1/4, feature robustness 2/4.
 - Decision: no production auto-merge. Conservative all-three policy avoided added false positives but also repaired none of the elongated fragmentation. Two-of-three consensus retained false merges. Keep unresolved/abstain as the safe outcome and seek new evidence rather than tuning against hidden labels.
 - The final exact-HEAD run followed a lightweight-test refactor; the earlier c638 implementation commit also passed the full evaluator and dedicated 4-test suite. The current exact HEAD passed 275 full tests and 4 dedicated tests.
+
+
+## 2026-12-02 — NCA-2.0k independent-view evidence and abstention
+
+### Problem
+NCA-2.0j showed that several label-free geometric signals can agree and still falsely merge overlapping distinct groups. The next question is whether a second observation view can provide genuinely new evidence, and what its agreement can legitimately establish.
+
+### Decomposition and hypothesis
+- Generate aligned observations with two separately generated numeric views.
+- Fit and propose candidate pairs from the primary view only.
+- Use the secondary view only to test contradiction, overlap, or lack of contradiction.
+- Include a non-identifiability control where different hidden labels have identical observable distributions in both views.
+- Hypothesis: a second view can falsify some primary-view candidates when it separates the corresponding member sets; absence of separation cannot prove identity.
+
+### Decision and implementation
+- Added `experiments/evaluate_multiview_evidence.py` and `tests/test_multiview_evidence.py`.
+- Added four scenarios × eight deterministic seeds.
+- Evidence statuses: `CONTRADICTED_BY_SECOND_VIEW`, `NON_IDENTIFIABLE_OVERLAP`, `NO_CONTRADICTION_BUT_NOT_PROOF`, `UNRESOLVED_MISSING_VIEW`.
+- Added English/Chinese protocol docs and CI artifact upload.
+- Production `nca/concepts.py` unchanged; no policy commits merges to production.
+- CI branch filters now explicitly include NCA-2.0k for both push and pull_request. The first workflow edit included push but omitted PR; caught by inspecting the actual YAML and corrected before the first validation run.
+
+### Evidence status
+Implementation and CI wiring are committed. Exact-HEAD tests, evaluator, and artifact are pending; no result metrics or success claim is made yet.
+
+### Limits
+- Synthetic two-dimensional views only; not real sensors or independently validated data sources.
+- Separately generated views are not automatically statistically independent.
+- The identical-observables control is intentionally non-identifiable from the supplied measurements; no unsupervised algorithm can infer the hidden label without additional information.
+- Cross-view non-separation is not proof of identity; bridge support can also be high for overlapping distinct groups.
+- No semantic understanding, causal discovery, or general-intelligence claim.
+
+### Child-facing analogy
+Two maps can check the same puzzle pieces. A second map that clearly puts them apart can say “do not join.” A blurry map that fails to separate them cannot say “they are definitely the same.” Sometimes the only honest answer is “not enough clues.” This is an analogy, not the NCA mechanism.
+
+### Next
+Run dedicated tests and full CI. Inspect whether the second view rejects primary-view false candidates in the separated-view control, and whether it abstains in overlap/identical-observation controls. Then vary view correlation and missing-view rates; do not use hidden labels to tune the evidence thresholds.
+
+
+## NCA-2.0k correction — 2026-12-02
+
+- **Problem:** Multi-view contradiction control expected the learner to generate candidates, but exact-head CI showed zero candidates. Both Push and PR runs failed the same assertion; downstream evaluator steps were skipped.
+- **Decomposition:** Candidate discovery and evidence classification are separate stages. A failure in candidate discovery cannot be repaired by asserting the classifier works.
+- **Hypothesis/decision:** Test the secondary-view classifier with a controlled explicit candidate pair, while separately reporting the learner's naturally generated candidate count. Do not fabricate candidates or use hidden labels to construct them.
+- **Implementation:** Added _classify_secondary_evidence; changed unit tests to verify a supplied pair is contradicted and missing evidence is unresolved; removed evaluator assertions that claimed the learner had exercised contradiction/non-identifiability; added explicit empty-candidate reporting flags.
+- **Evidence:** Previous exact HEAD 289cd040db47112f67d68aa2c906700ad6d3a659 failed both Push run 46817276708 and PR run 46817283476 at test_secondary_view_contradicts_candidate_in_separated_control (0 > 0 assertion). New commits must pass exact-head CI before any success claim.
+- **Failure/correction:** Multiple geometry and threshold changes failed to yield candidate pairs. Preserve this as a candidate-generation failure, not a positive multi-view result.
+- **Limits:** The isolated classifier test does not validate learner candidate recall or end-to-end multi-view merge safety. Production ConceptLearner is unchanged.
+- **Child-facing analogy:** A referee can judge whether a supplied pair of puzzle pieces is contradicted by a second map, but this does not prove the referee's search process can find the right pair. Analogy only, not the mechanism.
+- **Next:** Validate full CI and artifact, then design an independent candidate-recall experiment without hidden-label leakage.
+
+
+## NCA-2.0k exact-head experiment results — 2026-12-02
+
+- Validation: Push run 46820837567 and PR run 46820844029 passed on exact HEAD a6821b10064f2a597a6d9ad9cab24e4ce9d39b62. Artifact 15575268099 downloaded and parsed; all eight evaluator assertions passed; 4 scenarios × 8 seeds.
+- Critical negative result: the separated-view control produced zero naturally generated CONTRADICTED_BY_SECOND_VIEW diagnostics. The classifier unit test uses an explicit fixture candidate and is not evidence of learner candidate recall.
+- Non-identifiability evidence: in identical-observables/distinct-truth, naive overlap merge F1=.426 and 1,806 false-positive pairs; secondary non-contradiction filter F1=.310 and 1,077 false-positive pairs. Overlap is not identity proof.
+- Trade-off: in primary-overlap/secondary-separated, primary geometry F1=.903 with 123 false-positive pairs; conservative secondary filter F1=.714 with 46 false-positive pairs. In overlap-both-views, F1=.722→.493 and false positives 131→58. Lower false positives came with substantial recall/F1 loss.
+- Conclusion: stage tests and honest abstention are validated; end-to-end contradiction detection is not. No production integration or automatic merge.
+- Next: NCA-2.0l should focus on candidate discovery/recall as its own experiment, with cluster partition diagnostics, unassigned observations, candidate pair ground-truth scoring only after proposals, and explicit separation of algorithm tuning from held-out evaluation.

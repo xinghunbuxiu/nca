@@ -2,6 +2,33 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
+**Active branch:** `research/nca-2-0k-multiview-evidence-abstention`  
+**Base:** NCA-2.0j branch HEAD `4b1eada17b177fc26dceeafabb6c5f76b2f5f171` (PR #22 remains open/unmerged).  
+**Current implementation HEAD before handoff/docs:** `a23422a748322f128d88cda205eb0a7783aab370` (CI pending).  
+**Current phase:** NCA-2.0k independent-view evidence and abstention.  
+**Validation status:** no numerical results claimed until exact-HEAD Push and PR CI, evaluator assertions, and artifact are checked.  
+**PR policy:** keep all PRs open and unmerged unless explicitly asked to merge.
+
+## NCA-2.0k research question
+
+Can an independently generated second observation view falsify a merge candidate without treating non-separation as proof of shared identity?
+
+- Four synthetic scenarios × eight deterministic seeds.
+- Primary view alone forms concepts and generates mutual-nearest candidate pairs.
+- Secondary view reports normalized gap and cross-neighbor bridge support.
+- Evidence is tri-state/abstaining: contradicted by second view, overlapping/non-identifiable, or no contradiction but not proof; missing evidence remains unresolved.
+- Explicit control: distinct hidden labels with identical observable distributions in both views.
+- Hidden labels are used only after candidate/evidence decisions are fixed for scoring.
+- Production `nca/concepts.py` remains unchanged. No positive identity certificate and no automatic production merge.
+- Full experiment, tests, bilingual protocol docs, workflow artifact upload, README, and durable handoff updates are on this branch.
+- Workflow branch filters include this branch for both push and pull_request; earlier inspection caught and corrected the PR-filter omission before validation.
+
+---
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-02  
+**Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0j-multi-signal-merge-abstention`  
 **Current tested HEAD:** `34ce9a523113aff33cf790237ae6c89e0b05f348`.  
 **Push Run #46811311934:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811311934  
@@ -294,3 +321,13 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Fixed distance had 93–100% ambiguous-known coverage but only 67.9–69.6% selective accuracy.
 - Under noisy training, margin outcome instability reached 8.3–17.4%; density remained 1.5–4.2%.
 - These are finite synthetic observations; do not generalize to real OOD detection.
+
+
+## 2026-12-02 — NCA-2.0k candidate-generation correction
+
+NCA-2.0k is not complete. Exact-head Push and PR CI for commit 289cd040db47112f67d68aa2c906700ad6d3a659 failed because the ConceptLearner generated zero candidate pairs in the separated-view contradiction control. The previous geometry/threshold tuning did not solve candidate discovery. The evidence classifier is now isolated in a helper and has direct unit tests using an explicitly supplied candidate pair; this validates classification only, not end-to-end candidate discovery. The evaluator reports empty candidate sets honestly and no longer equates scenario inclusion with successful evidence exercise. Production nca/concepts.py remains unchanged. PR #23 stays open and unmerged. Next: validate the exact new HEAD with full CI and artifact, then research primary-view candidate recall independently.
+
+
+## NCA-2.0k exact-head validation and results (2026-12-02)
+
+Commit a6821b10064f2a597a6d9ad9cab24e4ce9d39b62 passed both Push run 46820837567 and PR run 46820844029. Artifact 15575268099 was downloaded and inspected. All eight evaluator assertions passed. Critical negative result: the primary-overlap/secondary-separated control yielded zero naturally generated CONTRADICTED_BY_SECOND_VIEW diagnostics. The explicit classifier test is stage-isolated only. In the identical-observables/distinct-truth control, overlap-based naive merging caused 1,806 false-positive pairs; the secondary non-contradiction filter reduced but did not eliminate false positives (1,077). No production merge integration. NCA-2.0k end-to-end contradiction claim remains unvalidated. PR #23 stays open/unmerged.

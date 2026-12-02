@@ -320,3 +320,25 @@ At the end of a work session:
 - Two-of-three consensus still worsened overlap F1 (0.844) and produced no elongated repair. All-three conservative abstention did not add false positives but also produced no elongated repair.
 - Do not add automatic merge to production ConceptLearner. Keep ambiguous candidates unresolved and explicitly abstain when evidence is insufficient.
 - Signal agreement is not proof of independence, truth, semantic identity, or causal explanation.
+
+
+### NCA-2.0k independent-view evidence rules
+
+- Generate candidate pairs from one view only; keep the second view held back as corroborating/contradicting evidence.
+- A second view that separates two groups can falsify a merge candidate under the tested measurement model.
+- A second view that does not separate groups does not prove shared identity.
+- Distinguish `CONTRADICTED_BY_SECOND_VIEW`, `NON_IDENTIFIABLE_OVERLAP`, `NO_CONTRADICTION_BUT_NOT_PROOF`, and missing/unresolved evidence.
+- Include an explicit non-identifiability control: distinct hidden labels with identical observable distributions.
+- Never treat separately stored/generated views as automatically statistically independent.
+- No automatic merge and no production ConceptLearner modification without evidence across controls.
+- Hidden labels are scoring-only after all candidate and evidence decisions are fixed.
+
+
+## NCA-2.0k durable learning — candidate discovery is not evidence classification
+
+When an evaluator expects a downstream stage to execute, first verify the upstream stage actually produced inputs. A zero-candidate result means the contradiction classifier was never exercised. Do not keep tuning synthetic parameters until a test passes without diagnosing the algorithmic reason. Split pipeline claims: (1) candidate discovery recall, (2) evidence classification conditional on a supplied candidate, and (3) end-to-end decision quality. Controlled fixtures may test stage (2), but must be explicitly labelled as supplied candidates and must not be represented as natural discoveries. Scenario presence is not scenario coverage. Keep empty outputs visible; hidden labels stay scoring-only; no production integration from a stage-isolated test.
+
+
+## NCA-2.0k durable result memory — agreement is not identity
+
+Exact-head CI success validates code execution and declared evaluator assertions, not every scientific hypothesis. Always inspect the artifact. A scenario can be present in a generated dataset yet fail to exercise the intended pipeline branch. For NCA-2.0k, the separated-view control generated zero contradiction diagnostics; do not describe the system as detecting those contradictions end-to-end. In the identical-observables/distinct-hidden-truth control, naive overlap merging generated 1,806 false-positive pairs; a second-view non-contradiction filter reduced this to 1,077 but did not solve non-identifiability. More conservative rejection can reduce false positives while sharply reducing recall. Preserve this trade-off and keep production merging disabled.
