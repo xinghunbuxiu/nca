@@ -36,11 +36,29 @@ class EvidenceLifecycle:
             raise ValueError("duplicate evidence id")
         record_by_id = {}
         for index, record in enumerate(self.records, start=1):
+            if not isinstance(record, EvidenceRecord):
+                raise ValueError("invalid evidence record type")
+            if not isinstance(record.evidence_id, str):
+                raise ValueError("evidence id must be a string")
             expected_id = f"ev-{index:06d}"
             if record.evidence_id != expected_id:
                 raise ValueError("evidence ids must be contiguous and ordered")
-            if record.state not in {"ACTIVE", "RETRACTED", "SUPERSEDED"}:
+            if not isinstance(record.fact, Fact):
+                raise ValueError("evidence fact must be a Fact")
+            fact = record.fact
+            if (not all(isinstance(value, str) for value in
+                        (fact.subject, fact.relation, fact.object, fact.evidence, fact.source))
+                    or type(fact.polarity) is not bool):
+                raise ValueError("invalid evidence fact field types")
+            if parse_sentence(fact.evidence, fact.source).fact != fact:
+                raise ValueError("evidence fact does not match its source statement")
+            if not isinstance(record.state, str) or record.state not in {
+                    "ACTIVE", "RETRACTED", "SUPERSEDED"}:
                 raise ValueError("invalid evidence state")
+            if record.superseded_by is not None and not isinstance(record.superseded_by, str):
+                raise ValueError("supersession target must be a string")
+            if record.retraction_reason is not None and not isinstance(record.retraction_reason, str):
+                raise ValueError("lifecycle reason must be a string")
             if record.state == "ACTIVE" and (record.superseded_by or record.retraction_reason):
                 raise ValueError("active evidence cannot carry closure metadata")
             if record.state == "RETRACTED":
@@ -70,21 +88,25 @@ class EvidenceLifecycle:
         for index, event in enumerate(self.events, start=1):
             if not isinstance(event, dict):
                 raise ValueError("invalid evidence lifecycle event")
-            if event.get("sequence") != index:
+            if type(event.get("sequence")) is not int or event.get("sequence") != index:
                 raise ValueError("event sequence must be contiguous and ordered")
             event_type = event.get("type")
             if event_type not in event_fields or set(event) != event_fields[event_type]:
                 raise ValueError("invalid evidence lifecycle event schema")
             if event_type == "OBSERVATION_REJECTED":
                 source, statement = event.get("source"), event.get("text")
-                if not isinstance(source, str) or not isinstance(statement, str):
-                    raise ValueError("rejected observation event requires source and text")
+                if (not isinstance(source, str) or not isinstance(statement, str)
+                        or not isinstance(event.get("status"), str)
+                        or not isinstance(event.get("reason"), str)):
+                    raise ValueError("rejected observation event requires typed source, text, status, and reason")
                 parsed = parse_sentence(statement, source)
                 if (parsed.fact is not None or event.get("status") != parsed.status
                         or event.get("reason") != parsed.reason):
                     raise ValueError("rejected observation event does not match parser result")
                 continue
             if event_type == "OBSERVED":
+                if not all(isinstance(event.get(key), str) for key in ("evidence_id", "source", "statement")):
+                    raise ValueError("observation event fields must be strings")
                 evidence_id = event.get("evidence_id")
                 record = record_by_id.get(evidence_id)
                 if record is None or record.fact.source != event.get("source"):
@@ -96,6 +118,8 @@ class EvidenceLifecycle:
                     raise ValueError("evidence record has multiple introduction events")
                 introduced[evidence_id] = event_type
             elif event_type == "RETRACTED":
+                if not isinstance(event.get("evidence_id"), str) or not isinstance(event.get("reason"), str):
+                    raise ValueError("retraction event fields must be strings")
                 evidence_id = event.get("evidence_id")
                 record = record_by_id.get(evidence_id)
                 if (record is None or record.state != "RETRACTED"
@@ -105,6 +129,9 @@ class EvidenceLifecycle:
                     raise ValueError("retraction must follow one active observation")
                 closed[evidence_id] = event_type
             elif event_type == "CORRECTED":
+                if not all(isinstance(event.get(key), str) for key in
+                           ("old_evidence_id", "new_evidence_id", "source", "reason", "statement")):
+                    raise ValueError("correction event fields must be strings")
                 old_id = event.get("old_evidence_id")
                 new_id = event.get("new_evidence_id")
                 old_record = record_by_id.get(old_id)
@@ -201,15 +228,21 @@ class EvidenceLifecycle:
 
     @classmethod
     def restore(cls, payload: dict) -> "EvidenceLifecycle":
-        if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
+        if (not isinstance(payload, dict)
+                or set(payload) != {"schema_version", "records", "events"}
+                or payload.get("schema_version") != SCHEMA_VERSION):
             raise ValueError("unsupported evidence lifecycle snapshot schema")
         if not isinstance(payload.get("records"), list) or not isinstance(payload.get("events"), list):
             raise ValueError("snapshot records and events must be lists")
+        record_fields = {"evidence_id", "fact", "state", "superseded_by", "retraction_reason"}
+        fact_fields = {"subject", "relation", "object", "polarity", "evidence", "source"}
         records = []
         for item in payload["records"]:
-            if not isinstance(item, dict) or not isinstance(item.get("fact"), dict):
-                raise ValueError("invalid evidence record")
+            if (not isinstance(item, dict) or set(item) != record_fields
+                    or not isinstance(item.get("fact"), dict)
+                    or set(item["fact"]) != fact_fields):
+                raise ValueError("invalid evidence record schema")
             records.append(EvidenceRecord(
                 item["evidence_id"], Fact(**item["fact"]), item["state"],
-                item.get("superseded_by"), item.get("retraction_reason")))
+                item["superseded_by"], item["retraction_reason"]))
         return cls(records, payload["events"])
