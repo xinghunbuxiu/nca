@@ -3,7 +3,8 @@
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0i-label-free-concept-merge-diagnostics`  
-**Current branch HEAD:** `f4a4a81d6930392b28024647acab8492eca75ec5` (validated NCA-2.0i implementation)  
+**Current branch HEAD:** `47ac11b416f692720fa9c39aa1245ff8c837f8fa` (measured-results documentation/handoff commit; exact-HEAD CI pending).  
+**Validated NCA-2.0i implementation HEAD:** `f4a4a81d6930392b28024647acab8492eca75ec5` (Push Run #424 and PR Run #425 succeeded).  
 **Base branch:** `research/nca-2-0h-concept-calibration-decomposition`, base HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.  
 **Latest research PR:** [PR #21](https://github.com/xinghunbuxiu/nca/pull/21) — open, unmerged, mergeable.  
 **Previous PR #20:** [NCA-2.0h](https://github.com/xinghunbuxiu/nca/pull/20) — open, unmerged.  
