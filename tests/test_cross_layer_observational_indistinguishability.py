@@ -57,6 +57,9 @@ class CrossLayerObservationalIndistinguishabilityTests(unittest.TestCase):
         self.assertEqual(summary["independence_verification_coverage"], 0.0)
         self.assertEqual(summary["independence_unproven_rate"], 1.0)
         self.assertEqual(summary["protocol_validation_coverage"], 1.0)
+        self.assertEqual(summary["byte_identical_input_pair_rate"], 1.0)
+        self.assertEqual(summary["verifier_output_invariance_rate"], 1.0)
+        self.assertEqual(summary["observation_truth_or_rollback_assertion_count"], 0)
         self.assertTrue(self.result["passed"])
 
     def test_tampered_lineage_parent_edge_is_rejected(self):
