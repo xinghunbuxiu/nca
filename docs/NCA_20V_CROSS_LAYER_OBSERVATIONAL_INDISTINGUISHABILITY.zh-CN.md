@@ -101,7 +101,11 @@ NCA-2.0v 将成对对照扩展到现有密码学与留存链路：签名谱系�
 
 ## 执行状态
 
-评审本协议后再添加 evaluator 与专项测试。本阶段不代表生产集成授权，也不代表允许合并。
+Evaluator：python -m experiments.evaluate_cross_layer_observational_indistinguishability
+
+专项测试：python -m unittest tests.test_cross_layer_observational_indistinguishability -v
+
+当前已加入确定性证据包、跨层验证器、隐藏世界隔离和篡改测试；精确 HEAD 的 CI 与产物验证仍在进行。本阶段不代表生产集成授权，也不代表允许合并。
 
 ## 成长动画种子
 
