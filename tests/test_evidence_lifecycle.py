@@ -1,0 +1,81 @@
+import unittest
+
+from nca.evidence_lifecycle import EvidenceLifecycle
+
+
+class EvidenceLifecycleTests(unittest.TestCase):
+    def test_retraction_removes_only_selected_evidence_from_active_projection(self):
+        ledger = EvidenceLifecycle()
+        first = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        second = ledger.observe("树属于植物", "source-B")["evidence_id"]
+
+        ledger.retract(first, "source-A withdrew this observation")
+
+        self.assertEqual(ledger.records[0].state, "RETRACTED")
+        self.assertEqual(ledger.records[1].state, "ACTIVE")
+        answer = ledger.query("树", "IS_A", "植物")
+        self.assertEqual(answer["status"], "DIRECT")
+        self.assertEqual([p["facts"][0]["source"] for p in answer["proofs"]], ["source-B"])
+
+    def test_correction_supersedes_without_erasing_original(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+
+        result = ledger.correct(old_id, "树属于植物", "source-A", "taxonomy correction")
+
+        self.assertEqual(result["new_evidence_id"], "ev-000002")
+        self.assertEqual(ledger.records[0].state, "SUPERSEDED")
+        self.assertEqual(ledger.records[0].superseded_by, "ev-000002")
+        self.assertEqual(ledger.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(ledger.query("树", "IS_A", "植物")["status"], "DIRECT")
+
+    def test_failed_correction_is_atomic(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        before = ledger.snapshot()
+
+        with self.assertRaises(ValueError):
+            ledger.correct(old_id, "也许树可能是植物", "source-A", "uncertain rewrite")
+
+        self.assertEqual(ledger.snapshot(), before)
+
+    def test_retracted_source_does_not_delete_independent_record(self):
+        ledger = EvidenceLifecycle()
+        a = ledger.observe("植物需要水", "source-A")["evidence_id"]
+        ledger.observe("植物需要水", "source-B")
+        ledger.retract(a, "withdrawn")
+
+        active = ledger.active_memory().facts
+        self.assertEqual(len(active), 1)
+        self.assertEqual(active[0].source, "source-B")
+
+    def test_history_and_active_projection_survive_restore(self):
+        ledger = EvidenceLifecycle()
+        old_id = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        ledger.correct(old_id, "树属于植物", "source-B", "corrected classification")
+
+        restored = EvidenceLifecycle.restore(ledger.snapshot())
+
+        self.assertEqual(restored.snapshot(), ledger.snapshot())
+        self.assertEqual(restored.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(restored.query("树", "IS_A", "植物")["status"], "DIRECT")
+
+    def test_closed_evidence_cannot_be_closed_twice(self):
+        ledger = EvidenceLifecycle()
+        evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        ledger.retract(evidence_id, "withdrawn")
+
+        with self.assertRaises(ValueError):
+            ledger.retract(evidence_id, "second withdrawal")
+
+    def test_unsupported_observation_is_not_promoted_to_fact(self):
+        ledger = EvidenceLifecycle()
+        result = ledger.observe("我猜树可能属于动物", "user")
+
+        self.assertIsNone(result["evidence_id"])
+        self.assertEqual(ledger.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(ledger.events[-1]["type"], "OBSERVATION_REJECTED")
+
+
+if __name__ == "__main__":
+    unittest.main()
