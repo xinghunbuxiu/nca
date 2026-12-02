@@ -27,3 +27,22 @@ Two libraries can show identical notebooks, signatures, and receipts even if one
 
 ### Next
 Build the deterministic end-to-end evidence fixture, run all existing verification layers, compare byte-level inputs and normalized outputs, then add tampering controls and focused CI tests.
+
+
+## 2026-12-02 — NCA-2.0v evaluator and cross-layer controls implemented
+
+- Built one deterministic Ed25519 evidence package spanning signed lineage (including a COPY parent edge), collector/witness event signatures, ledger/checkpoint, two retainer receipts, receipt-head attestations, and finite-root witness-log anchoring.
+- Split the verifier-visible VerifierPackage from evaluator-only hidden world maps. The verifier functions receive only the public registry and signed evidence records; hidden actor/key-controller and upstream-feed relationships are kept outside the verifier input.
+- Compared canonical verifier-input bytes and normalized verifier reports under independent-control and shared-control hidden worlds. The evaluator records input/output invariance, protocol validation coverage, independence-unproven rate, and false independence assertions separately.
+- Added focused negative controls for altered signed parent edges, wrong source/key binding, tampered collection events, duplicate event replay, altered receipts, wrong pinned root, and mismatched retained root-head copy.
+- Added the NCA-2.0v test/evaluator and CI artifact upload; added v to push branch filters and u as the base branch for the next PR.
+- No production modules changed.
+
+### Validation status and preserved failure
+
+- An intermediate run on an earlier test-fixture commit failed because tests passed the EvaluationFixture wrapper where a VerifierPackage was expected. The failure was in the test harness wiring, not in a production verifier.
+- Corrected tests to pass fixture.verifier_input and moved hidden-world maps to a separate evaluator-only object. Further assertions derive byte-identical input/output metrics and keep observation/truth/rollback flags false.
+- Latest exact-head CI and artifact inspection are pending. Do not mark NCA-2.0v complete until the current HEAD passes and its result artifact is parsed.
+
+### Next
+Inspect exact-head CI, correct any remaining test/evaluator defects, parse the uploaded JSON artifact, and record measured values before opening a review PR.
