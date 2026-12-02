@@ -118,11 +118,11 @@ class EvidenceLifecycle:
                 parsed = parse_sentence(event.get("statement", ""), event.get("source", ""))
                 if parsed.fact != record.fact:
                     raise ValueError("observation statement does not match its evidence fact")
+                if evidence_id in introduced:
+                    raise ValueError("evidence record has multiple introduction events")
                 expected_id = f"ev-{next_evidence_number:06d}"
                 if evidence_id != expected_id:
                     raise ValueError("evidence introduction events violate creation order")
-                if evidence_id in introduced:
-                    raise ValueError("evidence record has multiple introduction events")
                 introduced[evidence_id] = event_type
                 active_ids.add(evidence_id)
                 next_evidence_number += 1
