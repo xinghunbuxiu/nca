@@ -107,3 +107,20 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Validation is pending. No success claim until both workflow runs and result artifacts are checked.
 - Design guardrail: an explicit correction records source and reason; it is not autonomous truth discovery. Retracting one evidence ID must not erase another source's record. Failed correction must be atomic. Historical evidence remains inspectable; inference uses only ACTIVE evidence.
 - Child-friendly story seed records a real software behavior: correction marks the old note superseded and links the replacement rather than silently erasing history.
+
+
+## 2026-12-02 — NCA-2.0z adversarial validation and exact-head CI
+
+- The first full adversarial run exposed a test expectation mismatch: inference can emit multiple valid proof paths from one remaining source. The test now checks the set of sources across all proof facts rather than assuming one proof path. This was a test assumption failure, not a production inference defect.
+- Subsequent tampered-snapshot tests failed because the fixture changed one correction-event field while leaving linked event/record fields inconsistent. Preserved failures included mismatched replacement ID, source, and statement; these did not isolate the intended backward-supersession condition.
+- Final repair added an invariant to `EvidenceLifecycle._validate`: a SUPERSEDED record must point to an existing later record (`target_index > source_index`). Missing, self, and backward links are rejected.
+- Exact HEAD `30c2afb86a2ad8b8337cd3a8b3ffdfb297e4978d` passed Push CI #46903861838 and PR CI #46903878943.
+- Downloaded Push artifact #15617941355 and PR artifact #15616194513. Both contain `nca_2_0z_evidence_lifecycle.json`; embedded 1,014-byte JSON files are byte-identical, SHA-256 `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608`.
+- All six evaluator assertions passed: scoped retraction, inactive evidence exclusion, correction history, atomic failed correction, full-history restore, and unsupported-claim rejection. Metrics: 4 records, 2 active, 2 closed, 5 events.
+- Scope remains isolated: production CognitiveCycle, FactMemory, InferenceEngine, fusion, and learners were not modified. This does not establish autonomous truth discovery or durable tamper-proof storage.
+
+### Next adversarial work
+- Harden rejected-observation event validation: bind rejected text/status/reason to parser output and reject inconsistent fields.
+- Validate exact event schemas and record/fact types; test duplicate, reordered, omitted, and extra-field events.
+- Exercise longer correction chains, retraction after correction, and restore after each lifecycle transition.
+- Keep PR #41 open until the next adversarial pass and user approval; do not merge automatically.
