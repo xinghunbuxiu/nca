@@ -116,3 +116,12 @@ No license has been selected yet. Until one is added, the repository is publicly
 - [NCA-2.0a 无标签观察形成概念](docs/NCA_20A_UNSUPERVISED_CONCEPTS.zh-CN.md)
 - [NCA-2.0b Adversarial concept evaluation](docs/NCA_20B_ADVERSARIAL_CONCEPTS.md)
 - [NCA-2.0b 概念形成对抗性评估](docs/NCA_20B_ADVERSARIAL_CONCEPTS.zh-CN.md)
+
+
+## NCA-2.0h — Concept and calibration decomposition
+
+The evaluator separates concept-structure changes from rejection-threshold changes using three controlled modes: refit both, freeze reference concepts and recalibrate, or refit concepts while freezing reference calibration. It reports partition stability, prototype drift, coverage, selective accuracy, and OOD outcomes across four synthetic geometries. Production ConceptLearner remains unchanged.
+
+Reproduce with `python -m unittest tests.test_rejection_decomposition -v` and `python -m experiments.evaluate_rejection_decomposition`.
+
+Research notes: [English](docs/NCA_20H_REJECTION_DECOMPOSITION.md) · [中文](docs/NCA_20H_REJECTION_DECOMPOSITION.zh-CN.md)
