@@ -201,3 +201,12 @@ Investigate when the concept learner should reject a concept assignment and retu
 - PR #18 is open/unmerged and mergeable; no earlier PR has been merged.
 - These are first-run synthetic diagnostics, not calibrated probabilities or universal rankings. Exact final documentation HEAD still needs CI.
 - Next: add repeated resampling/bootstrap-style intervals and more diverse OOD directions before considering production integration.
+
+
+### NCA-2.0f documentation handoff update
+
+- Research implementation validated at `364fac21f245aa4797ddd64d36b898378792f635` (PR CI Run #364, 259 tests, 5/5 evaluator assertions).
+- Results, failure/correction history, bilingual docs, and README command formatting have since been updated in documentation-only commits.
+- Current documentation HEAD before this handoff update: `cddef457597f38a1742575cd89bb5cd1728caab5`; exact final-HEAD CI is queued/running.
+- PR #18 remains open, unmerged, and GitHub reports mergeable=true. No earlier PR was merged.
+- Do not report the documentation-updated HEAD as validated until its exact-HEAD workflow completes.
