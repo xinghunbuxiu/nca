@@ -123,6 +123,7 @@ def run_experiment():
             "baseline_concept_count_mean":_mean([x["baseline_concept_count"] for x in rs]),
             "primary_proposal_count_mean":_mean([x["primary_proposal_count"] for x in rs]),
             "baseline_pair_f1_mean":_mean([x["primary_baseline"]["pair_f1"] for x in rs]),
+            "baseline_pair_recall_mean":_mean([x["primary_baseline"]["pair_recall"] for x in rs]),
             "merged_pair_f1_mean":_mean([x["primary_merged"]["pair_f1"] for x in rs]),
             "merged_pair_precision_mean":_mean([x["primary_merged"]["pair_precision"] for x in rs]),
             "merged_pair_recall_mean":_mean([x["primary_merged"]["pair_recall"] for x in rs]),
@@ -132,7 +133,7 @@ def run_experiment():
     assertions={
         "all_scenarios_and_seeds_evaluated":len(cases)==len(SCENARIOS)*len(SEEDS),
         "elongated_group_is_fragmented_by_baseline":elongated["baseline_concept_count_mean"]>1.0,
-        "merge_recovers_elongated_pairs":elongated["merged_pair_recall_mean"]>elongated["baseline_pair_recall_mean"] if "baseline_pair_recall_mean" in elongated else elongated["merged_pair_recall_mean"]>0,
+        "merge_recovers_elongated_pairs":elongated["merged_pair_recall_mean"]>elongated["baseline_pair_recall_mean"],
         "well_separated_groups_not_merged":separated["primary_proposal_count_mean"]==0.0,
         "nearby_distinct_false_merge_rate_is_bounded":nearby["false_positive_pairs_total"]<=10,
         "threshold_sweep_is_reported":all(len(x["threshold_sweep"])==len(MERGE_THRESHOLDS) for x in cases)}
