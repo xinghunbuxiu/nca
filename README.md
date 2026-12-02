@@ -295,3 +295,12 @@ Next research is protocol design only: test whether verifier-initiated acquisiti
 ## NCA-2.0x — First integrated symbolic cognition cycle
 
 - [English protocol](docs/NCA_20X_COGNITIVE_CYCLE.md) / [中文协议](docs/NCA_20X_COGNITIVE_CYCLE.zh-CN.md)
+
+
+## NCA-2.0x and NCA-2.0y — integrated cognition and held-out checks
+
+NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference loop with counter-evidence, UNKNOWN/CONFLICT, and snapshot/restore. NCA-2.0y checks two-hop symbolic composition on held-out entity names and audits source/evidence preservation in proof paths. Both reuse the existing two inference rules; neither demonstrates unrestricted language learning or general intelligence.
+
+- [NCA-2.0x cognitive cycle (English)](docs/NCA_20X_COGNITIVE_CYCLE.md) / [中文](docs/NCA_20X_COGNITIVE_CYCLE.zh-CN.md)
+- [NCA-2.0y held-out composition and provenance (English)](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.md) / [中文](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.zh-CN.md)
+- NCA-2.0y evaluator: python -m experiments.evaluate_heldout_composition_provenance
