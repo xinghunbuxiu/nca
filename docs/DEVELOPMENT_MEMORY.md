@@ -332,3 +332,8 @@ At the end of a work session:
 - Never treat separately stored/generated views as automatically statistically independent.
 - No automatic merge and no production ConceptLearner modification without evidence across controls.
 - Hidden labels are scoring-only after all candidate and evidence decisions are fixed.
+
+
+## NCA-2.0k durable learning — candidate discovery is not evidence classification
+
+When an evaluator expects a downstream stage to execute, first verify the upstream stage actually produced inputs. A zero-candidate result means the contradiction classifier was never exercised. Do not keep tuning synthetic parameters until a test passes without diagnosing the algorithmic reason. Split pipeline claims: (1) candidate discovery recall, (2) evidence classification conditional on a supplied candidate, and (3) end-to-end decision quality. Controlled fixtures may test stage (2), but must be explicitly labelled as supplied candidates and must not be represented as natural discoveries. Scenario presence is not scenario coverage. Keep empty outputs visible; hidden labels stay scoring-only; no production integration from a stage-isolated test.
