@@ -1,0 +1,44 @@
+# NCA-2.0k — Independent-view evidence and abstention
+
+## Research question
+
+Can a second, separately generated observation view falsify a concept-merge candidate without being mistaken for proof that two fragments share one identity?
+
+NCA-2.0j showed that geometric and auxiliary signals can agree and still merge overlapping distinct groups. NCA-2.0k therefore separates **contradictory evidence**, **observable overlap**, and **absence of contradiction**. It deliberately does not treat agreement as a positive identity certificate.
+
+## Protocol
+
+- Four synthetic scenarios × eight deterministic seeds (31–38).
+- Each observation has two aligned views with the same observation ID.
+- The primary view alone creates the initial ConceptLearner partition and mutual-nearest merge candidates at normalized gap threshold 1.5.
+- The secondary view is not used to create candidates. It reports normalized cross-group gap and cross-neighbor bridge ratio (k=3; bridge threshold 0.08).
+- Evidence statuses:
+  - `CONTRADICTED_BY_SECOND_VIEW`: secondary gap ratio exceeds 1.5.
+  - `NON_IDENTIFIABLE_OVERLAP`: secondary gap ratio is at most 1.5 and cross-neighbor bridge ratio is at least 0.08.
+  - `NO_CONTRADICTION_BUT_NOT_PROOF`: secondary gap ratio is at most 1.5 but bridge support is lower.
+  - `UNRESOLVED_MISSING_VIEW`: the aligned evidence cannot be computed.
+- Hidden synthetic labels are used only after candidate generation and evidence statuses are fixed, for pairwise scoring.
+- Policies are counterfactual comparisons; no merge policy is integrated into production.
+
+## Scenarios
+
+1. One elongated latent concept, independently observed in both views.
+2. Two distinct concepts overlapping in the primary view but separated in the secondary view.
+3. Two distinct concepts overlapping in both views.
+4. Two different hidden labels with identical observable distributions in both views, an explicit non-identifiability control.
+
+## Interpretation boundary
+
+A second view can contradict a candidate if it independently separates the groups. A second view that does not separate them cannot prove sameness: overlapping distinct concepts and truly identical observable distributions remain ambiguous. The experiment measures whether this distinction is useful; it does not assume that a view is statistically independent merely because it is stored separately.
+
+No production change to `nca/concepts.py`. No semantic, causal, or general-intelligence claim.
+
+## Child-facing analogy
+
+Imagine checking two puzzle pieces using two different maps. If the second map clearly puts them in different countries, it tells us not to join them. If the second map is blurry and shows them in the same area, that does not prove they belong to the same country. Sometimes the maps simply do not contain enough information, so the honest answer is “not sure.” This is an analogy, not the NCA mechanism.
+
+## Questions for the next experiment
+
+- Does a second view reliably catch false merges across different noise levels and missing-view rates?
+- How correlated can the two views become before contradiction checks lose value?
+- Can a genuinely new relational observation distinguish overlap from identity, or is the data fundamentally non-identifiable?
