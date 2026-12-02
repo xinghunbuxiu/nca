@@ -146,3 +146,12 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Added tests for duplicated OBSERVED event, duplicated RETRACTED event, missing observation introduction, and deletion of a rejected-only event.
 - The rejected-only deletion test is an intentional characterization of a known limitation: restore accepts a truncated history when the deleted event created no evidence record. The snapshot has no external integrity anchor, so internal consistency checks cannot establish completeness.
 - Test commit: `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937`. CI verification must be tied to this exact SHA before marking the experiment complete.
+
+
+### 2026-12-02 — EVENT-HISTORY-02 CI failure and correction
+
+- Exact failing test commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937`: Push CI #46913644614 and PR CI #46913660414 both failed after 421 tests with one failure, `test_restore_rejects_duplicate_observation_event`.
+- The validator rejected the duplicated event, but reported creation-order violation before detecting that the evidence ID had already been introduced. Subsequent heads `418afa20b4a720089836a69878fe1c732e9ab4dc` and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877` retained the same failure (runs #46913713384/#46913732233 and #46913771461).
+- Classification: validation-order / diagnostic precedence defect, not acceptance of a duplicate event.
+- Corrective commit `13928c6d9620cd6dbf9a356798becb03c0039a9f` moves duplicate-introduction detection ahead of sequential creation-order validation. Permanent dated amendment is recorded in `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- CI for the corrective commit is pending; do not declare EVENT-HISTORY-02 passed until exact-SHA Push and PR workflows both pass.
