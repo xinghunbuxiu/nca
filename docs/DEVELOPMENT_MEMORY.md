@@ -358,3 +358,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Average same-data F1 improvements after candidate merging do not justify automatic merging; they hide condition-specific false merges and are not held-out results.
 - Separate upstream states: (a) pure fragments that might be reconnected, (b) mixed concepts that already combine distinct sources, and (c) insufficiently supported/unassigned observations. A downstream classifier cannot fix absent candidates or safely undo mixed clusters.
 - Next: test cluster-level UNKNOWN/abstention and state decomposition on held-out seeds and adversarial overlap. No production learner modification until replicated evidence.
+
+
+## NCA-2.0m multi-view cluster-integrity guardrails
+
+- Primary-view clustering remains label-free. A secondary view is aligned by stable observation ID and cannot rewrite primary memberships in this experiment.
+- Internal multimodality is only a diagnostic signal. `MULTIMODAL_SPLIT_SIGNAL` is not proof of multiple semantic concepts.
+- `NO_SPLIT_SIGNAL_NOT_PROOF` must never be described as confirmed purity or identity.
+- Missing secondary observations produce `UNRESOLVED_MISSING_VIEW`; low support produces `INSUFFICIENT_SUPPORT`. Do not impute missing evidence or invent a threshold.
+- Hidden labels are evaluation-only after status decisions. Production ConceptLearner remains unchanged; no auto split/merge.
+- Two-means/silhouette can over-split elongated/skewed distributions and miss overlapping mixtures. Report false split and missed mixture rates together, then test on held-out seeds before any production proposal.

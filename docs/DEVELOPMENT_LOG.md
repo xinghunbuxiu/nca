@@ -2277,3 +2277,27 @@ Introduce an explicit cluster-state decomposition: PURE_FRAGMENT, MIXED_CLUSTER,
 
 ### Child-friendly analogy (analogy only, not mechanism)
 Imagine sorting 48 puzzle pieces into piles. Some piles contain pieces from two different puzzles; some pieces are left on the table; some piles are pure but accidentally split into two. Before asking a second referee whether two piles belong together, first record which of these three situations happened. **Question/experiment:** if we hide the puzzle names, can the sorting process still tell “two clean piles,” “a mixed pile,” and “pieces not confidently placed” apart? Test with new shuffled sets, not the same set used to tune the rules.
+
+
+## 2026-12-02 — NCA-2.0m multi-view cluster-integrity diagnostics
+
+### Problem
+NCA-2.0l separated candidate discovery from downstream evidence classification. The next unresolved issue is whether a formed primary-view concept is internally coherent, observably multimodal, unsupported, or missing another view.
+
+### Decomposition and decision
+Keep primary-view concept formation label-free. Join a secondary numeric view by observation ID. Apply a bounded two-means/silhouette diagnostic within each primary concept. Distinguish MULTIMODAL_SPLIT_SIGNAL, NO_SPLIT_SIGNAL_NOT_PROOF, INSUFFICIENT_SUPPORT, and UNRESOLVED_MISSING_VIEW. Do not treat absence of a split as proof of purity.
+
+### Implementation
+Added `experiments/evaluate_multiview_cluster_integrity.py`, dedicated tests, bilingual protocol docs, and CI artifact upload. Five scenarios × eight deterministic seeds. Production `nca/concepts.py` unchanged.
+
+### Experiment design and guardrails
+The five scenarios are pure unimodal, primary-overlap/secondary-separated mixture, overlapping secondary views (non-identifiability), insufficient support, and missing secondary view. Hidden labels are used only after the status decisions to assess mixed-cluster detection. The silhouette threshold is an evaluator parameter, not a production setting. No automatic split or merge.
+
+### Evidence
+Await exact-head CI and artifact inspection. No performance claim is made before the result JSON is reviewed.
+
+### Limitations and next step
+Two-means can split skewed/elongated unimodal data and miss overlapping mixtures. Next compare the split signal against alternative internal diagnostics and held-out seeds, reporting false split signals and missed mixtures together. If the diagnostic is unstable, retain UNKNOWN rather than promoting it to a production operation.
+
+### Child-friendly analogy (analogy only)
+A box of colored beads may contain one color arranged in a long shape, or two colors mixed together. Looking from another side can reveal two groups, but a blurry photo or too few beads cannot tell us. Not seeing two groups does not prove there is only one. **Question:** can the same sorting rule recognize two clearly separated groups while refusing to guess when the picture is missing or blurry?

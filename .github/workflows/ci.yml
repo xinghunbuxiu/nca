@@ -2,7 +2,7 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness, research/nca-2-0e-unknown-rejection, research/nca-2-0f-rejection-stability, research/nca-2-0g-rejection-resampling-geometry, research/nca-2-0h-concept-calibration-decomposition, research/nca-2-0i-label-free-concept-merge-diagnostics, research/nca-2-0j-multi-signal-merge-abstention, research/nca-2-0k-multiview-evidence-abstention, research/nca-2-0l-candidate-discovery-diagnostics]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness, research/nca-2-0e-unknown-rejection, research/nca-2-0f-rejection-stability, research/nca-2-0g-rejection-resampling-geometry, research/nca-2-0h-concept-calibration-decomposition, research/nca-2-0i-label-free-concept-merge-diagnostics, research/nca-2-0j-multi-signal-merge-abstention, research/nca-2-0k-multiview-evidence-abstention, research/nca-2-0l-candidate-discovery-diagnostics, research/nca-2-0m-multiview-cluster-integrity]
   pull_request:
     branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness, research/nca-2-0e-unknown-rejection, research/nca-2-0f-rejection-stability, research/nca-2-0g-rejection-resampling-geometry, research/nca-2-0h-concept-calibration-decomposition, research/nca-2-0i-label-free-concept-merge-diagnostics, research/nca-2-0j-multi-signal-merge-abstention, research/nca-2-0k-multiview-evidence-abstention, research/nca-2-0l-candidate-discovery-diagnostics]
   workflow_dispatch:
@@ -213,4 +213,16 @@ jobs:
         with:
           name: nca-2-0l-candidate-discovery-results
           path: experiments/results/nca_2_0l_candidate_discovery.json
+          if-no-files-found: error
+
+
+      - name: Test and evaluate multi-view cluster integrity
+        run: |
+          python -m unittest tests.test_multiview_cluster_integrity -v
+          python -m experiments.evaluate_multiview_cluster_integrity
+      - name: Upload multi-view cluster integrity results
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0m-multiview-cluster-integrity-results
+          path: experiments/results/nca_2_0m_multiview_cluster_integrity.json
           if-no-files-found: error
