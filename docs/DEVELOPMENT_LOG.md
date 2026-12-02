@@ -2744,3 +2744,63 @@ After validating the fusion state machine, test whether its candidate coverage a
 ### Interpretation
 
 The implementation conforms to its finite decision table for all enumerated inputs. This is a software correctness result, not evidence truth. Upstream signals can still be correlated, spoofed, or observationally indistinguishable. No production identity logic was changed and no production decision is authorized.
+
+
+
+## 2026-12-02 — NCA-2.0u correlated upstream evidence stress
+
+### Problem
+
+NCA-2.0s showed that two channels can agree incorrectly under identical observable collisions or spoofed lineage. NCA-2.0t proved the fusion state machine follows its policy, but this does not make upstream evidence independent. Need isolate the effect of correlated channel errors from changes in individual channel quality.
+
+### Hypothesis and decomposition
+
+Hold each channel's marginal error rate constant at 12%; vary only the probability of a shared error shock. Also include 5% missingness per channel. Balanced hidden SAME/DIFFERENT labels are evaluation-only. Declared lineage is marked complete in all cases, while actual source dependency remains hidden from the algorithm.
+
+### Decision and implementation
+
+Use a mixture model: with probability rho both channels share one Bernoulli(0.12) error; otherwise each has an independent Bernoulli(0.12) error. Ten seeds × five rho settings × 2,000 pairs = 100,000 pairs. Record candidate coverage, accuracy, false SAME/DIFFERENT and false consensus. Add eight focused tests and CI artifact. No production code changes.
+
+### Experiment
+
+Pending exact-head CI and artifact inspection.
+
+### Limits
+
+This is a synthetic stress model, not a real-world error estimate. It measures sensitivity to dependence under a deliberately simple error model; it does not estimate the real dependence between geometry and attributes or validate the source independence claim.
+
+### Learning-story seed
+
+Two witnesses may repeat the same rumor. Counting them as two independent confirmations is wrong if both copied the same original. The experiment changes how often both channels share the same mistake while keeping each one's personal error rate fixed. This story is an analogy, not the mathematical mechanism.
+
+### Next
+
+Compare observed false consensus to the theoretical joint-error baseline, inspect coverage/accuracy tradeoffs, then test whether any additional evidence can detect dependency without using hidden labels.
+
+
+
+### NCA-2.0u first validation failure and correction
+
+- First exact-head Push run #46855392235 failed the full suite (353 tests; 5 errors) because the evaluator's aggregate assertion inspected each 2,000-pair seed batch against a ±2.5 percentage-point marginal-error tolerance. One or more small batches deviated by sampling noise even though the 20,000-pair correlation-group marginals were within target (observed group means approximately 0.118–0.123).
+- The joint-error-rate monotonicity and false-consensus monotonicity assertions passed in that run. The failure was in the overly granular marginal-check criterion, not evidence that the shared-error mixture changed the theoretical marginal rate.
+- Corrected the criterion to inspect aggregated 20,000-pair group marginals with a ±1 percentage-point tolerance; retained per-run empirical rates for transparency.
+- Five test methods had each rerun the entire evaluator and surfaced its deliberate SystemExit as test errors. Changed the test fixture to run the deterministic experiment once per test class and reuse the result.
+- The first failure remains part of the research record. Revalidation on the updated exact HEAD is pending.
+
+ 
+## 2026-12-02 — NCA-2.0u exact-head results and validation closure
+
+- Exact tested HEAD: `a4d4ccd6d05029fad940a8feb280ec8968029748`.
+- Push CI #46856008292 and PR CI #46856014830 both succeeded. Each passed 353 full tests, the 8-test NCA-2.0u focused suite, and all 8 evaluator assertions.
+- Push artifact #15591626113 and PR artifact #15591876160 were downloaded, parsed as JSON, and byte-matched (SHA-256 `16b98929912a9a66bd12f353ca576e7c0d7316de155ceb6e9c647329678b1cde`).
+- False consensus rate by rho: 0.00=1.250%, 0.25=3.805%, 0.50=6.025%, 0.75=8.405%, 1.00=10.910%. This is an 8.73× increase from independent to fully shared errors.
+- Marginal geometry/attribute error rates remain near 12%. Candidate coverage rises 71.09% to 90.37%, while candidate accuracy falls 98.24% to 87.93%.
+- All 8 assertions pass, including complete 50-run matrix, 100,000 cases, monotonic joint-error/false-consensus behavior within declared tolerances, candidate invariants, and unchanged production modules.
+
+### Interpretation and limits
+
+This is synthetic sensitivity evidence, not a real-world error-rate estimate. It demonstrates that agreement does not establish independence: correlated upstream errors create false consensus even when marginal channel error rates stay fixed and declared lineage is complete. It does not estimate real channel dependence or prove a general dependency detector. No production fusion or learning logic changed. PR #34 remains open and unmerged.
+
+### Preserved first failure and correction
+
+The initial exact-head Push run #46855392235 failed because the marginal-rate assertion was applied to each 2,000-pair seed batch, and multiple test methods each reran the full evaluator. The correction evaluates marginal rates over each 20,000-pair correlation group (±1 percentage point) while retaining per-run measurements, and reuses one deterministic evaluator result per test class. The original failed run remains preserved as evidence; the corrected exact HEAD is the one validated above.

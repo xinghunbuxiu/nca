@@ -2,10 +2,10 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0t-fusion-state-machine-validation`  
-**Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
-**Current experiment:** NCA-2.0q structured attribute evidence boundary.  
-**PR:** pending exact-head CI and artifact inspection.  
+**Active branch:** `research/nca-2-0u-correlated-evidence-stress`  
+**Validated predecessor:** NCA-2.0t exhaustive fusion state-machine validation.  
+**Current experiment:** NCA-2.0u correlated upstream evidence stress — exact-head validation passed.  
+**PR:** #34 open/unmerged; exact-head Push and PR CI passed; artifacts matched.  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
 ## Previous milestone: NCA-2.0p
@@ -130,3 +130,46 @@ PR #33 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/33
 ## NCA-2.0t exact-head result
 
 Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63 passed Push #46853052947 and PR #46853084990 (73/73 steps each), full suite 345 tests, focused suite 8 tests. Exhaustive matrix 48/48 matches; 1,000 seeded fuzz cases pass; all 8 assertions pass. Push artifact #15589847386 and PR artifact #15590248463 were downloaded and matched. Production fusion/learning modules unchanged. This validates the finite decision policy, not truth or independence of upstream evidence. PR #33 remains open/unmerged.
+
+
+
+## NCA-2.0u — correlated upstream evidence stress
+
+### Question
+
+Can agreement-based fusion remain reliable when geometry and attribute errors become correlated while their marginal error rates stay fixed?
+
+### Protocol
+
+- 10 seeds × 5 correlation parameters × 2,000 pairs = 100,000 synthetic pair cases.
+- Fixed 12% marginal error rate per channel, 5% missingness per channel.
+- Shared-error mixture varies joint error frequency while preserving channel marginals.
+- Complete declared lineage is supplied; actual source dependency is hidden and not falsely asserted as known.
+- Hidden pair truth is used only after decisions for evaluation.
+
+### Implementation
+
+Evaluator, 8 focused tests, bilingual docs, README, CI artifact, state/log/memory updates. Production fusion and learning modules unchanged.
+
+### Validation
+
+Exact-head Push/PR CI #46856008292 and #46856014830 passed on implementation HEAD; artifacts #15591626113 and #15591876160 were parsed and matched.
+
+### PR
+
+PR #34 is open/unmerged: https://github.com/xinghunbuxiu/nca/pull/34
+
+
+## NCA-2.0u exact-head validation result
+
+- Branch: `research/nca-2-0u-correlated-evidence-stress`
+- Exact tested HEAD: `a4d4ccd6d05029fad940a8feb280ec8968029748`
+- Push CI #46856008292 and PR CI #46856014830 both succeeded. Each passed 353 full tests, the 8-test NCA-2.0u focused suite, and all 8 evaluator assertions.
+- Push artifact #15591626113 and PR artifact #15591876160 were downloaded, parsed, and byte-matched (SHA-256 `16b98929912a9a66bd12f353ca576e7c0d7316de155ceb6e9c647329678b1cde`).
+- False consensus rate by rho: 0.00=1.250%, 0.25=3.805%, 0.50=6.025%, 0.75=8.405%, 1.00=10.910%. The increase is 8.73× from independent to fully shared errors.
+- Marginal geometry/attribute errors remain near 12%; candidate coverage rises 71.09% to 90.37%, while candidate accuracy falls 98.24% to 87.93%.
+- This is synthetic sensitivity evidence only, not a real-world dependence estimate. Production fusion and learning modules remain unchanged. PR #34 remains open/unmerged.
+
+## Next research boundary
+
+Investigate whether observable provenance or collection metadata can detect shared upstream causes without reading hidden evaluator truth. Include indistinguishable-observable controls where actual dependence differs; if outputs cannot differ, preserve UNKNOWN and independence-unproven rather than inventing a dependency signal.
