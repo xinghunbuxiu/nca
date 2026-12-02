@@ -342,3 +342,8 @@ When an evaluator expects a downstream stage to execute, first verify the upstre
 ## NCA-2.0k durable result memory — agreement is not identity
 
 Exact-head CI success validates code execution and declared evaluator assertions, not every scientific hypothesis. Always inspect the artifact. A scenario can be present in a generated dataset yet fail to exercise the intended pipeline branch. For NCA-2.0k, the separated-view control generated zero contradiction diagnostics; do not describe the system as detecting those contradictions end-to-end. In the identical-observables/distinct-hidden-truth control, naive overlap merging generated 1,806 false-positive pairs; a second-view non-contradiction filter reduced this to 1,077 but did not solve non-identifiability. More conservative rejection can reduce false positives while sharply reducing recall. Preserve this trade-off and keep production merging disabled.
+
+
+## NCA-2.0l method memory — audit the upstream stage
+
+When a multi-stage pipeline fails to exercise a downstream branch, do not keep changing the downstream classifier. Measure upstream output availability and quality first. For unsupervised concept candidates, report cluster purity/mixedness, unassigned observations, candidate count, and post-hoc candidate correctness separately. Candidate generation must not access hidden labels; labels may be used only after the proposals are fixed. Parameter sweeps are diagnostics, not evidence of generalization or a license to pick a favorable threshold on the same data. Keep production learner unchanged until held-out and adversarial tests justify a change.
