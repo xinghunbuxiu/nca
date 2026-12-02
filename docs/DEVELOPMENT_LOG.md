@@ -1928,3 +1928,42 @@ NCA-2.0e显示不同拒绝策略在噪声、重叠、漂移和远距离OOD场景
 
 ### 下一步
 检查每个条件的阈值范围与拒绝决策覆盖率；若五个随机种子不足以区分抽样波动，则增加重复重采样，而不是提前选定某个策略。
+
+
+---
+
+## 2026-12-02 — NCA-2.0f first CI failure, correction, and measured results
+
+### Failure — PR Run #362
+- Run #362 failed one test in `test_full_experiment_protocol`; 258 other tests passed.
+- Cause: `fit_density_thresholds` in the NCA-2.0e evaluator requires more than five members per concept for leave-one-out 5-NN calibration. Under small/noisy training conditions, the unsupervised learner may discover a concept with only four or five members.
+- This is not a reason to lower the support requirement or silently use a fallback. A density threshold based on too little support is not available evidence.
+- Corrective implementation: fit density thresholds only for concepts with more than five members. When a query's nearest concept lacks a calibrated density threshold, local-density policy returns UNKNOWN with reason `insufficient_density_calibration_support`. Empty/missing threshold values are supported by summaries.
+- Production `nca/concepts.py` remains unchanged.
+
+### Successful validation — PR Run #364
+- Exact tested HEAD: `364fac21f245aa4797ddd64d36b898378792f635`.
+- PR CI Run #364: success; 259/259 repository tests passed; NCA-2.0f evaluator 5/5 assertions passed.
+- Run: https://github.com/xinghunbuxiu/nca/actions/runs/46789340313.
+- Artifact: `nca-2-0f-rejection-stability-results`, ID `15559854556`.
+
+### Measured results
+Five seeds per condition:
+- Local-density threshold mean/range: small balanced 0.780/0.178; medium balanced 0.615/0.142; large balanced 0.574/0.134; medium noisy 1.089/0.260; imbalanced 0.712/0.105.
+- Prototype-margin threshold mean/range: small balanced 3.447/0.643; medium balanced 3.564/0.423; large balanced 3.576/0.215; medium noisy 0.125/0.219; imbalanced 3.529/0.183.
+- Known coverage fixed/local-density/margin: small 100.0/90.4/96.7%; medium 100.0/93.8/97.3%; large 100.0/96.4/96.2%; noisy 100.0/92.0/91.6%; imbalanced 100.0/93.3/97.6%.
+- Directional OOD acceptance: fixed 0%, local-density 0%, prototype margin 100% in all five conditions.
+
+### Interpretation
+- Fixed distance has zero threshold variation because it is fixed; this is not learned-boundary stability evidence.
+- Local density's estimated threshold changes with sample/noise conditions. It rejected the tested directional OOD set while sacrificing some known coverage.
+- Prototype margin became extremely permissive under high training noise (mean threshold 0.125) and accepted all directional OOD points, despite high known coverage. The 2.0e counterexample persists.
+- Small-sample margin range exceeded large-sample range in this experiment, but five seeds are not enough for a general sample-complexity claim.
+- Imbalance is represented by one synthetic condition and cannot establish a causal effect.
+- The study is still limited to two-dimensional synthetic clusters and one directional OOD geometry; no statistical confidence intervals or production integration.
+
+### Research decisions and next step
+Do not integrate any policy into production. The next experiment should increase repeated resampling and vary OOD direction/geometry (radial, directional, dense novel cluster, and near-boundary drift), reporting intervals and coverage/error together. Preserve NCA-2.0e's warning that margin is not an OOD detector.
+
+### Child-friendly learning-story update
+A ruler measured three groups of stones. With more stones, some measurements moved less; with noisy stones, the ruler's estimated gap shrank and mistakenly let a visitor from far away pass. Another measuring method refused visitors when it did not have enough stones to estimate a safe range. Ask: “Is it better to guess, or to say we do not have enough evidence?” The ruler and stones remain analogies, not literal NCA mechanisms.
