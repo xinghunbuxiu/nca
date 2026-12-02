@@ -146,3 +146,10 @@ Equal-budget validation passed on the tested HEAD: 267 tests and 5/5 evaluator a
 - [NCA-2.0i 无标签概念合并诊断（中文）](docs/NCA_20I_LABEL_FREE_MERGE.zh-CN.md)
 
 NCA-2.0i's merge proposals use only fitted concept memberships and numeric geometry. Synthetic labels are scoring-only after proposals are fixed. Its primary threshold is predeclared at 1.5 and a full threshold sweep is retained. No production learner change is implied.
+
+
+### NCA-2.0i measured results
+
+Validated implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`: Push Run #424 and PR Run #425 succeeded; 271 tests, 4 dedicated tests, 7/7 evaluator assertions. Valid JSON artifact ID `15570081023`.
+
+At primary threshold 1.5, the elongated single-source scenario improved pair F1 from 0.351 to 0.513 (recall 0.214 to 0.349) with no added false-positive pairs. Nearby distinct and well-separated controls were not merged. But overlapping distinct groups worsened from F1 0.934 to 0.911, with precision 0.888 and 792 false-positive pairs. Raising the threshold to 3.0 reduced F1 to 0.775. This is a clear reason not to add automatic concept merging to production. See bilingual notes for the full threshold sweep and limitations.

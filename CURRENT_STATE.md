@@ -2,28 +2,31 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0h-concept-calibration-decomposition`  
-**Current base HEAD:** `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb` (validated NCA-2.0g)  
-**Latest research PR:** [PR #20](https://github.com/xinghunbuxiu/nca/pull/20) — open, unmerged, mergeable.  
-**Previous PR #19:** https://github.com/xinghunbuxiu/nca/pull/19 — open, unmerged, mergeable; NCA-2.0g exact HEAD `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb`, Push Run #398 and PR Run #399 succeeded (263/263 tests, evaluator 5/5).  
-**NCA-2.0g artifact:** `nca-2-0g-rejection-resampling-geometry-results`, ID `15560643010`.  
-**NCA-2.0h validated implementation HEAD:** `71d24d1426d3999cd44b415d60b1580ccf16cdd5`; Push Run #412 and PR Run #413 succeeded (267/267 tests, evaluator 5/5). Artifact ID `15568217512`. The initial unequal-budget artifact `15567933585` is preliminary only.  
-**PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge. Do not merge PRs #1–#20.
+**Current research branch:** `research/nca-2-0i-label-free-concept-merge-diagnostics`  
+**Current branch HEAD:** `f4a4a81d6930392b28024647acab8492eca75ec5` (validated NCA-2.0i implementation)  
+**Base branch:** `research/nca-2-0h-concept-calibration-decomposition`, base HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.  
+**Latest research PR:** [PR #21](https://github.com/xinghunbuxiu/nca/pull/21) — open, unmerged, mergeable.  
+**Previous PR #20:** [NCA-2.0h](https://github.com/xinghunbuxiu/nca/pull/20) — open, unmerged.  
+**NCA-2.0i Push Run #424:** https://github.com/xinghunbuxiu/nca/actions/runs/46808452718 — success.  
+**NCA-2.0i PR Run #425:** https://github.com/xinghunbuxiu/nca/actions/runs/46808458150 — success.  
+**Validation:** 271/271 full repository tests, 4/4 NCA-2.0i tests, 7/7 evaluator assertions.  
+**NCA-2.0i artifact:** `nca-2-0i-label-free-merge-diagnostics-results`, ID `15570081023`; valid JSON.  
+**PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge. Do not merge PRs #1–#21.
 
 > Historical sections below preserve earlier milestone records. For the active branch, HEAD, and next action, this handoff block takes precedence over older historical status text.
 
 ## Active research — NCA-2.0i
 
 - Question: can a label-free geometric diagnostic identify accidental fragmentation without merging genuinely distinct nearby concepts?
-- Current branch: `research/nca-2-0i-label-free-concept-merge-diagnostics`.
-- Base: validated NCA-2.0h documentation HEAD `2cf79cd6da2d3a739dfee1ec57af79d5f4c53f01`.
-- Initial NCA-2.0i implementation HEAD: `c8203fc99315c88ea634bce34f4583a228b7325b`; evaluator assertion strengthening followed in `e20bd73ba425d9fffd30e3a10e0700196b014873`; CI workflow integration at `c8203fc99315c88ea634bce34f4583a228b7325b` (verify actual branch HEAD before next action).
-- Evaluator-only proposal: mutual-nearest concept pairs whose minimum cross-member gap divided by the larger median within-concept nearest-neighbor spacing is <= 1.5. Sweep: 0.75, 1.0, 1.5, 2.0, 3.0.
-- Four synthetic cases: elongated single source group, nearby distinct groups, overlapping distinct groups, well-separated negative control; eight seeds each.
-- Hidden labels are used only for post-proposal pairwise precision/recall/F1 scoring. Proposal function receives no labels.
-- Production `nca/concepts.py` remains unchanged. The mechanism is a geometric heuristic, not semantic concept understanding.
-- CI must validate all existing tests plus `tests.test_label_free_merge`, evaluator assertions, and artifact upload.
-- Next: inspect exact-HEAD CI, preserve full threshold sweep, report false merges on overlapping groups honestly, update measured docs/state/log/memory, then open PR #21 against NCA-2.0h. Keep all PRs unmerged.
+- Proposal: mutual-nearest concept pair; minimum cross-member gap divided by the larger median within-concept nearest-neighbor spacing; primary threshold 1.5; sweep 0.75, 1.0, 1.5, 2.0, 3.0.
+- Four synthetic cases × eight deterministic seeds: elongated single source concept, nearby distinct concepts, overlapping distinct concepts, and well-separated negative control.
+- Primary threshold results: elongated source concept baseline 4.625 concepts; pair F1 0.351 → 0.513, recall 0.214 → 0.349, precision 1.0, no added false-positive pairs. Nearby distinct and well-separated controls: no proposals. Overlapping distinct groups: F1 0.934 → 0.911, precision 0.888, recall 0.937 → 0.956, 792 false-positive pairs.
+- Higher thresholds make the overlap failure worse: at threshold 3.0, F1 falls to 0.775 and false-positive pairs total 2,928.
+- Hidden labels are used only for post-proposal pairwise scoring; proposal code sees only concepts and numeric observations.
+- Production `nca/concepts.py` remains unchanged. The heuristic is geometric, not semantic.
+- First artifact `15569532287` had an invalid literal backslash-n suffix; this output-format failure is preserved. Final artifact `15570081023` is valid JSON.
+- Exact implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`: Push Run #424 and PR Run #425 passed; 271 tests, 4 dedicated tests, 7/7 assertions.
+- PR #21 remains open/unmerged. Next: do not promote this heuristic to production. NCA-2.0j should investigate whether multiple independent, label-free signals (local density continuity, cross-boundary support, resampling stability, and feature-space robustness) can reduce false merges; if they cannot, retain explicit AMBIGUOUS/UNRESOLVED rather than auto-merge.
 
 ## Session startup checklist
 

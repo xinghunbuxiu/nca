@@ -290,3 +290,13 @@ At the end of a work session:
 - Treat false merges on overlapping groups as a first-class failure. Never choose threshold after inspecting hidden-label scores.
 - Do not modify production `nca/concepts.py` based on a synthetic diagnostic alone. This is not semantic identity, open-world concept understanding, or causal inference.
 - Preserve child-story analogy: map fragments may be joined by geometric proximity, but two separate villages may also be close; ask how to decide without knowing village labels.
+
+
+### NCA-2.0i measured findings and guardrails
+
+- Exact validated implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`; Push Run #424 and PR Run #425 succeeded; 271 full tests, 4 dedicated tests, 7/7 evaluator assertions; valid artifact ID `15570081023`.
+- At primary threshold 1.5, elongated one-source concept pair recall improved 0.214→0.349 and pair F1 0.351→0.513 with no added false-positive pairs in eight seeds.
+- Nearby distinct and well-separated controls were not merged.
+- Overlapping distinct groups exposed the failure: F1 0.934→0.911, precision 0.888, recall 0.937→0.956, false-positive pairs 792. At threshold 3.0 F1 fell to 0.775 and false-positive pairs rose to 2,928.
+- Conclusion: cross-boundary geometric proximity is insufficient to infer concept identity. Do not implement automatic production merges from this heuristic. Prefer explicit unresolved/ambiguous status until independent evidence agrees.
+- First artifact ID `15569532287` was malformed due to a literal backslash-n suffix. Preserve as output-format failure; final artifact `15570081023` parses as valid JSON.
