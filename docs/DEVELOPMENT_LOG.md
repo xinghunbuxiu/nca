@@ -2011,3 +2011,19 @@ NCA-2.0f只用五个随机种子和一种定向远距离OOD几何。下一步必
 
 ### 下一步
 等待精确HEAD的全仓库CI，保留失败；通过后分别分析四种几何，不能把边界歧义和OOD混成一个标签。
+
+
+### NCA-2.0g first successful validation and measured evidence
+
+- Exact implementation HEAD: `2aad5c333e0df2de98b32a2b8616b06f847cc47d`.
+- Push Run #388 and PR Run #389 succeeded. Full suite: 263/263 tests; evaluator: 5/5 assertions.
+- Run #388: https://github.com/xinghunbuxiu/nca/actions/runs/46790513205.
+- Artifact: `nca-2-0g-rejection-resampling-geometry-results`, ID `15560622534`.
+- 6 base seeds × 8 unstratified 80% subsamples = 48 fits per noise level; 96 model fits total across clean/noisy conditions.
+- Clean/noisy density threshold mean/range: 0.546/0.160 and 1.060/0.312. Margin threshold mean/range: 3.685/0.473 and 0.115/0.236. Mean concept count grew from 3 to 6.90 (range 5–9) under noise.
+- Prototype margin OOD acceptance clean: directional 100%, radial 37%, dense novel 0%; noisy: 90.1%, 92.5%, 79.3%.
+- Local density rejected all tested OOD geometries, but its ambiguous-known coverage was only 30.6% clean and 32.7% noisy; selective accuracy among accepted ambiguous samples was 100% and 99.2%.
+- Fixed distance ambiguous-known selective accuracy was 69.6% clean and 67.9% noisy, despite 93–100% coverage.
+- Noisy margin outcome instability: 8.3–17.4%; density: 1.5–4.2%.
+- Interpretation: boundary ambiguity is not OOD; threshold instability is not the only source of prediction instability; concept fragmentation also increased under noise.
+- No production learner changes. Results remain synthetic, two-dimensional, and finite; overlapping subsamples are not independent bootstrap replicates.
