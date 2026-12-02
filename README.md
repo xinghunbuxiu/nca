@@ -153,3 +153,5 @@ NCA-2.0i's merge proposals use only fitted concept memberships and numeric geome
 Validated implementation HEAD `f4a4a81d6930392b28024647acab8492eca75ec5`: Push Run #424 and PR Run #425 succeeded; 271 tests, 4 dedicated tests, 7/7 evaluator assertions. Valid JSON artifact ID `15570081023`.
 
 At primary threshold 1.5, the elongated single-source scenario improved pair F1 from 0.351 to 0.513 (recall 0.214 to 0.349) with no added false-positive pairs. Nearby distinct and well-separated controls were not merged. But overlapping distinct groups worsened from F1 0.934 to 0.911, with precision 0.888 and 792 false-positive pairs. Raising the threshold to 3.0 reduced F1 to 0.775. This is a clear reason not to add automatic concept merging to production. See bilingual notes for the full threshold sweep and limitations.
+
+- [NCA-2.0j: Multi-signal merge diagnostics and abstention](docs/NCA_20J_MULTI_SIGNAL_MERGE.md) / [中文](docs/NCA_20J_MULTI_SIGNAL_MERGE.zh-CN.md)
