@@ -267,3 +267,12 @@ NCA-2.0u tests how false consensus changes when geometry and attribute channels 
 Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #46856008292 and PR CI #46856014830: 353 full tests, 8 focused tests, and 8/8 evaluator assertions on each workflow. Push artifact #15591626113 and PR artifact #15591876160 were downloaded and byte-matched. Across 100,000 synthetic pairs, with both channel marginals held near 12%, false consensus increased from 1.25% at rho=0 to 10.91% at rho=1 (8.73×). Candidate coverage increased from 71.09% to 90.37%, while candidate accuracy fell from 98.24% to 87.93%. This is synthetic sensitivity evidence, not a real-world error estimate; complete declared lineage does not prove source independence. Production fusion and learning modules remain unchanged. PR #34 remains open/unmerged.
 
 - [NCA-2.0u measured protocol (English)](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.md) / [中文实测协议](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.zh-CN.md)
+
+
+## NCA-2.0v — Cross-layer observational indistinguishability
+
+NCA-2.0v is the next protocol-design stage. It extends the existing NCA-2.0r/s indistinguishability controls across signed lineage, dual-signed collection events, ledger/checkpoint chains, gossip receipts, receipt-head attestations, and the finite trust root. The paired worlds must have byte-identical verifier inputs but different evaluator-only hidden governance/dependency maps; all verifier outputs must remain identical and independence must remain unproven.
+
+- [English protocol](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.md) / [中文协议](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.zh-CN.md)
+- Status: protocol and decomposition committed; evaluator, tampering controls, focused tests, and CI integration not yet implemented.
+- No production modules changed.
