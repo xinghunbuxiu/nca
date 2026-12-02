@@ -69,3 +69,21 @@ python -m experiments.evaluate_observable_provenance_identifiability
 ## 儿童学习故事种子
 
 两个学校记者戴着不同徽章，并在观察表上签字。表格能证明哪个徽章签了哪些文字，但一个孩子可能同时控制两个徽章，也可能两个孩子都抄了第三所学校的通知。如果两种隐藏情况中的表格完全相同，电脑就不能诚实地区分它们，只能说：“是否独立，暂时不知道。”
+
+
+## 精确 HEAD 验证结果
+
+- 精确验证 HEAD：d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de。
+- Push CI #46873917231 与 PR CI #46873926887 均成功，各自 77/77 步骤完成。
+- 两条工作流均通过完整 363 项测试，以及 NCA-2.0v 专项 10 项测试。
+- evaluator 的 13 项断言全部通过。
+- Push 产物 #15599656694 与 PR 产物 #15599312797 已下载并解析。JSON 文件逐字节一致（4,149 字节；SHA-256 为 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe）。
+- 三个隐藏世界使用的同一份可观察数据包均为 3,740 字节，SHA-256 均为 e0d0e87b6ccec28171862913a26594839faeafcbc4c2eca4d83ae299641fdc7e。
+- 事后评价的现实主体数量分别为 2、1、2；上游来源数量分别为 2、1、1。但三个世界的决策完全相同，均为 UNKNOWN_INDEPENDENCE。
+- 两份签名谱系声明验证成功，声明谱系状态为 MULTIPLE_DECLARED_ORIGINS；两个采集事件均完成双签名验证。但 observations_proven、claim_truth_proven、independence_proven 仍全部为 false。
+- 已声明复制链包含三个发布者，但只有一个来源根；UNKNOWN 谱系仍为 INCOMPLETE_LINEAGE。缺失见证、事件重放、签名篡改和未知密钥均被拒绝。
+- 没有修改生产 lineage、signature、witness、trust-root、fusion 或 concept-learning 模块。PR #35 保持开放，未合并。
+
+## 解释
+
+本实验展示了一个具体的密码学可识别性边界：有效签名和双签名采集事件可以认证声明及签名密钥，却无法在全部可观察数据完全相同的情况下，区分不同现实主体/不同上游与隐藏的共同控制。按照当前观测模型，UNKNOWN_INDEPENDENCE 是唯一诚实的结论。这是确定性的合成机制实验，不是现实主体关系的证明，也不是通用独立性检测器。
