@@ -144,7 +144,9 @@ def evaluate_condition(noise_name, sigma):
                     f"train-g{group}-{index:03d}",
                     (center[0] + rng.gauss(0, sigma), center[1] + rng.gauss(0, sigma)),
                 ))
-        reference_learner, reference_members = fit_model(pool)
+        reference_rng = random.Random(seed * 10_007 + int(sigma * 1000))
+        reference_sample = reference_rng.sample(pool, int(len(pool) * TRAIN_FRACTION))
+        reference_learner, reference_members = fit_model(reference_sample)
         reference_prototypes = _prototype_map(reference_learner)
         reference_group_map = _group_map(reference_members)
         reference_density = _global_density_threshold(reference_members)
@@ -237,7 +239,7 @@ def run_experiment():
             "training_fraction": TRAIN_FRACTION, "noise_levels": NOISE_LEVELS,
             "modes": list(MODES), "policies": list(POLICIES), "scenarios": list(SCENARIOS),
             "hidden_labels_post_fit_scoring_only": True,
-            "reference_model_uses_unlabeled_full_training_pool": True,
+            "reference_model_uses_same_80_percent_sample_budget": True,
             "production_concept_learner_modified": False,
         },
         "conditions": conditions, "assertions": assertions, "passed": all(assertions.values()),
