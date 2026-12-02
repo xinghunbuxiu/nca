@@ -379,3 +379,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Hidden labels are evaluator-only after all candidate/status decisions. Do not use them to tune per-case thresholds.
 - NCA-2.0m found 8/8 split signals in one clear separated-view mixture, 0/8 in a secondary-overlap mixture, and 0/8 false split signals in eight pure synthetic cases. The aggregate 8/32 mixed-cluster split-signal recall includes low-support and missing-view abstentions; report those separately.
 - Keep this diagnostic out of production ConceptLearner until held-out tests across skew, elongation, unequal density, overlap, scaling, irrelevant dimensions, and real data justify a change.
+
+
+## NCA-2.0n secondary-view geometry stress rule
+
+- When evaluating a cluster-internal split diagnostic, distinguish false splits in pure distributions from split detection in mixtures.
+- Include elongated and skewed unimodal controls; a method that splits these is not a safe purity diagnostic.
+- Include unequal-density, partial-overlap, irrelevant-dimension, and scale-imbalance mixtures; a method that misses these cannot be treated as general mixture detection.
+- If the experiment intentionally supplies one whole dataset as a single cluster, state that it isolates the diagnostic and does not evaluate upstream primary-cluster candidate discovery.
+- Freeze the operating threshold before scoring. A threshold sweep may report sensitivity but must not select a threshold using hidden labels.
+- Hidden labels are post-hoc evaluation only. Production ConceptLearner remains unchanged unless a separate held-out protocol justifies a change.
