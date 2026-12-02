@@ -2535,3 +2535,33 @@ One city can have several neighborhoods separated by parks; two different cities
 
 ### Next question
 NCA-2.0q: separate geometric modes from semantic categories by requiring independent context, attributes, or predictive behavior. Test whether extra evidence improves discrimination and whether the system correctly returns UNKNOWN when such evidence is absent. Do not reinterpret geometry as semantic identity.
+
+
+---
+
+## 2026-12-02 — NCA-2.0q structured attribute evidence boundary (pending validation)
+
+### Problem and decomposition
+NCA-2.0p demonstrated that geometric multimodality is not semantic identity: a single evaluator-defined group with two geometric modes was repeatedly split. NCA-2.0q asks whether independently observed structured attributes can provide a second evidence channel when geometry disagrees. Decompose into pairwise geometry decisions, pairwise attribute decisions, explicit insufficient/conflicting evidence, and a non-identifiability control where different hidden groups have identical observable evidence.
+
+### Hypotheses and decisions
+Hypothesis: attributes shared across geometric modes may support same-candidate proposals, while differing attribute profiles may distinguish semantic groups whose geometry overlaps. Counter-risk: noisy, missing, conflicting, or colliding attributes must reduce coverage or create false candidates. Decision: compare channels separately; never call a candidate a confirmed identity; retain UNKNOWN.
+
+### Implementation
+- Added `experiments/evaluate_structured_attribute_evidence.py`.
+- Added seven focused tests in `tests/test_structured_attribute_evidence.py`.
+- Added bilingual protocol docs and CI evaluator/artifact.
+- Seven scenarios × eight seeds (101–108) = 56 datasets; 1,128 pairs per dataset.
+- Branch `research/nca-2-0q-structured-attribute-evidence`, based on NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+Attribute values are supplied structured synthetic evidence, not extracted from raw language. The experiment does not establish attribute truth, source independence, or semantic understanding. In the collision control, distinct hidden groups share identical observable attributes; the comparator can only produce candidates, not know hidden identity. No production learner changes.
+
+### Learning-story seed
+Two objects may look different because one is painted and one is unpainted, yet serve the same purpose. Two objects may look alike but serve different purposes. A picture and a property card provide different clues. Ask: “What if the property card is missing or wrong?” The system should say “not enough evidence.” The cards are an analogy, not the internal implementation.
+
+### Next question
+After exact-head results, decide whether structured attributes provide useful candidate evidence and whether UNKNOWN behavior is calibrated. Any future fusion rule must preserve provenance and must not treat synthetic attribute agreement as proof of truth or source independence.
