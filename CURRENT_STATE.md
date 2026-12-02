@@ -2,6 +2,28 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
+**Active branch:** `research/nca-2-0l-candidate-discovery-diagnostics`  
+**Current PR:** [PR #24](https://github.com/xinghunbuxiu/nca/pull/24) — open, unmerged.  
+**Exact tested HEAD:** `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`.  
+**Push Run #46824936704:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46824936704  
+**PR Run #46824952910:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46824952910  
+**Artifact:** `nca-2-0l-candidate-discovery-results`, ID `15577685592`; 1,792 fits; 7/7 evaluator assertions; valid JSON.  
+**PR policy:** keep PRs open and unmerged unless explicitly asked to merge.
+
+## Active result — NCA-2.0l
+
+Candidate discovery is threshold/noise-sensitive. Across 1,792 fits, mean candidates/fit = 0.632; 674 cross-hidden-label candidate pairs appeared in 475 fits. Mean unassigned observations (48 per fit) rose from 0.04 at sigma .004 to 21.57 at sigma .20. At separation 0, all candidates were cross-hidden-label, demonstrating the non-identifiability control. Average same-data F1 gains after candidate merging are not held-out evidence and do not justify automatic merging. Production `nca/concepts.py` remains unchanged.
+
+## Next action
+
+Investigate explicit cluster states—pure fragments, mixed clusters, and insufficient-support/unassigned—and evaluate cluster-level UNKNOWN/abstention on held-out seeds and adversarial overlap. Report false-merge reduction and coverage/repair loss together. Do not select a universal threshold or enable production auto-merge from this sweep.
+
+---
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-02  
+**Repository:** https://github.com/xinghunbuxiu/nca  
 **Active branch:** `research/nca-2-0k-multiview-evidence-abstention`  
 **Base:** NCA-2.0j branch HEAD `4b1eada17b177fc26dceeafabb6c5f76b2f5f171` (PR #22 remains open/unmerged).  
 **Current implementation HEAD before handoff/docs:** `a23422a748322f128d88cda205eb0a7783aab370` (CI pending).  
