@@ -219,3 +219,27 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Full suite: 259/259 tests passed; NCA-2.0f evaluator 5/5 assertions passed.
 - Artifact: `nca-2-0f-rejection-stability-results`, ID `15561242849`.
 - PR #18 remains open, unmerged, and mergeable. The first failed run #362 remains documented.
+
+
+## NCA-2.0g — Repeated resampling and diverse OOD geometry (validation pending)
+
+- Branch: `research/nca-2-0g-rejection-resampling-geometry`, created from validated NCA-2.0f HEAD `82765245018d03824bb5c0f817f7cb69a2e58310`.
+- NCA-2.0f exact HEAD Push Run #380 and PR Run #381 both succeeded: 259/259 tests, 5/5 evaluator assertions; artifact ID `15560921470`.
+- PR #18 remains open/unmerged; no prior PR has been merged.
+- New evaluator: `experiments/evaluate_rejection_resampling.py`; tests: `tests/test_rejection_resampling.py`; bilingual docs: `docs/NCA_20G_REJECTION_RESAMPLING.md` and `.zh-CN.md`.
+- Protocol: six base seeds × eight unstratified 80% subsamples = 48 fits per noise level; sigma 0.35/0.70; directional OOD, radial OOD, dense novel cluster, and ambiguous near-boundary known observations.
+- Measures threshold spread, known coverage, OOD acceptance/rejection, selective accuracy, false-confident rate, and per-observation outcome instability across resampled fits.
+- All calibration uses only the selected training observations. Synthetic group IDs are scoring-only after fitting. Production `nca/concepts.py` remains unchanged.
+- Workflow and artifact upload added; PR #19 is open/unmerged. Exact implementation HEAD `2aad5c333e0df2de98b32a2b8616b06f847cc47d` passed Push Run #388 and PR Run #389: 263/263 tests and 5/5 evaluator assertions; artifact ID `15560622534`.
+- Next: inspect the four geometry results separately; do not collapse ambiguity and OOD into one label, and do not integrate any policy without repeatable cross-geometry evidence.
+
+
+### NCA-2.0g first measured findings
+
+- Clean training: local-density threshold mean/range 0.546/0.160; margin 3.685/0.473; exactly 3 discovered concepts.
+- Noisy training: density 1.060/0.312; margin 0.115/0.236; concept count mean 6.90 (5–9).
+- Prototype margin accepted 100% directional, 37% radial, and 0% dense-novel OOD in clean conditions; under noisy conditions it accepted 90.1%, 92.5%, and 79.3%, respectively.
+- Local density rejected all tested OOD in these synthetic geometries, but only covered 30.6–32.7% of ambiguous near-boundary known samples; accepted selective accuracy was 99.2–100%.
+- Fixed distance had 93–100% ambiguous-known coverage but only 67.9–69.6% selective accuracy.
+- Under noisy training, margin outcome instability reached 8.3–17.4%; density remained 1.5–4.2%.
+- These are finite synthetic observations; do not generalize to real OOD detection.

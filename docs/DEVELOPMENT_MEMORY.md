@@ -226,3 +226,24 @@ At the end of a work session:
 - A fixed threshold has zero fitted-threshold variance by definition; do not compare this trivial stability to learned-threshold variance as if it were predictive superiority.
 - NCA-2.0f synthetic results: high training noise collapsed the absolute prototype-margin threshold while it continued accepting all directional OOD samples. Margin is not an OOD membership test.
 - Five seeds and one directional OOD geometry are diagnostic only. Expand resampling and OOD directions before any production policy choice.
+
+
+## NCA-2.0g resampling and OOD-geometry guardrails
+
+- Distinguish model-fit instability from calibration-threshold instability. Measure whether the same fixed observation receives different accept/reject or concept outcomes across repeated training subsamples.
+- Use unstratified training subsampling when testing sample sensitivity; record the sample fraction and repeated-fit count. Overlapping subsamples are not independent bootstrap replicates.
+- Separate far directional OOD, radial OOD, dense novel clusters, and ambiguous near-boundary known samples. Ambiguity is not automatically OOD.
+- Report known coverage, OOD acceptance/rejection, selective accuracy, false-confident rate, and outcome instability together. Do not reward blanket rejection.
+- Synthetic hidden group IDs may be used after fitting for scoring only; they must not enter model fitting or threshold calibration.
+- Insufficient calibration support is a valid UNKNOWN reason; never invent fallback thresholds.
+- No production ConceptLearner change or universal OOD claim from these finite synthetic experiments.
+
+
+## NCA-2.0g first findings
+
+- Prototype-margin OOD failure depends on geometry: it accepted all directional, 37% radial, and 0% dense-novel OOD under clean training; under noisy training it accepted about 79–93% across those geometries.
+- Local density rejected all tested OOD but rejected about two-thirds of ambiguous near-boundary known samples. This demonstrates why ambiguity and OOD must be scored separately.
+- Fixed distance had high known coverage but poor selective accuracy on deliberately overlapping/ambiguous known populations.
+- Noisy training increased discovered concept count from 3 to a mean of 6.9; inspect concept fragmentation before attributing all instability to rejection thresholds.
+- Report resampling outcome disagreement separately from threshold spread. The eight subsamples overlap and are not independent statistical replicates.
+- No universal policy winner, calibrated probability, production integration, or real-world OOD guarantee.

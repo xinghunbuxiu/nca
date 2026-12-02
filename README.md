@@ -8,7 +8,7 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 This repository is an early research baseline, not a general-purpose AI assistant. The historical NCA 0.x prototypes explored simple association, hypothesis scoring, active experiment selection, concept clustering, and incremental memory. Their demonstrations used synthetic data and do not establish language understanding, causal discovery, or general intelligence.
 
-**Current phase: NCA-2.0 core cognition.** NCA-2.0f studies the stability of UNKNOWN rejection calibration as sample size, noise, and group balance change. It builds on NCA-2.0e's fixed-distance, local-density, and prototype-margin comparison. Both are evaluator-only studies; the production concept learner remains unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
+**Current phase: NCA-2.0 core cognition.** NCA-2.0g evaluates rejection and concept-assignment stability across repeated training subsamples and diverse OOD geometries. The first run passed 263 tests and 5 evaluator assertions; results remain synthetic and the production concept learner is unchanged. NCA-1.5n established a finite trust-root boundary, so infrastructure work is no longer the main focus. NCA-2.0a began with unlabeled numeric observations and deterministic complete-link clustering as a transparent baseline. NCA-2.0b now attacks that baseline with scale changes, irrelevant dimensions, overlapping groups, noise, missing values, distribution shift, and alternative linkage methods. These are synthetic mechanism tests, not semantic understanding.
 
 ## Principles
 
@@ -25,7 +25,9 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
-- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
+- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0g repeated rejection resampling and OOD geometry (English)](docs/NCA_20G_REJECTION_RESAMPLING.md)
+- [NCA-2.0g 重复重采样与未知样本几何（中文）](docs/NCA_20G_REJECTION_RESAMPLING.zh-CN.md)
+- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
 - [NCA-2.0d 特征几何鲁棒性（中文）](docs/NCA_20D_FEATURE_ROBUSTNESS.zh-CN.md)
 - [NCA-2.0c unsupervised feature relevance (English)](docs/NCA_20C_FEATURE_RELEVANCE.md)
 - [NCA-2.0c 无标签特征相关性与测量几何](docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md)
@@ -53,6 +55,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 - [NCA-1.5b 中文表达意图门控](docs/NCA_15B_INTENT.zh-CN.md)
 
 Evaluation commands:
+- NCA-2.0g rejection resampling and OOD geometry: `python -m experiments.evaluate_rejection_resampling`
 - NCA-2.0c feature relevance: `python -m experiments.evaluate_feature_relevance`
 - NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`
 - NCA-2.0f rejection calibration stability: `python -m experiments.evaluate_rejection_stability`
