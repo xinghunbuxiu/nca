@@ -69,3 +69,21 @@ python -m experiments.evaluate_observable_provenance_identifiability
 ## Learning-story seed
 
 Two school reporters use different badges and sign their observation forms. The forms prove which badges signed which words. But one child might control both badges, or both children might have copied the same notice from a third school. If the forms look exactly the same in two different hidden situations, the computer cannot honestly tell those situations apart. It must say independence unknown.
+
+
+## Exact-head validation result
+
+- Exact tested HEAD: d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de.
+- Push CI #46873917231 and PR CI #46873926887 both succeeded, with 77/77 workflow steps each.
+- Each workflow passed the full 363-test suite and all 10 focused NCA-2.0v tests.
+- All 13 evaluator assertions passed.
+- Push artifact #15599656694 and PR artifact #15599312797 were downloaded and parsed. The JSON files are byte-identical (4,149 bytes; SHA-256 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe).
+- The exact same observable packet is 3,740 bytes with SHA-256 e0d0e87b6ccec28171862913a26594839faeafcbc4c2eca4d83ae299641fdc7e in all three hidden worlds.
+- Post-hoc actor counts are 2, 1, and 2; post-hoc upstream counts are 2, 1, and 1. All three worlds receive the same UNKNOWN_INDEPENDENCE decision.
+- Both signed lineage declarations verify, the declared lineage reports MULTIPLE_DECLARED_ORIGINS, and both collection events verify with two signatures each. Nevertheless observations_proven, claim_truth_proven, and independence_proven remain false.
+- The declared copy control has three publishers but one origin. UNKNOWN ancestry remains INCOMPLETE_LINEAGE. Missing witness pairs, replayed events, tampered signatures, and unknown keys are rejected.
+- Production lineage, signature, witness, trust-root, fusion, and concept-learning modules were not changed. PR #35 remains open and unmerged.
+
+## Interpretation
+
+This experiment demonstrates a concrete cryptographic identifiability boundary: valid signatures and dual-signed collection events authenticate declarations and signer keys, but cannot distinguish distinct operators/upstreams from shared hidden control when the complete observable packet is identical. Returning UNKNOWN_INDEPENDENCE is the only evidence-honest outcome under this observation model. This is a deterministic synthetic mechanism result, not proof about real-world operators or a general independence detector.
