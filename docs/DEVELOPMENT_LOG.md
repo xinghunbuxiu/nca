@@ -2776,3 +2776,13 @@ Two witnesses may repeat the same rumor. Counting them as two independent confir
 ### Next
 
 Compare observed false consensus to the theoretical joint-error baseline, inspect coverage/accuracy tradeoffs, then test whether any additional evidence can detect dependency without using hidden labels.
+
+
+
+### NCA-2.0u first validation failure and correction
+
+- First exact-head Push run #46855392235 failed the full suite (353 tests; 5 errors) because the evaluator's aggregate assertion inspected each 2,000-pair seed batch against a ±2.5 percentage-point marginal-error tolerance. One or more small batches deviated by sampling noise even though the 20,000-pair correlation-group marginals were within target (observed group means approximately 0.118–0.123).
+- The joint-error-rate monotonicity and false-consensus monotonicity assertions passed in that run. The failure was in the overly granular marginal-check criterion, not evidence that the shared-error mixture changed the theoretical marginal rate.
+- Corrected the criterion to inspect aggregated 20,000-pair group marginals with a ±1 percentage-point tolerance; retained per-run empirical rates for transparency.
+- Five test methods had each rerun the entire evaluator and surfaced its deliberate SystemExit as test errors. Changed the test fixture to run the deterministic experiment once per test class and reuse the result.
+- The first failure remains part of the research record. Revalidation on the updated exact HEAD is pending.
