@@ -155,7 +155,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Public GitHub repository; no license has been selected. Do not add one without explicit decision.
 
 
-## NCA-2.0e — Rejection and UNKNOWN boundaries (validation pending)
+## NCA-2.0e — Rejection and UNKNOWN boundaries (validated)
 
 - Branch: `research/nca-2-0e-unknown-rejection`, based on `research/nca-2-0d-feature-robustness`.
 - Parent validated HEAD: `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`; NCA-2.0d PR #16 remains open/unmerged.
@@ -166,7 +166,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - All calibration is training-only; hidden labels are evaluator-only after fitting. Production `nca/concepts.py` remains unchanged.
 - CI workflow updated to run the evaluator and upload `nca-2-0e-unknown-rejection-results`.
 - README, development memory, and development log updated.
-- Initial PR CI Run #320 exposed a bad ratio-margin test hypothesis; corrected to absolute prototype gap. PR CI Run #340 passed on implementation snapshot `b8e5984...`.
+- Initial PR CI Run #320 exposed a bad ratio-margin test hypothesis; corrected to absolute prototype gap. PR CI Run #340 passed on implementation snapshot `b8e5984...`; final handoff HEAD `314360a...` passed PR CI Run #346.
 - Next: inspect per-seed/per-scenario trade-offs, preserve failures, then open an incremental PR targeting NCA-2.0d. Do not merge PRs #1–#16.
 
 
@@ -184,7 +184,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Group drift: fixed distance false-confident rate 13.56%; local density and margin reduce observed errors but coverage falls to 55.6% and 62.0%.
 - Far directional OOD: fixed distance and local density reject all OOD (100% OOD recall); absolute margin accepts all 24/24, with 21.05% false-confident rate and 0% OOD recall.
 - This is a synthetic trade-off, not a universal policy ranking. Production `ConceptLearner` remains unchanged.
-- Final documentation/handoff commits after implementation validation require one more exact-HEAD CI check.
+- Final handoff HEAD `314360a7781d11736f282563634718c259f73392` was verified by PR CI Run #346; 256/256 tests and the six NCA-2.0e assertions passed.
 
 
 ## NCA-2.0f — Rejection calibration stability (validation pending)
