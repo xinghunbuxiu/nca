@@ -18,3 +18,12 @@
 - Protocol validation coverage is 100%, while independence verification coverage is 0%. All 6/6 explicit independence flags remain false; false-independence assertion count is zero. Observation/truth/rollback assertion count is also zero.
 - A valid signature, co-signed event, ledger checkpoint, gossip receipt, receipt-head attestation, and finite trust-root anchor authenticate their declared records; they do not reveal who controls the keys or whether upstream acquisition is independent.
 - The result is one deterministic paired-world information-boundary demonstration, not a statistical estimate of real-world independence. Keep hidden governance/dependency maps outside verifier inputs. No production modules changed.
+
+
+## NCA-2.0v validation closure and next research guardrail
+
+- The final documentation HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed both Push CI #46879022490 and PR CI #46879031874, 77/77 steps each, with 363 full tests and 10 focused tests each.
+- Push and PR result artifacts #15602258352 and #15601599770 were downloaded and parsed. Their embedded JSON is byte-identical; SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf.
+- NCA-2.0v is validated as an information-boundary demonstration: protocol validation 100%, independence verification 0%, 6/6 independence flags unproven, zero false-independence assertions. This does not establish real-world independence or generalization.
+- Next research should test verifier-initiated acquisition challenges under explicit threat tiers, not add a third vote channel. Hidden actor/dependency truth must remain evaluator-only; byte-identical visible transcripts must produce identical outputs. Cases outside the verifier's trust boundary remain UNKNOWN.
+- PR #34 and PR #36 remain open and unmerged unless the user explicitly approves merging.

@@ -274,10 +274,13 @@ Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #4685600829
 NCA-2.0v is the next protocol-design stage. It extends the existing NCA-2.0r/s indistinguishability controls across signed lineage, dual-signed collection events, ledger/checkpoint chains, gossip receipts, receipt-head attestations, and the finite trust root. The paired worlds must have byte-identical verifier inputs but different evaluator-only hidden governance/dependency maps; all verifier outputs must remain identical and independence must remain unproven.
 
 - [English protocol](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.md) / [中文协议](docs/NCA_20V_CROSS_LAYER_OBSERVATIONAL_INDISTINGUISHABILITY.zh-CN.md)
-- Status: bilingual protocol, deterministic cross-layer evaluator, tampering controls, focused tests, and CI integration are committed. Exact-head Push CI passed (363 full tests, 10 focused tests, 10/10 assertions) and artifact #15602680410 was parsed.
+- Status: bilingual protocol, deterministic cross-layer evaluator, tampering controls, focused tests, and CI integration are committed. Final documentation HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed Push CI #46879022490 and PR CI #46879031874 (77/77 steps each; 363 full tests; 10 focused tests). Push and PR result artifacts were downloaded and parsed; embedded JSON SHA-256 matched.
 - No production modules changed.
 
 
 ## NCA-2.0v measured result
 
-On exact HEAD db0ef5bad84a90f079f38de37c9114e4ccd8340f, Push CI #46878144407 passed 363 full tests and 10 focused tests. All 10 evaluator assertions passed. Artifact #15602680410 was parsed. Byte-identical input rate 100%, output invariance 100%, protocol validation coverage 100%, independence verification coverage 0%, independence-unproven 6/6, false independence assertions 0. PR #36 targets the still-open NCA-2.0u branch; no merge was performed.
+On final documentation HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa, Push CI #46879022490 and PR CI #46879031874 both passed (77/77 steps each; 363 full tests and 10 focused tests each). Push artifact #15602258352 and PR artifact #15601599770 were downloaded and parsed; embedded JSON SHA-256 matched. Byte-identical input rate 100%, output invariance 100%, protocol validation coverage 100%, independence verification coverage 0%, independence-unproven 6/6, false independence assertions 0. PR #36 targets the still-open NCA-2.0u branch; PR #34 and PR #36 remain unmerged.
+
+
+Next research is protocol design only: test whether verifier-initiated acquisition challenges add meaningful observable evidence under explicit adversary tiers, and preserve UNKNOWN when a shared controller can produce the same visible transcript. No third vote channel or production fusion/learning change is authorized by this research direction.

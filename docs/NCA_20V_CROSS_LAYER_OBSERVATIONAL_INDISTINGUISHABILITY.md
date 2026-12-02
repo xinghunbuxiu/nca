@@ -132,4 +132,14 @@ Two school libraries each show a notebook, two signatures, and a sealed receipt.
 | False independence assertions | 0 |
 | Observation/truth/rollback assertions | 0 |
 
-All six independence flags remain false. All six verification layers validate, but none establishes real-world actor independence or independent upstream acquisition. This is a deterministic one-pair information-boundary demonstration, not a statistical generalization estimate. PR #36 is open and its PR-triggered CI is being checked separately; no merge has been performed.
+All six independence flags remain false. All six verification layers validate, but none establishes real-world actor independence or independent upstream acquisition. This is a deterministic one-pair information-boundary demonstration, not a statistical generalization estimate. The documentation-updated exact HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed both Push CI #46879022490 and PR CI #46879031874 (77/77 steps each; 363 full tests and 10 focused tests each). Push artifact #15602258352 and PR artifact #15601599770 were downloaded and parsed; their embedded JSON is byte-identical (SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf). PR #36 remains open and unmerged.
+
+
+## Final documentation HEAD verification — 2026-12-02
+
+- Exact HEAD: ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa.
+- Push CI #46879022490 and PR CI #46879031874 both succeeded; each completed 77/77 steps, ran 363 full tests, and ran 10 NCA-2.0v focused tests.
+- Push artifact #15602258352 and PR artifact #15601599770 were downloaded and parsed. Their embedded JSON files are byte-identical (5,460 bytes; SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf).
+- All 10 evaluator assertions are true: byte-identical verifier inputs, identical verifier outputs, all protocol layers validate, all six independence flags remain false, and no false independence assertion occurs.
+- Protocol validation coverage 100%; independence verification coverage 0%; independence-unproven 6/6; false-independence assertions 0.
+- PR #36 remains open and unmerged; PR #34 remains open and unmerged. No merge was performed.

@@ -42,7 +42,18 @@ Build the deterministic end-to-end evidence fixture, run all existing verificati
 
 - An intermediate run on an earlier test-fixture commit failed because tests passed the EvaluationFixture wrapper where a VerifierPackage was expected. The failure was in the test harness wiring, not in a production verifier.
 - Corrected tests to pass fixture.verifier_input and moved hidden-world maps to a separate evaluator-only object. Further assertions derive byte-identical input/output metrics and keep observation/truth/rollback flags false.
-- Latest exact-head CI and artifact inspection are pending. Do not mark NCA-2.0v complete until the current HEAD passes and its result artifact is parsed.
+- Final documentation-updated HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed Push CI #46879022490 and PR CI #46879031874 (77/77 steps each; 363 full tests and 10 focused tests each). Push artifact #15602258352 and PR artifact #15601599770 were downloaded and parsed; embedded JSON SHA-256 matched exactly: 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf. All 10 evaluator assertions passed.
 
 ### Next
-Inspect exact-head CI, correct any remaining test/evaluator defects, parse the uploaded JSON artifact, and record measured values before opening a review PR.
+NCA-2.0v exact-head validation is closed. Next: analyze active acquisition/challenge protocols and design a bounded experiment without changing production fusion/learning or adding another vote channel. Keep PR #36 and PR #34 open until explicit merge approval.
+
+
+## 2026-12-02 — NCA-2.0v exact documentation HEAD closed
+
+- Final HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed Push CI #46879022490 and PR CI #46879031874; both completed 77/77 steps, 363 full tests, and 10 focused NCA-2.0v tests.
+- Downloaded and parsed Push artifact #15602258352 and PR artifact #15601599770. Both contain the same 5,460-byte result JSON with SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf.
+- All 10 assertions passed. Byte-identical input and output invariance 100%; protocol validation coverage 100%; independence verification coverage 0%; all 6/6 independence flags unproven; false-independence assertions 0.
+- PR #36 and PR #34 remain open/unmerged. No merge performed.
+
+### Next research question
+Can a verifier-initiated acquisition challenge add genuinely new observable evidence about acquisition independence, and where must the system still return UNKNOWN under shared-controller/adaptive adversaries? Design an experiment with explicit threat tiers and byte-level observability controls before implementing anything. Do not add a third vote channel or modify production fusion/learning.

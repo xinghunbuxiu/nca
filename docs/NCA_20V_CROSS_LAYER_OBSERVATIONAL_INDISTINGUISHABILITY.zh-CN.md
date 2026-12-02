@@ -105,7 +105,7 @@ Evaluator：python -m experiments.evaluate_cross_layer_observational_indistingui
 
 专项测试：python -m unittest tests.test_cross_layer_observational_indistinguishability -v
 
-当前已加入确定性证据包、跨层验证器、隐藏世界隔离和篡改测试；精确 HEAD 的 CI 与产物验证仍在进行。本阶段不代表生产集成授权，也不代表允许合并。
+确定性证据包、跨层验证器、隐藏世界隔离和篡改测试均已完成。文档更新后的精确 HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa 的 Push CI #46879022490 与 PR CI #46879031874 均通过（各 77/77 步骤、363 项全量测试、10 项专项测试）。Push 产物 #15602258352 与 PR 产物 #15601599770 已下载解析，内嵌 JSON 字节完全一致。本阶段不代表生产集成授权，也不代表允许合并。
 
 ## 成长动画种子
 
@@ -114,12 +114,12 @@ Evaluator：python -m experiments.evaluate_cross_layer_observational_indistingui
 
 ## 精确 HEAD 实测结果 — 2026-12-02
 
-- 精确测试 HEAD：db0ef5bad84a90f079f38de37c9114e4ccd8340f。
-- Push CI #46878144407 在该精确 HEAD 上通过。
+- 精确测试 HEAD：ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa。
+- Push CI #46879022490 与 PR CI #46879031874 均在该精确 HEAD 上通过，各完成 77/77 步骤。
 - 全量测试：363 项通过。
 - NCA-2.0v 专项测试：10 项通过。
 - Evaluator：10 项断言全部通过。
-- 已下载并解析产物 #15602680410。ZIP SHA-256：1a750f86d50d59f9ed8369b09721aef91bc1c230b87cc39b76f29a67f33180ea。JSON SHA-256：5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf。
+- 已下载并解析 Push 产物 #15602258352 与 PR 产物 #15601599770。两份内嵌 JSON 均为 5,460 字节，SHA-256 相同：5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf。
 - 规范验证证据包：14,737 字节；SHA-256：d961b51d8a06a4fb40eb93386efce41c62c810f356bbf2db6a0044408b87c5db。
 
 | 指标 | 结果 |
@@ -132,4 +132,4 @@ Evaluator：python -m experiments.evaluate_cross_layer_observational_indistingui
 | 错误声称独立次数 | 0 |
 | 错误声称观察/真值/回滚已证明次数 | 0 |
 
-六个独立性标志全部保持 false。六层协议验证均通过，但没有任何一层证明现实参与者独立或上游采集独立。这是单组成对样本的确定性信息边界演示，不是统计泛化结论。PR #36 已开放，PR 触发的 CI 正在单独核验；没有执行合并。
+六个独立性标志全部保持 false。六层协议验证均通过，但没有任何一层证明现实参与者独立或上游采集独立。这是单组成对样本的确定性信息边界演示，不是统计泛化结论。PR #36 与 PR #34 均保持开放、未合并。没有执行合并。

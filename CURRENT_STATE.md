@@ -10,17 +10,25 @@
 - Acceptance target: byte-identical verifier inputs, identical normalized layer outputs, zero false independence assertions, and explicit separation between protocol-validation coverage and independence-verification coverage.
 - Current implementation: bilingual protocol; deterministic signed fixture spanning lineage, collection witness, ledger/checkpoint, checkpoint gossip, retainer receipt-head anchors, and finite trust root; separate VerifierPackage from evaluator-only hidden world metadata; focused tests for valid cross-layer verification, unproven independence, source/key mismatch, signed-parent tampering, event tampering/replay, receipt tampering, and root pin/retained-copy tampering.
 - CI workflow includes the v branch, the u base branch for a future PR, the focused test/evaluator step, and a result artifact upload.
-- Exact tested HEAD db0ef5bad84a90f079f38de37c9114e4ccd8340f passed Push CI #46878144407: 363 full tests, 10 focused tests, 10/10 evaluator assertions. Artifact #15602680410 was downloaded and parsed. PR-triggered CI for PR #36 is being checked separately. Earlier intermediate fixture-wiring failure remains preserved below.
+- Exact documentation-updated HEAD ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa passed Push CI #46879022490 and PR CI #46879031874: each 77/77 steps, 363 full tests, 10 focused tests. Both artifacts were downloaded and parsed; embedded result JSON is byte-identical. Earlier intermediate fixture-wiring failure remains preserved below.
 - No production fusion, learning, lineage, signature, witness, ledger, gossip, receipt-anchor, or trust-root modules changed.
-- Next: inspect the latest exact-head Push CI, fix any remaining failures, download/parse the result artifact, then update state/log/memory and open a PR without merging.
+- Next: design the acquisition-challenge observability experiment with explicit adversary tiers; do not implement or modify production fusion/learning until the protocol is reviewed.
 
 
 ## NCA-2.0v exact-head result
 
-- Exact HEAD: db0ef5bad84a90f079f38de37c9114e4ccd8340f.
-- Push CI #46878144407 passed; full suite 363 tests; NCA-2.0v focused suite 10 tests; evaluator assertions 10/10.
-- Artifact #15602680410 parsed; ZIP SHA-256 1a750f86d50d59f9ed8369b09721aef91bc1c230b87cc39b76f29a67f33180ea; JSON SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf.
+- Exact HEAD: ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa.
+- Push CI #46879022490 and PR CI #46879031874 both passed (77/77 steps each); full suite 363 tests and NCA-2.0v focused suite 10 tests on each; evaluator assertions 10/10.
+- Push artifact #15602258352 and PR artifact #15601599770 downloaded and parsed; embedded JSON files are byte-identical (SHA-256 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf).
 - Input bytes 14,737; canonical input SHA-256 d961b51d8a06a4fb40eb93386efce41c62c810f356bbf2db6a0044408b87c5db.
 - Byte-identical input rate 100%; output invariance 100%; protocol validation coverage 100%; independence verification coverage 0%; independence-unproven rate 100% (6/6); false independence assertions 0; observation/truth/rollback assertions 0.
 - All six verification layers validate while every independence flag remains false. This is one deterministic paired-world proof-by-construction, not a statistical estimate.
-- PR #36 open, base NCA-2.0u; PR CI pending at this log entry. No merge performed.
+- PR #36 open, base NCA-2.0u; PR #34 open. Both remain unmerged. No merge performed.
+
+
+## NCA-2.0v status — closed at exact documentation HEAD
+
+The current validated HEAD is ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa. Push CI #46879022490 and PR CI #46879031874 both succeeded (77/77 steps each; 363 full tests; 10 NCA-2.0v focused tests). Push and PR artifacts #15602258352 and #15601599770 were downloaded and parsed; the embedded JSON SHA-256 matches exactly. All 10 assertions passed. Protocol validation coverage is 100%, independence verification coverage is 0%, all 6 independence flags remain unproven, and false-independence assertions are zero. PR #34 and PR #36 remain open and unmerged.
+
+## Next research
+Design, but do not yet implement, a verifier-initiated acquisition-challenge experiment. Separate honest independent collectors, accidental shared upstream, common controller with multiple keys, adaptive replay/copy, and compromised witness. Measure which added observations are truly verifier-visible, what they establish, and which cases must remain UNKNOWN. No new vote channel and no production fusion/learning changes.
