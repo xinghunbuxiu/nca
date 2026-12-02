@@ -340,6 +340,52 @@ class EvidenceLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "creation order"):
             EvidenceLifecycle.restore(snapshot)
 
+    def test_restore_rejects_duplicate_observation_event(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        duplicate = dict(snapshot["events"][0])
+        duplicate["sequence"] = 2
+        snapshot["events"].append(duplicate)
+
+        with self.assertRaisesRegex(ValueError, "multiple introduction events"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_duplicate_retraction_event(self):
+        ledger = EvidenceLifecycle()
+        evidence_id = ledger.observe("树属于植物", "source-A")["evidence_id"]
+        ledger.retract(evidence_id, "withdrawn")
+        snapshot = ledger.snapshot()
+        duplicate = dict(snapshot["events"][-1])
+        duplicate["sequence"] = 3
+        snapshot["events"].append(duplicate)
+
+        with self.assertRaisesRegex(ValueError, "retraction must follow"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_omitted_observation_introduction(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["events"].clear()
+
+        with self.assertRaisesRegex(ValueError, "no introduction event"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_cannot_detect_omitted_rejected_observation_event(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("我猜树可能属于动物", "user")
+        snapshot = ledger.snapshot()
+        self.assertEqual(snapshot["events"][0]["type"], "OBSERVATION_REJECTED")
+
+        # Rejected observations create no evidence record. Without an external
+        # checkpoint/hash anchor, restore cannot prove that this event was removed.
+        snapshot["events"].clear()
+        restored = EvidenceLifecycle.restore(snapshot)
+
+        self.assertEqual(restored.records, [])
+        self.assertEqual(restored.events, [])
+
     def test_restore_rejects_correction_before_original_observation(self):
         ledger = EvidenceLifecycle()
         first = ledger.observe("树属于动物", "source-A")["evidence_id"]
