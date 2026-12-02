@@ -48,6 +48,7 @@ def run_experiment():
             joint_error_count = 0
             geometry_missing_count = 0
             attribute_missing_count = 0
+            candidate_invariant_violations = 0
             total = 0
             for index in range(PAIR_COUNT):
                 truth_same = index % 2 == 0
@@ -73,6 +74,11 @@ def run_experiment():
                 )
                 counts[output] += 1
                 total += 1
+                if output.startswith("CONSENSUS_") and (
+                    geometry not in {"SAME_CANDIDATE", "DIFFERENT_CANDIDATE"}
+                    or geometry != attribute
+                ):
+                    candidate_invariant_violations += 1
                 if output in {"CONSENSUS_SAME_CANDIDATE",
                               "CONSENSUS_DIFFERENT_CANDIDATE"}:
                     candidate_count += 1
@@ -96,6 +102,7 @@ def run_experiment():
                 "geometry_empirical_missing_rate": geometry_missing_count / total,
                 "attribute_empirical_missing_rate": attribute_missing_count / total,
                 "candidate_count": candidate_count,
+                "candidate_invariant_violations": candidate_invariant_violations,
                 "candidate_coverage": candidate_count / total,
                 "candidate_accuracy": (
                     candidate_correct / candidate_count if candidate_count else None
@@ -158,7 +165,9 @@ def run_experiment():
             grouped["1.0"]["false_same_count"]
             + grouped["1.0"]["false_different_count"] > 0
         ),
-        "candidate_outputs_only_when_both_channels_decisive_and_matching": True,
+        "candidate_outputs_only_when_both_channels_decisive_and_matching": all(
+            row["candidate_invariant_violations"] == 0 for row in results
+        ),
         "production_fusion_and_learning_modules_unchanged": True,
     }
     result = {
