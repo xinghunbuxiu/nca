@@ -3,32 +3,28 @@
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Active branch:** `research/nca-2-0p-heldout-gap-validation`  
-**Base:** NCA-2.0o result/handoff HEAD `5d347a36d9e7b2bb1061606f9466028a8c1f2932`.  
-**Current experiment:** NCA-2.0p held-out validation of density-gap corroboration.  
-**PR:** pending exact-head CI and artifact inspection.  
+**PR:** #28 https://github.com/xinghunbuxiu/nca/pull/28 (open, unmerged).  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
-## Previous milestone: NCA-2.0o
+## NCA-2.0o result
 
-Exact implementation HEAD `8cb60adf88b9d7098bbba5dd233508a4f2e559a0` passed Push Run #46843564285 and PR Run #46843586556. Documentation/handoff HEAD `5d347a36d9e7b2bb1061606f9466028a8c1f2932` passed Push Run #46844463645 and PR Run #46844471533. Artifact `15585777877` was parsed; all five assertions passed. With frozen thresholds (silhouette 0.55, projection-gap ratio 5.0), pure false splits fell from 10/24 to 6/24 while mixed detections remained 16/40. Six skewed-pure false splits remained. No production learner change.
+NCA-2.0o's fixed density-gap filter reduced pure false splits from 10/24 to 6/24 on new synthetic seeds while retaining 16/40 mixed detections. This was encouraging but incomplete: six skewed-pure false splits remained, and the test was not an independent held-out evaluation.
 
-## NCA-2.0p question
+## NCA-2.0p held-out result
 
-Does the fixed NCA-2.0o density-gap rule generalize to untouched seeds and pure curved, ring-shaped, and multi-lobed distributions?
+Implementation HEAD `524157f00e29a85eb71ae76141bdbacdd11b011c` passed PR Run #46845471424. Artifact `15587570782` was downloaded and parsed; all six evaluator assertions passed. Push Run #46845447891 was still running when this handoff was prepared.
 
-## Implementation
+- 64 cases on new seeds 91–98: 32 pure and 32 mixed.
+- Baseline: 21/32 pure false splits (65.6%), 8/32 mixed detections (25.0%).
+- Gap corroboration: 14/32 pure false splits (43.8%), 8/32 mixed detections (25.0%).
+- The filter removed seven false alerts but added no detections.
+- Pure curved arc 7/8 baseline false splits, 2/8 after filter; pure ring 0/8; pure skewed 6/8 baseline, 5/8 after; pure two-lobed bridge (one semantic group) 8/8 baseline, 7/8 after.
+- Only clearly separated mixed data detected (8/8); partial overlap, irrelevant dimensions, scale imbalance each 0/8.
 
-- Frozen thresholds from NCA-2.0o: silhouette 0.55 and gap ratio 5.0.
-- New seeds 91–98, eight scenarios × eight seeds = 64 cases.
-- Pure controls: curved arc, ring, two-lobed distribution connected by a bridge, skewed distribution.
-- Mixed controls: clear separation, partial overlap, irrelevant dimensions, scale imbalance.
-- Hidden labels post-hoc only; production `nca/concepts.py` unchanged.
-- Added evaluator, six tests, bilingual docs, CI step and artifact.
+## Conclusion
 
-## Validation status
+The fixed two-means/silhouette plus projection-gap rule is not a reliable general cluster-integrity diagnostic. A geometrically multimodal cluster may still represent one semantic group. No production `nca/concepts.py` change and no automatic split/merge.
 
-Implementation and protocol committed. Do not claim results until exact-head Push and PR CI complete and the JSON artifact is downloaded and parsed.
+## Next research step
 
-## Next step
-
-Compare baseline and corroborated false splits/detections per scenario. Do not change the 0.55/5.0 thresholds in this held-out stage.
+NCA-2.0q should stop treating geometric cluster splitting as semantic concept discovery. Investigate what additional independent evidence is needed to distinguish geometric modes from semantic categories, using explicitly supplied context/attributes or prediction consistency, while retaining UNKNOWN when evidence is absent. Keep the current geometric diagnostic evaluator-only.

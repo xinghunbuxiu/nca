@@ -30,3 +30,17 @@ These are synthetic held-out seeds, not real-world validation. The thresholds ar
 `python -m unittest tests.test_heldout_gap_validation -v`
 
 `python -m experiments.evaluate_heldout_gap_validation`
+
+
+## Exact-head results
+
+- Exact implementation HEAD `524157f00e29a85eb71ae76141bdbacdd11b011c` passed PR Run #46845471424. Artifact `15587570782` was downloaded and parsed; all six evaluator assertions passed. Push Run #46845447891 was still in progress when this record was prepared.
+- 64 cases on held-out seeds 91–98: 32 pure and 32 mixed.
+- Baseline at frozen thresholds: 21/32 pure false splits (65.6%) and 8/32 mixed detections (25.0%).
+- With projection-gap corroboration: 14/32 pure false splits (43.8%) and 8/32 mixed detections (25.0%). The filter reduced seven false alerts but did not add detections.
+- Pure curved arc: baseline 7/8 false splits, corroborated 2/8. Pure ring: 0/8. Pure skewed: baseline 6/8, corroborated 5/8. Pure two-lobed bridge (one hidden semantic group): baseline 8/8, corroborated 7/8.
+- Only the clearly separated mixed control was detected (8/8). Partial-overlap, irrelevant-dimension, and scale-imbalance mixed controls were each 0/8.
+
+## Interpretation
+
+The fixed rule did not generalize as a reliable cluster-integrity diagnostic. It still frequently reports splits inside pure curved, skewed, and multi-lobed distributions, and detects only the easy clearly separated mixture. The two-lobed bridge control is especially important: a strong geometric split can exist inside one evaluator-defined semantic group. Geometric multimodality is not semantic identity. No automatic split/merge or production integration.
