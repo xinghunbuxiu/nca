@@ -2470,3 +2470,32 @@ A large pile of one kind of sand can have a narrow gap after a careless shovel c
 
 ### Next question
 NCA-2.0p: validate the fixed rule on an untouched seed set and add curved/non-convex and multi-lobed pure controls. Keep thresholds frozen. If performance does not generalize, record the limitation rather than adding per-case exceptions.
+
+
+---
+
+## 2026-12-02 — NCA-2.0p held-out validation of density-gap corroboration (pending validation)
+
+### Problem and decomposition
+NCA-2.0o reduced some pure false splits without losing its baseline detections, but six skewed-pure false splits remained and mixtures hidden by overlap/nuisance/scale were still missed. NCA-2.0p tests whether the fixed thresholds generalize to untouched seeds and adds pure curved, ring-shaped, and multi-lobed controls.
+
+### Hypotheses and decisions
+A centroid-axis gap may help when two groups leave a real separation, but geometric shape alone can produce multiple modes within one semantic group. Freeze NCA-2.0o thresholds (silhouette 0.55, gap ratio 5.0); do not tune on this held-out set.
+
+### Implementation
+- Added `experiments/evaluate_heldout_gap_validation.py`, six focused tests, bilingual docs, and CI artifact.
+- Eight scenarios × eight new seeds (91–98) = 64 cases.
+- Pure: curved arc, ring, two-lobed bridge, skewed. Mixed: clear, partial overlap, irrelevant dimensions, scale imbalance.
+- Branch `research/nca-2-0p-heldout-gap-validation`, based on NCA-2.0o handoff HEAD `5d347a36d9e7b2bb1061606f9466028a8c1f2932`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+Synthetic held-out seeds do not establish real-world generalization. A multi-lobed pure distribution is intentionally labeled as one semantic group to test the distinction between geometric multimodality and semantic identity. Hidden labels are post-hoc only; production ConceptLearner remains unchanged.
+
+### Learning-story seed
+A winding road may pass through two wide bends but is still one road; two separate roads may run close together. A geometric split does not automatically tell us how many roads there are. Ask: “What extra evidence would tell us whether there are one or two roads?” The road is an analogy, not the algorithm.
+
+### Next question
+After results, decide whether the fixed filter generalizes. If it fails on pure curved/multilobed controls, preserve the negative result and avoid threshold exceptions. If it holds, test on an independently authored dataset before production integration.
