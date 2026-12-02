@@ -247,3 +247,17 @@ At the end of a work session:
 - Noisy training increased discovered concept count from 3 to a mean of 6.9; inspect concept fragmentation before attributing all instability to rejection thresholds.
 - Report resampling outcome disagreement separately from threshold spread. The eight subsamples overlap and are not independent statistical replicates.
 - No universal policy winner, calibrated probability, production integration, or real-world OOD guarantee.
+
+
+## NCA-2.0h concept/calibration decomposition guardrails
+
+- Treat the concept partition and rejection calibration as separate experimental factors. Do not attribute all outcome instability to thresholds.
+- Compare three controls on the same subsamples and held-out observations: (1) refit concepts and recalibrate; (2) freeze a reference concept structure and recalibrate from each subsample; (3) refit concepts while reusing reference calibration thresholds.
+- The frozen reference model is an evaluator control only. It must not be silently promoted to production architecture.
+- The frozen-calibration local-density scalar is explicitly the median of supported reference per-concept thresholds; it is an ablation, not an equivalent per-concept estimator.
+- Report partition agreement and prototype drift as geometric proxies only. They do not establish semantic identity or concept truth.
+- Keep directional OOD, radial OOD, dense novel clusters, and ambiguous known boundary observations separate.
+- Hidden group IDs are post-fit scoring-only; they must not enter reference fitting, subset fitting, threshold calibration, or mode selection.
+- Insufficient support remains explicit rejection. Never invent fallback thresholds.
+- A pattern across these ablations is diagnostic, not causal proof; the controls alter geometry and calibration assumptions.
+- No production ConceptLearner integration, real-world OOD guarantee, causal claim, or general-intelligence claim follows from this finite synthetic benchmark.
