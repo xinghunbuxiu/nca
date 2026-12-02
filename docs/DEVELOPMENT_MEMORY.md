@@ -261,3 +261,10 @@ At the end of a work session:
 - Insufficient support remains explicit rejection. Never invent fallback thresholds.
 - A pattern across these ablations is diagnostic, not causal proof; the controls alter geometry and calibration assumptions.
 - No production ConceptLearner integration, real-world OOD guarantee, causal claim, or general-intelligence claim follows from this finite synthetic benchmark.
+
+
+### NCA-2.0h equal-budget correction
+
+- The first control used a full 100% training pool for frozen reference concepts/calibration while refit replicates used 80%. This confounded the structure/calibration ablation with training-data quantity.
+- Preserve that first artifact as preliminary evidence only. Final controls must derive the frozen reference from one deterministic 80% sample, equal to each resample's training budget; use it as replicate 0.
+- Do not interpret the initial metrics as final or causal. Validate the corrected exact HEAD.
