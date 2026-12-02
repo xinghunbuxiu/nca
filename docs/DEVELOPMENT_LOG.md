@@ -1790,3 +1790,106 @@ NCA-2.0e 不应继续堆叠不同scaler。优先研究“何时应当拒绝形�
 
 - Handoff摘要提交HEAD `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec` 已通过 PR CI Run #306：https://github.com/xinghunbuxiu/nca/actions/runs/46675371437 和 push CI Run #305：https://github.com/xinghunbuxiu/nca/actions/runs/46675352522。
 - Run #306再次确认251/251测试通过；artifact ID `15501568745`。此后只更新最终交接中的验证引用。
+
+
+---
+
+## 2026-12-01 — NCA-2.0e: rejection and UNKNOWN boundaries (implementation under validation)
+
+### Question
+
+When should an unsupervised concept learner refuse to assign a concept? A useful system must lower false confident assignments without obtaining a misleading result by rejecting every observation.
+
+### Decomposition
+
+1. Compare the existing fixed prototype-distance boundary.
+2. Estimate local support from training-only nearest-neighbor distances.
+3. Estimate ambiguity from training-only distances to the nearest and second-nearest concept prototypes.
+4. Test known in-distribution observations, increased noise, far directional outliers, overlap, group drift, and a novel cluster.
+5. Measure coverage and false confidence together; do not optimize one metric in isolation.
+6. Keep all hidden labels outside learner fitting and calibration.
+
+### Hypotheses and decision
+
+- H1: a fixed global radius is simple but may not match different local concept spreads.
+- H2: per-concept local density may adapt to training spread but may fail on dense novel regions or after drift.
+- H3: a prototype margin may reject boundary ambiguity but can be confidently wrong for a far point lying clearly in one prototype's direction.
+- H4: no method should be treated as a universal winner based on a small synthetic study.
+
+Decision: implement an isolated evaluator only. The production `nca/concepts.py` learner is unchanged. Use five fixed seeds and six held-out scenarios. Calibration uses training observations and the learner's own discovered partition only; hidden labels are used only after fitting to score the result.
+
+### Implementation
+
+- Added `experiments/evaluate_unknown_rejection.py`.
+- Added `tests/test_unknown_rejection.py`.
+- Added bilingual docs: `docs/NCA_20E_UNKNOWN_REJECTION.md`, `docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md`.
+- Updated CI to execute the evaluator and upload `nca-2-0e-unknown-rejection-results`.
+- Updated README and the durable development protocol.
+- Branch: `research/nca-2-0e-unknown-rejection`, based on NCA-2.0d branch `research/nca-2-0d-feature-robustness`.
+- PR is not yet opened at the time of this entry. No earlier PR is merged.
+
+### Evaluation protocol
+
+- Seeds: 17, 29, 43, 61, 79.
+- 108 training observations per seed, three separated two-dimensional groups.
+- Six held-out scenarios: in-distribution, noisy held-out data, far directional outliers, boundary overlap, group-specific drift, and a novel cluster.
+- Fixed-distance policy: nearest prototype distance <= 2.5.
+- Local-density policy: per-concept 95th percentile of training leave-one-out fifth-neighbor distances.
+- Uncertainty-boundary policy: training leave-one-out 5th percentile of second/best prototype distance ratio.
+- Metrics: total coverage, known coverage, selective accuracy, false-confident rate over all test observations, false-confident rate among accepted observations, and OOD recall.
+- All three methods receive identical training partitions and test observations.
+
+### Evidence status
+
+Implementation and CI are pending. Do not cite numerical performance or call this milestone validated until the full repository test suite and the NCA-2.0e evaluator pass on the final HEAD. The protocol assertions check seed/scenario completeness, calibration structure, bounded rates, and non-zero baseline known coverage; they do not force a policy to win.
+
+### Failure and correction record
+
+- Removed an unused scoring stub before final validation so the evaluator has one explicit scoring path.
+- Relaxed a test from assuming exactly three discovered concepts to requiring at least two; complete-link may legitimately split a hidden group, and the evaluator must not encode the hidden number of groups as a learner requirement.
+- Preserve all subsequent CI failures and corrections here.
+
+### Limitations
+
+- Two-dimensional synthetic data only; not real-world open-set recognition.
+- Concept partitions still come from the existing complete-link learner.
+- Quantile thresholds are heuristics, not guaranteed confidence/error bounds.
+- Margin is relative prototype ambiguity, not proof of class membership or an OOD detector.
+- Density may accept dense novel regions and may reject shifted valid observations.
+- No production learner change, online drift detection/adaptation, language understanding, causal discovery, or general intelligence claim.
+
+### Child-friendly learning-story seed
+
+Three towns appear on a map. A fixed-radius guard checks whether a visitor is too far from the town center. A local-density guard checks whether visitors were commonly seen in that neighborhood. A boundary guard checks whether the visitor is clearly closer to one town than another. A visitor can be far away yet directionally closer to one town; “closer to A” does not prove “belongs to A”.
+
+Animation: show three towns, fixed circles, local populated zones, a dividing line, a visitor near the border, and a distant visitor on a clear direction. Ask: if a person is closer to a town, does that prove they live there? No. Relative distance and membership evidence are different. The map is a teaching analogy, not the literal NCA mechanism.
+
+### Next question
+
+After CI validation, inspect per-seed/per-scenario false-confidence and coverage results. Determine whether each policy fails in a different way. Do not combine policies or modify ConceptLearner unless the evidence identifies a specific, repeatable gap.
+
+
+### First CI failure and research correction — Run #320
+
+- PR CI Run #320 failed in `test_far_directional_outliers_expose_margin_only_risk`; all other 255 tests passed.
+- The original boundary used the ratio `d(second prototype) / d(nearest prototype)`. On the separated training geometry, the training-only 5th percentile threshold was very high (about 4.9 in the observed seed), so the far directional outliers had a ratio around 1.5 and were rejected. The expected acceptance did not occur.
+- This showed the test's proposed counterexample did not match the selected ratio calibration. It was not appropriate to weaken the assertion or pretend the failure was a software bug.
+- Corrective decision: use an absolute prototype margin `d(second) - d(nearest)`, calibrated from training-only leave-one-out observations. A far point may have a large absolute margin even when both prototype distances are large. This gives a direct adversarial test of the distinction between relative prototype separation and evidence of membership.
+- Updated the English and Chinese docs, evaluator, and boundary test. Run #320 remains part of the permanent failure record.
+- Validation of the corrected HEAD is pending; do not treat the new hypothesis as confirmed until CI completes.
+
+
+### Corrected NCA-2.0e validation — PR CI Run #340
+
+- Final corrected implementation snapshot: `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`.
+- PR CI Run #340 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46680410752.
+- Full repository suite: 256/256 tests passed.
+- NCA-2.0e evaluator: all 6 assertions passed; 5 seeds × 6 held-out scenarios × 3 policies.
+- Artifact: `nca-2-0e-unknown-rejection-results`, ID `15505238116`.
+- In-distribution: fixed distance 100.0% mean coverage, local density 94.9%, absolute margin 97.6%; all had 0% false-confident rate and 100% selective accuracy.
+- Boundary overlap: fixed distance mean coverage 97.8%, false-confident rate 3.56%, selective accuracy 96.38%; local density coverage 26.4% and absolute margin 28.4%, both with zero observed errors among accepted samples. The latter two are highly conservative, not universally superior.
+- Group drift: fixed distance coverage 97.6%, false-confident rate 13.56%, selective accuracy 86.10%; local density coverage 55.6%, absolute margin 62.0%, both with zero observed false-confident assignments in this finite synthetic sample.
+- Far directional OOD: fixed distance mean coverage 78.9% and OOD recall 100%; local density coverage 74.9% and OOD recall 100%; absolute margin coverage 98.1%, false-confident rate 21.05%, OOD recall 0%. It accepts all 24/24 directional outliers in every seed. This is direct evidence that a large gap between two prototypes is not proof of membership.
+- The corrected study demonstrates a trade-off, not a universal winner. It does not establish general OOD recognition, calibrated confidence, semantic understanding, or adaptation.
+- The full result JSON is generated by CI at `experiments/results/nca_2_0e_unknown_rejection.json` and retained in the artifact. Bilingual docs now include the measured outcomes.
+- PR #17 remains open/unmerged; PRs #1–#17 remain unmerged.
