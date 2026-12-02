@@ -1967,3 +1967,11 @@ Do not integrate any policy into production. The next experiment should increase
 
 ### Child-friendly learning-story update
 A ruler measured three groups of stones. With more stones, some measurements moved less; with noisy stones, the ruler's estimated gap shrank and mistakenly let a visitor from far away pass. Another measuring method refused visitors when it did not have enough stones to estimate a safe range. Ask: “Is it better to guess, or to say we do not have enough evidence?” The ruler and stones remain analogies, not literal NCA mechanisms.
+
+
+### Final documentation HEAD verification — PR/Push Run #377
+- Final handoff HEAD before this state/log-only record: `2726971c491ac2bce7bdb75cbe07303b0bbf6787`.
+- Push Run #377 succeeded: 259/259 tests and NCA-2.0f evaluator 5/5 assertions.
+- Artifact ID: `15561242849`.
+- Run URL: https://github.com/xinghunbuxiu/nca/actions/runs/46789724617.
+- This closes the first NCA-2.0f milestone. PR #18 remains open/unmerged; no PR was merged.
