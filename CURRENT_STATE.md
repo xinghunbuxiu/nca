@@ -321,3 +321,8 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Fixed distance had 93–100% ambiguous-known coverage but only 67.9–69.6% selective accuracy.
 - Under noisy training, margin outcome instability reached 8.3–17.4%; density remained 1.5–4.2%.
 - These are finite synthetic observations; do not generalize to real OOD detection.
+
+
+## 2026-12-02 — NCA-2.0k candidate-generation correction
+
+NCA-2.0k is not complete. Exact-head Push and PR CI for commit 289cd040db47112f67d68aa2c906700ad6d3a659 failed because the ConceptLearner generated zero candidate pairs in the separated-view contradiction control. The previous geometry/threshold tuning did not solve candidate discovery. The evidence classifier is now isolated in a helper and has direct unit tests using an explicitly supplied candidate pair; this validates classification only, not end-to-end candidate discovery. The evaluator reports empty candidate sets honestly and no longer equates scenario inclusion with successful evidence exercise. Production nca/concepts.py remains unchanged. PR #23 stays open and unmerged. Next: validate the exact new HEAD with full CI and artifact, then research primary-view candidate recall independently.
