@@ -2,7 +2,7 @@ name: NCA CI
 
 on:
   push:
-    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness, research/nca-2-0e-unknown-rejection]
+    branches: [main, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness, research/nca-2-0e-unknown-rejection, research/nca-2-0f-rejection-stability]
   pull_request:
     branches: [main, research/nca-1-5k-persistent-ledger, research/nca-1-5l-checkpoint-gossip, research/nca-1-5m-receipt-head-anchors, research/nca-1-5n-finite-trust-root, research/nca-2-0a-unsupervised-concepts, research/nca-2-0b-adversarial-concepts, research/nca-2-0c-unsupervised-feature-relevance, research/nca-2-0d-feature-robustness]
   workflow_dispatch:
@@ -98,7 +98,7 @@ jobs:
           name: nca-2-0d-feature-robustness-results
           path: experiments/results/nca_2_0d_feature_robustness.json
           if-no-files-found: error
-      - name: Upload UNKNOWN rejection evaluation
+      - name: Evaluate UNKNOWN rejection calibration stability\n        run: python -m experiments.evaluate_rejection_stability\n      - name: Upload UNKNOWN rejection calibration stability\n        uses: actions/upload-artifact@v4\n        with:\n          name: nca-2-0f-rejection-stability-results\n          path: experiments/results/nca_2_0f_rejection_stability.json\n          if-no-files-found: error\n      - name: Upload UNKNOWN rejection evaluation
         uses: actions/upload-artifact@v4
         with:
           name: nca-2-0e-unknown-rejection-results
