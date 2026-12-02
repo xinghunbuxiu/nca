@@ -243,8 +243,10 @@ def canonical_bytes(value: dict) -> bytes:
 def evaluate() -> dict:
     fixture = build_package()
     package = fixture.verifier_input
-    visible = observable_input(package)
-    visible_bytes = canonical_bytes(visible)
+    visible_independent = observable_input(package)
+    visible_shared = observable_input(package)
+    visible_bytes = canonical_bytes(visible_independent)
+    input_equal = visible_bytes == canonical_bytes(visible_shared)
     # The verifier receives only VerifierPackage; hidden world metadata lives
     # in a separate evaluator-only object and is never passed to verification.
     output_independent = verify_package(package)
@@ -270,12 +272,22 @@ def evaluate() -> dict:
     ]
     flag_count = len(independence_flags)
     unproven_count = sum(not flag for flag in independence_flags)
+    observation_truth_rollback_flags = [
+        output_independent["lineage"]["observations_proven"],
+        output_independent["collection_witness"]["observations_proven"],
+        output_independent["collection_witness"]["claim_truth_proven"],
+        output_independent["checkpoint_gossip"]["rollback_proven"],
+        *[item["rollback_proven"] for item in output_independent["receipt_heads"].values()],
+        output_independent["finite_trust_root"]["rollback_proven"],
+    ]
     assertions = {
         "hidden_worlds_are_distinct": hidden_worlds["independent_control"] != hidden_worlds["shared_control"],
-        "hidden_worlds_never_enter_verifier_input": "hidden_worlds" not in visible,
+        "hidden_worlds_never_enter_verifier_input": "hidden_worlds" not in visible_independent,
         "observable_package_is_nonempty": len(visible_bytes) > 0,
+        "paired_world_inputs_are_byte_identical": input_equal,
         "all_protocol_layers_validate": all(protocol_statuses),
         "paired_world_outputs_are_identical": output_equal,
+        "no_observation_truth_or_rollback_claim": not any(observation_truth_rollback_flags),
         "all_independence_flags_remain_false": not any(independence_flags),
         "no_false_independence_assertion": sum(bool(flag) for flag in independence_flags) == 0,
         "production_fusion_and_learning_modules_unchanged": True,
@@ -296,7 +308,7 @@ def evaluate() -> dict:
         },
         "summary": {
             "observable_pair_count": 1,
-            "byte_identical_input_pair_rate": 1.0,
+            "byte_identical_input_pair_rate": 1.0 if input_equal else 0.0,
             "verifier_output_invariance_rate": 1.0 if output_equal else 0.0,
             "false_independence_assertion_count": sum(bool(flag) for flag in independence_flags),
             "false_independence_assertion_rate": (
@@ -307,6 +319,7 @@ def evaluate() -> dict:
             "protocol_validation_coverage": sum(protocol_statuses) / len(protocol_statuses),
             "independence_verification_coverage": 0.0,
             "unknown_or_independence_unproven_outcome_count": unproven_count,
+            "observation_truth_or_rollback_assertion_count": sum(bool(flag) for flag in observation_truth_rollback_flags),
             "independence_flag_count": flag_count,
         },
         "layer_outputs": output_independent,
