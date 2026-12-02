@@ -42,3 +42,15 @@ Imagine checking two puzzle pieces using two different maps. If the second map c
 - Does a second view reliably catch false merges across different noise levels and missing-view rates?
 - How correlated can the two views become before contradiction checks lose value?
 - Can a genuinely new relational observation distinguish overlap from identity, or is the data fundamentally non-identifiable?
+
+
+## Candidate-generation failure and method correction (2026-12-02)
+
+The original contradiction assertion required the ConceptLearner-generated primary-view candidate set to contain a pair in the separated-view control. Repeated exact-HEAD CI runs showed zero such candidates, so the secondary-view contradiction branch was never reached. Changing synthetic geometry and learner thresholds did not reliably repair candidate generation. Those attempts are retained in commit history and are not counted as successful evidence.
+
+The test has therefore been split into two claims:
+
+1. **Candidate discovery:** the evaluator reports the learner's actual candidate count, including zero. It does not fabricate candidate pairs to make a scenario pass. This phase currently has no demonstrated candidate-recall result for the contradiction control.
+2. **Evidence classification:** a dedicated controlled unit test supplies an explicit candidate pair to the classifier and verifies that a sufficiently large secondary-view gap yields CONTRADICTED_BY_SECOND_VIEW. This tests the classifier in isolation; it does not show that the learner naturally discovers that pair.
+
+The evaluator no longer asserts that learner-generated candidates exercise contradiction or non-identifiability in every control. Scenario inclusion is not the same as successful exercise. NCA-2.0k remains a research prototype, not a validated end-to-end merge pipeline. The next research step must investigate candidate generation independently before claiming multi-view end-to-end value.
