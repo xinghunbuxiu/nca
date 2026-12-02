@@ -24,7 +24,7 @@ SCENARIOS = (
     "overlap_both_views",
     "identical_observables_distinct_truth",
 )
-PRIMARY_THRESHOLD = 1.5
+PRIMARY_THRESHOLD = 5.0
 SECONDARY_CONTRADICTION_THRESHOLD = 1.5
 SECONDARY_BRIDGE_K = 3
 SECONDARY_BRIDGE_THRESHOLD = 0.08
