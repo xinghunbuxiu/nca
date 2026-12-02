@@ -550,3 +550,18 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Candidate coverage rose 71.09% to 90.37%, while candidate accuracy fell 98.24% to 87.93%. More agreement can mean less reliability when errors share a cause.
 - Complete declared lineage is not proof of independent real-world sources. Synthetic sensitivity only; not a real-world rate estimate.
 - Do not alter production fusion/learning or treat consensus candidates as identity truth on this evidence. PR #34 remains open/unmerged.
+
+
+## NCA-2.0v durable memory — cryptographic validity is not source independence
+
+- NCA-2.0k/r/s already contain non-identifiability controls; do not repeat them without adding a new evidence layer.
+- NCA-2.0v reuses existing signed lineage and dual-signed collection-event code. A valid signature authenticates the signed declaration/key, not physical observation, claim truth, real-world identity, non-collusion, or independent upstream data.
+- Two different source IDs and two valid keys may still be controlled by one real actor. Two separately signed collection statements may still share an upstream observation.
+- If all observable bytes are identical while hidden actor/upstream relationships differ, the decision function must return exactly the same output. Under this experiment's evidence, that output is UNKNOWN_INDEPENDENCE.
+- Keep hidden actor/upstream mappings evaluator-only and attach them only after decisions.
+- A fully declared COPY chain is visible and should collapse to its declared root. UNKNOWN ancestry remains incomplete; do not silently count it as a fresh independent origin.
+- Missing witness pairs, replayed event batches, tampered signatures, and unknown keys should be rejected by existing cryptographic verification.
+- Exact HEAD d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de passed Push #46873917231 and PR #46873926887: 363 full tests, 10 focused tests, 13/13 assertions, 77/77 workflow steps each.
+- Push artifact #15599656694 and PR artifact #15599312797 have byte-identical JSON payloads (SHA-256 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe).
+- This is a deterministic identifiability result, not a real-world independence detector. Do not claim that current NCA proves operator identity or source independence.
+- No production modules changed. PR #35 remains open/unmerged.
