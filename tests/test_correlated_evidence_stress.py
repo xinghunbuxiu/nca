@@ -40,10 +40,14 @@ class CorrelatedEvidenceStressTests(unittest.TestCase):
         self.assertEqual(result["protocol"]["total_pairs"],
                          len(SEEDS) * len(CORRELATIONS) * PAIR_COUNT)
 
-    def test_fixed_marginal_error_rate(self):
+    def test_empirical_marginal_error_rates_stay_near_target(self):
         result = run_experiment()
-        self.assertTrue(all(row["channel_marginal_error_rate"] == CHANNEL_ERROR_RATE
-                            for row in result["runs"]))
+        self.assertTrue(all(
+            abs(row["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
+            and abs(row["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.025
+            for row in result["runs"]
+        ))
+        self.assertTrue(result["assertions"]["joint_error_rate_increases_with_correlation"])
 
     def test_missingness_is_declared_in_protocol(self):
         result = run_experiment()
