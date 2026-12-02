@@ -2338,3 +2338,33 @@ Imagine sorting a mixed box of beads using two photographs. The first photo make
 
 ### Next question
 NCA-2.0n: stress the two-means/silhouette diagnostic under elongated and skewed pure distributions, unequal-density mixtures, partial-overlap gradients, feature rescaling, and irrelevant dimensions. Freeze thresholds before held-out seeds and report false split, detection, abstention, and coverage separately. Do not tune with hidden labels or change production behavior.
+
+
+---
+
+## 2026-12-02 — NCA-2.0n secondary-view geometry stress (implementation pending validation)
+
+### Problem and decomposition
+NCA-2.0m demonstrated that a second-view two-means/silhouette diagnostic can detect a deliberately separated mixture but misses a secondary-overlapping mixture. Before treating this diagnostic as useful, test its geometric failure modes. Separate pure-distribution false splits from mixed-distribution detection; vary shape, density balance, overlap, nuisance dimensions, and feature scale.
+
+### Hypotheses and decisions
+Hypothesis A: elongated or skewed single distributions may be spuriously split by two-means. Hypothesis B: irrelevant dimensions and scale imbalance may hide a real separation. Hypothesis C: unequal density and partial overlap will reduce silhouette. Decision: isolate the secondary-view diagnostic by supplying each generated dataset as one hypothetical primary cluster; do not conflate this with primary ConceptLearner candidate generation. Keep the 0.55 decision threshold fixed and report a sensitivity sweep without selecting a new threshold.
+
+### Implementation
+- Added `experiments/evaluate_secondary_view_geometry_stress.py`.
+- Added seven focused tests in `tests/test_secondary_view_geometry_stress.py`.
+- Added bilingual protocol docs and CI evaluator/artifact steps.
+- Eight scenarios × eight seeds = 64 planned cases; 3 pure controls, 5 mixed controls.
+- Branch `research/nca-2-0n-secondary-view-geometry-stress`, based on NCA-2.0m docs HEAD `2ff1854699340b0454284410fba618d8cf0d9e88`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection. No detection or false-split rates are claimed yet.
+
+### Limitations
+This experiment isolates one geometric diagnostic and does not evaluate primary clustering, semantic concept identity, or real-world generalization. Hidden labels are only for post-hoc scoring. No production ConceptLearner modification or automatic split/merge.
+
+### Learning-story seed
+A sorter looks at a pile of beads using a picture. A long single row of one color may look like two groups from one angle; two different colors may look alike when the picture is blurry or has distracting background objects. Ask: “Can the sorter trust one picture for every pile?” The picture is an analogy, not the algorithm.
+
+### Next question
+After exact-head results, decide whether the diagnostic needs robust scaling, a density-aware test, an explicit multi-cluster alternative, or stronger abstention. Do not select changes from the same hidden-label results used for scoring.
