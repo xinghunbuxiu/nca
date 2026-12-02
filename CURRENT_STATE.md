@@ -73,3 +73,14 @@ Design, but do not yet implement, a verifier-initiated acquisition-challenge exp
 - CI has not yet been observed for this branch. Do not claim validation until Push and PR workflows pass and their JSON artifacts are compared.
 - Known boundary: correction is an explicit source/human operation, not autonomous truth discovery. No authorization, trusted timestamp, distributed consensus, or tamper-proof storage.
 - Child-story seed: a mistaken tree classification is corrected without erasing the original note; the system uses only active evidence while preserving the revision trail.
+
+
+## NCA-2.0z — exact-head CI and artifact validation
+
+- Exact HEAD: `30c2afb86a2ad8b8337cd3a8b3ffdfb297e4978d`.
+- Push CI #46903861838 and PR CI #46903878943 both passed.
+- Both lifecycle artifacts were downloaded and parsed. Embedded JSON is byte-identical (1,014 bytes; SHA-256 `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608`).
+- Six evaluator assertions passed: scoped retraction; inactive evidence excluded from inference; superseded history preserved; failed correction atomic; snapshot/restore preserves history; unsupported claim not promoted. Result: 4 records, 2 active, 2 closed, 5 events.
+- Adversarial testing exposed test-fixture inconsistencies; failures are preserved in DEVELOPMENT_LOG. Final code rejects supersession links to missing or earlier records.
+- This validates the isolated lifecycle prototype only. No production cognitive-cycle integration, autonomous truth discovery, authorization, trusted timestamp, distributed consensus, or tamper-proof storage.
+- PR #41 remains open and unmerged. Continue adversarial snapshot/event validation before declaring the stage fully closed.
