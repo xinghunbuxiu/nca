@@ -203,7 +203,7 @@ NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic. The pri
 
 
 
-## Latest research status — NCA-2.0q
+## NCA-2.0q historical status
 
 NCA-2.0q exact HEAD 58f0b19a97bb1df8bf254042a01552011e45fede passed Push Run #46848545873 and PR Run #46848555218 (320 full tests, 8 focused tests, 6/6 evaluator assertions). The 56-dataset / 63,168-pair artifact shows that supplied structured attributes can complement geometry on two designed disagreement controls, but identical observable attributes across different hidden groups remain non-identifiable (0.489 attribute accuracy with 576 false SAME candidates per dataset). Missing fields correctly abstain; noisy fields trade coverage for errors. Production ConceptLearner unchanged. See bilingual NCA-2.0q protocol and PR #29.
 
@@ -260,3 +260,10 @@ NCA-2.0u tests how false consensus changes when geometry and attribute channels 
 
 - [English protocol](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.md) / [中文协议](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.zh-CN.md)
 - Evaluator: `python -m experiments.evaluate_correlated_evidence_stress`
+
+
+## NCA-2.0u measured result — correlated errors amplify false consensus
+
+Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #46856008292 and PR CI #46856014830: 353 full tests, 8 focused tests, and 8/8 evaluator assertions on each workflow. Push artifact #15591626113 and PR artifact #15591876160 were downloaded and byte-matched. Across 100,000 synthetic pairs, with both channel marginals held near 12%, false consensus increased from 1.25% at rho=0 to 10.91% at rho=1 (8.73×). Candidate coverage increased from 71.09% to 90.37%, while candidate accuracy fell from 98.24% to 87.93%. This is synthetic sensitivity evidence, not a real-world error estimate; complete declared lineage does not prove source independence. Production fusion and learning modules remain unchanged. PR #34 remains open/unmerged.
+
+- [NCA-2.0u measured protocol (English)](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.md) / [中文实测协议](docs/NCA_20U_CORRELATED_EVIDENCE_STRESS.zh-CN.md)
