@@ -1,12 +1,12 @@
 # NCA — Current State and Session Handoff
 
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Current research branch:** `research/nca-2-0e-unknown-rejection`  
-**Latest research PR:** [PR #17 — NCA-2.0e UNKNOWN rejection](https://github.com/xinghunbuxiu/nca/pull/17), open/unmerged; base NCA-2.0d branch. Previous PR #16 remains open/unmerged.  
+**Current research branch:** `research/nca-2-0f-rejection-stability`  
+**Latest research PR:** NCA-2.0f branch created from validated NCA-2.0e HEAD; PR creation pending CI validation. PR #17 remains open/unmerged.  
 **PR #16 base:** `research/nca-2-0c-unsupervised-feature-relevance` (stacked incremental diff)  
 **NCA-2.0d validated parent HEAD:** `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`  
-**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`  
+**NCA-2.0e validated implementation snapshot:** `b8e5984efa5fd8b66a0dd69b7bf30a67bcf0ad70`\n**NCA-2.0e final handoff HEAD:** `314360a7781d11736f282563634718c259f73392`; PR CI Run #346 success.  
 **NCA-2.0d PR CI:** [Run #306 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675371437)  
 **NCA-2.0d push CI:** [Run #305 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46675352522)  
 **NCA-2.0d tests:** 251/251 unit tests; evaluator passed  
@@ -155,7 +155,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Public GitHub repository; no license has been selected. Do not add one without explicit decision.
 
 
-## NCA-2.0e — Rejection and UNKNOWN boundaries (validation pending)
+## NCA-2.0e — Rejection and UNKNOWN boundaries (validated)
 
 - Branch: `research/nca-2-0e-unknown-rejection`, based on `research/nca-2-0d-feature-robustness`.
 - Parent validated HEAD: `af7d8302b8f9c1b22ff3a3c3afa748a8828796ec`; NCA-2.0d PR #16 remains open/unmerged.
@@ -166,7 +166,7 @@ Investigate when the concept learner should reject a concept assignment and retu
 - All calibration is training-only; hidden labels are evaluator-only after fitting. Production `nca/concepts.py` remains unchanged.
 - CI workflow updated to run the evaluator and upload `nca-2-0e-unknown-rejection-results`.
 - README, development memory, and development log updated.
-- Initial PR CI Run #320 exposed a bad ratio-margin test hypothesis; corrected to absolute prototype gap. PR CI Run #340 passed on implementation snapshot `b8e5984...`.
+- Initial PR CI Run #320 exposed a bad ratio-margin test hypothesis; corrected to absolute prototype gap. PR CI Run #340 passed on implementation snapshot `b8e5984...`; final handoff HEAD `314360a...` passed PR CI Run #346.
 - Next: inspect per-seed/per-scenario trade-offs, preserve failures, then open an incremental PR targeting NCA-2.0d. Do not merge PRs #1–#16.
 
 
@@ -184,4 +184,38 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Group drift: fixed distance false-confident rate 13.56%; local density and margin reduce observed errors but coverage falls to 55.6% and 62.0%.
 - Far directional OOD: fixed distance and local density reject all OOD (100% OOD recall); absolute margin accepts all 24/24, with 21.05% false-confident rate and 0% OOD recall.
 - This is a synthetic trade-off, not a universal policy ranking. Production `ConceptLearner` remains unchanged.
-- Final documentation/handoff commits after implementation validation require one more exact-HEAD CI check.
+- Final handoff HEAD `314360a7781d11736f282563634718c259f73392` was verified by PR CI Run #346; 256/256 tests and the six NCA-2.0e assertions passed.
+
+
+## NCA-2.0f — Rejection calibration stability (first validation passed)
+
+- Branch: `research/nca-2-0f-rejection-stability`, created from validated NCA-2.0e handoff HEAD `314360a7781d11736f282563634718c259f73392`.
+- NCA-2.0e final handoff commit Run #346 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46681413779. This resolves the older CURRENT_STATE mismatch: `b8e5984` was the validated implementation snapshot; `314360a` was the later handoff commit.
+- New evaluator: `experiments/evaluate_rejection_stability.py`; tests: `tests/test_rejection_stability.py`; bilingual docs: `docs/NCA_20F_REJECTION_STABILITY.md`, `docs/NCA_20F_REJECTION_STABILITY.zh-CN.md`.
+- Five seeds across small/medium/large balanced samples, noisy training, and imbalanced groups. Reports threshold spread and known/OOD coverage for fixed distance, local density, and absolute prototype margin.
+- All calibration uses training-only data; hidden labels are scoring-only after fitting. Production `nca/concepts.py` is unchanged.
+- First full PR CI passed on implementation HEAD `364fac21f245aa4797ddd64d36b898378792f635`: Run #364, 259/259 tests, 5/5 evaluator assertions. Run: https://github.com/xinghunbuxiu/nca/actions/runs/46789340313.
+- Artifact: `nca-2-0f-rejection-stability-results`, ID `15559854556`.
+- First Run #362 failed due concepts with <=5 members not meeting the density estimator's leave-one-out support requirement. Corrected by returning explicit UNKNOWN for uncalibrated nearest concepts; failure retained.
+- Results: fixed distance has no fitted threshold variation by construction; local-density threshold range across seeds was 0.105–0.260 across conditions; prototype-margin range was 0.183–0.643. Under higher training noise, mean margin threshold fell to 0.125 and accepted 100% of directional OOD points. Local density rejected all directional OOD points in this synthetic set while retaining 90.4–96.4% known coverage in balanced sample-size conditions.
+- PR #18 is open/unmerged and mergeable; no earlier PR has been merged.
+- These are first-run synthetic diagnostics, not calibrated probabilities or universal rankings. Exact documentation HEAD `2726971c491ac2bce7bdb75cbe07303b0bbf6787` passed CI Run #377; 259/259 tests and NCA-2.0f 5/5 assertions passed. Artifact ID `15561242849`.
+- Next: add repeated resampling/bootstrap-style intervals and more diverse OOD directions before considering production integration.
+
+
+### NCA-2.0f documentation handoff update
+
+- Research implementation validated at `364fac21f245aa4797ddd64d36b898378792f635` (PR CI Run #364, 259 tests, 5/5 evaluator assertions).
+- Results, failure/correction history, bilingual docs, and README command formatting have since been updated in documentation-only commits.
+- Current documentation HEAD before this handoff update: `cddef457597f38a1742575cd89bb5cd1728caab5`; exact final-HEAD CI is queued/running.
+- PR #18 remains open, unmerged, and GitHub reports mergeable=true. No earlier PR was merged.
+- Do not report the documentation-updated HEAD as validated until its exact-HEAD workflow completes.
+
+
+### Final NCA-2.0f handoff verification
+
+- Documentation/README/current-state handoff HEAD: `2726971c491ac2bce7bdb75cbe07303b0bbf6787`.
+- Exact HEAD push CI Run #377 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46789724617.
+- Full suite: 259/259 tests passed; NCA-2.0f evaluator 5/5 assertions passed.
+- Artifact: `nca-2-0f-rejection-stability-results`, ID `15561242849`.
+- PR #18 remains open, unmerged, and mergeable. The first failed run #362 remains documented.

@@ -207,3 +207,22 @@ At the end of a work session:
 - Replace the ratio with an absolute margin: second-nearest prototype distance minus nearest prototype distance. Calibrate its 5th percentile using training-only leave-one-out prototypes.
 - This correction does not establish that margin-only rejection is an OOD detector. It is specifically intended to test whether a large absolute separation can be misleading when both candidate prototypes are far away.
 - Preserve Run #320 as a failed experimental attempt. Validate the corrected exact HEAD before making any performance claim.
+
+
+## NCA-2.0f rejection calibration stability guardrails
+
+- Test whether fitted UNKNOWN boundaries change with sample size, training noise, and concept-support imbalance.
+- Report threshold spread together with known coverage, OOD acceptance, and selective accuracy. Stable thresholds alone do not prove correct decisions; wide threshold spread alone does not prove poor decisions.
+- Compare the same fixed-distance, local-density, and absolute prototype-margin policies; fit local thresholds from training-only leave-one-out observations.
+- Keep hidden labels out of fitting/calibration and use them only after fitting for scoring.
+- Five seeds are diagnostic, not a formal uncertainty interval. Do not claim statistical guarantees or universal policy rankings.
+- Keep production `ConceptLearner` unchanged until stability and predictive trade-offs are independently replicated across broader data.
+
+
+## NCA-2.0f findings and additional guardrail
+
+- Calibration support is itself evidence. If a concept has too few members for a leave-one-out density estimate, do not fabricate a fallback radius; return explicit UNKNOWN / insufficient calibration support.
+- Separate “the sample is outside known support” from “the system cannot estimate support reliably.” Both may cause rejection, but their reasons differ.
+- A fixed threshold has zero fitted-threshold variance by definition; do not compare this trivial stability to learned-threshold variance as if it were predictive superiority.
+- NCA-2.0f synthetic results: high training noise collapsed the absolute prototype-margin threshold while it continued accepting all directional OOD samples. Margin is not an OOD membership test.
+- Five seeds and one directional OOD geometry are diagnostic only. Expand resampling and OOD directions before any production policy choice.
