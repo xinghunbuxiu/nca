@@ -206,3 +206,12 @@ NCA-2.0m adds an evaluator-only multi-view cluster-integrity diagnostic. The pri
 ## Latest research status — NCA-2.0q
 
 NCA-2.0q exact HEAD 58f0b19a97bb1df8bf254042a01552011e45fede passed Push Run #46848545873 and PR Run #46848555218 (320 full tests, 8 focused tests, 6/6 evaluator assertions). The 56-dataset / 63,168-pair artifact shows that supplied structured attributes can complement geometry on two designed disagreement controls, but identical observable attributes across different hidden groups remain non-identifiable (0.489 attribute accuracy with 576 false SAME candidates per dataset). Missing fields correctly abstain; noisy fields trade coverage for errors. Production ConceptLearner unchanged. See bilingual NCA-2.0q protocol and PR #29.
+
+
+
+## NCA-2.0r — Lineage-aware attribute evidence
+
+NCA-2.0r reuses the existing evidence-lineage graph to test whether copied publishers are incorrectly counted as independent support. COPY records inherit declared origin roots; UNKNOWN ancestry remains unresolved; multiple declared roots are never described as proven independence. The spoofed-source-identity control demonstrates the limits of source IDs alone. Production lineage and ConceptLearner remain unchanged.
+
+- [English protocol](docs/NCA_20R_LINEAGE_AWARE_ATTRIBUTE_EVIDENCE.md) / [中文协议](docs/NCA_20R_LINEAGE_AWARE_ATTRIBUTE_EVIDENCE.zh-CN.md)
+- Evaluator: `python -m experiments.evaluate_lineage_aware_attribute_evidence`
