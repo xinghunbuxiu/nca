@@ -140,3 +140,9 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Classification: genuine implementation defect. The prior validator checked contiguous event sequence but did not check monotonically increasing evidence introduction IDs.
 - Corrected in commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8: enforce next sequential evidence ID on OBSERVED/CORRECTED introductions, replay active IDs through corrections/retractions, and reject non-string event type safely.
 - Corrected commit Push CI #46912456808 and PR CI #46912470708 were pending at documentation time. Preserve the failure as an immutable historical result; do not relabel it as a successful test.
+## 2026-12-02 — NCA-2.0z-EVENT-HISTORY-02
+
+- Added permanent experiment record: `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- Added tests for duplicated OBSERVED event, duplicated RETRACTED event, missing observation introduction, and deletion of a rejected-only event.
+- The rejected-only deletion test is an intentional characterization of a known limitation: restore accepts a truncated history when the deleted event created no evidence record. The snapshot has no external integrity anchor, so internal consistency checks cannot establish completeness.
+- Test commit: `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937`. CI verification must be tied to this exact SHA before marking the experiment complete.
