@@ -439,3 +439,32 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - NCA-2.0p showed 14/32 pure false splits after corroboration and only 8/32 mixed detections on held-out synthetic cases. Treat this as a negative result for general-purpose semantic concept discovery.
 - Geometric multimodality is not semantic identity. Additional independent evidence (context, attributes, or predictive consistency) is required; otherwise retain UNKNOWN.
 - Keep production ConceptLearner unchanged.
+
+
+## NCA-2.0q structured attribute evidence rule
+
+- Separate geometric similarity from semantic attribute evidence; do not let Euclidean proximity stand in for identity.
+- Pairwise attribute matching is a candidate proposal only, never a final identity decision.
+- Require sufficient shared fields; missing attributes return UNKNOWN_INSUFFICIENT.
+- Balanced matches/mismatches return UNKNOWN_CONFLICT rather than forced classification.
+- Include an attribute-collision control where different hidden groups share identical observable attributes; no method can infer hidden distinctions from absent evidence.
+- Compare coverage and accuracy separately. Hidden labels are post-hoc only; production ConceptLearner remains unchanged.
+
+
+
+## NCA-2.0q metric aggregation correction
+
+- UNKNOWN-only scenarios may have undefined accuracy among decided pairs. Preserve this as None; never coerce it to zero or attempt an unguarded mean.
+- Aggregate only defined metric values. Report coverage/abstention separately so that an undefined accuracy cannot hide zero decision coverage.
+- A passing focused unit test is not enough: run the full evaluator and inspect the JSON artifact after exact-head CI.
+
+
+
+## NCA-2.0q measured rule — evidence complementarity and collision
+
+- Geometry and attributes are separate evidence channels; disagreement is information, not a reason to pick one channel blindly.
+- In the tested synthetic controls, supplied attributes corrected geometry's false separation of one class with two distant modes and false sameness of overlapping distinct classes.
+- Complete attribute coverage does not imply discriminative information: the collision control yielded 576 false SAME candidates per dataset and 0.489 accuracy. When inputs are observationally identical, preserve non-identifiability/UNKNOWN rather than inventing distinctions.
+- Missing attributes: coverage 0 and accuracy undefined; never coerce undefined accuracy to zero.
+- Noisy attributes: report accuracy among decided pairs together with coverage and false candidates; selective accuracy alone hides abstention and residual errors.
+- SAME_CANDIDATE/DIFFERENT_CANDIDATE are proposals, not confirmed identity. No majority-vote fusion or production merge without source provenance, conflict policy, calibration, and held-out evidence.

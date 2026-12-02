@@ -2535,3 +2535,65 @@ One city can have several neighborhoods separated by parks; two different cities
 
 ### Next question
 NCA-2.0q: separate geometric modes from semantic categories by requiring independent context, attributes, or predictive behavior. Test whether extra evidence improves discrimination and whether the system correctly returns UNKNOWN when such evidence is absent. Do not reinterpret geometry as semantic identity.
+
+
+---
+
+## 2026-12-02 — NCA-2.0q structured attribute evidence boundary (pending validation)
+
+### Problem and decomposition
+NCA-2.0p demonstrated that geometric multimodality is not semantic identity: a single evaluator-defined group with two geometric modes was repeatedly split. NCA-2.0q asks whether independently observed structured attributes can provide a second evidence channel when geometry disagrees. Decompose into pairwise geometry decisions, pairwise attribute decisions, explicit insufficient/conflicting evidence, and a non-identifiability control where different hidden groups have identical observable evidence.
+
+### Hypotheses and decisions
+Hypothesis: attributes shared across geometric modes may support same-candidate proposals, while differing attribute profiles may distinguish semantic groups whose geometry overlaps. Counter-risk: noisy, missing, conflicting, or colliding attributes must reduce coverage or create false candidates. Decision: compare channels separately; never call a candidate a confirmed identity; retain UNKNOWN.
+
+### Implementation
+- Added `experiments/evaluate_structured_attribute_evidence.py`.
+- Added seven focused tests in `tests/test_structured_attribute_evidence.py`.
+- Added bilingual protocol docs and CI evaluator/artifact.
+- Seven scenarios × eight seeds (101–108) = 56 datasets; 1,128 pairs per dataset.
+- Branch `research/nca-2-0q-structured-attribute-evidence`, based on NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.
+
+### Experiment and evidence
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+Attribute values are supplied structured synthetic evidence, not extracted from raw language. The experiment does not establish attribute truth, source independence, or semantic understanding. In the collision control, distinct hidden groups share identical observable attributes; the comparator can only produce candidates, not know hidden identity. No production learner changes.
+
+### Learning-story seed
+Two objects may look different because one is painted and one is unpainted, yet serve the same purpose. Two objects may look alike but serve different purposes. A picture and a property card provide different clues. Ask: “What if the property card is missing or wrong?” The system should say “not enough evidence.” The cards are an analogy, not the internal implementation.
+
+### Next question
+After exact-head results, decide whether structured attributes provide useful candidate evidence and whether UNKNOWN behavior is calibrated. Any future fusion rule must preserve provenance and must not treat synthetic attribute agreement as proof of truth or source independence.
+
+
+## 2026-12-02 — NCA-2.0q evaluation aggregation failure and correction
+
+### Failure
+
+Two exact-head CI attempts failed at the structured-attribute evaluator after all seven focused tests passed. The scenario summary attempted to sum `accuracy_when_decided` values even when every pair was UNKNOWN, producing a TypeError for int + NoneType. This was an evaluator aggregation defect, not a classifier exception and not a reason to replace UNKNOWN with a numeric score.
+
+### Correction
+
+- Added `_mean_metric` to average only defined numeric values and return None when a metric has no defined observations.
+- Added a regression test covering an all-undefined metric and a mixture of defined/undefined values.
+- Kept the original failed runs visible; reran Push and PR CI on the updated exact HEAD.
+
+### Limitations
+
+An undefined accuracy is not zero accuracy and must not be treated as evidence of correctness or failure. Coverage and abstention remain separately reported. Wait for the updated exact-head artifacts before stating NCA-2.0q results.
+
+
+### Experiment and evidence
+
+- Exact HEAD 58f0b19a97bb1df8bf254042a01552011e45fede passed Push Run #46848545873 and PR Run #46848555218.
+- Full suite: 320 tests; NCA-2.0q focused suite: 8 tests; evaluator assertions: 6/6 passed. Artifacts: Push 15587034420, PR 15588075867; both JSON outputs parsed successfully.
+- 56 datasets × 1,128 pairs = 63,168 pairs.
+- Same semantic group / two distant geometry modes: geometry accuracy 0.489 and 576 false DIFFERENT candidates per dataset; attribute channel 1.0 accuracy and coverage.
+- Different groups / overlapping geometry: geometry accuracy 0.490 and ~560 false SAME candidates per dataset; attribute channel 1.0 accuracy and coverage.
+- Attribute collision: attribute accuracy 0.489 despite full coverage; 576 false SAME candidates per dataset. This confirms observable non-identifiability, not a threshold defect.
+- Missing fields: attribute coverage 0 and accuracy undefined; conflicting profile: coverage 0.489 and decided accuracy 1.0; noisy attributes: decided accuracy 0.915, coverage 0.834, and 80 false DIFFERENT candidates per dataset.
+
+### Interpretation and limits
+
+Structured attributes can complement geometry only when the supplied fields are discriminative and reliable. The collision control shows that complete but non-discriminative evidence can be worse than abstention. These are synthetic pairwise comparisons, not language extraction, semantic understanding, source-truth verification, or a general identity model. No fusion policy or production ConceptLearner change is justified.
