@@ -32,3 +32,13 @@ The current validated HEAD is ea72230ddc1fc3044fb3e5dbf6288a97477ea1aa. Push CI 
 
 ## Next research
 Design, but do not yet implement, a verifier-initiated acquisition-challenge experiment. Separate honest independent collectors, accidental shared upstream, common controller with multiple keys, adaptive replay/copy, and compromised witness. Measure which added observations are truly verifier-visible, what they establish, and which cases must remain UNKNOWN. No new vote channel and no production fusion/learning changes.
+
+
+## NCA-2.0w — acquisition challenge observability (design opened)
+
+- Branch: research/nca-2-0w-acquisition-challenge-observability
+- Base docs HEAD: 1ac6e24f0fa9b8951ef49d01eaaff85b61d7d6d2; NCA-2.0v docs cleanup Push CI #46880556021 and PR CI #46880568021 both succeeded (76/76 steps each).
+- Protocol: docs/NCA_20W_ACQUISITION_CHALLENGE.md and zh-CN counterpart.
+- Existing-code review: nca/witness.py binds dual signatures to collection-event declarations and detects nonce reuse only within the supplied batch; no verifier-issued challenge registry is present. nca/revision.py provides bounded incremental rule revision; facts/inference provide narrow fact memory and explicit rule reasoning; concepts provides numeric unlabeled clustering. These remain separate components, not an integrated cognitive learning loop.
+- Next: implement an isolated acquisition-challenge evaluator (M0-M2 first; M3 optional). Hidden controller/upstream maps remain evaluator-only; common-controller and undeclared-shared-upstream cases must remain UNKNOWN. No production fusion/learning/witness/lineage/signature changes.
+- Child-friendly story seed is preserved in both protocol docs. No implementation or result is claimed yet.

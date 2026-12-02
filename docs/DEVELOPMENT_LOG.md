@@ -57,3 +57,14 @@ NCA-2.0v exact-head validation is closed. Next: analyze active acquisition/chall
 
 ### Next research question
 Can a verifier-initiated acquisition challenge add genuinely new observable evidence about acquisition independence, and where must the system still return UNKNOWN under shared-controller/adaptive adversaries? Design an experiment with explicit threat tiers and byte-level observability controls before implementing anything. Do not add a third vote channel or modify production fusion/learning.
+
+
+## 2026-12-02 — NCA-2.0w acquisition challenge design opened
+
+- Inspected nca/witness.py, signed_lineage.py and ledger.py. Existing witness nonce is part of a signed event and replay detection is scoped to the supplied batch; it is not a verifier-issued nonce with durable cross-session consumption.
+- Inspected nca/revision.py, facts.py, inference.py and concepts.py. Current learning-related components include bounded incremental rule revision, template-based Chinese fact memory, two explicit inference rules, and numeric unlabeled concept clustering. They are not yet integrated into one cognitive loop.
+- Opened bilingual evaluator-only protocol design: compare M0 current witness baseline, M1 verifier-issued challenge binding with persistent consumption, M2 commit-before-reveal, optional M3 attestation metadata.
+- Threat model covers honest independent collectors, shared upstream, one controller/multiple keys, adaptive replay/copy, collusion, operational failures, and trust-root compromise.
+- Paired worlds reuse byte-identical visible transcripts under evaluator-only hidden ownership/dependency maps. Preserve UNKNOWN; no third vote channel; no production module changes.
+- Child-learning story seed records the difference between fresh task cards and proof of independent work.
+- Design only; no evaluator, implementation, or results claimed.
