@@ -347,3 +347,14 @@ Exact-head CI success validates code execution and declared evaluator assertions
 ## NCA-2.0l method memory — audit the upstream stage
 
 When a multi-stage pipeline fails to exercise a downstream branch, do not keep changing the downstream classifier. Measure upstream output availability and quality first. For unsupervised concept candidates, report cluster purity/mixedness, unassigned observations, candidate count, and post-hoc candidate correctness separately. Candidate generation must not access hidden labels; labels may be used only after the proposals are fixed. Parameter sweeps are diagnostics, not evidence of generalization or a license to pick a favorable threshold on the same data. Keep production learner unchanged until held-out and adversarial tests justify a change.
+
+
+## NCA-2.0l durable result memory — candidate discovery is a separate bottleneck
+
+- Exact HEAD `798c9a7aafdcbe0be17c59b7ba71a5e7d2c790f9`; Push Run #46824936704 and PR Run #46824952910 passed; artifact ID `15577685592`; 1,792 fits; 7/7 evaluator assertions. Production ConceptLearner unchanged.
+- Candidate proposals are label-free. Across all fits: mean 0.632 candidates/fit; 674 cross-hidden-label candidate pairs across 475 fits. Candidate volume is not candidate quality.
+- Mean unassigned observations (48 total) rose from 0.04 at noise .004 to 21.57 at noise .20. Mean concept count alone conceals this coverage collapse.
+- At center separation 0, all proposals were cross-hidden-label; this is a non-identifiability control, not evidence that the hidden labels should be recoverable.
+- Average same-data F1 improvements after candidate merging do not justify automatic merging; they hide condition-specific false merges and are not held-out results.
+- Separate upstream states: (a) pure fragments that might be reconnected, (b) mixed concepts that already combine distinct sources, and (c) insufficiently supported/unassigned observations. A downstream classifier cannot fix absent candidates or safely undo mixed clusters.
+- Next: test cluster-level UNKNOWN/abstention and state decomposition on held-out seeds and adversarial overlap. No production learner modification until replicated evidence.
