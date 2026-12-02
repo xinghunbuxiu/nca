@@ -2804,3 +2804,49 @@ This is synthetic sensitivity evidence, not a real-world error-rate estimate. It
 ### Preserved first failure and correction
 
 The initial exact-head Push run #46855392235 failed because the marginal-rate assertion was applied to each 2,000-pair seed batch, and multiple test methods each reran the full evaluator. The correction evaluates marginal rates over each 20,000-pair correlation group (±1 percentage point) while retaining per-run measurements, and reuses one deterministic evaluator result per test class. The original failed run remains preserved as evidence; the corrected exact HEAD is the one validated above.
+
+
+## 2026-12-02 — NCA-2.0v observable provenance identifiability
+
+### Research question and prior-work boundary
+
+NCA-2.0k/r/s already tested non-identifiability in numeric views, declared lineage, source-ID spoofing, and conflict-aware fusion. Repeating those controls would add little. NCA-2.0v carries the same identifiability question through the existing Ed25519 signed-lineage and dual-signed collection-event implementations.
+
+### Protocol
+
+- Build one deterministic signed observable packet and reuse it unchanged in three hidden worlds.
+- World 1: two real actors and two upstream roots.
+- World 2: one real actor controls both source IDs and both channels share one upstream root.
+- World 3: two real actors share one upstream root.
+- Decision path receives only signed envelopes and the source-ID/key registry. Hidden actor/upstream mappings are evaluator-only and read after decisions.
+- Require identical canonical packet bytes and identical decisions across all hidden worlds.
+- Require UNKNOWN_INDEPENDENCE when signatures and collection witnesses validate but real operator/upstream independence is not observable.
+- Add controls for declared COPY ancestry, UNKNOWN ancestry, missing witness signatures, replay, tampered signatures, and unknown keys.
+
+### Implementation
+
+- Added experiments/evaluate_observable_provenance_identifiability.py.
+- Added 10 focused tests in tests/test_observable_provenance_identifiability.py.
+- Added English and Chinese protocol documents.
+- Added CI test/evaluator/artifact step and enabled push/PR workflow triggers for the stacked 2.0v branch.
+- Reused existing nca/lineage.py, nca/signed_lineage.py, nca/witness.py, and nca/signatures.py. No production module changed.
+
+### Exact-head validation
+
+- Exact HEAD d3d1da6077a93b8eb79e5ea1cf59a2ef5c7132de.
+- Push CI #46873917231 and PR CI #46873926887 both succeeded, 77/77 steps each.
+- Each workflow passed 363 full tests and all 10 focused tests; all 13 evaluator assertions passed.
+- Push artifact #15599656694 and PR artifact #15599312797 were downloaded and parsed. Their JSON payloads are byte-identical: 4,149 bytes, SHA-256 aa60a024f57f00aeb80c0d2d80ce6055a37f428e48d8605c4b868d1a04afc9fe.
+- The single observable packet was 3,740 bytes with SHA-256 e0d0e87b6ccec28171862913a26594839faeafcbc4c2eca4d83ae299641fdc7e in every world.
+- Hidden actor counts were 2, 1, 2; hidden upstream counts were 2, 1, 1. All three decisions were exactly UNKNOWN_INDEPENDENCE.
+- The signed declarations and both dual-signed collection events verified. Nevertheless observations_proven, claim_truth_proven, and independence_proven all remained false.
+- Declared copy control: three publishers, one origin. UNKNOWN ancestry stayed INCOMPLETE_LINEAGE. Missing witness, replay, tampered signature, and unknown-key controls were rejected.
+- PR #35 remains open and unmerged.
+
+### Interpretation and limits
+
+The experiment establishes that the existing signatures and dual-signed witness mechanism authenticate declared statements and enrolled keys, but do not identify whether distinct source IDs correspond to distinct real-world operators or independent upstream data. Identical observable bytes require identical decisions. UNKNOWN_INDEPENDENCE is therefore the evidence-honest result under this observation model. This is a deterministic synthetic mechanism experiment, not a real-world independence detector or statistical fraud estimate.
+
+### Next
+
+Investigate what additional observable trust evidence could actually reduce this ambiguity, and make every added assumption explicit: independent identity enrollment, capture-device attestation, separately retained raw observations, administrative-domain separation, or external audit. Do not assume any of these are already implemented or automatically trustworthy. Do not change production fusion/learning logic without a separate threat model and validation.
