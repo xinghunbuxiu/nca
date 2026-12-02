@@ -54,7 +54,7 @@ class EvidenceLifecycle:
                     if candidate.evidence_id == record.superseded_by:
                         target_index = candidate_index
                         break
-                if target_index == index:
+                if target_index <= index:
                     raise ValueError("supersession target must exist and be a later record")
             record_by_id[record.evidence_id] = record
 
