@@ -268,6 +268,65 @@ class EvidenceLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fields must be strings"):
             EvidenceLifecycle.restore(snapshot)
 
+    def test_multi_step_correction_chain_preserves_all_superseded_records(self):
+        ledger = EvidenceLifecycle()
+        first = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        second = ledger.correct(first, "树属于植物", "source-B", "first correction")["new_evidence_id"]
+        third = ledger.correct(second, "树属于生物", "source-C", "second correction")["new_evidence_id"]
+
+        self.assertEqual([record.evidence_id for record in ledger.records],
+                         ["ev-000001", "ev-000002", "ev-000003"])
+        self.assertEqual([record.state for record in ledger.records],
+                         ["SUPERSEDED", "SUPERSEDED", "ACTIVE"])
+        self.assertEqual(ledger.records[0].superseded_by, second)
+        self.assertEqual(ledger.records[1].superseded_by, third)
+        self.assertEqual(ledger.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(ledger.query("树", "IS_A", "植物")["status"], "UNKNOWN")
+        self.assertEqual(ledger.query("树", "IS_A", "生物")["status"], "DIRECT")
+
+        restored = EvidenceLifecycle.restore(ledger.snapshot())
+        self.assertEqual(restored.snapshot(), ledger.snapshot())
+        self.assertEqual(restored.query("树", "IS_A", "生物")["status"], "DIRECT")
+
+    def test_retract_after_correction_preserves_chain_and_removes_active_claim(self):
+        ledger = EvidenceLifecycle()
+        first = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        second = ledger.correct(first, "树属于植物", "source-B", "correction")["new_evidence_id"]
+        ledger.retract(second, "replacement withdrawn")
+
+        self.assertEqual([record.state for record in ledger.records],
+                         ["SUPERSEDED", "RETRACTED"])
+        self.assertEqual(ledger.records[0].superseded_by, second)
+        self.assertEqual(ledger.records[1].retraction_reason, "replacement withdrawn")
+        self.assertEqual(ledger.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(ledger.query("树", "IS_A", "植物")["status"], "UNKNOWN")
+
+        restored = EvidenceLifecycle.restore(ledger.snapshot())
+        self.assertEqual(restored.snapshot(), ledger.snapshot())
+        self.assertEqual(restored.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        self.assertEqual(restored.query("树", "IS_A", "植物")["status"], "UNKNOWN")
+
+    def test_snapshot_restore_at_each_lifecycle_transition(self):
+        ledger = EvidenceLifecycle()
+        snapshots = []
+
+        first = ledger.observe("树属于动物", "source-A")["evidence_id"]
+        snapshots.append(ledger.snapshot())
+        second = ledger.correct(first, "树属于植物", "source-B", "correction")["new_evidence_id"]
+        snapshots.append(ledger.snapshot())
+        ledger.retract(second, "withdrawn")
+        snapshots.append(ledger.snapshot())
+
+        expected_states = [
+            ["ACTIVE"],
+            ["SUPERSEDED", "ACTIVE"],
+            ["SUPERSEDED", "RETRACTED"],
+        ]
+        for snapshot, states in zip(snapshots, expected_states):
+            restored = EvidenceLifecycle.restore(snapshot)
+            self.assertEqual([record.state for record in restored.records], states)
+            self.assertEqual(restored.snapshot(), snapshot)
+
 
 
 if __name__ == "__main__":
