@@ -214,6 +214,60 @@ class EvidenceLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "event schema"):
             EvidenceLifecycle.restore(snapshot)
 
+    def test_restore_rejects_extra_snapshot_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["unverified_metadata"] = {"trusted": True}
+
+        with self.assertRaisesRegex(ValueError, "snapshot schema"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_extra_record_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["records"][0]["verified"] = True
+
+        with self.assertRaisesRegex(ValueError, "record schema"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_extra_fact_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["records"][0]["fact"]["confidence"] = 1.0
+
+        with self.assertRaisesRegex(ValueError, "record schema"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_fact_type_tampering(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["records"][0]["fact"]["polarity"] = "true"
+
+        with self.assertRaisesRegex(ValueError, "field types"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_fact_statement_mismatch(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["records"][0]["fact"]["object"] = "动物"
+
+        with self.assertRaisesRegex(ValueError, "does not match its source statement"):
+            EvidenceLifecycle.restore(snapshot)
+
+    def test_restore_rejects_non_string_event_fields(self):
+        ledger = EvidenceLifecycle()
+        ledger.observe("树属于植物", "source-A")
+        snapshot = ledger.snapshot()
+        snapshot["events"][0]["source"] = {"claimed": "source-A"}
+
+        with self.assertRaisesRegex(ValueError, "fields must be strings"):
+            EvidenceLifecycle.restore(snapshot)
+
 
 
 if __name__ == "__main__":
