@@ -439,3 +439,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - NCA-2.0p showed 14/32 pure false splits after corroboration and only 8/32 mixed detections on held-out synthetic cases. Treat this as a negative result for general-purpose semantic concept discovery.
 - Geometric multimodality is not semantic identity. Additional independent evidence (context, attributes, or predictive consistency) is required; otherwise retain UNKNOWN.
 - Keep production ConceptLearner unchanged.
+
+
+## NCA-2.0q structured attribute evidence rule
+
+- Separate geometric similarity from semantic attribute evidence; do not let Euclidean proximity stand in for identity.
+- Pairwise attribute matching is a candidate proposal only, never a final identity decision.
+- Require sufficient shared fields; missing attributes return UNKNOWN_INSUFFICIENT.
+- Balanced matches/mismatches return UNKNOWN_CONFLICT rather than forced classification.
+- Include an attribute-collision control where different hidden groups share identical observable attributes; no method can infer hidden distinctions from absent evidence.
+- Compare coverage and accuracy separately. Hidden labels are post-hoc only; production ConceptLearner remains unchanged.
