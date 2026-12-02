@@ -468,3 +468,24 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Missing attributes: coverage 0 and accuracy undefined; never coerce undefined accuracy to zero.
 - Noisy attributes: report accuracy among decided pairs together with coverage and false candidates; selective accuracy alone hides abstention and residual errors.
 - SAME_CANDIDATE/DIFFERENT_CANDIDATE are proposals, not confirmed identity. No majority-vote fusion or production merge without source provenance, conflict policy, calibration, and held-out evidence.
+
+
+
+## NCA-2.0r lineage-aware support rule
+
+- Count declared origin roots, not publishers. COPY/DERIVATION inherit parent roots; copied reposts do not create new origins.
+- UNKNOWN ancestry is incomplete evidence, not an independent root and not proof of fraud.
+- Multiple declared OBSERVATION roots mean multiple declared origins only. They do not prove distinct real-world actors, physical observation, or source independence.
+- Include a spoofed-source-ID control where two declared roots map to one evaluator-only actual actor; the decision process must not read that hidden mapping.
+- Conflicting supported values remain CONFLICT/UNKNOWN; missing fields remain UNKNOWN_INSUFFICIENT.
+- Keep source-lineage and candidate identity separate. No production ConceptLearner or lineage changes without external identity/trust evidence and held-out validation.
+
+
+
+## NCA-2.0r durable result memory — origins are not publishers
+
+- Count declared OBSERVATION roots through the lineage graph, not publisher IDs. COPY/DERIVATION inherit parent roots; repeated reposts do not create new origins.
+- UNKNOWN ancestry contributes no new origin and remains UNKNOWN_PROVENANCE. Conflicting supported values remain UNKNOWN_CONFLICT; missing fields remain UNKNOWN_INSUFFICIENT.
+- Two distinct source IDs can declare two roots while belonging to one real actor. If actor identity is not independently verified, this is indistinguishable from two actors. Always keep independence_proven=false.
+- NCA-2.0r passed 328 full tests, 8 focused tests, and 8/8 evaluator assertions on exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693. Artifact IDs 15588703059 and 15587748759 both show 64 cases and matching results.
+- Candidate labels are not identity proof. Do not fuse geometry/attributes/lineage by majority vote; preserve conflicts, missingness, and UNKNOWN.

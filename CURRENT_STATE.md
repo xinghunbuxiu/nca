@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
-**Active branch:** `research/nca-2-0q-structured-attribute-evidence`  
+**Active branch:** `research/nca-2-0r-lineage-aware-attribute-evidence`  
 **Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
 **Current experiment:** NCA-2.0q structured attribute evidence boundary.  
 **PR:** pending exact-head CI and artifact inspection.  
@@ -37,3 +37,36 @@ Across 56 datasets / 63,168 pairs, attributes corrected the two designed geometr
 ## Next step
 
 Do not fuse channels by majority vote. The next research stage should test conflict-aware evidence fusion with explicit provenance, missingness, collision/non-identifiability, and UNKNOWN outcomes; any fusion result remains a candidate proposal, never a final identity assertion.
+
+
+
+## NCA-2.0r — lineage-aware attribute evidence
+
+### Question
+
+Can declared evidence lineage prevent copied publishers from being counted as multiple origins, while preserving UNKNOWN for missing/incomplete ancestry and refusing to equate declared origin diversity with proven independence?
+
+### Implementation
+
+- Reuses nca.lineage.EvidenceRecord and analyze_claim; no production lineage or ConceptLearner modification.
+- Eight synthetic scenarios × eight seeds (121–128) = 64 cases.
+- Tests independent declared roots, COPY reposts, conflicting origins, UNKNOWN lineage, single origin, spoofed source IDs, missing fields, and distinct profiles.
+- Hidden semantic labels and evaluator-only actual actor IDs are post-hoc only.
+
+### Validation
+
+Implementation and bilingual protocol committed. Exact-head Push/PR CI and JSON artifact inspection pending. No results may be claimed until both CI runs complete and the artifact is parsed.
+
+### PR
+
+PR #31 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/31
+
+
+
+## NCA-2.0r validation result
+
+Exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485. Full suite: 328 tests; NCA-2.0r focused suite: 8 tests; 8/8 evaluator assertions. Push artifact #15588703059 and PR artifact #15587748759 were downloaded and parsed. 64 cases yielded 32 SAME_CANDIDATE, 8 DIFFERENT_CANDIDATE, and 24 explicit UNKNOWN outcomes (8 each conflict, insufficient, provenance). COPY reposts produced 3 publishers but 1 declared origin per field. Spoofed source IDs showed 2 declared roots while evaluator-only metadata mapped them to one actual actor; independence remains unproven. Production lineage and concept learner unchanged. PR #31 remains open/unmerged.
+
+## Next step
+
+NCA-2.0s should test conflict-aware evidence fusion across geometry, structured attributes, and declared lineage. A channel disagreement, copied-source ambiguity, incomplete lineage, or attribute collision must not be resolved by majority vote. Preserve provenance and explicit UNKNOWN; no final identity or production merge.

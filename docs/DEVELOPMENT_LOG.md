@@ -2597,3 +2597,52 @@ An undefined accuracy is not zero accuracy and must not be treated as evidence o
 ### Interpretation and limits
 
 Structured attributes can complement geometry only when the supplied fields are discriminative and reliable. The collision control shows that complete but non-discriminative evidence can be worse than abstention. These are synthetic pairwise comparisons, not language extraction, semantic understanding, source-truth verification, or a general identity model. No fusion policy or production ConceptLearner change is justified.
+
+
+
+## 2026-12-02 — NCA-2.0r declared-lineage support for attribute evidence
+
+### Problem and decomposition
+
+NCA-2.0q showed that structured attributes can complement geometry, but the attribute values were supplied without a test of whether repeated publishers represent new evidence or copies of the same origin. Decompose into (1) represent source declarations using the existing lineage graph; (2) trace OBSERVATION roots through COPY edges; (3) preserve UNKNOWN ancestry and conflicting values; (4) compare one root, multiple declared roots, and duplicated publishers; (5) construct a spoofed-source-ID control showing that source IDs do not prove real actor independence.
+
+### Hypothesis and decision
+
+Hypothesis: declared lineage can prevent copy/repost inflation and conservatively identify multiple declared roots. It cannot prove physical observation, true source identity, or independence. Decision: reuse nca.lineage without changing production code. Keep all outcomes as candidate support or UNKNOWN; never call MULTI_DECLARED_ROOT_CANDIDATE independent proof.
+
+### Implementation
+
+- Added experiments/evaluate_lineage_aware_attribute_evidence.py and tests/test_lineage_aware_attribute_evidence.py.
+- Added eight synthetic scenarios × eight seeds, bilingual protocol docs, README entry, and CI evaluator/artifact.
+- Branch research/nca-2-0r-lineage-aware-attribute-evidence, based on NCA-2.0q docs/results HEAD 68ceaeff5386fd6d9cf447e9f689314aef4a868c.
+
+### Experiment and evidence
+
+Pending exact-head CI and artifact inspection.
+
+### Limitations
+
+All lineage records and actor relationships are synthetic declarations. Multiple declared roots are not proof of independent real-world sources. A signer can create false OBSERVATION declarations; cryptographic signatures authenticate declarations, not observation truth. No production integration or automatic identity resolution.
+
+### Learning-story seed
+
+Three websites repeat the same sentence. Are there three independent witnesses, or did two copy the first? A family tree of citations can show who copied whom, but it cannot prove that two people with different names are really different people. Ask: “What evidence would prove the observers are independent?” The family tree is an analogy, not the actual graph algorithm.
+
+### Next question
+
+After validating lineage-aware support accounting, test conflict-aware fusion across geometry, attributes, and declared lineage. When channels disagree or provenance is incomplete, preserve UNKNOWN rather than majority-voting or inventing independence.
+
+
+
+### NCA-2.0r experiment and evidence
+
+- Exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485.
+- Full suite 328 tests; focused suite 8 tests; evaluator assertions 8/8. Artifacts Push #15588703059 and PR #15587748759 both parsed, 64 cases each.
+- Aggregate decisions: 32 SAME_CANDIDATE, 8 DIFFERENT_CANDIDATE, 8 UNKNOWN_CONFLICT, 8 UNKNOWN_INSUFFICIENT, 8 UNKNOWN_PROVENANCE.
+- COPY reposts: publisher count 3 but declared origin count 1 per field. This prevents duplicate publishers from inflating lineage support.
+- UNKNOWN lineage: zero declared origins and UNKNOWN_PROVENANCE. Conflicting supported values: UNKNOWN_CONFLICT. Missing fields: UNKNOWN_INSUFFICIENT.
+- Spoofed source IDs: two declared roots but one evaluator-only actual actor; output is indistinguishable from the two-actor declaration control and independence_proven remains false.
+
+### Interpretation and limits
+
+This validates declared-lineage accounting only. It does not prove real-world source identity, physical observation, honesty, or independence. Cryptographic signatures authenticate declarations but do not make false declarations true. No production lineage or ConceptLearner change.
