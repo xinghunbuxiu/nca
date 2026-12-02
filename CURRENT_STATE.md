@@ -84,3 +84,15 @@ Design, but do not yet implement, a verifier-initiated acquisition-challenge exp
 - Adversarial testing exposed test-fixture inconsistencies; failures are preserved in DEVELOPMENT_LOG. Final code rejects supersession links to missing or earlier records.
 - This validates the isolated lifecycle prototype only. No production cognitive-cycle integration, autonomous truth discovery, authorization, trusted timestamp, distributed consensus, or tamper-proof storage.
 - PR #41 remains open and unmerged. Continue adversarial snapshot/event validation before declaring the stage fully closed.
+## Permanent experiment archive rule
+
+All NCA experiments — successful, failed, negative, inconclusive, superseded, or invalidated — are permanent research records. No failed run or original interpretation may be silently deleted or overwritten. Later experiments link to earlier records; corrections are dated amendments. Each finalized experiment records exact commit, method, inputs, raw results, failure classification, bounded conclusion, CI run IDs, artifact hashes, and reproduction steps. See docs/EXPERIMENT_ARCHIVE_STANDARD.md.
+
+### NCA-2.0z latest strict-event-validation pass
+
+- Exact HEAD: `f7e539239fbb22387a26bcedd3a99b311afa861f`.
+- Push CI #46905629023 and PR CI #46905642558 both succeeded.
+- Push artifact #15618292300 and PR artifact #15619056176 were downloaded and compared. Both contain the 1,014-byte `nca_2_0z_evidence_lifecycle.json`; SHA-256 is `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608` for each.
+- All six evaluator assertions remain true; 4 records, 2 active, 2 closed, 5 events. This evaluator artifact is unchanged from the prior validated baseline; the new commit adds strict event-schema and rejected-observation/parser-consistency tests.
+- Four additional adversarial tests were added for tampered rejected-observation status/reason and extra fields in observed/rejected events.
+- Scope remains an isolated evidence-lifecycle prototype. This does not establish autonomous truth discovery or general model capability.
