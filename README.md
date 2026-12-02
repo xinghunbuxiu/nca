@@ -236,3 +236,18 @@ NCA-2.0s tests conservative fusion of geometry, structured attributes, and decla
 ## NCA-2.0s measured result — conflict-aware evidence fusion
 
 NCA-2.0s exact HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204 (337 full tests, 9 focused tests, 9/9 evaluator assertions). Both artifacts were downloaded and parsed (#15589237169, #15589151834). Across 88 cases, fusion candidate coverage was 54.5% and accuracy among candidates 66.7%, with 16 false SAME and zero false DIFFERENT. It abstained on channel disagreement, missing/unknown lineage and conflicts, but attribute collision and spoofed source IDs still caused 8/8 false SAME candidates each. Identical observables with different hidden realities produced identical outputs. No production modules changed. See bilingual NCA-2.0s protocol and PR #32.
+
+
+
+## NCA-2.0t — Exhaustive fusion state-machine validation
+
+NCA-2.0t exhausts all 48 combinations of geometry, attribute, and lineage statuses against an independent decision-table specification, then checks 1,000 seeded fuzz combinations. It validates the NCA-2.0s policy implementation, not evidence truth or semantic understanding.
+
+- [English protocol](docs/NCA_20T_FUSION_STATE_MACHINE_VALIDATION.md) / [中文协议](docs/NCA_20T_FUSION_STATE_MACHINE_VALIDATION.zh-CN.md)
+- Evaluator: `python -m experiments.evaluate_fusion_state_machine_validation`
+
+
+
+## NCA-2.0t validated — exhaustive fusion state machine
+
+Exact HEAD 53be721b66da16de159b7ee3e4c4ce7f42581a63 passed Push/PR CI (345 full tests, 8 focused tests, 73/73 workflow steps each). The 48-state matrix matched an independent specification with zero mismatches; 1,000 seeded fuzz cases and all 8 assertions passed. Both artifacts were downloaded and matched. This validates software policy execution only, not evidence truth or source independence. See bilingual NCA-2.0t docs and PR #33.
