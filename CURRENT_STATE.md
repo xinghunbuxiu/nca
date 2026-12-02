@@ -3,9 +3,9 @@
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Active branch:** `research/nca-2-0u-correlated-evidence-stress`  
-**Base:** NCA-2.0p validated docs HEAD `f814fd3ef804770d54872437ec5e83af8212c35f`.  
-**Current experiment:** NCA-2.0q structured attribute evidence boundary.  
-**PR:** pending exact-head CI and artifact inspection.  
+**Validated predecessor:** NCA-2.0t exhaustive fusion state-machine validation.  
+**Current experiment:** NCA-2.0u correlated upstream evidence stress — exact-head validation passed.  
+**PR:** #34 open/unmerged; exact-head Push and PR CI passed; artifacts matched.  
 **PR policy:** keep research PRs open and unmerged unless explicitly asked to merge.
 
 ## Previous milestone: NCA-2.0p
@@ -158,3 +158,18 @@ Exact-head Push/PR CI and artifact inspection pending.
 ### PR
 
 Pending PR creation after branch validation.
+
+
+## NCA-2.0u exact-head validation result
+
+- Branch: `research/nca-2-0u-correlated-evidence-stress`
+- Exact tested HEAD: `a4d4ccd6d05029fad940a8feb280ec8968029748`
+- Push CI #46856008292 and PR CI #46856014830 both succeeded. Each passed 353 full tests, the 8-test NCA-2.0u focused suite, and all 8 evaluator assertions.
+- Push artifact #15591626113 and PR artifact #15591876160 were downloaded, parsed, and byte-matched (SHA-256 `16b98929912a9a66bd12f353ca576e7c0d7316de155ceb6e9c647329678b1cde`).
+- False consensus rate by rho: 0.00=1.250%, 0.25=3.805%, 0.50=6.025%, 0.75=8.405%, 1.00=10.910%. The increase is 8.73× from independent to fully shared errors.
+- Marginal geometry/attribute errors remain near 12%; candidate coverage rises 71.09% to 90.37%, while candidate accuracy falls 98.24% to 87.93%.
+- This is synthetic sensitivity evidence only, not a real-world dependence estimate. Production fusion and learning modules remain unchanged. PR #34 remains open/unmerged.
+
+## Next research boundary
+
+Investigate whether observable provenance or collection metadata can detect shared upstream causes without reading hidden evaluator truth. Include indistinguishable-observable controls where actual dependence differs; if outputs cannot differ, preserve UNKNOWN and independence-unproven rather than inventing a dependency signal.
