@@ -54,3 +54,24 @@ The test has therefore been split into two claims:
 2. **Evidence classification:** a dedicated controlled unit test supplies an explicit candidate pair to the classifier and verifies that a sufficiently large secondary-view gap yields CONTRADICTED_BY_SECOND_VIEW. This tests the classifier in isolation; it does not show that the learner naturally discovers that pair.
 
 The evaluator no longer asserts that learner-generated candidates exercise contradiction or non-identifiability in every control. Scenario inclusion is not the same as successful exercise. NCA-2.0k remains a research prototype, not a validated end-to-end merge pipeline. The next research step must investigate candidate generation independently before claiming multi-view end-to-end value.
+
+
+## Exact-HEAD results (2026-12-02)
+
+Both Push run 46820837567 and PR run 46820844029 passed on commit a6821b10064f2a597a6d9ad9cab24e4ce9d39b62. The uploaded artifact nca-2-0k-multiview-evidence-results (artifact 15575268099; 8,557 bytes) was downloaded and parsed. All eight evaluator assertions passed; the experiment covered four scenarios × eight seeds.
+
+| Scenario | Primary geometry F1 | Secondary non-contradiction filter F1 | Naive overlap merge F1 | Naive merge false-positive pairs |
+|---|---:|---:|---:|---:|
+| Elongated single concept | 0.278 | 0.172 | 0.257 | 0 |
+| Primary overlap / secondary separated | 0.903 | 0.714 | 0.903 | 123 |
+| Overlap in both views | 0.722 | 0.493 | 0.722 | 131 |
+| Identical observables / distinct hidden truth | 0.429 | 0.310 | 0.426 | 1,806 |
+
+Important caveats:
+
+- The separated-view control produced zero CONTRADICTED_BY_SECOND_VIEW candidate diagnostics. Thus the natural candidate-generation pipeline did not exercise the intended contradiction path. The isolated classifier test verifies only the classifier when a candidate pair is supplied.
+- The identical-observables control produced nine NON_IDENTIFIABLE_OVERLAP diagnostics and one NO_CONTRADICTION_BUT_NOT_PROOF diagnostic, but a naive policy that merges on overlap incurred 1,806 false-positive pairs. Observational agreement cannot identify hidden truth when both views have identical observable distributions.
+- The secondary non-contradiction filter reduced false-positive pairs in the two overlap controls (123→46; 131→58) but also reduced mean F1/recall substantially. In the non-identifiable control it reduced false positives (1,851→1,077), but did not solve identifiability.
+- In the elongated single-concept control, candidate merge proposals were not false positives, but the conservative secondary filter proposed no merges on average and reduced recall.
+
+Conclusion: the experiment validates conservative reporting and the danger of treating cross-view overlap as identity evidence. It does not validate end-to-end second-view contradiction detection or a production merge policy. Keep the learner unchanged and do not integrate automatic merging.
