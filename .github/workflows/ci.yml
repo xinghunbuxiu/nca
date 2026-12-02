@@ -226,3 +226,14 @@ jobs:
           name: nca-2-0m-multiview-cluster-integrity-results
           path: experiments/results/nca_2_0m_multiview_cluster_integrity.json
           if-no-files-found: error
+
+      - name: Test and evaluate multi-view geometry stress
+        run: |
+          python -m unittest tests.test_multiview_geometry_stress -v
+          python -m experiments.evaluate_multiview_geometry_stress
+      - name: Upload multi-view geometry stress results
+        uses: actions/upload-artifact@v4
+        with:
+          name: nca-2-0n-multiview-geometry-stress-results
+          path: experiments/results/nca_2_0n_multiview_geometry_stress.json
+          if-no-files-found: error
