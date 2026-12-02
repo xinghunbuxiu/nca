@@ -110,3 +110,26 @@ The deterministic fixture reuses existing APIs. Exact-head CI and artifact valid
 ## Learning-story seed
 
 Two school libraries each show a notebook, two signatures, and a sealed receipt. In one story, different people collected the information. In another, one person controlled all the keys and copied the same information into both notebooks. If every page and signature shown to the referee is identical, the referee cannot honestly tell which story happened. The right answer is “the records check out; independence is not proven.”
+
+
+## Exact-head measured result — 2026-12-02
+
+- Exact tested HEAD: db0ef5bad84a90f079f38de37c9114e4ccd8340f.
+- Push CI run #46878144407 passed on that exact HEAD.
+- Full suite: 363 tests passed.
+- NCA-2.0v focused suite: 10 tests passed.
+- Evaluator: all 10 assertions passed.
+- Artifact #15602680410 was downloaded and parsed. ZIP SHA-256: 1a750f86d50d59f9ed8369b09721aef91bc1c230b87cc39b76f29a67f33180ea. JSON SHA-256: 5281aba9042ed1a3fdefd6a30c4db98b8b0a0e700723f8546066b554f6d8cacf.
+- Canonical verifier package: 14,737 bytes; SHA-256 d961b51d8a06a4fb40eb93386efce41c62c810f356bbf2db6a0044408b87c5db.
+
+| Metric | Result |
+|---|---:|
+| Byte-identical verifier input pair rate | 100% |
+| Verifier output invariance rate | 100% |
+| Protocol validation coverage | 100% |
+| Independence verification coverage | 0% |
+| Independence-unproven rate | 100% (6/6 flags) |
+| False independence assertions | 0 |
+| Observation/truth/rollback assertions | 0 |
+
+All six independence flags remain false. All six verification layers validate, but none establishes real-world actor independence or independent upstream acquisition. This is a deterministic one-pair information-boundary demonstration, not a statistical generalization estimate. PR #36 is open and its PR-triggered CI is being checked separately; no merge has been performed.
