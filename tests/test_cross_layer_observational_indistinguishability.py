@@ -16,7 +16,8 @@ from nca.trust_root import RetainedRootHead, verify_root_anchored_witness_log
 class CrossLayerObservationalIndistinguishabilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.package = build_package()
+        cls.fixture = build_package()
+        cls.package = cls.fixture.verifier_input
         cls.result = evaluate()
 
     def test_paired_hidden_worlds_share_identical_observable_bytes(self):
