@@ -2,6 +2,37 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
+**Current research branch:** `research/nca-2-0j-multi-signal-merge-abstention`  
+**Current tested HEAD:** `34ce9a523113aff33cf790237ae6c89e0b05f348`.  
+**Push Run #46811311934:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811311934  
+**PR Run #46811318139:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811318139  
+**Validation:** full suite 275/275; dedicated NCA-2.0j tests 4/4; evaluator assertions 5/5.  
+**NCA-2.0j artifact:** `nca-2-0j-multi-signal-merge-abstention-results`, ID `15570528019`.  
+**Current PR:** [PR #22](https://github.com/xinghunbuxiu/nca/pull/22) — open, unmerged.  
+**Previous PR #21:** [NCA-2.0i](https://github.com/xinghunbuxiu/nca/pull/21) — open, unmerged.  
+**Base HEAD:** `0fbcc4014cdd25ec06c2dbd0cda2b9c4cff1ab7a`; its Push Run #428 and PR Run #429 succeeded.  
+**PR policy:** Keep all PRs open and unmerged unless the user explicitly asks to merge.
+
+## Active research — NCA-2.0j measured conclusion
+
+- Tested four synthetic scenarios × eight deterministic seeds.
+- Geometry-only improves elongated-fragmentation F1 0.363→0.531 but worsens overlapping-distinct F1 0.850→0.778 (false-positive pairs 782→2,534).
+- Two-of-three consensus still worsens overlap F1 to 0.844 and does not repair elongated fragmentation.
+- All-three conservative abstention adds no false-positive pairs over baseline, but makes no elongated repair proposals. Safety improves only by abstaining; recall/coverage does not.
+- No evidence supports automatic production merge. Keep `nca/concepts.py` unchanged; expose unresolved/abstain rather than force merges.
+- Auxiliary signals are not proven independent or truthful. Synthetic numeric results do not demonstrate semantic understanding or general intelligence.
+- Exact current tested HEAD and CI evidence are listed above. Documentation-only handoff commit may follow; do not replace the tested code SHA with an unverified claim.
+
+A documentation-update attempt initially overwrote historical state/log/memory content. The complete original files from base HEAD `0fbcc4014cdd25ec06c2dbd0cda2b9c4cff1ab7a` were restored before the tested HEAD; the correction is preserved in DEVELOPMENT_LOG. All earlier milestone records remain present.
+
+---
+
+---
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-02  
+**Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0i-label-free-concept-merge-diagnostics`  
 **Current branch HEAD:** `47ac11b416f692720fa9c39aa1245ff8c837f8fa` (measured-results documentation/handoff commit; exact-HEAD CI pending).  
 **Validated NCA-2.0i implementation HEAD:** `f4a4a81d6930392b28024647acab8492eca75ec5` (Push Run #424 and PR Run #425 succeeded).  

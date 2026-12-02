@@ -2121,3 +2121,61 @@ NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结
 - Corrected output writer to emit a real newline and added a seventh assertion to ensure overlap false-merge tradeoff is explicitly tested. Final HEAD above passes and artifact parses.
 - Child-story seed: a long village map is split into pieces; nearby fragments may fit, but two distinct villages can also overlap. The child must decide when not to join maps. Analogy only, not NCA internals.
 - Next phase recommendation: NCA-2.0j should test whether independent label-free evidence signals reduce false merges; if evidence conflicts, abstain rather than automatically merge.
+
+
+## 2026-12-02 — NCA-2.0j multi-signal merge diagnostics and explicit abstention
+
+### Question and decomposition
+NCA-2.0i showed that one mutual-nearest geometric signal partly repairs elongated fragmentation but worsens pairwise F1 in overlapping distinct groups. Test whether local bridge support, repeated-resampling stability, and feature-space stress robustness add useful evidence. Compare each signal alone, two-of-three consensus, and all-three conservative abstention.
+
+### Hypotheses
+- H1: auxiliary signals may reduce false merges in ambiguous overlap cases.
+- H2: consensus may also suppress legitimate repairs and preserve fragmentation.
+- H3: signals may be correlated and confidently agree on a wrong proposal; do not call them independent evidence without measurement.
+
+### Predeclared protocol
+- Four synthetic scenarios × eight deterministic seeds (21–28).
+- Geometry candidate: NCA-2.0i mutual-nearest pair, normalized gap threshold 1.5.
+- Bridge: directed kNN cross-edge fraction, k=3, threshold 0.08.
+- Resampling: eight 80% subsamples; member-Jaccard matching; proposal must persist in >=75%.
+- Feature-space stress: anisotropic scales (0.5,2.0) and (2.0,0.5); candidate must survive both.
+- Policies: geometry only; each auxiliary signal alone; two-of-three consensus; all-three conservative.
+- Labels are used only for post-decision scoring. Production ConceptLearner is unchanged.
+
+### Implementation
+- Added `experiments/evaluate_multi_signal_merge.py`.
+- Added `tests/test_multi_signal_merge.py`.
+- Added bilingual protocol docs.
+- Added CI evaluator and JSON artifact upload.
+- Exact-HEAD CI pending; numerical results are not yet claimed.
+
+### Failure and correction
+- NCA-2.0i's overlap false-merge counterexample remains the motivating failure; it is not removed or reframed as success.
+- During this documentation update, an initial commit accidentally replaced the historical contents of CURRENT_STATE, DEVELOPMENT_MEMORY, and DEVELOPMENT_LOG with short new text. Before finalizing the phase, the original complete files from the NCA-2.0i base commit were fetched and restored; the NCA-2.0j handoff is prepended and its log/memory notes appended. No earlier milestone record is intentionally discarded.
+- NCA-2.0j does not interpret agreement among signals as proof of truth or statistical independence.
+
+### Limitations
+- Synthetic 2D data only; eight seeds and fixed thresholds are exploratory.
+- Resampling stability is protocol-specific.
+- Anisotropic scaling does not learn feature relevance.
+- No production auto-merge and no semantic/causal/general-intelligence claim.
+
+### Child-facing learning seed
+Three clues help a child decide whether two map pieces belong together: a road bridge across the border, stability when some houses are hidden, and robustness when the map is stretched. When clues conflict, leave the pieces separate and mark “not sure.” The analogy is not the NCA mechanism itself.
+
+### Next
+Run dedicated tests and full CI. Inspect signal agreement and trade-offs per scenario. If consensus fails to reduce false merges without unacceptable loss of legitimate repairs, retain abstention and investigate better independent evidence rather than tune thresholds against hidden labels.
+
+
+### NCA-2.0j — measured results and decision (validated HEAD 34ce9a5)
+
+- Branch: `research/nca-2-0j-multi-signal-merge-abstention`; PR #22 remains open/unmerged.
+- Exact tested HEAD: `34ce9a523113aff33cf790237ae6c89e0b05f348`.
+- Push Run #46811311934 and PR Run #46811318139 both succeeded.
+- Full repository suite 275/275; dedicated tests 4/4; evaluator assertions 5/5.
+- Artifact `nca-2-0j-multi-signal-merge-abstention-results`, ID `15570528019`, valid JSON.
+- Elongated scenario: baseline F1 0.363; geometry-only 0.531; bridge 0.380; stability 0.363; feature robustness 0.484; two-of-three and all-three conservative 0.363.
+- Overlapping distinct scenario: baseline F1 0.850 / 782 false-positive pairs; geometry-only 0.778 / 2,534; bridge 0.850 / 782; stability 0.844 / 1,142; feature robustness 0.838 / 1,502; two-of-three 0.844 / 1,142; all-three conservative 0.850 / 782.
+- Elongated candidates: bridge 1/10, stability 0/10, feature robustness 7/10. Overlap candidates: bridge 0/4, stability 1/4, feature robustness 2/4.
+- Decision: no production auto-merge. Conservative all-three policy avoided added false positives but also repaired none of the elongated fragmentation. Two-of-three consensus retained false merges. Keep unresolved/abstain as the safe outcome and seek new evidence rather than tuning against hidden labels.
+- The final exact-HEAD run followed a lightweight-test refactor; the earlier c638 implementation commit also passed the full evaluator and dedicated 4-test suite. The current exact HEAD passed 275 full tests and 4 dedicated tests.
