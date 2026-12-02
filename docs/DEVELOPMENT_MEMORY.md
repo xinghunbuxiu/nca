@@ -540,3 +540,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Declared provenance completeness does not prove real source independence.
 - Hidden truth and actual source-dependency labels are evaluator-only. Never leak them into the decision path.
 - Synthetic stress results are sensitivity evidence, not a real-world error-rate estimate.
+
+
+## NCA-2.0u durable measured result memory — agreement amplifies shared errors
+
+- Exact HEAD `a4d4ccd6d05029fad940a8feb280ec8968029748` passed Push CI #46856008292 and PR CI #46856014830. Both passed 353 full tests, 8 focused NCA-2.0u tests, and 8/8 evaluator assertions.
+- Push artifact #15591626113 and PR artifact #15591876160 were downloaded and byte-identical (SHA-256 `16b98929912a9a66bd12f353ca576e7c0d7316de155ceb6e9c647329678b1cde`).
+- With each channel's marginal error near 12%, false consensus rose from 1.25% at rho=0 to 10.91% at rho=1 (8.73×); joint error rose from 1.405% to 12.030%.
+- Candidate coverage rose 71.09% to 90.37%, while candidate accuracy fell 98.24% to 87.93%. More agreement can mean less reliability when errors share a cause.
+- Complete declared lineage is not proof of independent real-world sources. Synthetic sensitivity only; not a real-world rate estimate.
+- Do not alter production fusion/learning or treat consensus candidates as identity truth on this evidence. PR #34 remains open/unmerged.
