@@ -101,7 +101,11 @@ This experiment can demonstrate a formal observational boundary in the implement
 
 ## Run
 
-The evaluator and focused tests will be added after this protocol review. No production integration or merge is implied.
+Evaluator: python -m experiments.evaluate_cross_layer_observational_indistinguishability
+
+Focused tests: python -m unittest tests.test_cross_layer_observational_indistinguishability -v
+
+The deterministic fixture reuses existing APIs. Exact-head CI and artifact validation are pending. No production integration or merge is implied.
 
 ## Learning-story seed
 
