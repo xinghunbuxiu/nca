@@ -2027,3 +2027,39 @@ NCA-2.0f只用五个随机种子和一种定向远距离OOD几何。下一步必
 - Noisy margin outcome instability: 8.3–17.4%; density: 1.5–4.2%.
 - Interpretation: boundary ambiguity is not OOD; threshold instability is not the only source of prediction instability; concept fragmentation also increased under noise.
 - No production learner changes. Results remain synthetic, two-dimensional, and finite; overlapping subsamples are not independent bootstrap replicates.
+
+
+---
+
+## 2026-12-02 — NCA-2.0h 概念形成与拒绝校准拆分
+
+### 问题
+NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结果不稳定。但仅凭这些结果无法判断不稳定性来自概念划分、阈值校准，还是两者交互。
+
+### 拆解与假设
+- H1：冻结概念结构、只重新校准阈值，可以测量阈值变化的贡献。
+- H2：重新拟合概念、冻结参考校准，可以测量校准变化对新概念结构的影响。
+- H3：两者同时变化时可能出现额外交互。
+以上是假设，不预设哪一种模式更好，也不把消融对照当成因果证明。
+
+### 决策与实现
+- 从已验证的NCA-2.0g HEAD `b9933fe9ce62e4198127ffe1b70c787cc67bf9bb`创建分支 `research/nca-2-0h-concept-calibration-decomposition`。
+- 新增 `experiments/evaluate_rejection_decomposition.py` 与 `tests/test_rejection_decomposition.py`。
+- 三种模式：概念重拟合+阈值重校准；冻结参考概念+子样本重校准；概念重拟合+冻结参考阈值。
+- 六个基础种子×八次不分层80%子样本；训练噪声sigma 0.35/0.70。
+- 保留四种几何：定向OOD、径向OOD、密集新概念群、边界歧义已知样本。
+- 新增分区Jaccard、原型最近参考漂移、覆盖率、OOD接受/拒绝和选择性准确率。
+- 隐藏标签只用于拟合完成后的评分；生产 `nca/concepts.py` 不修改。
+- 新增中英文研究文档、CI评价器与Artifact上传、README及交接文档。
+
+### 方法边界
+冻结参考模型是实验控制，不是生产架构建议。冻结校准模式中的全局密度阈值是参考模型逐概念阈值的中位数，属于标量消融，不等价于逐概念校准。分区Jaccard和原型漂移是几何代理，不代表语义概念身份。不同模式的差异只能提供诊断线索，不能单独证明因果关系。
+
+### 验证状态
+本日志记录实现启动；精确HEAD全仓库CI与实验结果尚待完成。不得提前报告实验数值或声称某个模式胜出。
+
+### 儿童学习故事素材
+孩子用整盘石头画村庄地图，再反复藏起一些石头。第一轮同时重画地图边界和警示牌；第二轮固定地图、只重做警示牌；第三轮改变地图却沿用旧警示牌。互动问题：“究竟哪一部分变化让访客得到不同答案？”这是受控实验的教学类比，不是NCA内部机制。
+
+### 下一步
+运行新测试和完整评价器，检查分区对照是否正确、是否出现小样本校准不足；保留失败并修正；只有精确HEAD的Push与PR CI通过后，才记录为验证完成。
