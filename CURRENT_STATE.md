@@ -104,3 +104,10 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Classification: implementation defect; test fixture is valid. The failed run is permanent evidence and is not superseded or erased.
 - Corrective code commit: `47d65632f64e9082d82bc5ecc8908d68b404e2b8`; it enforces sequential evidence introduction IDs and active-state replay across OBSERVED, CORRECTED, and RETRACTED events.
 - Verification for corrected commit: Push CI #46912456808 and PR CI #46912470708 were running when recorded. Do not mark fixed/verified until both complete successfully on the exact corrected HEAD.
+## NCA-2.0z-EVENT-HISTORY-02 — duplicate and omitted event experiment
+
+- Permanent record: `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- Prior event chronology correction commit `47d65632f64e9082d82bc5ecc8908d68b404e2b8` passed Push CI #46912456808 and PR CI #46912470708.
+- Test commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937` adds duplicate observation, duplicate retraction, omitted introduction, and intentionally accepted omission of a rejected-only event tests.
+- The rejected-only omission test documents a real integrity boundary: without a cryptographic commitment/external checkpoint, restore cannot know a rejected observation was deleted because it created no evidence record.
+- CI for the test commit was not yet confirmed at the time of this entry. Do not claim pass until exact-SHA Push and PR workflows complete.
