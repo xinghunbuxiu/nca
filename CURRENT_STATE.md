@@ -60,3 +60,13 @@ Implementation and bilingual protocol committed. Exact-head Push/PR CI and JSON 
 ### PR
 
 PR #31 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/31
+
+
+
+## NCA-2.0r validation result
+
+Exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485. Full suite: 328 tests; NCA-2.0r focused suite: 8 tests; 8/8 evaluator assertions. Push artifact #15588703059 and PR artifact #15587748759 were downloaded and parsed. 64 cases yielded 32 SAME_CANDIDATE, 8 DIFFERENT_CANDIDATE, and 24 explicit UNKNOWN outcomes (8 each conflict, insufficient, provenance). COPY reposts produced 3 publishers but 1 declared origin per field. Spoofed source IDs showed 2 declared roots while evaluator-only metadata mapped them to one actual actor; independence remains unproven. Production lineage and concept learner unchanged. PR #31 remains open/unmerged.
+
+## Next step
+
+NCA-2.0s should test conflict-aware evidence fusion across geometry, structured attributes, and declared lineage. A channel disagreement, copied-source ambiguity, incomplete lineage, or attribute collision must not be resolved by majority vote. Preserve provenance and explicit UNKNOWN; no final identity or production merge.

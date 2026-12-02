@@ -38,3 +38,15 @@ MULTI_DECLARED_ROOT_CANDIDATE 只表示输入谱系图里出现多个声明的 O
 python -m unittest tests.test_lineage_aware_attribute_evidence -v
 
 python -m experiments.evaluate_lineage_aware_attribute_evidence
+
+
+## 精确 HEAD 实验结果
+
+- 精确实现 HEAD：1c5de99d7611d6a82554d88615fb004b5c3d6693。
+- Push CI Run #46850325583 与 PR CI Run #46850339485 均在该 SHA 上通过。完整测试 328 项；NCA-2.0r 专项测试 8 项；评价断言 8/8 通过。
+- Push artifact #15588703059 与 PR artifact #15587748759 均已下载并解析；两份结果均为 64 组，汇总状态一致。
+- 64 组的决策状态：SAME_CANDIDATE 32、DIFFERENT_CANDIDATE 8、UNKNOWN_CONFLICT 8、UNKNOWN_INSUFFICIENT 8、UNKNOWN_PROVENANCE 8。
+- COPY 转载控制：每个字段有 3 个发布者，但只有 1 个声明来源根。发布者数量不等于来源数量。
+- UNKNOWN 谱系计为 0 个声明来源根，并始终返回 UNKNOWN_PROVENANCE。存在冲突的已支持值始终返回 UNKNOWN_CONFLICT；字段缺失返回 UNKNOWN_INSUFFICIENT。
+- 伪造来源 ID 控制：每个字段有 2 个声明来源根，配对决策为 SAME_CANDIDATE，但评价器隐藏信息显示两个 ID 实际属于同一主体。对决策程序而言，它与两个真实主体的场景在可观察输入上无法区分；independence_proven 始终为 false。
+- 未修改生产模块 nca/lineage.py 与 nca/concepts.py。

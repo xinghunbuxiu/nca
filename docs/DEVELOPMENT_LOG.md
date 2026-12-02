@@ -2631,3 +2631,18 @@ Three websites repeat the same sentence. Are there three independent witnesses, 
 ### Next question
 
 After validating lineage-aware support accounting, test conflict-aware fusion across geometry, attributes, and declared lineage. When channels disagree or provenance is incomplete, preserve UNKNOWN rather than majority-voting or inventing independence.
+
+
+
+### NCA-2.0r experiment and evidence
+
+- Exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485.
+- Full suite 328 tests; focused suite 8 tests; evaluator assertions 8/8. Artifacts Push #15588703059 and PR #15587748759 both parsed, 64 cases each.
+- Aggregate decisions: 32 SAME_CANDIDATE, 8 DIFFERENT_CANDIDATE, 8 UNKNOWN_CONFLICT, 8 UNKNOWN_INSUFFICIENT, 8 UNKNOWN_PROVENANCE.
+- COPY reposts: publisher count 3 but declared origin count 1 per field. This prevents duplicate publishers from inflating lineage support.
+- UNKNOWN lineage: zero declared origins and UNKNOWN_PROVENANCE. Conflicting supported values: UNKNOWN_CONFLICT. Missing fields: UNKNOWN_INSUFFICIENT.
+- Spoofed source IDs: two declared roots but one evaluator-only actual actor; output is indistinguishable from the two-actor declaration control and independence_proven remains false.
+
+### Interpretation and limits
+
+This validates declared-lineage accounting only. It does not prove real-world source identity, physical observation, honesty, or independence. Cryptographic signatures authenticate declarations but do not make false declarations true. No production lineage or ConceptLearner change.

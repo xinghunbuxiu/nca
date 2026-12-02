@@ -215,3 +215,9 @@ NCA-2.0r reuses the existing evidence-lineage graph to test whether copied publi
 
 - [English protocol](docs/NCA_20R_LINEAGE_AWARE_ATTRIBUTE_EVIDENCE.md) / [中文协议](docs/NCA_20R_LINEAGE_AWARE_ATTRIBUTE_EVIDENCE.zh-CN.md)
 - Evaluator: `python -m experiments.evaluate_lineage_aware_attribute_evidence`
+
+
+
+## NCA-2.0r measured result — lineage-aware attribute evidence
+
+NCA-2.0r exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693 passed Push Run #46850325583 and PR Run #46850339485 (328 full tests, 8 focused tests, 8/8 evaluator assertions). Both artifacts were downloaded and parsed (Push #15588703059; PR #15587748759). Across 64 cases, COPY reposts were correctly reduced to one declared origin despite three publishers; unknown lineage, conflicts, and missing fields produced separate UNKNOWN states. A spoofed-source-ID control demonstrated that two declared roots can still belong to one actual actor, so independence remains unproven. Production lineage and ConceptLearner unchanged. See bilingual NCA-2.0r protocol and PR #31.

@@ -479,3 +479,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Include a spoofed-source-ID control where two declared roots map to one evaluator-only actual actor; the decision process must not read that hidden mapping.
 - Conflicting supported values remain CONFLICT/UNKNOWN; missing fields remain UNKNOWN_INSUFFICIENT.
 - Keep source-lineage and candidate identity separate. No production ConceptLearner or lineage changes without external identity/trust evidence and held-out validation.
+
+
+
+## NCA-2.0r durable result memory — origins are not publishers
+
+- Count declared OBSERVATION roots through the lineage graph, not publisher IDs. COPY/DERIVATION inherit parent roots; repeated reposts do not create new origins.
+- UNKNOWN ancestry contributes no new origin and remains UNKNOWN_PROVENANCE. Conflicting supported values remain UNKNOWN_CONFLICT; missing fields remain UNKNOWN_INSUFFICIENT.
+- Two distinct source IDs can declare two roots while belonging to one real actor. If actor identity is not independently verified, this is indistinguishable from two actors. Always keep independence_proven=false.
+- NCA-2.0r passed 328 full tests, 8 focused tests, and 8/8 evaluator assertions on exact HEAD 1c5de99d7611d6a82554d88615fb004b5c3d6693. Artifact IDs 15588703059 and 15587748759 both show 64 cases and matching results.
+- Candidate labels are not identity proof. Do not fuse geometry/attributes/lineage by majority vote; preserve conflicts, missingness, and UNKNOWN.

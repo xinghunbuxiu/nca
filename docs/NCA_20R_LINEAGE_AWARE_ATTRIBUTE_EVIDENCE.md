@@ -38,3 +38,15 @@ All records and source/actor relationships are synthetic. This evaluator tests d
 python -m unittest tests.test_lineage_aware_attribute_evidence -v
 
 python -m experiments.evaluate_lineage_aware_attribute_evidence
+
+
+## Exact-head results
+
+- Exact implementation HEAD: 1c5de99d7611d6a82554d88615fb004b5c3d6693.
+- Push CI Run #46850325583 and PR CI Run #46850339485 both passed on that exact SHA. Full suite: 328 tests; focused NCA-2.0r suite: 8 tests; evaluator assertions: 8/8 passed.
+- Push artifact #15588703059 and PR artifact #15587748759 were downloaded and parsed; both reported 64 cases and identical summary counts.
+- Decision statuses across 64 cases: SAME_CANDIDATE 32, DIFFERENT_CANDIDATE 8, UNKNOWN_CONFLICT 8, UNKNOWN_INSUFFICIENT 8, UNKNOWN_PROVENANCE 8.
+- COPY repost control: three publishers per field but only one declared origin per field. Publisher count is not origin count.
+- UNKNOWN lineage contributes zero declared origins and always returns UNKNOWN_PROVENANCE. Conflicting supported values always return UNKNOWN_CONFLICT. Missing fields return UNKNOWN_INSUFFICIENT.
+- Spoofed source-ID control: two declared roots per field and SAME_CANDIDATE, while evaluator-only metadata maps the two IDs to one actual actor. This is observationally indistinguishable from the two-real-actor control to the decision procedure; independence_proven remains false.
+- Production nca/lineage.py and nca/concepts.py were not modified.
