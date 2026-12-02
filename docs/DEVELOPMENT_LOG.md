@@ -2074,3 +2074,20 @@ NCA-2.0g发现噪声升高时概念数量增加，部分拒绝策略的观察结
 - Decision: retain the first run and artifact as preliminary, but do not use its metrics as final evidence. Change reference fitting to a deterministic 80% sample with the same budget as every replicate; reference sample is replicate 0.
 - This is a methodological correction, not a code-test failure. The earlier CI success remains true for that implementation, but it does not validate the fairness of its comparison.
 - Corrected HEAD `ac57af714b9c334d7a007e5e839bd3e0a1b337c2` is awaiting exact-HEAD CI.
+
+
+### NCA-2.0h corrected equal-budget validation and results
+
+- Method correction: reference concepts and frozen calibration now use a deterministic 80% reference sample, the same training budget as each resample. The reference sample is replicate 0.
+- Exact tested HEAD: `71d24d1426d3999cd44b415d60b1580ccf16cdd5`.
+- Push Run #412: https://github.com/xinghunbuxiu/nca/actions/runs/46805879843 — success.
+- PR Run #413: https://github.com/xinghunbuxiu/nca/actions/runs/46805885042 — success.
+- Full repository tests: 267/267 passed. NCA-2.0h evaluator: 5/5 assertions passed.
+- Artifact: `nca-2-0h-concept-calibration-decomposition-results`, ID `15568217512`.
+- Clean sigma 0.35: 3 concepts; partition Jaccard 1.000; mean nearest-reference prototype drift 0.053.
+- Noisy sigma 0.70: mean 6.90 concepts (range 5–9); partition Jaccard 0.632; mean prototype drift 0.412.
+- Noisy local-density clear-known coverage: frozen concepts 97.6%; refit+recalibrate 95.3%; refit+frozen calibration 94.9%. All modes had 0% OOD acceptance in the three tested geometries, but ambiguous-known coverage was only 30.9–32.9%.
+- Noisy prototype-margin OOD acceptance by mode (directional/radial/dense novel): frozen concepts 100.0/92.9/92.2%; refit+recalibrate 90.1/92.5/79.3%; refit+frozen calibration 92.4/92.1/82.9%.
+- Interpretation: concept structure changes materially under noise and affects rejection outcomes; calibration also contributes, but no mode consistently dominates. This is diagnostic, not causal proof.
+- Initial unequal-budget artifact `15567933585` remains preliminary and is not used for final interpretation.
+- PR #20 remains open/unmerged; no PR merge was performed.

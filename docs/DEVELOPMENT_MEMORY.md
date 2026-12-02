@@ -268,3 +268,14 @@ At the end of a work session:
 - The first control used a full 100% training pool for frozen reference concepts/calibration while refit replicates used 80%. This confounded the structure/calibration ablation with training-data quantity.
 - Preserve that first artifact as preliminary evidence only. Final controls must derive the frozen reference from one deterministic 80% sample, equal to each resample's training budget; use it as replicate 0.
 - Do not interpret the initial metrics as final or causal. Validate the corrected exact HEAD.
+
+
+### NCA-2.0h corrected equal-budget findings
+
+- Exact validated implementation HEAD: `71d24d1426d3999cd44b415d60b1580ccf16cdd5`; Push Run #412 and PR Run #413; 267 tests and 5/5 evaluator assertions; artifact ID `15568217512`.
+- Clean sigma 0.35: exactly 3 concepts, partition Jaccard 1.0, mean nearest-reference prototype drift 0.053.
+- Noisy sigma 0.70: mean 6.90 concepts (5–9), partition Jaccard 0.632, mean prototype drift 0.412. Structure instability is therefore material in this synthetic setting.
+- Under noisy conditions, local-density known coverage on clear groups: frozen concepts 97.6%, refit+recalibrate 95.3%, refit+frozen calibration 94.9%. All rejected tested OOD, but ambiguous-known coverage was only 30.9–32.9%.
+- Prototype-margin OOD acceptance remains high and geometry-dependent: directional 90.1–100%, radial 92.1–92.9%, dense novel 79.3–92.2% across modes. It is not a general OOD detector.
+- No mode dominates. These finite ablations are not causal proof or production policy evidence.
+- Preserve the first unequal-budget run as preliminary method-correction history; do not cite it as final results.
