@@ -46,8 +46,7 @@ ROLE_IDS = {
 
 
 @dataclass
-class Package:
-    private_keys: dict
+class VerifierPackage:
     registry: dict[str, PublicKeyRecord]
     signed_lineage: list[EvidenceEnvelope]
     collection_events: list[EvidenceEnvelope]
@@ -57,6 +56,11 @@ class Package:
     retainer_attestations: list[EvidenceEnvelope]
     root_log: list[EvidenceEnvelope]
     retained_root_heads: list[RetainedRootHead]
+
+
+@dataclass
+class EvaluationFixture:
+    verifier_input: VerifierPackage
     hidden_worlds: dict[str, dict]
 
 
@@ -135,35 +139,37 @@ def build_package() -> Package:
         private["trust_root"], ROLE_IDS["trust_root"][0], ROLE_IDS["trust_root"][1],
         1, AS_OF, retainer_attestations,
     )
-    return Package(
-        private, registry, signed_lineage, collection_events, [ledger_entry],
-        [checkpoint],
+    verifier_input = VerifierPackage(
+        registry, signed_lineage, collection_events, [ledger_entry], [checkpoint],
         {
             ROLE_IDS["retainer_a"][0]: [receipt_a],
             ROLE_IDS["retainer_b"][0]: [receipt_b],
         },
         retainer_attestations, [root_anchor],
         [RetainedRootHead(1, root_anchor.envelope_hash())],
-        {
-            "independent_control": {
-                "key_controller": {
-                    key_id: "actor-" + role for role, (_, key_id, _) in ROLE_IDS.items()
-                },
-                "upstream_feed": "independent-acquisition-feed",
-                "collection_relation": "separate_observers",
-                "administrative_relation": "separate_operators",
-            },
-            "shared_control": {
-                "key_controller": {key_id: "one-controller" for _, key_id, _ in ROLE_IDS.values()},
-                "upstream_feed": "one-shared-upstream-feed",
-                "collection_relation": "one_shared_observation",
-                "administrative_relation": "one_administrator",
-            },
-        },
     )
+    hidden_worlds = {
+        "independent_control": {
+            "key_controller": {
+                key_id: "actor-" + role for role, (_, key_id, _) in ROLE_IDS.items()
+            },
+            "upstream_feed": "independent-acquisition-feed",
+            "collection_relation": "separate_observers",
+            "administrative_relation": "separate_operators",
+        },
+        "shared_control": {
+            "key_controller": {
+                key_id: "one-controller" for _, key_id, _ in ROLE_IDS.values()
+            },
+            "upstream_feed": "one-shared-upstream-feed",
+            "collection_relation": "one_shared_observation",
+            "administrative_relation": "one_administrator",
+        },
+    }
+    return EvaluationFixture(verifier_input, hidden_worlds)
 
 
-def observable_input(package: Package) -> dict:
+def observable_input(package: VerifierPackage) -> dict:
     """Return only fields that verifier APIs receive; hidden worlds are excluded."""
     return {
         "as_of": AS_OF,
@@ -196,7 +202,7 @@ def observable_input(package: Package) -> dict:
     }
 
 
-def verify_package(package: Package) -> dict:
+def verify_package(package: VerifierPackage) -> dict:
     """Only package-visible evidence and pinned registry enter these verifiers."""
     lineage = verify_signed_lineage(package.signed_lineage, package.registry, AS_OF)
     witness = verify_collection_events(
@@ -235,13 +241,15 @@ def canonical_bytes(value: dict) -> bytes:
 
 
 def evaluate() -> dict:
-    package = build_package()
+    fixture = build_package()
+    package = fixture.verifier_input
     visible = observable_input(package)
     visible_bytes = canonical_bytes(visible)
-    # Hidden world descriptions are intentionally read only after verification.
+    # The verifier receives only VerifierPackage; hidden world metadata lives
+    # in a separate evaluator-only object and is never passed to verification.
     output_independent = verify_package(package)
     output_shared = verify_package(package)
-    hidden_worlds = package.hidden_worlds
+    hidden_worlds = fixture.hidden_worlds
     output_equal = canonical_bytes(output_independent) == canonical_bytes(output_shared)
     independence_flags = [
         output_independent["lineage"]["independence_proven"],
