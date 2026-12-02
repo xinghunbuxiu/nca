@@ -2,6 +2,33 @@
 
 **Last updated:** 2026-12-02  
 **Repository:** https://github.com/xinghunbuxiu/nca  
+**Active branch:** `research/nca-2-0k-multiview-evidence-abstention`  
+**Base:** NCA-2.0j branch HEAD `4b1eada17b177fc26dceeafabb6c5f76b2f5f171` (PR #22 remains open/unmerged).  
+**Current implementation HEAD before handoff/docs:** `a23422a748322f128d88cda205eb0a7783aab370` (CI pending).  
+**Current phase:** NCA-2.0k independent-view evidence and abstention.  
+**Validation status:** no numerical results claimed until exact-HEAD Push and PR CI, evaluator assertions, and artifact are checked.  
+**PR policy:** keep all PRs open and unmerged unless explicitly asked to merge.
+
+## NCA-2.0k research question
+
+Can an independently generated second observation view falsify a merge candidate without treating non-separation as proof of shared identity?
+
+- Four synthetic scenarios × eight deterministic seeds.
+- Primary view alone forms concepts and generates mutual-nearest candidate pairs.
+- Secondary view reports normalized gap and cross-neighbor bridge support.
+- Evidence is tri-state/abstaining: contradicted by second view, overlapping/non-identifiable, or no contradiction but not proof; missing evidence remains unresolved.
+- Explicit control: distinct hidden labels with identical observable distributions in both views.
+- Hidden labels are used only after candidate/evidence decisions are fixed for scoring.
+- Production `nca/concepts.py` remains unchanged. No positive identity certificate and no automatic production merge.
+- Full experiment, tests, bilingual protocol docs, workflow artifact upload, README, and durable handoff updates are on this branch.
+- Workflow branch filters include this branch for both push and pull_request; earlier inspection caught and corrected the PR-filter omission before validation.
+
+---
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-02  
+**Repository:** https://github.com/xinghunbuxiu/nca  
 **Current research branch:** `research/nca-2-0j-multi-signal-merge-abstention`  
 **Current tested HEAD:** `34ce9a523113aff33cf790237ae6c89e0b05f348`.  
 **Push Run #46811311934:** success — https://github.com/xinghunbuxiu/nca/actions/runs/46811311934  

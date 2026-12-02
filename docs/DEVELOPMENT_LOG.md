@@ -2179,3 +2179,40 @@ Run dedicated tests and full CI. Inspect signal agreement and trade-offs per sce
 - Elongated candidates: bridge 1/10, stability 0/10, feature robustness 7/10. Overlap candidates: bridge 0/4, stability 1/4, feature robustness 2/4.
 - Decision: no production auto-merge. Conservative all-three policy avoided added false positives but also repaired none of the elongated fragmentation. Two-of-three consensus retained false merges. Keep unresolved/abstain as the safe outcome and seek new evidence rather than tuning against hidden labels.
 - The final exact-HEAD run followed a lightweight-test refactor; the earlier c638 implementation commit also passed the full evaluator and dedicated 4-test suite. The current exact HEAD passed 275 full tests and 4 dedicated tests.
+
+
+## 2026-12-02 — NCA-2.0k independent-view evidence and abstention
+
+### Problem
+NCA-2.0j showed that several label-free geometric signals can agree and still falsely merge overlapping distinct groups. The next question is whether a second observation view can provide genuinely new evidence, and what its agreement can legitimately establish.
+
+### Decomposition and hypothesis
+- Generate aligned observations with two separately generated numeric views.
+- Fit and propose candidate pairs from the primary view only.
+- Use the secondary view only to test contradiction, overlap, or lack of contradiction.
+- Include a non-identifiability control where different hidden labels have identical observable distributions in both views.
+- Hypothesis: a second view can falsify some primary-view candidates when it separates the corresponding member sets; absence of separation cannot prove identity.
+
+### Decision and implementation
+- Added `experiments/evaluate_multiview_evidence.py` and `tests/test_multiview_evidence.py`.
+- Added four scenarios × eight deterministic seeds.
+- Evidence statuses: `CONTRADICTED_BY_SECOND_VIEW`, `NON_IDENTIFIABLE_OVERLAP`, `NO_CONTRADICTION_BUT_NOT_PROOF`, `UNRESOLVED_MISSING_VIEW`.
+- Added English/Chinese protocol docs and CI artifact upload.
+- Production `nca/concepts.py` unchanged; no policy commits merges to production.
+- CI branch filters now explicitly include NCA-2.0k for both push and pull_request. The first workflow edit included push but omitted PR; caught by inspecting the actual YAML and corrected before the first validation run.
+
+### Evidence status
+Implementation and CI wiring are committed. Exact-HEAD tests, evaluator, and artifact are pending; no result metrics or success claim is made yet.
+
+### Limits
+- Synthetic two-dimensional views only; not real sensors or independently validated data sources.
+- Separately generated views are not automatically statistically independent.
+- The identical-observables control is intentionally non-identifiable from the supplied measurements; no unsupervised algorithm can infer the hidden label without additional information.
+- Cross-view non-separation is not proof of identity; bridge support can also be high for overlapping distinct groups.
+- No semantic understanding, causal discovery, or general-intelligence claim.
+
+### Child-facing analogy
+Two maps can check the same puzzle pieces. A second map that clearly puts them apart can say “do not join.” A blurry map that fails to separate them cannot say “they are definitely the same.” Sometimes the only honest answer is “not enough clues.” This is an analogy, not the NCA mechanism.
+
+### Next
+Run dedicated tests and full CI. Inspect whether the second view rejects primary-view false candidates in the separated-view control, and whether it abstains in overlap/identical-observation controls. Then vary view correlation and missing-view rates; do not use hidden labels to tune the evidence thresholds.

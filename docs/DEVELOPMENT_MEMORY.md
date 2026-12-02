@@ -320,3 +320,15 @@ At the end of a work session:
 - Two-of-three consensus still worsened overlap F1 (0.844) and produced no elongated repair. All-three conservative abstention did not add false positives but also produced no elongated repair.
 - Do not add automatic merge to production ConceptLearner. Keep ambiguous candidates unresolved and explicitly abstain when evidence is insufficient.
 - Signal agreement is not proof of independence, truth, semantic identity, or causal explanation.
+
+
+### NCA-2.0k independent-view evidence rules
+
+- Generate candidate pairs from one view only; keep the second view held back as corroborating/contradicting evidence.
+- A second view that separates two groups can falsify a merge candidate under the tested measurement model.
+- A second view that does not separate groups does not prove shared identity.
+- Distinguish `CONTRADICTED_BY_SECOND_VIEW`, `NON_IDENTIFIABLE_OVERLAP`, `NO_CONTRADICTION_BUT_NOT_PROOF`, and missing/unresolved evidence.
+- Include an explicit non-identifiability control: distinct hidden labels with identical observable distributions.
+- Never treat separately stored/generated views as automatically statistically independent.
+- No automatic merge and no production ConceptLearner modification without evidence across controls.
+- Hidden labels are scoring-only after all candidate and evidence decisions are fixed.
