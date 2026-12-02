@@ -230,3 +230,9 @@ NCA-2.0s tests conservative fusion of geometry, structured attributes, and decla
 
 - [English protocol](docs/NCA_20S_CONFLICT_AWARE_EVIDENCE_FUSION.md) / [中文协议](docs/NCA_20S_CONFLICT_AWARE_EVIDENCE_FUSION.zh-CN.md)
 - Evaluator: `python -m experiments.evaluate_conflict_aware_evidence_fusion`
+
+
+
+## NCA-2.0s measured result — conflict-aware evidence fusion
+
+NCA-2.0s exact HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204 (337 full tests, 9 focused tests, 9/9 evaluator assertions). Both artifacts were downloaded and parsed (#15589237169, #15589151834). Across 88 cases, fusion candidate coverage was 54.5% and accuracy among candidates 66.7%, with 16 false SAME and zero false DIFFERENT. It abstained on channel disagreement, missing/unknown lineage and conflicts, but attribute collision and spoofed source IDs still caused 8/8 false SAME candidates each. Identical observables with different hidden realities produced identical outputs. No production modules changed. See bilingual NCA-2.0s protocol and PR #32.

@@ -500,3 +500,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - COPY/DERIVATION inherit roots. Multiple declared roots still do not prove distinct real-world observers.
 - Include an indistinguishability control: identical observable declarations with different hidden actor/label realities must produce identical decisions.
 - Consensus is a candidate, not identity proof. No production integration without held-out validation, source-trust calibration, and a clear error/coverage tradeoff.
+
+
+
+## NCA-2.0s durable result memory — consensus is not truth
+
+- Require complete declared lineage and agreement between geometry and attributes before issuing a consensus candidate. Disagreement -> EVIDENCE_CONFLICT; unknown/missing/conflicting evidence -> explicit UNKNOWN.
+- NCA-2.0s exact HEAD passed 337 full tests, 9 focused tests, 9/9 assertions; Push/PR artifacts #15589237169 and #15589151834 match.
+- Across 88 cases, candidate coverage was 54.5%, candidate accuracy 66.7%, with 16 false SAME and zero false DIFFERENT. This is a synthetic test, not a generalization estimate.
+- Identical observables with different hidden realities must produce identical outputs. Attribute collision and spoofed source IDs each generated 8/8 false SAME candidates; majority vote or channel consensus cannot overcome absent information.
+- Do not promote CONSENSUS_*_CANDIDATE to identity proof. No production integration based on this experiment.

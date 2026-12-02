@@ -43,3 +43,15 @@ CONSENSUS_SAME_CANDIDATE 和 CONSENSUS_DIFFERENT_CANDIDATE 仍只是候选建议
 python -m unittest tests.test_conflict_aware_evidence_fusion -v
 
 python -m experiments.evaluate_conflict_aware_evidence_fusion
+
+
+## 精确 HEAD 实验结果
+
+- 精确实现 HEAD：62c4a9ed41a810422e27b62c2098b5527a1dcdb2。
+- Push CI Run #46851794864 与 PR CI Run #46851817204 均在该 SHA 上通过。完整测试 337 项；NCA-2.0s 专项测试 9 项；评价断言 9/9 通过。
+- Push artifact #15589237169 与 PR artifact #15589151834 均已下载并解析；两份结果均为 88 组，状态数量完全一致。
+- 融合状态数量：CONSENSUS_SAME_CANDIDATE 40、CONSENSUS_DIFFERENT_CANDIDATE 8、EVIDENCE_CONFLICT 8、UNKNOWN_CONFLICT 8、UNKNOWN_INCOMPLETE_CROSS_CHANNEL 8、UNKNOWN_INSUFFICIENT 8、UNKNOWN_PROVENANCE 8。
+- 候选覆盖率：48/88 = 54.5%。已发出候选的准确率：32/48 = 66.7%。其中 16 个错误 SAME 候选，错误 DIFFERENT 候选为 0。
+- 几何/属性不一致时，8/8 弃权。谱系未知、来源值冲突、字段缺失、几何无法判断，分别在 8/8 场景中进入各自 UNKNOWN 状态。
+- 属性碰撞和伪造来源 ID 两个场景，各有 8/8 错误 SAME 候选。尤其是“真实独立来源”和“伪造来源根”两个控制场景，其可观察声明完全相同，但隐藏主体/类别不同；融合输出也完全相同，这是正确且无法回避的信息边界。
+- 未修改生产模块。共识只是候选，不是身份真相；当前结果不支持生产集成。

@@ -43,3 +43,15 @@ All data are synthetic. Geometry and attributes are not statistically independen
 python -m unittest tests.test_conflict_aware_evidence_fusion -v
 
 python -m experiments.evaluate_conflict_aware_evidence_fusion
+
+
+## Exact-head results
+
+- Exact implementation HEAD: 62c4a9ed41a810422e27b62c2098b5527a1dcdb2.
+- Push CI Run #46851794864 and PR CI Run #46851817204 both passed on that exact SHA. Full suite: 337 tests; focused NCA-2.0s suite: 9 tests; evaluator assertions: 9/9 passed.
+- Push artifact #15589237169 and PR artifact #15589151834 were downloaded and parsed; both reported 88 cases and identical status counts.
+- Fusion status counts: CONSENSUS_SAME_CANDIDATE 40, CONSENSUS_DIFFERENT_CANDIDATE 8, EVIDENCE_CONFLICT 8, UNKNOWN_CONFLICT 8, UNKNOWN_INCOMPLETE_CROSS_CHANNEL 8, UNKNOWN_INSUFFICIENT 8, UNKNOWN_PROVENANCE 8.
+- Candidate coverage: 48/88 = 54.5%. Accuracy among issued candidates: 32/48 = 66.7%. There were 16 false SAME candidates and zero false DIFFERENT candidates.
+- Geometry/attribute disagreement abstained in 8/8 cases. Unknown lineage, conflicting source values, missing fields, and undecided geometry each produced their own UNKNOWN state in 8/8 cases.
+- The attribute-collision and spoofed-source-ID controls each produced 8/8 false SAME candidates. In particular, the independent-root and spoofed-root controls had identical observable declarations but different hidden actor/label realities; the fusion output was identical, as it must be.
+- Production modules unchanged. A consensus is only a candidate, not identity proof. These results do not justify production integration.

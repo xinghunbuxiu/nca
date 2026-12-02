@@ -2680,3 +2680,18 @@ Two detectives bring different clues. If one says “same” and the other says 
 ### Next question
 
 Evaluate coverage-versus-error tradeoffs under held-out source dependency, noisy attributes, and incomplete lineage. Do not turn consensus into a final identity decision.
+
+
+
+### NCA-2.0s experiment and evidence
+
+- Exact HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204.
+- Full suite 337 tests; focused NCA-2.0s suite 9 tests; evaluator assertions 9/9. Push artifact #15589237169 and PR #15589151834 were both downloaded and parsed; summaries match.
+- 88 cases: 40 CONSENSUS_SAME_CANDIDATE, 8 CONSENSUS_DIFFERENT_CANDIDATE, 8 EVIDENCE_CONFLICT, 8 UNKNOWN_CONFLICT, 8 UNKNOWN_INCOMPLETE_CROSS_CHANNEL, 8 UNKNOWN_INSUFFICIENT, 8 UNKNOWN_PROVENANCE.
+- Candidate coverage 54.5%; accuracy among candidates 66.7%; 16 false SAME and zero false DIFFERENT.
+- Geometry/attribute disagreement abstained. Unknown lineage, conflicting sources, missing fields, and undecided geometry each remained explicit UNKNOWN.
+- Attribute collision and spoofed source IDs each yielded 8/8 false SAME candidates. The independent-root and spoofed-root controls had identical observable declarations but different hidden actor/label realities and identical fusion outputs.
+
+### Interpretation and limits
+
+The conservative fusion policy reduces some one-channel decisions but does not solve non-identifiability. Consensus can still be wrong when observables collide or source IDs are spoofed. The measured candidate accuracy and false SAME rate are not acceptable evidence for production identity resolution. No production integration or automatic merge.

@@ -94,3 +94,9 @@ Implementation and bilingual protocol committed. Exact-head Push/PR CI and artif
 ### PR
 
 PR #32 (open/unmerged): https://github.com/xinghunbuxiu/nca/pull/32
+
+
+
+## NCA-2.0s exact-head result
+
+Exact implementation HEAD 62c4a9ed41a810422e27b62c2098b5527a1dcdb2 passed Push Run #46851794864 and PR Run #46851817204. Full suite 337 tests; focused suite 9 tests; 9/9 evaluator assertions. Push artifact #15589237169 and PR artifact #15589151834 were downloaded and parsed. Across 88 cases, fusion issued 48 candidates (54.5% coverage) with 32/48 correct (66.7% accuracy), 16 false SAME and zero false DIFFERENT. The system abstained on channel disagreement, unknown lineage, conflicts, missing fields, and undecided geometry. Attribute collision and spoofed source IDs each caused 8/8 false SAME candidates. Identical observable declarations with different hidden realities produced identical decisions. Production modules unchanged; PR #32 open/unmerged.
