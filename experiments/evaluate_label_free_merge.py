@@ -136,6 +136,7 @@ def run_experiment():
         "merge_recovers_elongated_pairs":elongated["merged_pair_recall_mean"]>elongated["baseline_pair_recall_mean"],
         "well_separated_groups_not_merged":separated["primary_proposal_count_mean"]==0.0,
         "nearby_distinct_false_merge_rate_is_bounded":nearby["false_positive_pairs_total"]<=10,
+        "overlap_false_merge_tradeoff_is_reported":summary["overlapping_distinct_concepts"]["false_positive_pairs_total"]>0 and summary["overlapping_distinct_concepts"]["merged_pair_f1_mean"]<summary["overlapping_distinct_concepts"]["baseline_pair_f1_mean"],
         "threshold_sweep_is_reported":all(len(x["threshold_sweep"])==len(MERGE_THRESHOLDS) for x in cases)}
     result={"experiment":"NCA-2.0i","protocol":{"seeds":list(SEEDS),"scenarios":list(SCENARIOS),
         "merge_thresholds":list(MERGE_THRESHOLDS),"primary_threshold":PRIMARY_THRESHOLD,
@@ -143,7 +144,7 @@ def run_experiment():
         "production_concept_learner_modified":False,"distance_threshold":DISTANCE_THRESHOLD,"min_support":MIN_SUPPORT},
         "summary":summary,"cases":cases,"assertions":assertions,"passed":all(assertions.values())}
     out=Path("experiments/results/nca_2_0i_label_free_merge_diagnostics.json"); out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(json.dumps(result,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
+    out.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     print(json.dumps({"experiment":result["experiment"],"passed":result["passed"],"summary":summary,"assertions":assertions},indent=2))
     if not result["passed"]: raise SystemExit(1)
     return result
