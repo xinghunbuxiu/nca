@@ -109,9 +109,15 @@ def make_case(seed: int, scenario: str):
                     actor=f"actor-{entity}-{field}")
 
     geometry_status = compare_geometry(geometry_left, geometry_right)
+    attribute_profiles = {
+        entity: {
+            field: value for index, (field, value) in enumerate(zip(FIELDS, profiles[entity]))
+            if scenario != "missing_fields" or index < 2
+        }
+        for entity in ("left", "right")
+    }
     attribute_status = compare_attribute_evidence(
-        dict(zip(FIELDS, profiles["left"])),
-        dict(zip(FIELDS, profiles["right"])),
+        attribute_profiles["left"], attribute_profiles["right"]
     )
     field_profiles = {
         entity: {
