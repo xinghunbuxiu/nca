@@ -13,7 +13,6 @@ from experiments.evaluate_unknown_rejection import (
     fit_boundary_threshold,
     fit_density_thresholds,
     fit_model,
-    make_training,
     ranked_prototype_distances,
 )
 
@@ -141,8 +140,7 @@ def evaluate_noise_condition(noise_name, sigma):
     scenario_runs = {scenario: [] for scenario in SCENARIOS}
     threshold_runs = []
     for seed in SEEDS:
-        train, _ = make_training(seed)
-        # Rebuild the same generated observations at the requested noise level.
+        # Generate a fixed training pool at the requested noise level.
         rng = random.Random(seed)
         noisy_train = []
         for group, center in enumerate(CENTERS):
