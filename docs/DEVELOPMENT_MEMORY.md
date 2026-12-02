@@ -48,3 +48,15 @@
 - Snapshot/restore must preserve fact provenance and contiguous event order.
 - The first integration does not induce general rules from unrestricted text; numeric concept clustering and supervised feature-rule induction remain separate until a justified representation bridge is tested.
 - Child-facing growth-book stories should show actual observed experiments, mistakes, revisions, and UNKNOWN honestly; do not anthropomorphize a capability the system does not have.
+
+
+## NCA-2.0z durable guardrails — evidence lifecycle
+
+- Evidence withdrawal/correction must never silently erase historical observations. Preserve immutable records and append explicit lifecycle events.
+- Retraction is scoped to one evidence ID. Never retract all matching propositions or erase another source's record as a side effect.
+- A correction must validate the replacement before mutating history; unsupported replacement leaves the ledger byte-for-byte unchanged.
+- Mark old evidence SUPERSEDED and link it to the replacement; keep source, original statement, reason, and event order.
+- Inference uses only ACTIVE evidence, while audit/history views retain ACTIVE, RETRACTED, and SUPERSEDED records.
+- Explicit human/source correction is not autonomous truth discovery. Do not infer that the latest claim is true merely because it is newer.
+- Keep the prototype isolated until tests and adversarial cases justify integration. No production fusion/learning changes as a shortcut.
+- Child-facing growth stories should show actual correction history without claiming the system independently discovered truth.
