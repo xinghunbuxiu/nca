@@ -187,12 +187,17 @@ Investigate when the concept learner should reject a concept assignment and retu
 - Final handoff HEAD `314360a7781d11736f282563634718c259f73392` was verified by PR CI Run #346; 256/256 tests and the six NCA-2.0e assertions passed.
 
 
-## NCA-2.0f — Rejection calibration stability (validation pending)
+## NCA-2.0f — Rejection calibration stability (first validation passed)
 
 - Branch: `research/nca-2-0f-rejection-stability`, created from validated NCA-2.0e handoff HEAD `314360a7781d11736f282563634718c259f73392`.
 - NCA-2.0e final handoff commit Run #346 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/46681413779. This resolves the older CURRENT_STATE mismatch: `b8e5984` was the validated implementation snapshot; `314360a` was the later handoff commit.
 - New evaluator: `experiments/evaluate_rejection_stability.py`; tests: `tests/test_rejection_stability.py`; bilingual docs: `docs/NCA_20F_REJECTION_STABILITY.md`, `docs/NCA_20F_REJECTION_STABILITY.zh-CN.md`.
 - Five seeds across small/medium/large balanced samples, noisy training, and imbalanced groups. Reports threshold spread and known/OOD coverage for fixed distance, local density, and absolute prototype margin.
 - All calibration uses training-only data; hidden labels are scoring-only after fitting. Production `nca/concepts.py` is unchanged.
-- CI and artifact upload added. Exact branch HEAD validation is pending; do not report numerical results until CI completes.
-- Next: inspect threshold spread and decision stability; if five seeds are insufficient, expand repeated resampling rather than choosing a preferred policy.
+- First full PR CI passed on implementation HEAD `364fac21f245aa4797ddd64d36b898378792f635`: Run #364, 259/259 tests, 5/5 evaluator assertions. Run: https://github.com/xinghunbuxiu/nca/actions/runs/46789340313.
+- Artifact: `nca-2-0f-rejection-stability-results`, ID `15559854556`.
+- First Run #362 failed due concepts with <=5 members not meeting the density estimator's leave-one-out support requirement. Corrected by returning explicit UNKNOWN for uncalibrated nearest concepts; failure retained.
+- Results: fixed distance has no fitted threshold variation by construction; local-density threshold range across seeds was 0.105–0.260 across conditions; prototype-margin range was 0.183–0.643. Under higher training noise, mean margin threshold fell to 0.125 and accepted 100% of directional OOD points. Local density rejected all directional OOD points in this synthetic set while retaining 90.4–96.4% known coverage in balanced sample-size conditions.
+- PR #18 is open/unmerged and mergeable; no earlier PR has been merged.
+- These are first-run synthetic diagnostics, not calibrated probabilities or universal rankings. Exact final documentation HEAD still needs CI.
+- Next: add repeated resampling/bootstrap-style intervals and more diverse OOD directions before considering production integration.
