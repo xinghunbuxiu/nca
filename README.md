@@ -25,7 +25,7 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
-- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
+- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0f rejection calibration stability (English)](docs/NCA_20F_REJECTION_STABILITY.md)\n- [NCA-2.0f UNKNOWN 拒绝边界稳定性（中文）](docs/NCA_20F_REJECTION_STABILITY.zh-CN.md)\n- [NCA-2.0e UNKNOWN rejection (English)](docs/NCA_20E_UNKNOWN_REJECTION.md)\n- [NCA-2.0e 拒绝判断与 UNKNOWN 边界（中文）](docs/NCA_20E_UNKNOWN_REJECTION.zh-CN.md)\n- [NCA-2.0d feature robustness (English)](docs/NCA_20D_FEATURE_ROBUSTNESS.md)
 - [NCA-2.0d 特征几何鲁棒性（中文）](docs/NCA_20D_FEATURE_ROBUSTNESS.zh-CN.md)
 - [NCA-2.0c unsupervised feature relevance (English)](docs/NCA_20C_FEATURE_RELEVANCE.md)
 - [NCA-2.0c 无标签特征相关性与测量几何](docs/NCA_20C_FEATURE_RELEVANCE.zh-CN.md)
@@ -54,7 +54,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 
 Evaluation commands:
 - NCA-2.0c feature relevance: `python -m experiments.evaluate_feature_relevance`
-- NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`\n- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
+- NCA-2.0e UNKNOWN rejection: `python -m experiments.evaluate_unknown_rejection`\n- NCA-2.0f rejection calibration stability: `python -m experiments.evaluate_rejection_stability`\n- NCA-2.0d feature robustness: `python -m experiments.evaluate_feature_robustness`
 - Chinese parser: `python -m experiments.evaluate_chinese_corpus`
 - Chinese intent: `python -m experiments.evaluate_chinese_intent`
 - Copula boundaries: `python -m experiments.evaluate_copula_boundaries`
