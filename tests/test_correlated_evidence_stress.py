@@ -38,14 +38,14 @@ class CorrelatedEvidenceStressTests(unittest.TestCase):
                          "UNKNOWN_INSUFFICIENT")
 
     def test_all_seed_correlation_combinations_are_evaluated(self):
-        result = run_experiment()
+        result = self.result
         self.assertTrue(result["passed"])
         self.assertEqual(len(result["runs"]), len(SEEDS) * len(CORRELATIONS))
         self.assertEqual(result["protocol"]["total_pairs"],
                          len(SEEDS) * len(CORRELATIONS) * PAIR_COUNT)
 
     def test_empirical_marginal_error_rates_stay_near_target(self):
-        result = run_experiment()
+        result = self.result
         self.assertTrue(all(
             abs(result["grouped_summary"][str(rho)]["geometry_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
             and abs(result["grouped_summary"][str(rho)]["attribute_empirical_error_rate"] - CHANNEL_ERROR_RATE) < 0.01
@@ -54,17 +54,17 @@ class CorrelatedEvidenceStressTests(unittest.TestCase):
         self.assertTrue(result["assertions"]["joint_error_rate_increases_with_correlation"])
 
     def test_missingness_is_declared_in_protocol(self):
-        result = run_experiment()
+        result = self.result
         self.assertEqual(result["protocol"]["missing_rate_per_channel"], MISSING_RATE)
 
     def test_false_consensus_rises_under_shared_errors(self):
-        result = run_experiment()
+        result = self.result
         summary = result["grouped_summary"]
         self.assertGreater(summary["1.0"]["false_consensus_rate"],
                            summary["0.0"]["false_consensus_rate"])
 
     def test_production_code_is_not_changed(self):
-        result = run_experiment()
+        result = self.result
         self.assertTrue(result["assertions"][
             "production_fusion_and_learning_modules_unchanged"
         ])
