@@ -400,3 +400,13 @@ When a multi-stage pipeline fails to exercise a downstream branch, do not keep c
 - Threshold sweeps are sensitivity reports. Do not promote a threshold selected from the same hidden-label cases used for evaluation.
 - NCA-2.0n found 10/24 false splits among pure cases and 16/40 detections among mixed cases at threshold 0.55. This is a negative result for general-purpose use; keep the diagnostic evaluator-only.
 - Preserve CI failures and corrections. The first run's reversed monotonicity assertion was fixed and the exact corrected HEAD was validated; do not erase the failed run.
+
+
+## NCA-2.0o density-gap corroboration rule
+
+- A geometric split should not be promoted to a candidate concept boundary solely from silhouette.
+- The projection-gap ratio is only a corroborating heuristic: centroid-axis boundary gap divided by median within-cluster adjacent spacing.
+- Keep baseline and corroborated outputs side by side. Explicitly distinguish weak-gap abstention from no silhouette split.
+- Use new deterministic seeds; do not tune thresholds using hidden labels from the evaluation set.
+- A reduction in false splits is not a success if useful mixture detection collapses. Report both sides of the tradeoff.
+- This method is not a general density estimator and may fail on curved, non-convex, or overlapping clusters.
