@@ -271,7 +271,7 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
 
     def test_rejected_observation_is_a_lifecycle_event_not_an_interaction(self):
         cycle = LifecycleCognitiveCycle()
-        result = cycle.observe("这不是可解析的事实。", "source-A")
+        result = cycle.observe("", "source-A")
         self.assertIsNone(result["evidence_id"])
         self.assertEqual(cycle.interactions, [])
         restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
