@@ -35,9 +35,15 @@ class LifecycleCognitiveCycle:
     """Versioned integration experiment; the legacy schema-v1 cycle is untouched."""
 
     def __init__(self, lifecycle: EvidenceLifecycle | None = None, interactions=()):
-        self.lifecycle = lifecycle if lifecycle is not None else EvidenceLifecycle()
+        source_lifecycle = lifecycle if lifecycle is not None else EvidenceLifecycle()
+        self._lifecycle = EvidenceLifecycle.restore(source_lifecycle.snapshot())
         self._interactions = deepcopy(list(interactions))
         self._validate_interactions()
+
+    @property
+    def lifecycle(self) -> EvidenceLifecycle:
+        """Return a detached lifecycle view; mutate state through cycle methods."""
+        return EvidenceLifecycle.restore(self._lifecycle.snapshot())
 
     @property
     def interactions(self) -> list[dict]:
@@ -45,18 +51,18 @@ class LifecycleCognitiveCycle:
         return deepcopy(self._interactions)
 
     def observe(self, text: str, source: str = "user") -> dict:
-        return self.lifecycle.observe(text, source)
+        return self._lifecycle.observe(text, source)
 
     def retract(self, evidence_id: str, reason: str) -> dict:
-        return self.lifecycle.retract(evidence_id, reason)
+        return self._lifecycle.retract(evidence_id, reason)
 
     def correct(self, evidence_id: str, replacement: str, source: str, reason: str) -> dict:
-        return self.lifecycle.correct(evidence_id, replacement, source, reason)
+        return self._lifecycle.correct(evidence_id, replacement, source, reason)
 
     def ask(self, question: str) -> dict:
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
-        projection = EvidenceProjection(self.lifecycle)
+        projection = EvidenceProjection(self._lifecycle)
         result = InferenceEngine(projection.memory).answer_question(question)
         result = dict(result)
         result["proofs"] = projection.annotate_proofs(result.get("proofs", []))
@@ -67,7 +73,7 @@ class LifecycleCognitiveCycle:
             "type": "QUESTION_ANSWERED",
             "question": question,
             "status": result.get("status", "UNKNOWN"),
-            "lifecycle_event_sequence": len(self.lifecycle.events),
+            "lifecycle_event_sequence": len(self._lifecycle.events),
             "evidence_ids": ids,
             "result": result,
         })
@@ -95,12 +101,12 @@ class LifecycleCognitiveCycle:
             if type(boundary) is not int or boundary < previous_lifecycle_sequence:
                 raise ValueError("interaction lifecycle boundaries must be ordered")
             previous_lifecycle_sequence = boundary
-            active_at_answer = _active_ids_at(self.lifecycle, boundary)
+            active_at_answer = _active_ids_at(self._lifecycle, boundary)
             result = event["result"]
             if result.get("status") != event["status"] or not isinstance(result.get("proofs"), list):
                 raise ValueError("interaction result does not match its summary")
             referenced = set()
-            records = {record.evidence_id: record for record in self.lifecycle.records}
+            records = {record.evidence_id: record for record in self._lifecycle.records}
             for proof in result["proofs"]:
                 if not isinstance(proof, dict) or not isinstance(proof.get("facts"), list):
                     raise ValueError("invalid historical proof")
@@ -143,7 +149,7 @@ class LifecycleCognitiveCycle:
     def snapshot(self) -> dict:
         return {
             "schema_version": SCHEMA_VERSION,
-            "lifecycle": self.lifecycle.snapshot(),
+            "lifecycle": self._lifecycle.snapshot(),
             "interactions": deepcopy(self._interactions),
         }
 
