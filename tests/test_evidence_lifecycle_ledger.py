@@ -138,7 +138,11 @@ class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
         entries = read_envelope_log(self.ledger_path)
         chain = verify_chain(entries, self.registry, "2026-12-03")
         self.assertEqual(len(chain.results), 2)
-        self.assertEqual(chain.results[0].status, old_key_status.upper())
+        self.assertEqual(
+            chain.results[0].status,
+            "VALID_PRE_REVOCATION" if old_key_status == "revoked_at"
+            else "VALID_PRE_COMPROMISE",
+        )
         self.assertFalse(chain.results[0].trusted_now)
         self.assertEqual(chain.results[1].status, "VALID")
         self.assertTrue(chain.results[1].trusted_now)
