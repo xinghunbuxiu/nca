@@ -320,3 +320,23 @@ The preceding chronology archive, current-state, and development-log updates all
 - Permanent archive: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07/README.md`.
 - This remains an isolated research candidate. It does not replace the legacy cycle or demonstrate general learning, truth discovery, a foundation model, or large-scale training readiness.
 - Next adversarial gate: nested schema/type strictness, interaction duplication/reordering, question/result/proof tampering, malformed evidence IDs, atomicity across both streams, and replay cost for long histories.
+
+
+## 2026-12-03 — NCA-2.0z lifecycle cognitive cycle adversarial isolation
+
+### Probe and retained failures
+- The adversarial aliasing probe at commit `682b8f3` exposed three real defects after 473 tests: mutation of an `ask()` return value could alter historical answers; mutation of nested snapshot data could alter history; mutation of caller-owned snapshot data after restore could alter restored history.
+- Deep-copy isolation and private interaction storage were added in `d8df74d`, `6c4f83c`, and `7bb6dab`. Exact HEAD `7bb6dab239ba222e364d1e99179ca89ad50512b4` passed Push #47062602890 and PR #47062610889.
+- Follow-up external-lifecycle aliasing probe `19570ab6e886170c09679eefb57b734af44cba86` failed Push #47067155681 / PR #47067164794, exposing a real constructor-input alias.
+- Detachment and adversarial validation were added in `823be9013204ed1413fe7197c75113276ca63e56`. Push #47067227454 / PR #47067235200 failed one stale diagnostic assertion: expected text was outdated, while stricter evidence-ID validation correctly raised `historical proof fact has invalid evidence IDs`. Classified as test-oracle mismatch.
+- Corrected assertion commit `a57c85b598e5d14ceddee42a92dbc0da5737b399` passed exact-SHA Push #47067318780 and PR #47067326331.
+
+### Validated changes
+- Candidate constructor detaches from caller-owned `EvidenceLifecycle` state by restoring a private copy.
+- Public `lifecycle` view returns a detached lifecycle copy.
+- `ask()`, `interactions`, and `snapshot()` do not expose mutable internal interaction history; restore detaches from caller-owned snapshot objects.
+- Event summaries and proof-fact evidence IDs reject malformed types and duplicates.
+- Interaction sequence/order, tampered question/answer, and duplicate evidence ID adversarial cases are covered.
+
+### Bounded conclusion and next work
+The exact-head CI validates these tested alias boundaries and adversarial input cases only. It does not prove universal immutability or broader cognitive capability. Next, run long-history stress and failure-atomicity tests across both event streams; inspect nested result schema strictness and replay complexity. Preserve all failures as append-only experiment history. PR #41 remains open/unmerged.
