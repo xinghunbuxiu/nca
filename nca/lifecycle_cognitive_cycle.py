@@ -131,7 +131,7 @@ class LifecycleCognitiveCycle:
                                 or {key: getattr(record.fact, key) for key in fact_fields} != fact_fields):
                             raise ValueError("historical proof references evidence not active at answer time")
                         referenced.add(evidence_id)
-            if sorted(referenced) != sorted(event["evidence_ids"]):
+            if sorted(referenced) != event["evidence_ids"]:
                 raise ValueError("interaction evidence ID summary does not match its proofs")
 
             # Recompute the historical answer from evidence active at this exact
