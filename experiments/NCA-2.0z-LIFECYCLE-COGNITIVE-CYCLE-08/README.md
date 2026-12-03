@@ -66,3 +66,19 @@ Run both repository Push and PR workflows for the exact candidate SHA and retain
 ## Next gate
 
 Continue with adversarial mutation of nested snapshot/result fields and interaction event boundaries. Add larger histories only when they test a concrete correctness or scaling hypothesis; avoid brittle wall-clock assertions. Preserve every failure and subsequent correction as append-only amendments. PR #41 remains open and unmerged.
+
+
+## Strict snapshot schema-version probe — failure retained, correction passed
+
+- Probe commit: `4726ca35b005eab09578d4f340a4de3165b8b0b0`.
+- The new restore test supplied schema versions `2.0`, `True`, and `"2"`, requiring all to be rejected.
+- Push CI #47085453294 and PR CI #47085463517 failed after the full suite because `2.0 == 2` in Python; the restore validator accepted a float as the integer schema version. This was a real implementation defect, not a test-oracle mismatch.
+- Fix commit: `e70215331819980bb78c37cd08483f5b7cdf1240`; restore now requires `type(schema_version) is int` before checking the supported version value.
+- Exact-head Push CI #47086193266: **success**.
+- Exact-head PR CI #47086202927: **success**.
+- Both workflows validated the same exact SHA `e70215331819980bb78c37cd08483f5b7cdf1240`.
+- Bounded conclusion: the schema-v2 restore boundary rejects the tested float, bool, and string impostors. This does not validate every nested snapshot field or establish broader cognitive capability.
+
+## Next gate
+
+Continue adversarial testing of nested snapshot/result structures and lifecycle interaction boundaries. Preserve original failures and fixes as append-only records; do not introduce timing-sensitive assertions. PR #41 remains open and unmerged.
