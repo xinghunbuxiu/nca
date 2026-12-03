@@ -286,3 +286,16 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Failure history remains permanent: three aliasing defects were exposed at `682b8f3`; external lifecycle aliasing was exposed at `19570ab`; a stale diagnostic expectation failed at `823be90` and was corrected in `a57c85b`. See the experiment archive and DEVELOPMENT_LOG for run IDs and classification.
 - Bounded conclusion: tested mutable alias boundaries and malformed ID cases now pass. This is still an isolated schema-v2 candidate around the existing bounded symbolic reasoner, not a foundation model or large-scale training system.
 - Next: stress-test long histories, verify failure atomicity across lifecycle and interaction streams, and inspect nested result schema strictness/replay complexity. Do not merge PR #41 without explicit approval.
+
+
+## NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08 — long-history stress exact-head result
+
+- Permanent experiment record: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`.
+- Candidate code optimization: `fc89808969e54d06d8684504e667540abc9e46c0`; historical validation now builds the evidence lookup once, incrementally advances ACTIVE evidence across ordered event boundaries, and reuses historical memory for repeated questions at the same boundary.
+- Each historical answer is still independently recomputed and compared with its stored result; cached answers are not inference inputs.
+- Stress-test commit `99325856dcd8ca362a8303aadb910cd65151b5a4` exposed a stale test expectation: restore correctly rejected evidence-ID summary/proof mismatch before the later historical-answer diagnostic. Failure retained in the archive.
+- Corrected exact HEAD: `52dbe00ca92929667117e2a507e44e2664db5924`.
+- Push CI #47083567604 and PR CI #47083578955 both passed against the same exact SHA.
+- Four stress tests cover a 500-record history, 250 retractions and one correction, repeated questions at the same boundary, snapshot/restore, tampered historical evidence references, and tampered lifecycle event order.
+- Bounded conclusion: these deterministic stress and tamper scenarios pass. No total linear-time, production-throughput, general learning, autonomous truth-discovery, foundation-model, or large-scale-training claim is made.
+- PR #41 remains open and unmerged. Next: nested snapshot/result mutation and interaction-boundary adversarial tests; avoid brittle timing assertions.
