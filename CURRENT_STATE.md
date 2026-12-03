@@ -183,3 +183,12 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Classification: real input-validation defect. Failure details are preserved in `experiments/NCA-2.0z-KEY-REGISTRY-CHRONOLOGY-05/README.md` and `docs/DEVELOPMENT_LOG.md`.
 - Fix commit: `d5f55939f0d3287bfd961895d15d6230dff47b36` enforces canonical `YYYY-MM-DD` and treats only `None` as an absent optional trust date.
 - Exact-SHA Push/PR CI for the fix is pending. Do not mark this experiment closed until both pass.
+
+
+## NCA-2.0z strict key-date format — exact-head validation passed
+
+- Fix commit `d5f55939f0d3287bfd961895d15d6230dff47b36` passed Push CI #47035356745 and PR CI #47035363445.
+- Experiment archive commit `0249a3c4780702ccf56cfdfb3fa0bc07ca0442e8` passed Push CI #47035458738.
+- Development log commit `f7995979ce3790b6e37605b8b5c0f150e180957d` passed Push CI #47035465923 and PR CI #47035468248.
+- This state update's prior commit `eece4bd5036d2eff1569f7001ae69880ec1efeaa` passed Push CI #47035497504 and PR CI #47035505707.
+- The four strict-format defect groups are corrected and exact-head validated. Further boundary tests for invalid calendar dates, non-string inputs, and leap days remain open.
