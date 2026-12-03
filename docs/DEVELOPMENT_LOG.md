@@ -233,3 +233,18 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Current-state commit `eece4bd5036d2eff1569f7001ae69880ec1efeaa` passed Push CI #47035497504 and PR CI #47035505707.
 - The initial strict-date probe failures remain preserved; these successful runs validate the correction and its documentation rather than replacing the negative result.
 - Follow-up boundary probes will cover impossible calendar dates, non-string date inputs, leap-day validity, and malformed dates at every public entry point.
+
+
+## 2026-12-03 — NCA-2.0z key-registry chronology date-boundary probe
+
+### Question
+Does the strict canonical date parser also reject impossible calendar dates and non-string values, while accepting valid leap days?
+
+### Probe and result
+- Test-only commit `35e79df9a60d03f3422f0c0eda4336e944e5a4dc` added impossible-date cases for registry status fields, non-string inputs at registry/envelope/verifier entry points, leap-year and non-leap-year February 29 cases, and invalid envelope issue-date verification.
+- Exact-SHA Push CI #47036255424 and PR CI #47036258541 both passed.
+- The envelope carrying an impossible issue date is rejected as `INVALID_PAYLOAD`; impossible registry dates and non-string date inputs raise `ValueError`.
+- No implementation correction was needed for this boundary probe. The earlier failures for permissive ISO spellings and empty optional strings remain preserved in the chronology archive, together with the corrective implementation and its successful CI.
+
+### Conclusion and limits
+The tested public date entry points now have coverage for canonical spelling, calendar validity, type validation, and leap-day behavior. This does not create trusted timestamps or prove when a key was actually compromised or revoked; those still depend on external trust and governance mechanisms.
