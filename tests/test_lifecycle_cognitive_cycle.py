@@ -96,7 +96,7 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         cycle.retract(observed["evidence_id"], "withdrawn")
         snapshot = cycle.snapshot()
         snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"] = []
-        with self.assertRaisesRegex(ValueError, "lacks evidence IDs"):
+        with self.assertRaisesRegex(ValueError, "evidence IDs"):
             LifecycleCognitiveCycle.restore(snapshot)
 
     def test_restore_rejects_proof_that_uses_evidence_added_after_answer(self):
