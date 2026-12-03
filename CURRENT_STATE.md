@@ -129,3 +129,12 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Fixes: verifier status propagation `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85`; test fixture correction `fa4c433648a0098ae3d27712040f7344e8975029`.
 - Experiment archive: `experiments/NCA-2.0z-EVENT-ANCHOR-03/README.md`. Exact final Push/PR CI is pending; do not mark verified yet.
 - `fully_anchored` is deliberately true only when snapshot events match signed ledger entries and the external checkpoint verifier returns `ANCHORED`. A signed but uncheckpointed tail remains unanchored.
+
+
+## NCA-2.0z-EVENT-ANCHOR-03 — exact-head verification
+
+- Six lifecycle-ledger tests now cover rejected-only event omission, checkpoint gating, idempotent append, divergent prefix refusal, checkpointed truncation, and a signed unanchored tail.
+- Exact code/test HEAD `d054d182e22ba336914e3c816597c3081f8fa95b`: Push #47013929645 and PR #47013935824 passed.
+- Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push #47013944974 and PR #47013954189 passed.
+- The first failure was a test fixture newline-encoding defect and remains permanently documented in the experiment archive.
+- Scope: signed event-history consistency and external checkpoint status only; no claim of source truth or real-world independence.
