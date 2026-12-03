@@ -226,3 +226,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Chronology archive update `cb18cd14af092f5dcac2a35233a4ff6626dfc19b`: Push #47036787617 and PR #47036792619 passed.
 - This current-state update `744a15669fbcee3431a38f17660aac886a5ef049`: Push #47036802237 and PR #47036810826 passed.
 - Development-log update `17aea57d5693872bb84e8c2fbb48aae8149aa2f4`: Push #47036823551 and PR #47036830270 passed.
+
+
+## NCA cognitive-cycle integration — design-only next step
+
+- Design: `docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md`.
+- Audit found no change to the project's core direction, but identified a drift risk: recent cryptographic/key-registry work is evidence-integrity support, not cognitive capability. It must not become the mainline by default.
+- The design proposes a single evidence source of truth, ACTIVE-only inference projection, separate lifecycle and interaction event streams, and explicit snapshot schema migration limits.
+- Acceptance scenarios cover correction/retraction followed by re-inference, provenance, conflict/UNKNOWN, multi-source scope, snapshot restore, adversarial replay, and held-out composition.
+- This is a design artifact only. No production code changed and no integration capability is claimed. Implementation must wait until boundaries and tests are reviewed.
