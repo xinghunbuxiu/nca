@@ -358,3 +358,19 @@ The exact-head CI validates these tested alias boundaries and adversarial input 
 
 ### Conclusion and next gate
 The enumerated deterministic stress, restore, repeated-boundary, and tamper cases pass. The initial failing test run remains part of the permanent record in `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`; the corrected pass does not erase it. The candidate remains an isolated integration around the bounded symbolic reasoner, not a general learning model or large-scale training system. Next, test nested snapshot/result mutation and interaction-boundary adversarial cases without brittle timing thresholds. PR #41 remains open and unmerged.
+
+
+## 2026-12-03 — NCA-2.0z lifecycle snapshot schema-version type defect
+
+### Probe and retained failure
+- Test commit `4726ca35b005eab09578d4f340a4de3165b8b0b0` added malformed schema-version inputs `2.0`, `True`, and `"2"`.
+- Push CI #47085453294 and PR CI #47085463517 failed. The float `2.0` was accepted because Python considers it equal to integer `2`; bool and string were already rejected. This exposed a real restore-validation defect.
+- The failed run is retained; it is not reclassified as a test-oracle problem.
+
+### Correction and verification
+- Fix commit `e70215331819980bb78c37cd08483f5b7cdf1240` adds exact integer-type validation before the supported-version equality check.
+- Push CI #47086193266 and PR CI #47086202927 both succeeded against exact HEAD `e70215331819980bb78c37cd08483f5b7cdf1240`.
+- Permanent experiment amendment: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`.
+
+### Bounded conclusion and next gate
+The tested float, bool, and string schema-version impostors are rejected by the corrected restore boundary. Nested snapshot/result schema strictness remains a separate open test surface. Continue with adversarial nested mutation and interaction-boundary cases; preserve failures and avoid brittle timing thresholds. This is a software-integrity result, not evidence of general learning or model-scale readiness. PR #41 remains open and unmerged.
