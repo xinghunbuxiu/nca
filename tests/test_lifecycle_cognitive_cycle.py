@@ -703,3 +703,35 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_restore_rejects_historical_boundary_shift_across_later_conflict(self):
+        cycle = LifecycleCognitiveCycle()
+        positive = cycle.observe("树需要水。", "source-A")
+        first_answer = cycle.ask("树需要水吗？")
+        self.assertEqual(first_answer["status"], "DIRECT")
+
+        negative = cycle.observe("树不需要水。", "source-B")
+        second_answer = cycle.ask("树需要水吗？")
+        self.assertEqual(second_answer["status"], "CONFLICT")
+
+        valid_snapshot = cycle.snapshot()
+        self.assertEqual(
+            [event["lifecycle_event_sequence"] for event in valid_snapshot["interactions"]],
+            [1, 2],
+        )
+        restored = LifecycleCognitiveCycle.restore(valid_snapshot)
+        self.assertEqual(
+            [event["result"]["status"] for event in restored.interactions],
+            ["DIRECT", "CONFLICT"],
+        )
+
+        tampered = copy.deepcopy(valid_snapshot)
+        # Move the first answer's declared boundary past the later negative
+        # observation. Replaying at that boundary must produce CONFLICT, not DIRECT.
+        tampered["interactions"][0]["lifecycle_event_sequence"] = 2
+        with self.assertRaisesRegex(
+            ValueError, "historical answer does not match lifecycle state"
+        ):
+            LifecycleCognitiveCycle.restore(tampered)
+
+        self.assertNotEqual(positive["evidence_id"], negative["evidence_id"])
