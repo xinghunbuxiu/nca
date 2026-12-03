@@ -317,3 +317,19 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 的 Push CI #47096269017、PR CI #47096277225 均成功，验证同一 SHA。
 - 实验档案：`experiments/NCA-2.0z-MULTIHOP-LIFECYCLE-09/README.md`。
 - 结论仅限既有符号规则与证据生命周期的组合行为；不代表通用语言学习或大规模训练就绪。PR #41 仍未合并。
+
+
+## NCA-2.0z-TEST-DISCOVERY-10 — 测试发现位置审计
+
+- 复核发现早先提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 的两个多跳测试被放在 `unittest.main()` 之后且不属于测试类，因此未被正常 unittest discovery 发现。
+- 原先 Push CI #47096269017、PR CI #47096277225 虽成功，但不能证明这两个测试执行过。该测试组织缺陷永久保留，不改写原始历史。
+- 修正提交 `c68951a969b1bf00903d41937419353b938d0fcd` 将测试移入测试类并将 main guard 放回文件末尾；Push CI #47099423946、PR CI #47099430868 均成功，同一 SHA，85/85 步完成。
+- 详见 `experiments/NCA-2.0z-TEST-DISCOVERY-10/README.md`。
+
+## NCA-2.0z-MULTIPATH-11 — 多路径推理与局部撤回
+
+- 测试提交 `9f2a0392b3ed6e9b716712442ab8f0746fcde02a` 验证两条不同 IS_A 多跳路径可分别证明同一结论；撤回路径 A 的前提后路径 B 仍可推导；再撤回路径 B 后结论变为 UNKNOWN。
+- 快照恢复保留两个证明路径、单路径证明及 UNKNOWN 历史回答。
+- Push CI #47100414602、PR CI #47100421912 均成功，同一 SHA，完整 84 步完成。
+- 不将不同路径或 source 标签等同于真实来源独立性；该结果仅验证当前符号推理与证据生命周期组合。
+- 详见 `experiments/NCA-2.0z-MULTIPATH-11/README.md`。PR #41 仍保持未合并。
