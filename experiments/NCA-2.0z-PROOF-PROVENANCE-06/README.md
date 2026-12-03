@@ -39,3 +39,17 @@ The narrow provenance projection behaves as specified in the six covered cases. 
 ## Next gate
 
 Extend the prototype with retraction/correction and snapshot/restore tests, then verify cross-reference integrity and v1 non-lossless migration behavior. Keep the existing CognitiveCycle implementation and schema v1 unchanged until the isolated experiment has sufficient evidence.
+
+
+## Follow-up lifecycle and restore probe
+
+Added five further tests in commit `d47daf1a2ec3ff3b290e61b7dde37767ad1c0803`:
+- correction moves the proof to the replacement evidence ID and makes the old proposition UNKNOWN;
+- snapshot/restore preserves the active proof ID after correction;
+- retracted evidence remains absent after snapshot/restore;
+- failed correction leaves the complete lifecycle snapshot unchanged;
+- a stale proof containing a now-closed fact is rejected by the new active projection.
+
+Exact-SHA Push CI #47045180534 and PR CI #47045173309 both passed. The original six projection tests plus these five follow-up tests passed in the full workflow.
+
+This strengthens the isolated projection prototype but still does not integrate it into CognitiveCycle or validate a combined schema-v2 cognitive snapshot with cross-stream event references.
