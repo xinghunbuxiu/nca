@@ -406,3 +406,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 ### 结论边界与下一步
 
 本轮验证的是有限 IS_A 传递规则下的多路径证明枚举、局部证据撤回和历史回放。不同证据路径不等于独立采集来源，也不证明来源真实、陈述为真或具备自动知识发现能力。下一轮优先测试正反证据并存时的冲突识别，以及证据不足时 UNKNOWN 边界是否稳定；不扩张到与认知目标无关的基础设施。PR #41 仍保持开放且未合并。
+
+
+## 2026-12-03 — NCA-2.0z-DUPLICATE-EVIDENCE-12
+
+- 原始测试提交 `ac99f76e63cb918c26cecbde15ccb4ed7afc544b`：Push #47108769774、PR #47108778641 均失败。498 项测试中仅新增断言失败，原因是测试错误地预期不同来源的相同命题只会产生一条 proof。Fact.key 包含 evidence 文本和 source，因此这是测试 oracle 缺陷，不是已证实的实现缺陷。
+- 失败与分类保存在 `experiments/NCA-2.0z-DUPLICATE-EVIDENCE-12/README.md`。
+- 修正提交 `2a6366dc24c80c324b327482653fce18009ce1cb`：Push #47109387118、PR #47109395641 均成功，85/85。
+- 结果：两条不同记录可分别提供 DIRECT 支持；撤回一条不影响另一条；全部撤回后 UNKNOWN；历史交互与快照保留原始证据 ID。
+- 不得把不同 source 标签解释为现实世界来源独立性的证明。
