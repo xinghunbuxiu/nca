@@ -359,3 +359,58 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_multihop_proof_provenance_survives_retraction_and_restore(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("树属于植物。", "source-A")
+        second = cycle.observe("植物属于生物。", "source-B")
+        result = cycle.ask("树属于生物吗？")
+        self.assertEqual(result["status"], "DERIVED")
+        proof_ids = [fact["evidence_ids"] for fact in result["proofs"][0]["facts"]]
+        self.assertEqual(proof_ids, [[first["evidence_id"]], [second["evidence_id"]]])
+
+        cycle.retract(first["evidence_id"], "withdrawn premise")
+        self.assertEqual(cycle.ask("树属于生物吗？")["status"], "UNKNOWN")
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.interactions[0]["result"]["status"], "DERIVED")
+        restored_proof_ids = [
+            fact["evidence_ids"]
+            for fact in restored.interactions[0]["result"]["proofs"][0]["facts"]
+        ]
+        self.assertEqual(restored_proof_ids, proof_ids)
+        self.assertEqual(restored.ask("树属于生物吗？")["status"], "UNKNOWN")
+
+    def test_corrected_multihop_premise_changes_only_new_inference(self):
+        cycle = LifecycleCognitiveCycle()
+        old = cycle.observe("蕨类属于动物。", "source-A")
+        animal = cycle.observe("动物属于生物。", "source-B")
+        self.assertEqual(cycle.ask("蕨类属于生物吗？")["status"], "DERIVED")
+
+        corrected = cycle.correct(
+            old["evidence_id"], "蕨类属于植物。", "source-C", "taxonomy correction"
+        )
+        self.assertEqual(cycle.ask("蕨类属于生物吗？")["status"], "UNKNOWN")
+        plant = cycle.observe("植物属于生物。", "source-D")
+        new_result = cycle.ask("蕨类属于生物吗？")
+        self.assertEqual(new_result["status"], "DERIVED")
+
+        old_ids = {
+            item
+            for proof in cycle.interactions[0]["result"]["proofs"]
+            for fact in proof["facts"]
+            for item in fact["evidence_ids"]
+        }
+        new_ids = {
+            item
+            for proof in new_result["proofs"]
+            for fact in proof["facts"]
+            for item in fact["evidence_ids"]
+        }
+        self.assertEqual(old_ids, {old["evidence_id"], animal["evidence_id"]})
+        self.assertEqual(new_ids, {corrected["new_evidence_id"], plant["evidence_id"]})
+        self.assertNotIn(old["evidence_id"], new_ids)
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+
