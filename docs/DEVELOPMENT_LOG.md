@@ -216,3 +216,12 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Classification: implementation status-classification defect. The test correctly identified an ambiguous timeline; no unique earliest cause exists when dates are equal.
 - Fix commit `737aa4230bebc9cc4452db741d839b81a8c126f7` returns `VALID_PRE_TRUST_TERMINATION` for a pre-cutoff signature when trust has since ended, and `KEY_TRUST_TERMINATED` for a signature issued on/after the shared cutoff. Both reasons name both causes.
 - Exact corrected-head CI is pending. Earlier failed runs remain part of the permanent experiment history.
+
+
+## 2026-12-03 — NCA-2.0z strict key-date format probe
+
+- Added four test groups in probe commit `36589336501facd7ad117f867472977b79656d8d`: registry date canonical form, empty optional trust dates, envelope issue date, and verification date.
+- Push CI #47034898858 and PR CI #47034904929 both failed after 442 tests with seven assertions. `date.fromisoformat` accepted compact and week-date formats; empty optional strings bypassed validation; envelope and verification date paths shared the permissive parser.
+- Classification: genuine date-input validation defect, not infrastructure or test-fixture failure.
+- Corrected in `d5f55939f0d3287bfd961895d15d6230dff47b36`: enforce lexical `YYYY-MM-DD`, validate calendar correctness and canonical round-trip, and treat only `None` as an absent optional trust date.
+- Exact corrected-head Push/PR CI is pending. The original failing run IDs and assertions are retained here and in the permanent experiment archive.
