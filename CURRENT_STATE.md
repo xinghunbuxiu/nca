@@ -299,3 +299,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Four stress tests cover a 500-record history, 250 retractions and one correction, repeated questions at the same boundary, snapshot/restore, tampered historical evidence references, and tampered lifecycle event order.
 - Bounded conclusion: these deterministic stress and tamper scenarios pass. No total linear-time, production-throughput, general learning, autonomous truth-discovery, foundation-model, or large-scale-training claim is made.
 - PR #41 remains open and unmerged. Next: nested snapshot/result mutation and interaction-boundary adversarial tests; avoid brittle timing assertions.
+
+
+## NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08 — strict schema-version correction exact-head result
+
+- Probe commit `4726ca35b005eab09578d4f340a4de3165b8b0b0` added restore cases for schema versions `2.0`, `True`, and `"2"`.
+- Push CI #47085453294 and PR CI #47085463517 failed: Python numeric equality allowed float `2.0` to pass the prior equality-only schema check. This was a real implementation defect.
+- Fix commit: `e70215331819980bb78c37cd08483f5b7cdf1240`; restore now requires the schema version's exact type to be `int`.
+- Exact-head Push CI #47086193266 and PR CI #47086202927 both succeeded against the same SHA.
+- The failed probe and fix are permanently recorded in experiment 08. This closes only the tested schema-version type boundary, not all nested snapshot validation.
+- Next: adversarial nested snapshot/result mutation and interaction-boundary testing. PR #41 remains open and unmerged.
