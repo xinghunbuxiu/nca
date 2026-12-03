@@ -184,3 +184,14 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Exact code/test HEAD `66937fade02fcce21e651fd9310b4d2e1838942a` passed Push CI #47014925061 and PR CI #47014930718.
 - Lifecycle-ledger focused tests now total eight. Prior failures remain preserved in the experiment archive.
 - Scope remains the evidence lifecycle adapter only. No production cognitive cycle, inference, fusion, or learner modules changed.
+
+
+## 2026-12-03 — NCA-2.0z-KEY-ROTATION-04 exact-head result
+
+- Added permanent record: `experiments/NCA-2.0z-KEY-ROTATION-04/README.md`.
+- Tested writer-key rotation for one source identity across both revocation and compromise cases: old key signs before the status-change date; replacement key signs afterward.
+- Preserved initial test-oracle failure: commit `9ffd5c1b01e819e15259b026dac2c05683e28a84`, Push CI #47017802744, 431 tests with two failures. The test expected `REVOKED_AT` / `COMPROMISED_FROM`, but the verifier correctly returned `VALID_PRE_REVOCATION` / `VALID_PRE_COMPROMISE`. Classification: incorrect test expectation, not a verifier defect.
+- Corrected expected statuses in commit `1d43b09045b28eae574582e3de146d3dbb14be56`.
+- Exact corrected HEAD passed Push CI #47017813313 and PR CI #47017819878.
+- Result: historical validity, current trust, and checkpoint anchoring are separate. Old signatures can remain historically valid while their key is not trusted now; the new key is active/trusted; the complete matching history can still be externally anchored.
+- This validates bounded key-registry/ledger behavior only. It does not prove source truth, trusted time, secure key custody, unique identity, independent checkpoint custody, or distributed consensus.
