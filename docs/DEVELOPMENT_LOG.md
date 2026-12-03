@@ -164,3 +164,12 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Preserved initial test failure: Push CI #47013629945 for `d61ab8e954a27a2c41c2c25c29ef344e0ec66759` ran 426 tests and failed one test because the truncation fixture wrote a literal `\\n` instead of an actual newline. Corrected in `fa4c433648a0098ae3d27712040f7344e8975029`.
 - Verifier correction `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` ensures checkpoint failures such as `CHECKPOINT_MISMATCH` are not masked by event comparison status.
 - Archive: `experiments/NCA-2.0z-EVENT-ANCHOR-03/README.md`. Exact corrected-head Push/PR CI is pending; no success claim yet.
+
+
+### 2026-12-03 — EVENT-ANCHOR-03 exact-head verification
+
+- Added the sixth test for a signed event tail newer than the latest external checkpoint. The expected status is `UNANCHORED_TAIL`; event equality can be true while `fully_anchored` remains false.
+- Exact code/test HEAD `d054d182e22ba336914e3c816597c3081f8fa95b`: Push #47013929645 and PR #47013935824 both passed.
+- Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push #47013944974 and PR #47013954189 both passed.
+- The original fixture failure remains preserved; corrected CI does not overwrite its historical result.
+- Bounded result: signed lifecycle-event consistency and checkpoint state are validated in the current test model. Source truth, unique human identity, genuinely independent checkpoint custody, and compromise resistance across both storage domains remain unproven.
