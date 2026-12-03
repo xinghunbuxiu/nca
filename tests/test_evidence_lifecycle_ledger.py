@@ -92,6 +92,20 @@ class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
         self.assertTrue(anchored.history_matches)
         self.assertTrue(anchored.fully_anchored)
 
+    def test_new_signed_tail_remains_unanchored_until_next_checkpoint(self):
+        lifecycle = EvidenceLifecycle()
+        lifecycle.observe("树属于植物", "source-A")
+        self.append(lifecycle)
+        self.checkpoint()
+
+        lifecycle.observe("植物需要水", "source-B")
+        self.assertEqual(self.append(lifecycle), 1)
+        result = self.verify(lifecycle)
+        self.assertEqual(result.status, "UNANCHORED_TAIL")
+        self.assertTrue(result.history_matches)
+        self.assertFalse(result.fully_anchored)
+        self.assertEqual(result.ledger_report.unanchored_entries, 1)
+
     def test_append_is_idempotent_for_existing_matching_prefix(self):
         lifecycle = EvidenceLifecycle()
         lifecycle.observe("树属于植物", "source-A")
