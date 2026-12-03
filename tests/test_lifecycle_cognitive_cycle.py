@@ -234,5 +234,49 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertNotIn(old["evidence_id"], used)
 
 
+    def test_long_history_restore_replays_all_answer_boundaries(self):
+        cycle = LifecycleCognitiveCycle()
+        evidence_ids = [
+            cycle.observe("树属于植物。", f"source-{index}")["evidence_id"]
+            for index in range(80)
+        ]
+        for _ in range(80):
+            self.assertEqual(cycle.ask("树属于植物吗？")["status"], "DIRECT")
+        for evidence_id in evidence_ids[:40]:
+            cycle.retract(evidence_id, "batch withdrawal")
+        for _ in range(40):
+            self.assertEqual(cycle.ask("树属于植物吗？")["status"], "DIRECT")
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(len(restored.interactions), 120)
+        self.assertEqual(len(restored.lifecycle.events), 120)
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+
+    def test_failed_public_operations_leave_both_histories_unchanged(self):
+        cycle = LifecycleCognitiveCycle()
+        observed = cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        before = cycle.snapshot()
+        operations = (
+            lambda: cycle.retract("ev-999999", "missing evidence"),
+            lambda: cycle.retract(observed["evidence_id"], ""),
+            lambda: cycle.correct(observed["evidence_id"], "树属于动物。",
+                                  "source-A", ""),
+            lambda: cycle.ask("   "),
+        )
+        for operation in operations:
+            with self.subTest(operation=operation):
+                with self.assertRaises((ValueError, KeyError)):
+                    operation()
+                self.assertEqual(cycle.snapshot(), before)
+
+    def test_rejected_observation_is_a_lifecycle_event_not_an_interaction(self):
+        cycle = LifecycleCognitiveCycle()
+        result = cycle.observe("这不是可解析的事实。", "source-A")
+        self.assertIsNone(result["evidence_id"])
+        self.assertEqual(cycle.interactions, [])
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+
+
 if __name__ == "__main__":
     unittest.main()
