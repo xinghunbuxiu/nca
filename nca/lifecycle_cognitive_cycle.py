@@ -163,6 +163,7 @@ class LifecycleCognitiveCycle:
     def restore(cls, payload: dict) -> "LifecycleCognitiveCycle":
         if (not isinstance(payload, dict)
                 or set(payload) != {"schema_version", "lifecycle", "interactions"}
+                or type(payload.get("schema_version")) is not int
                 or payload.get("schema_version") != SCHEMA_VERSION
                 or not isinstance(payload.get("interactions"), list)):
             raise ValueError("unsupported lifecycle cognitive-cycle snapshot schema")
