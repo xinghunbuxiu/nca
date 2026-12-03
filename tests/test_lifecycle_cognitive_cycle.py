@@ -457,5 +457,51 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(restored.ask("蕨类属于生物吗？")["status"], "UNKNOWN")
 
 
+
+    def test_derived_positive_and_direct_negative_conflict_tracks_evidence_lifecycle(self):
+        cycle = LifecycleCognitiveCycle()
+        membership = cycle.observe("蕨类属于植物。", "source-A")
+        requirement = cycle.observe("植物需要水。", "source-B")
+        negative = cycle.observe("蕨类不需要水。", "source-C")
+
+        conflict = cycle.ask("蕨类需要水吗？")
+        self.assertEqual(conflict["status"], "CONFLICT")
+        self.assertIsNone(conflict["polarity"])
+        self.assertEqual({proof["polarity"] for proof in conflict["proofs"]}, {True, False})
+        positive_proof = next(proof for proof in conflict["proofs"] if proof["polarity"])
+        negative_proof = next(proof for proof in conflict["proofs"] if not proof["polarity"])
+        positive_ids = {
+            item for fact in positive_proof["facts"] for item in fact["evidence_ids"]
+        }
+        negative_ids = {
+            item for fact in negative_proof["facts"] for item in fact["evidence_ids"]
+        }
+        self.assertEqual(positive_ids, {
+            membership["evidence_id"], requirement["evidence_id"]
+        })
+        self.assertEqual(negative_ids, {negative["evidence_id"]})
+
+        cycle.retract(negative["evidence_id"], "withdraw negative claim")
+        resolved = cycle.ask("蕨类需要水吗？")
+        self.assertEqual(resolved["status"], "DERIVED")
+        resolved_ids = {
+            item for proof in resolved["proofs"]
+            for fact in proof["facts"] for item in fact["evidence_ids"]
+        }
+        self.assertEqual(resolved_ids, positive_ids)
+        self.assertNotIn(negative["evidence_id"], resolved_ids)
+
+        cycle.retract(membership["evidence_id"], "withdraw inheritance premise")
+        self.assertEqual(cycle.ask("蕨类需要水吗？")["status"], "UNKNOWN")
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+        self.assertEqual(
+            [event["result"]["status"] for event in restored.interactions],
+            ["CONFLICT", "DERIVED", "UNKNOWN"],
+        )
+        self.assertEqual(restored.ask("蕨类需要水吗？")["status"], "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()
