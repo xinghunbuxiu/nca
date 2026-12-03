@@ -1,0 +1,54 @@
+# NCA-2.0z-EVENT-ANCHOR-03 — Signed Event Ledger Integration
+
+## Identity
+- Experiment: NCA-2.0z-EVENT-ANCHOR-03
+- Date: 2026-12-03
+- Scope: connect the 2.0z lifecycle event stream to the existing signed append-only ledger and externally retained checkpoints
+- Status: implementation and tests committed; CI verification pending
+
+## Research question
+Can the existing NCA signed ledger and external checkpoint machinery detect a lifecycle snapshot that omits rejected-only events, and distinguish a matching but unanchored event stream from a fully checkpointed history?
+
+## Architecture choice
+Do not create a second hash-chain implementation. Reuse:
+- `nca/signatures.py` for canonical signed Ed25519 envelopes and per-source hash chains
+- `nca/ledger.py` for fsynced append-only JSONL and signed external checkpoints
+- `nca/evidence_lifecycle.py` as the lifecycle/event source of truth
+
+New adapter: `nca/evidence_lifecycle_ledger.py`.
+- One lifecycle event is stored as one signed ledger envelope payload.
+- Append is prefix-aware: an identical existing prefix is idempotent; divergent or longer ledger history is rejected.
+- Verification restores/validates the lifecycle snapshot, compares every event with the signed ledger payloads, and separately evaluates checkpoint status.
+- `fully_anchored` is true only when event equality holds and the existing ledger verifier returns `ANCHORED`.
+- A valid signature chain without an external checkpoint is not reported as fully anchored.
+
+## Tests added
+File: `tests/test_evidence_lifecycle_ledger.py`.
+1. Rejected-only event removed from a snapshot is detected by comparison with the signed external ledger.
+2. Matching event history without a checkpoint is reported as `NO_CHECKPOINT`; after checkpoint it becomes `ANCHORED`.
+3. Re-appending an identical event prefix adds no duplicate records.
+4. Divergent snapshot history is refused.
+5. Truncating a ledger below a previously signed checkpoint is reported as `CHECKPOINT_MISMATCH`.
+
+## Security interpretation
+The event ledger signs the exact event payload and chains it to the preceding envelope. A separately retained checkpoint commits to a ledger sequence and head hash. This allows a verifier with the trusted key registry and independently retained checkpoint to detect a rewritten prefix, missing rejected-only events, and truncation below the anchored sequence.
+
+It does not prove:
+- that source statements are true;
+- that a source identity corresponds to a unique human or independent observer;
+- trusted wall-clock time;
+- that the checkpoint authority is operationally independent or uncompromised;
+- distributed consensus, availability, or automatic recovery;
+- completeness of events newer than the latest checkpoint.
+
+A signed tail after the latest checkpoint remains explicitly unanchored. If both ledger and checkpoint are rewritten inside the same compromise domain, this design cannot establish the prior history. External checkpoint custody is a system requirement, not an implementation detail.
+
+## Verification
+- Adapter commit: `da3453a1a0b4d78751c25149c826723e619ef2fb`.
+- Initial tests commit: `d61ab8e954a27a2c41c2c25c29ef344e0ec66759`.
+- Verifier status propagation fix: `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85`.
+- Truncation fixture/assertion correction: `fa4c433648a0098ae3d27712040f7344e8975029`.
+- Push/PR CI for the latest test head must both pass before this experiment is marked verified. Earlier CI on intermediate commits is not a substitute for the exact final SHA.
+
+## Non-goals
+No production cognitive-cycle integration, no changes to inference/fusion/learning behavior, no merge of PR #41, and no claim of tamper-proof or truth-verifying cognition.
