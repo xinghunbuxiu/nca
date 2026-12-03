@@ -193,5 +193,25 @@ class Ed25519EvidenceTests(unittest.TestCase):
 
 
 
+    def test_signature_between_revocation_and_later_compromise_is_rejected_by_revocation(self):
+        envelope = self.envelope(issued_at="2026-07-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "KEY_REVOKED")
+        self.assertFalse(result.trusted_now)
+
+    def test_earlier_compromise_takes_precedence_over_later_revocation(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, compromised_from="2026-06-01", revoked_at="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_COMPROMISE")
+        self.assertFalse(result.trusted_now)
+
+
+
 if __name__ == "__main__":
     unittest.main()
