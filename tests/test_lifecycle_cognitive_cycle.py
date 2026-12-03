@@ -144,6 +144,15 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
         self.assertEqual(cycle.interactions[0]["result"], expected)
 
+    def test_mutating_interactions_view_does_not_mutate_recorded_history(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        expected = copy.deepcopy(cycle.snapshot()["interactions"])
+        view = cycle.interactions
+        view[0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
+        self.assertEqual(cycle.snapshot()["interactions"], expected)
+
     def test_restore_detaches_from_caller_snapshot(self):
         cycle = LifecycleCognitiveCycle()
         cycle.observe("树属于植物。", "source-A")
