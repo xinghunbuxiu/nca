@@ -60,3 +60,6 @@ No production cognitive-cycle integration, no changes to inference/fusion/learni
 - Corrected test commit: `fa4c433648a0098ae3d27712040f7344e8975029`. It writes a real newline and asserts the truncated ledger no longer matches the lifecycle event sequence.
 - A separate verifier correction in `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` preserves explicit ledger/checkpoint failure statuses (including `CHECKPOINT_MISMATCH`) instead of masking them as a generic event mismatch.
 - The failed run remains permanent evidence. Final verification is pending exact-SHA Push and PR CI for the corrected test head and the subsequent experiment archive commit.
+
+- The intermediate verifier-status commit `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` also failed Push CI #47013668880 and PR CI #47013677180 for the same still-unfixed newline fixture. It did not introduce a second defect; the fixture correction followed in `fa4c433648a0098ae3d27712040f7344e8975029`.
+- Added a sixth test in `d054d182e22ba336914e3c816597c3081f8fa95b`: a valid signed tail added after the latest external checkpoint must remain `UNANCHORED_TAIL` and must not set `fully_anchored`.
