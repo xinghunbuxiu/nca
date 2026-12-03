@@ -410,5 +410,52 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(restored.snapshot(), cycle.snapshot())
 
 
+
+    def test_alternative_multihop_paths_survive_independent_retractions(self):
+        cycle = LifecycleCognitiveCycle()
+        path_a_first = cycle.observe("蕨类属于植物。", "source-A1")
+        path_a_second = cycle.observe("植物属于生物。", "source-A2")
+        path_b_first = cycle.observe("蕨类属于陆生植物。", "source-B1")
+        path_b_second = cycle.observe("陆生植物属于生物。", "source-B2")
+
+        initial = cycle.ask("蕨类属于生物吗？")
+        self.assertEqual(initial["status"], "DERIVED")
+        self.assertEqual(len(initial["proofs"]), 2)
+        proof_id_sets = {
+            tuple(item for fact in proof["facts"] for item in fact["evidence_ids"])
+            for proof in initial["proofs"]
+        }
+        self.assertEqual(proof_id_sets, {
+            (path_a_first["evidence_id"], path_a_second["evidence_id"]),
+            (path_b_first["evidence_id"], path_b_second["evidence_id"]),
+        })
+
+        cycle.retract(path_a_first["evidence_id"], "withdraw path A premise")
+        after_one_retraction = cycle.ask("蕨类属于生物吗？")
+        self.assertEqual(after_one_retraction["status"], "DERIVED")
+        self.assertEqual(len(after_one_retraction["proofs"]), 1)
+        surviving_ids = {
+            item for proof in after_one_retraction["proofs"]
+            for fact in proof["facts"] for item in fact["evidence_ids"]
+        }
+        self.assertEqual(surviving_ids, {
+            path_b_first["evidence_id"], path_b_second["evidence_id"]
+        })
+        self.assertNotIn(path_a_first["evidence_id"], surviving_ids)
+
+        cycle.retract(path_b_first["evidence_id"], "withdraw path B premise")
+        self.assertEqual(cycle.ask("蕨类属于生物吗？")["status"], "UNKNOWN")
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+        history = restored.interactions
+        self.assertEqual(history[0]["result"]["status"], "DERIVED")
+        self.assertEqual(len(history[0]["result"]["proofs"]), 2)
+        self.assertEqual(history[1]["result"]["status"], "DERIVED")
+        self.assertEqual(len(history[1]["result"]["proofs"]), 1)
+        self.assertEqual(history[2]["result"]["status"], "UNKNOWN")
+        self.assertEqual(restored.ask("蕨类属于生物吗？")["status"], "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()
