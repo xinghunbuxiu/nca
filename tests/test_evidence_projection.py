@@ -67,6 +67,55 @@ class EvidenceProjectionTests(unittest.TestCase):
                 "polarity": True, "evidence": "树属于植物。", "source": "source-a"
             }]}])
 
+    def test_corrected_fact_uses_only_replacement_evidence_id(self):
+        lifecycle = EvidenceLifecycle()
+        old = lifecycle.observe("树属于动物。", "source-a")
+        corrected = lifecycle.correct(old["evidence_id"], "树属于植物。", "source-a", "fact correction")
+        projection = EvidenceProjection(lifecycle)
+        engine = InferenceEngine(projection.memory)
+        self.assertEqual(engine.query("树", "IS_A", "动物")["status"], "UNKNOWN")
+        result = engine.query("树", "IS_A", "植物")
+        proofs = projection.annotate_proofs(result["proofs"])
+        self.assertEqual(proofs[0]["facts"][0]["evidence_ids"], [corrected["new_evidence_id"]])
+        self.assertEqual(lifecycle.records[0].state, "SUPERSEDED")
+
+    def test_snapshot_restore_preserves_active_proof_ids_after_correction(self):
+        lifecycle = EvidenceLifecycle()
+        old = lifecycle.observe("树属于动物。", "source-a")
+        corrected = lifecycle.correct(old["evidence_id"], "树属于植物。", "source-a", "fact correction")
+        restored = EvidenceLifecycle.restore(lifecycle.snapshot())
+        self.assertEqual(restored.snapshot(), lifecycle.snapshot())
+        projection = EvidenceProjection(restored)
+        result = InferenceEngine(projection.memory).query("树", "IS_A", "植物")
+        proofs = projection.annotate_proofs(result["proofs"])
+        self.assertEqual(proofs[0]["facts"][0]["evidence_ids"], [corrected["new_evidence_id"]])
+
+    def test_retracted_evidence_stays_absent_after_snapshot_restore(self):
+        lifecycle = EvidenceLifecycle()
+        old = lifecycle.observe("树属于植物。", "source-a")
+        lifecycle.retract(old["evidence_id"], "withdrawn")
+        restored = EvidenceLifecycle.restore(lifecycle.snapshot())
+        projection = EvidenceProjection(restored)
+        self.assertEqual(InferenceEngine(projection.memory).query("树", "IS_A", "植物")["status"], "UNKNOWN")
+
+    def test_failed_correction_is_atomic_for_lifecycle_snapshot(self):
+        lifecycle = EvidenceLifecycle()
+        old = lifecycle.observe("树属于动物。", "source-a")
+        before = lifecycle.snapshot()
+        with self.assertRaises(ValueError):
+            lifecycle.correct(old["evidence_id"], "树可能喜欢音乐。", "source-a", "unsupported")
+        self.assertEqual(lifecycle.snapshot(), before)
+
+    def test_stale_closed_fact_proof_is_rejected_after_correction(self):
+        lifecycle = EvidenceLifecycle()
+        old = lifecycle.observe("树属于动物。", "source-a")
+        before_projection = EvidenceProjection(lifecycle)
+        stale_result = InferenceEngine(before_projection.memory).query("树", "IS_A", "动物")
+        lifecycle.correct(old["evidence_id"], "树属于植物。", "source-a", "fact correction")
+        after_projection = EvidenceProjection(lifecycle)
+        with self.assertRaises(ValueError):
+            after_projection.annotate_proofs(stale_result["proofs"])
+
 
 if __name__ == "__main__":
     unittest.main()
