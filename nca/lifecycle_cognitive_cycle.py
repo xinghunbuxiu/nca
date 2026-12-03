@@ -63,7 +63,7 @@ class LifecycleCognitiveCycle:
         ids = sorted({evidence_id for proof in result["proofs"]
                       for fact in proof["facts"] for evidence_id in fact["evidence_ids"]})
         self._interactions.append({
-            "sequence": len(self.interactions) + 1,
+            "sequence": len(self._interactions) + 1,
             "type": "QUESTION_ANSWERED",
             "question": question,
             "status": result.get("status", "UNKNOWN"),
