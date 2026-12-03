@@ -25,6 +25,8 @@ This repository is an early research baseline, not a general-purpose AI assistan
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
 
 - [Current state and session handoff](CURRENT_STATE.md)
+
+- [认知循环与证据生命周期集成设计审查（中文，尚未实现）](docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md)
 - [NCA-2.0z evidence lifecycle (English)](docs/NCA_20Z_EVIDENCE_LIFECYCLE.md)
 - [NCA-2.0z 证据生命周期与显式修订（中文）](docs/NCA_20Z_EVIDENCE_LIFECYCLE.zh-CN.md)
 - [NCA-2.0m multi-view cluster integrity (English)](docs/NCA_20M_MULTIVIEW_CLUSTER_INTEGRITY.md)
