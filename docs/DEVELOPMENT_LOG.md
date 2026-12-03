@@ -441,3 +441,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 查询前后 lifecycle snapshot 一致；重复查询结果一致且不修改证据状态；snapshot/restore 一致。
 - Push CI #47133255542、PR CI #47133268405 均对同一精确 SHA 成功，85/85 steps。
 - 永久档案：`experiments/NCA-2.0z-QUESTION-ORDER-15/README.md`。结论只覆盖当前固定测试范围，不外推为通用认知能力。
+
+
+## 2026-12-03 — NCA-2.0z-HISTORICAL-BOUNDARY-16 历史回答证据边界篡改
+
+- 新增测试 `test_restore_rejects_historical_answer_boundary_moved_past_conflict`：先记录 DIRECT 历史回答，再追加相反证据形成 CONFLICT；篡改早期交互的生命周期边界，使其越过后续冲突证据，验证 snapshot restore 必须拒绝。
+- 精确代码/测试提交 `d686981db14367623880fc9e106054ab80992d79`：Push CI #47137772727 与 PR CI #47137792878 均成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-HISTORICAL-BOUNDARY-16/README.md`。
+- 结论：当前候选在该确定性对抗案例中能够检测历史答案与伪造证据边界之间的不一致。该结果不代表防篡改存储、可信时间或来源真实性；未改变推理规则及旧版 CognitiveCycle。
