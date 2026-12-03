@@ -164,6 +164,16 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
         self.assertEqual(restored.interactions[0]["result"], expected)
 
+    def test_restore_rejects_non_integer_schema_version(self):
+        cycle = LifecycleCognitiveCycle()
+        snapshot = cycle.snapshot()
+        for invalid_version in (2.0, True, "2"):
+            with self.subTest(schema_version=invalid_version):
+                malformed = copy.deepcopy(snapshot)
+                malformed["schema_version"] = invalid_version
+                with self.assertRaisesRegex(ValueError, "snapshot schema"):
+                    LifecycleCognitiveCycle.restore(malformed)
+
     def test_restore_rejects_duplicate_or_reordered_interaction_sequence(self):
         cycle = LifecycleCognitiveCycle()
         cycle.observe("树属于植物。", "source-A")
