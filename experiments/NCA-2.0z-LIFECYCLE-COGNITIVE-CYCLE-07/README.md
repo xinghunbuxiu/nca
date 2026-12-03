@@ -69,3 +69,33 @@ Run the repository's full CI workflows for the exact candidate commit and retain
 ```bash
 python -m unittest tests.test_lifecycle_cognitive_cycle
 ```
+
+
+## 2026-12-03 amendment — adversarial aliasing and evidence-ID validation
+
+### Probe scope
+The next adversarial gate tested mutable-object isolation across both histories and stricter evidence-ID structure:
+- Mutating the object returned by `ask()` must not alter stored interaction history.
+- Mutating nested data in `snapshot()` or the caller's snapshot after `restore()` must not alter internal history.
+- Mutating the lifecycle object supplied to the constructor, or the public `cycle.lifecycle` view, must not alter the candidate's authoritative lifecycle history.
+- Duplicate/reordered interaction sequences, altered question/answer payloads, malformed unhashable evidence IDs, and duplicate evidence IDs must be rejected.
+
+### Failure history retained
+- Commit `682b8f3` exposed three real mutable-aliasing defects: returned answer mutation, snapshot nested-result mutation, and caller snapshot mutation after restore. These were implementation defects, not invalid test fixtures.
+- Fixes were developed in `d8df74d`, `6c4f83c`, and `7bb6dab`; the exact tested HEAD `7bb6dab239ba222e364d1e99179ca89ad50512b4` passed Push #47062602890 and PR #47062610889.
+- A further external-lifecycle aliasing probe at `19570ab6e886170c09679eefb57b734af44cba86` failed Push #47067155681 / PR #47067164794, exposing that constructor input could mutate candidate state.
+- Lifecycle detachment and additional adversarial checks were added in `823be9013204ed1413fe7197c75113276ca63e56`; Push #47067227454 / PR #47067235200 then failed one stale diagnostic assertion. The implementation emitted the stricter message `historical proof fact has invalid evidence IDs`, while the test expected `lacks evidence IDs`. This was classified as a test-oracle mismatch, not a new runtime defect.
+- The assertion was corrected in `a57c85b598e5d14ceddee42a92dbc0da5737b399`.
+
+### Exact-head result
+- Exact HEAD: `a57c85b598e5d14ceddee42a92dbc0da5737b399`.
+- Push CI #47067318780: success.
+- PR CI #47067326331: success.
+- Both workflows ran against the same exact SHA.
+- Candidate stores its own restored lifecycle copy; the public lifecycle view is detached. Interaction and snapshot data returned to callers are deep-copied. Evidence ID summaries and proof evidence IDs are checked for valid list/string/uniqueness constraints.
+
+### Bounded conclusion
+The tested candidate now isolates the tested mutable object boundaries and rejects the tested malformed/duplicated evidence-ID structures. This does not prove every internal object graph is immutable, nor does it establish source truth, general learning, or model-scale cognitive capability.
+
+### Next gate
+Stress-test long histories and public API failure atomicity, then inspect nested interaction schema strictness and replay complexity. Any optimization must retain an independent replay/correctness oracle. Keep PR #41 open and unmerged.
