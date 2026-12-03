@@ -173,3 +173,14 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push #47013944974 and PR #47013954189 both passed.
 - The original fixture failure remains preserved; corrected CI does not overwrite its historical result.
 - Bounded result: signed lifecycle-event consistency and checkpoint state are validated in the current test model. Source truth, unique human identity, genuinely independent checkpoint custody, and compromise resistance across both storage domains remain unproven.
+
+
+## 2026-12-03 — NCA-2.0z signed lifecycle append hardening
+
+- Review of the signed lifecycle adapter found two append-path gaps: a mutated in-memory lifecycle could be passed to the signer, and the idempotent zero-append path did not re-check the existing envelope signature chain.
+- Added restore/validation of the lifecycle snapshot before signing. Invalid in-memory history now raises `LedgerError` and is not written.
+- Added signature-chain verification before prefix comparison, including the idempotent path.
+- Added two regression tests: invalid in-memory event sequence is rejected before file creation; tampered existing signature is rejected even when no new event is needed.
+- Exact code/test HEAD `66937fade02fcce21e651fd9310b4d2e1838942a` passed Push CI #47014925061 and PR CI #47014930718.
+- Lifecycle-ledger focused tests now total eight. Prior failures remain preserved in the experiment archive.
+- Scope remains the evidence lifecycle adapter only. No production cognitive cycle, inference, fusion, or learner modules changed.
