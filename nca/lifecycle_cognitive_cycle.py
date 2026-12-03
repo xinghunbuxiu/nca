@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from .evidence_lifecycle import EvidenceLifecycle
 from .evidence_projection import EvidenceProjection
+from .facts import Fact, FactMemory
 from .inference import InferenceEngine
 
 SCHEMA_VERSION = 2
@@ -111,6 +112,22 @@ class LifecycleCognitiveCycle:
                         referenced.add(evidence_id)
             if sorted(referenced) != sorted(event["evidence_ids"]):
                 raise ValueError("interaction evidence ID summary does not match its proofs")
+
+            # Recompute the historical answer from evidence active at this exact
+            # lifecycle boundary, not from today's ACTIVE projection or cached proof.
+            historical_memory = FactMemory()
+            ids_by_fact = {}
+            for evidence_id in sorted(active_at_answer):
+                record = records[evidence_id]
+                historical_memory.add(record.fact)
+                ids_by_fact.setdefault(record.fact.key(), []).append(evidence_id)
+            expected = InferenceEngine(historical_memory).answer_question(event["question"])
+            for proof in expected.get("proofs", []):
+                for fact_data in proof["facts"]:
+                    fact = Fact(**fact_data)
+                    fact_data["evidence_ids"] = list(ids_by_fact[fact.key()])
+            if expected != result:
+                raise ValueError("historical answer does not match lifecycle state at answer time")
 
     def snapshot(self) -> dict:
         return {
