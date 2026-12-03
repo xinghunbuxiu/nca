@@ -168,5 +168,30 @@ class Ed25519EvidenceTests(unittest.TestCase):
             self.envelope(issued_at="12/01/2026")
 
 
+    def test_key_revocation_cannot_precede_activation(self):
+        with self.assertRaisesRegex(ValueError, "cannot precede active_from"):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2026-06-01", revoked_at="2026-05-31",
+            )
+
+    def test_key_compromise_cannot_precede_activation(self):
+        with self.assertRaisesRegex(ValueError, "cannot precede active_from"):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2026-06-01", compromised_from="2026-05-31",
+            )
+
+    def test_earliest_trust_ending_event_controls_historical_status(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_REVOCATION")
+        self.assertFalse(result.trusted_now)
+
+
+
 if __name__ == "__main__":
     unittest.main()
