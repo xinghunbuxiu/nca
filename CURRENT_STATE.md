@@ -157,3 +157,13 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Corrected exact HEAD `1d43b09045b28eae574582e3de146d3dbb14be56`: Push CI #47017813313 and PR CI #47017819878 both passed.
 - The experiment demonstrates separate status dimensions: historical signature validity, current key trust, and external history anchoring. Old pre-revocation/pre-compromise signatures remain historically checkable while `trusted_now=False`; the replacement active key is `VALID` and currently trusted. Matching lifecycle history with a valid external checkpoint reports `ANCHORED`.
 - Anchoring does not prove source-statement truth, trusted time, secure key custody, identity uniqueness, or independent checkpoint custody. This is not a new cognition capability and does not imply production integration.
+
+
+## NCA-2.0z-KEY-REGISTRY-CHRONOLOGY-05 — failure preserved; fix under verification
+
+- Permanent record: `experiments/NCA-2.0z-KEY-REGISTRY-CHRONOLOGY-05/README.md`.
+- Probe commit `3f8692f1e0b9b59eb2cd9c5a0e01e5aaf58c6d80`: Push CI #47023707890 and PR CI #47023714730 failed after 434 tests with three failures. Two exposed missing validation for revocation/compromise dates before key activation; one exposed incorrect precedence when revocation predates compromise.
+- Archive-only commit `6e9d5219aae94b773c808e8ddc8e2fd15c8b6a10` inherited those same three failures (Push #47023726104, PR #47023732438); not counted as new defects.
+- Fix commit `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a` validates status dates against `active_from` and chooses the earliest trust-ending event.
+- Expanded ordering tests commit `61977943a4e1dcc06556c7bb566fe900b47349e1` adds cases for both revocation-first and compromise-first timelines.
+- Exact-head CI is pending. No pass claim until both Push and PR checks complete.
