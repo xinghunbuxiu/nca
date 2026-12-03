@@ -120,12 +120,12 @@ class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
         self.ledger_path.write_text(
             __import__("json").dumps(
                 entries[0].to_dict(), sort_keys=True, separators=(",", ":")
-            ) + "\\n",
+            ) + "\n",
             encoding="utf-8",
         )
         result = self.verify(lifecycle)
         self.assertEqual(result.status, "CHECKPOINT_MISMATCH")
-        self.assertTrue(result.history_matches)
+        self.assertFalse(result.history_matches)
         self.assertFalse(result.fully_anchored)
 
 
