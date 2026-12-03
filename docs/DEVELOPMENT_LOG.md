@@ -282,3 +282,12 @@ The preceding chronology archive, current-state, and development-log updates all
 - README research-status paragraph was stale and still led with NCA-2.0p diagnostics despite the validated 2.0x/2.0y work and 2.0z evidence-lifecycle branch. Updated it to distinguish the bounded symbolic cognitive baseline, held-out synthetic composition, supporting evidence-integrity infrastructure, separate numeric concept research, and the design-only next step.
 - README update commit: `d770ee823f948f374572716fefb584553049a033`.
 - This is a documentation alignment correction; it does not change implementation or capability claims.
+
+
+## 2026-12-03 — second-pass code review of cognitive integration design
+
+- Inspected the concrete implementations of `CognitiveCycle`, `EvidenceLifecycle`, `FactMemory`, and `InferenceEngine`, plus the existing cognitive-cycle tests.
+- Identified a key integration requirement not explicit enough in the first design: inference proofs contain serialized Fact data but no stable lifecycle `evidence_id`. The integration must map every proof fact to stable evidence IDs, including multiple IDs for identical observations that FactMemory projection deduplicates.
+- Historical answer events may preserve proof references for audit, but each new question must recompute from current ACTIVE evidence; cached answers must not become inference inputs.
+- Added concrete candidate APIs, schema-v2 snapshot fields, explicit non-lossless v1 migration constraints, and a named regression test list to the design document.
+- No production implementation was changed. This remains a design review and a narrow provenance-mapping prototype is the next gate.
