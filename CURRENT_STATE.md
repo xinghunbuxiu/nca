@@ -363,3 +363,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 规范化时核对事实、规则、极性和来源，并验证 evidence ID 映射；不要求不同插入顺序生成相同 ID。三种顺序均通过 snapshot/restore 一致性检查。
 - 永久档案：`experiments/NCA-2.0z-ORDER-INVARIANCE-14/README.md`。
 - 结论仅限固定五条合成证据与当前有限规则，不证明真实来源独立、陈述真实、通用语言学习、因果推理或大规模训练能力。PR #41 仍开放且未合并。
+
+
+## NCA-2.0z-QUESTION-ORDER-15 — 提问顺序与证据状态隔离
+
+- 精确代码/测试 HEAD：`a0ded796d925754307f627b45c072778cec45f6c`。
+- Push CI #47133255542、PR CI #47133268405 均 success，85/85 steps，针对同一 SHA。
+- 固定三条知识、三个问题，按三种提问顺序执行。答案保持 DERIVED、DERIVED、UNKNOWN；重复查询结果一致。
+- 提问前后 lifecycle snapshot 完全一致，重复提问不产生生命周期事件变化；snapshot/restore 完整一致。
+- 永久档案：`experiments/NCA-2.0z-QUESTION-ORDER-15/README.md`。
+- 结论仅限固定知识集与问题集，不代表开放域、并发或一般认知能力。PR #41 仍开放且未合并。
