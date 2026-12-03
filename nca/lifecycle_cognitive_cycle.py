@@ -15,20 +15,6 @@ from .inference import InferenceEngine
 SCHEMA_VERSION = 2
 
 
-def _active_ids_at(lifecycle: EvidenceLifecycle, event_sequence: int) -> set[str]:
-    if type(event_sequence) is not int or not 0 <= event_sequence <= len(lifecycle.events):
-        raise ValueError("interaction references an invalid lifecycle event sequence")
-    active: set[str] = set()
-    for event in lifecycle.events[:event_sequence]:
-        kind = event["type"]
-        if kind == "OBSERVED":
-            active.add(event["evidence_id"])
-        elif kind == "RETRACTED":
-            active.discard(event["evidence_id"])
-        elif kind == "CORRECTED":
-            active.discard(event["old_evidence_id"])
-            active.add(event["new_evidence_id"])
-    return active
 
 
 class LifecycleCognitiveCycle:
@@ -85,6 +71,13 @@ class LifecycleCognitiveCycle:
             "lifecycle_event_sequence", "evidence_ids", "result",
         }
         previous_lifecycle_sequence = 0
+        lifecycle_events = self._lifecycle.events
+        records = {record.evidence_id: record for record in self._lifecycle.records}
+        event_cursor = 0
+        active_ids: set[str] = set()
+        cached_boundary = None
+        historical_memory = None
+        ids_by_fact = None
         for index, event in enumerate(self._interactions, start=1):
             if not isinstance(event, dict) or set(event) != expected_fields:
                 raise ValueError("invalid cognitive interaction event schema")
@@ -98,15 +91,26 @@ class LifecycleCognitiveCycle:
                     or not isinstance(event["result"], dict)):
                 raise ValueError("invalid cognitive interaction event fields")
             boundary = event["lifecycle_event_sequence"]
-            if type(boundary) is not int or boundary < previous_lifecycle_sequence:
-                raise ValueError("interaction lifecycle boundaries must be ordered")
+            if (type(boundary) is not int or boundary < previous_lifecycle_sequence
+                    or boundary > len(lifecycle_events)):
+                raise ValueError("interaction lifecycle boundaries must be ordered and valid")
             previous_lifecycle_sequence = boundary
-            active_at_answer = _active_ids_at(self._lifecycle, boundary)
+            while event_cursor < boundary:
+                lifecycle_event = lifecycle_events[event_cursor]
+                kind = lifecycle_event["type"]
+                if kind == "OBSERVED":
+                    active_ids.add(lifecycle_event["evidence_id"])
+                elif kind == "RETRACTED":
+                    active_ids.discard(lifecycle_event["evidence_id"])
+                elif kind == "CORRECTED":
+                    active_ids.discard(lifecycle_event["old_evidence_id"])
+                    active_ids.add(lifecycle_event["new_evidence_id"])
+                event_cursor += 1
+            active_at_answer = active_ids
             result = event["result"]
             if result.get("status") != event["status"] or not isinstance(result.get("proofs"), list):
                 raise ValueError("interaction result does not match its summary")
             referenced = set()
-            records = {record.evidence_id: record for record in self._lifecycle.records}
             for proof in result["proofs"]:
                 if not isinstance(proof, dict) or not isinstance(proof.get("facts"), list):
                     raise ValueError("invalid historical proof")
@@ -132,12 +136,14 @@ class LifecycleCognitiveCycle:
 
             # Recompute the historical answer from evidence active at this exact
             # lifecycle boundary, not from today's ACTIVE projection or cached proof.
-            historical_memory = FactMemory()
-            ids_by_fact = {}
-            for evidence_id in sorted(active_at_answer):
-                record = records[evidence_id]
-                historical_memory.add(record.fact)
-                ids_by_fact.setdefault(record.fact.key(), []).append(evidence_id)
+            if cached_boundary != boundary:
+                historical_memory = FactMemory()
+                ids_by_fact = {}
+                for evidence_id in sorted(active_at_answer):
+                    record = records[evidence_id]
+                    historical_memory.add(record.fact)
+                    ids_by_fact.setdefault(record.fact.key(), []).append(evidence_id)
+                cached_boundary = boundary
             expected = InferenceEngine(historical_memory).answer_question(event["question"])
             for proof in expected.get("proofs", []):
                 for fact_data in proof["facts"]:
