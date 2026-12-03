@@ -4,7 +4,7 @@
 - Experiment: NCA-2.0z-EVENT-HISTORY-02
 - Date: 2026-12-02
 - Scope: event replay consistency and limits of snapshot completeness
-- Status: tests committed; CI verification pending
+- Status: verified after validation-order correction; original failure retained
 
 ## Context
 The prior experiment NCA-2.0z-EVENT-ORDER-01 found that event sequence continuity did not enforce evidence introduction chronology. The fix in commit `47d65632f64e9082d82bc5ecc8908d68b404e2b8` passed both Push CI #46912456808 and PR CI #46912470708.
@@ -44,4 +44,9 @@ This experiment does not implement tamper-evident storage, external anchoring, t
 - The same single test failure persisted on subsequent documentation/update heads `418afa20b4a720089836a69878fe1c732e9ab4dc` (Push #46913713384; PR #46913732233) and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877` (Push #46913771461).
 - Classification: validator precedence defect / overly broad error classification. The duplicate event was rejected, so this failure does not show that a duplicate was accepted. It shows the validator checked creation order before the already-introduced ID condition.
 - Corrective commit: `13928c6d9620cd6dbf9a356798becb03c0039a9f`. It checks whether an evidence ID has already been introduced before checking the next sequential ID, preserving the distinct duplicate-event diagnostic.
-- This amendment does not mark the experiment passed. Push and PR CI for the corrective commit must both pass before the experiment can be closed.
+- Verification: corrective code commit `13928c6d9620cd6dbf9a356798becb03c0039a9f` passed Push CI #46914741516 and PR CI #46914755953. Follow-up docs heads `eb1f707487242524b0bfb9d97645af1c345d7b20` and `b35fc4b9dd0444565a74eab5a764c53901bbcc25` also passed both Push/PR CI (#46914782167/#46914801347 and #46914868369/#46914887104). The duplicate-event diagnostic-order test is now verified on the corrected code.
+
+
+## Final verification amendment — 2026-12-03
+
+The corrective implementation is verified. Push CI #46914741516 and PR CI #46914755953 both completed successfully for code commit `13928c6d9620cd6dbf9a356798becb03c0039a9f`. Documentation-only follow-up commits also passed Push and PR workflows. The failed original runs remain part of the permanent record; the experiment is closed as fixed and verified, not as if the initial attempt had passed.
