@@ -244,3 +244,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - New questions must recompute from ACTIVE evidence; historical QUESTION_ANSWERED events may preserve the answer/proof reference for audit but must never become inference inputs.
 - Added explicit candidate API, schema-v2 snapshot contract, v1 non-lossless migration warning, and named regression tests to `docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md`.
 - Design-only. No production code changed. The next gate is a minimal provenance-mapping prototype; no expansion of inference rules or cryptographic infrastructure.
+
+
+## NCA-2.0z-PROOF-PROVENANCE-06 — isolated proof evidence-ID projection
+
+- Added `nca/evidence_projection.py` and `tests/test_evidence_projection.py`.
+- Exact test commit `4c5be8213d93233600c7bd01758be4c37d3e6f11`: Push CI #47044278740 and PR CI #47044276726 both passed.
+- Verified stable evidence-ID annotation for direct and derived proofs, preservation of all IDs across exact-fact deduplication, separate source provenance, exclusion of retracted records from new projections, and rejection of proof facts outside the active projection.
+- This remains an isolated supporting prototype, not production CognitiveCycle integration. No inference rule changed; no model-learning capability is claimed.
+- Next gate: test correction/retraction plus snapshot/restore and cross-reference integrity before considering any core integration.
