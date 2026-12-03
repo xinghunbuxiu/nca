@@ -248,3 +248,21 @@ Does the strict canonical date parser also reject impossible calendar dates and 
 
 ### Conclusion and limits
 The tested public date entry points now have coverage for canonical spelling, calendar validity, type validation, and leap-day behavior. This does not create trusted timestamps or prove when a key was actually compromised or revoked; those still depend on external trust and governance mechanisms.
+
+
+## 2026-12-03 — research-direction audit
+
+### Review basis
+Reviewed `README.md`, `CURRENT_STATE.md`, `docs/ARCHITECTURE.md`, `docs/RESEARCH_PROTOCOL.md`, `docs/DEVELOPMENT_MEMORY.md`, and the NCA-2.0x/2.0y/2.0z scope documents against the active research branch.
+
+### Finding
+The project direction has not changed: NCA remains a CPU-first, offline, inspectable system with one central cognitive core, explicit evidence/provenance, bounded symbolic reasoning, and UNKNOWN for unsupported claims. The recent 2.0z key lifecycle and chronology work is related to evidence integrity, but it is supporting infrastructure and does not demonstrate new cognitive learning or reasoning. Production cognition modules remain unchanged. Treating this infrastructure work as if it completed the cognitive model would be a material overclaim.
+
+### Corrective direction
+- Close the current key-date chronology work after the documented exact-head and documentation CI checks; do not automatically open another cryptographic-hardening experiment.
+- Return the mainline to the cognitive loop. First write a design and acceptance plan for how the validated evidence lifecycle affects `CognitiveCycle`: correction followed by re-inference, proof provenance, conflict/UNKNOWN behavior, and snapshot/restore equivalence.
+- Keep implementation isolated until the design and adversarial test matrix are reviewed. Keep numeric concept discovery separate from symbolic fact reasoning until a justified representation bridge is tested.
+- Continue preserving all failures and negative results, and keep future growth-album content grounded in the actual experiment archive.
+
+### CI closure
+The preceding chronology archive, current-state, and development-log updates all passed their exact-SHA Push and PR workflows: #47036787617/#47036792619, #47036802237/#47036810826, and #47036823551/#47036830270 respectively.
