@@ -13,7 +13,7 @@ from nca.ledger import (
     create_checkpoint,
     read_envelope_log,
 )
-from nca.signatures import PublicKeyRecord, generate_keypair
+from nca.signatures import PublicKeyRecord, generate_keypair, verify_chain
 
 
 class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
@@ -105,6 +105,59 @@ class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
         self.assertTrue(result.history_matches)
         self.assertFalse(result.fully_anchored)
         self.assertEqual(result.ledger_report.unanchored_entries, 1)
+
+
+    def _exercise_writer_key_transition(self, old_key_status):
+        old_private, old_public = generate_keypair()
+        new_private, new_public = generate_keypair()
+        old_record = PublicKeyRecord(
+            "nca-node", "writer-old", old_public,
+            active_from="2026-01-01",
+            **{old_key_status: "2026-06-01"},
+        )
+        new_record = PublicKeyRecord(
+            "nca-node", "writer-new", new_public,
+            active_from="2026-06-01",
+        )
+        self.registry["writer-old"] = old_record
+        self.registry["writer-new"] = new_record
+
+        lifecycle = EvidenceLifecycle()
+        lifecycle.observe("树属于植物", "source-A")
+        self.assertEqual(append_lifecycle_events(
+            self.ledger_path, lifecycle, old_private, "nca-node",
+            "writer-old", self.registry, "2026-05-01",
+        ), 1)
+
+        lifecycle.observe("植物需要水", "source-B")
+        self.assertEqual(append_lifecycle_events(
+            self.ledger_path, lifecycle, new_private, "nca-node",
+            "writer-new", self.registry, "2026-12-03",
+        ), 1)
+
+        entries = read_envelope_log(self.ledger_path)
+        chain = verify_chain(entries, self.registry, "2026-12-03")
+        self.assertEqual(len(chain.results), 2)
+        self.assertEqual(chain.results[0].status, old_key_status.upper())
+        self.assertFalse(chain.results[0].trusted_now)
+        self.assertEqual(chain.results[1].status, "VALID")
+        self.assertTrue(chain.results[1].trusted_now)
+
+        self.checkpoint()
+        report = verify_lifecycle_snapshot(
+            lifecycle.snapshot(), entries, read_envelope_log(self.checkpoint_path),
+            self.registry, "2026-12-03", "nca-2-0z-events",
+        )
+        self.assertEqual(report.status, "ANCHORED")
+        self.assertTrue(report.history_matches)
+        self.assertTrue(report.fully_anchored)
+        return chain, report
+
+    def test_writer_key_rotation_preserves_chain_across_revocation(self):
+        self._exercise_writer_key_transition("revoked_at")
+
+    def test_writer_key_rotation_preserves_history_but_withholds_compromised_key_trust(self):
+        self._exercise_writer_key_transition("compromised_from")
 
     def test_append_refuses_mutated_invalid_lifecycle_before_signing(self):
         lifecycle = EvidenceLifecycle()
