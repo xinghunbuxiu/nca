@@ -581,5 +581,76 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         )
 
 
+    def test_conflict_and_proof_paths_are_invariant_to_evidence_insertion_order(self):
+        observations = (
+            ("蕨类属于植物。", "source-A"),
+            ("植物需要水。", "source-B"),
+            ("蕨类属于陆生植物。", "source-C"),
+            ("陆生植物需要水。", "source-D"),
+            ("蕨类不需要水。", "source-E"),
+        )
+        orders = (
+            (0, 1, 2, 3, 4),
+            (4, 3, 2, 1, 0),
+            (2, 4, 0, 3, 1),
+        )
+
+        normalized_results = []
+        for order in orders:
+            with self.subTest(order=order):
+                cycle = LifecycleCognitiveCycle()
+                source_by_id = {}
+                observed_sources = []
+                for index in order:
+                    statement, source = observations[index]
+                    observed = cycle.observe(statement, source)
+                    evidence_id = observed["evidence_id"]
+                    self.assertIsInstance(evidence_id, str)
+                    self.assertNotIn(evidence_id, source_by_id)
+                    source_by_id[evidence_id] = source
+                    observed_sources.append(source)
+
+                self.assertEqual(
+                    observed_sources,
+                    [observations[index][1] for index in order],
+                )
+                result = cycle.ask("蕨类需要水吗？")
+                self.assertEqual(result["status"], "CONFLICT")
+                self.assertIsNone(result["polarity"])
+
+                normalized_proofs = set()
+                for proof in result["proofs"]:
+                    normalized_facts = []
+                    for fact in proof["facts"]:
+                        evidence_ids = fact["evidence_ids"]
+                        self.assertTrue(evidence_ids)
+                        self.assertTrue(all(item in source_by_id for item in evidence_ids))
+                        self.assertEqual(
+                            {source_by_id[item] for item in evidence_ids},
+                            {fact["source"]},
+                        )
+                        normalized_facts.append((
+                            fact["subject"], fact["relation"], fact["object"],
+                            fact["polarity"], fact["evidence"], fact["source"],
+                        ))
+                    normalized_proofs.add((
+                        proof["kind"], proof["polarity"],
+                        proof.get("rule"), tuple(normalized_facts),
+                    ))
+
+                self.assertEqual(len(normalized_proofs), 3)
+                normalized_results.append((
+                    result["status"], result["subject"], result["relation"],
+                    result["object"], result["polarity"], normalized_proofs,
+                ))
+
+                restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+                self.assertEqual(restored.snapshot(), cycle.snapshot())
+                self.assertEqual(restored.interactions[0]["status"], "CONFLICT")
+
+        self.assertEqual(normalized_results[0], normalized_results[1])
+        self.assertEqual(normalized_results[0], normalized_results[2])
+
+
 if __name__ == "__main__":
     unittest.main()
