@@ -300,3 +300,10 @@ The preceding chronology archive, current-state, and development-log updates all
 - Six focused tests passed. Exact test commit `4c5be8213d93233600c7bd01758be4c37d3e6f11`: Push CI #47044278740 and PR CI #47044276726 both passed.
 - Archived as `experiments/NCA-2.0z-PROOF-PROVENANCE-06/README.md`.
 - This is not yet CognitiveCycle integration and does not alter inference rules or establish a learning capability. Next gate is correction/retraction and snapshot/restore cross-reference testing.
+
+
+### NCA-2.0z-PROOF-PROVENANCE-06 follow-up
+
+- Added five follow-up tests for correction/re-inference using replacement IDs, snapshot/restore, retraction persistence, failed-correction atomicity, and stale proof rejection.
+- Test commit `d47daf1a2ec3ff3b290e61b7dde37767ad1c0803`: Push CI #47045180534 and PR CI #47045173309 both passed. Combined with the first six cases (Push #47044278740 / PR #47044276726), 11 focused cases passed.
+- Archive and current-state record updated. This remains an isolated provenance projection prototype, not a completed CognitiveCycle integration.
