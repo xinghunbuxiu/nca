@@ -415,3 +415,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 修正提交 `2a6366dc24c80c324b327482653fce18009ce1cb`：Push #47109387118、PR #47109395641 均成功，85/85。
 - 结果：两条不同记录可分别提供 DIRECT 支持；撤回一条不影响另一条；全部撤回后 UNKNOWN；历史交互与快照保留原始证据 ID。
 - 不得把不同 source 标签解释为现实世界来源独立性的证明。
+
+
+## 2026-12-03 — NCA-2.0z-NEGATIVE-INHERITANCE-13
+
+- 新增测试 `test_negative_requirement_is_not_inherited_from_superclass`：上位类负向 REQUIRES + 子类 IS_A 不足以推出子类负向 REQUIRES，结果必须 UNKNOWN；子类直接负向证据可产生 DIRECT/false；撤回后回到 UNKNOWN。
+- 精确代码提交 `0818c7f3ca35e05075cb079ef5f262df40cb72c7`：Push #47110953282 与 PR #47110963002 均成功，85/85。
+- 永久实验档案：`experiments/NCA-2.0z-NEGATIVE-INHERITANCE-13/README.md`。
+- 该实验锁定当前规则的保守边界，不把否定属性自动推广到子类；不据此声称一般语义理解或现实属性推理。
