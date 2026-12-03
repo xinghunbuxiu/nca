@@ -275,3 +275,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Permanent archive: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07/README.md`.
 - Bounded conclusion: this validates an isolated schema-v2 integration candidate, not production replacement, broad language learning, autonomous truth discovery, a neural foundation model, or large-scale training readiness.
 - Next: adversarially validate nested result schemas, event ordering/duplication, proof tampering, malformed IDs, atomic failure, and long-history replay behavior. Keep PR #41 open/unmerged.
+
+
+## NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07 — adversarial isolation exact-head result
+
+- Exact HEAD: `a57c85b598e5d14ceddee42a92dbc0da5737b399`.
+- Push CI #47067318780 and PR CI #47067326331 both passed against the exact same SHA.
+- The adversarial gate covered mutation of `ask()` results, nested snapshot data, caller-owned snapshots after restore, constructor-supplied lifecycle objects, and the public lifecycle view; it also covered interaction ordering/tampering and malformed/duplicate evidence IDs.
+- Candidate now owns a restored lifecycle copy; the public lifecycle property returns a detached view; returned interaction/snapshot structures are deep-copied. Evidence ID structures are strictly validated.
+- Failure history remains permanent: three aliasing defects were exposed at `682b8f3`; external lifecycle aliasing was exposed at `19570ab`; a stale diagnostic expectation failed at `823be90` and was corrected in `a57c85b`. See the experiment archive and DEVELOPMENT_LOG for run IDs and classification.
+- Bounded conclusion: tested mutable alias boundaries and malformed ID cases now pass. This is still an isolated schema-v2 candidate around the existing bounded symbolic reasoner, not a foundation model or large-scale training system.
+- Next: stress-test long histories, verify failure atomicity across lifecycle and interaction streams, and inspect nested result schema strictness/replay complexity. Do not merge PR #41 without explicit approval.
