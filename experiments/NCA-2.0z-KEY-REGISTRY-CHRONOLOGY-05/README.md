@@ -45,3 +45,16 @@ If the tests expose gaps, preserve the failed run and classify each issue separa
 - Additional ordering tests: `61977943a4e1dcc06556c7bb566fe900b47349e1`.
 - Added coverage for a signature issued between revocation and later compromise, and the inverse ordering where compromise precedes revocation.
 - Exact-head Push and PR CI are pending; record their results before closing this experiment.
+
+
+## Same-day trust termination probe — failure retained and correction added
+
+- Probe commit: `eb33dd3ea44d48e2af7b509c4e51eda28d0b21f4`.
+- Added two tests for simultaneous revocation and compromise on the same date: a signature predating that date, and a signature issued on that date.
+- Push CI #47032115440 and PR CI #47032122651 both failed after 438 tests with exactly these two assertion failures:
+  - historical signature returned `VALID_PRE_REVOCATION`, while the test required an explicit simultaneous-termination status;
+  - signature issued on the cutoff date returned `KEY_REVOKED`, while the test required a status that did not arbitrarily choose one cause.
+- Classification: real status-classification ambiguity. The implementation's `min(...)` selected the first list item when dates tied, making revocation appear to have precedence solely because it was inserted first.
+- Corrective implementation commit: `737aa4230bebc9cc4452db741d839b81a8c126f7`.
+- New behavior: same-day dual termination returns `VALID_PRE_TRUST_TERMINATION` for a historically valid earlier signature after current trust ends, and `KEY_TRUST_TERMINATED` for evidence issued on/after the cutoff. The reason names both revocation and compromise.
+- Exact-SHA Push and PR CI for the correction are pending. This experiment remains open until both pass.
