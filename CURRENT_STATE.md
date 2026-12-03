@@ -333,3 +333,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Push CI #47100414602、PR CI #47100421912 均成功，同一 SHA，完整 84 步完成。
 - 不将不同路径或 source 标签等同于真实来源独立性；该结果仅验证当前符号推理与证据生命周期组合。
 - 详见 `experiments/NCA-2.0z-MULTIPATH-11/README.md`。PR #41 仍保持未合并。
+
+
+## NCA-2.0z-DUPLICATE-EVIDENCE-12 — 同命题多证据记录独立撤回
+
+- 研究问题：同一命题由不同生命周期证据记录支持时，局部撤回是否只移除指定记录的当前支持；全部撤回后是否回到 UNKNOWN；历史回答和快照是否保留当时证据边界。
+- 初始测试提交 `ac99f76e63cb918c26cecbde15ccb4ed7afc544b` 的 Push CI #47108769774 和 PR CI #47108778641 均失败（498 项测试中只有新增测试的一个断言失败）。分类为测试 oracle 缺陷：测试错误地把相同命题等同于完全相同的 Fact；Fact.key 还包含原始证据文本与来源。
+- 失败未删除，完整记录见 `experiments/NCA-2.0z-DUPLICATE-EVIDENCE-12/README.md`。
+- 修正提交 `2a6366dc24c80c324b327482653fce18009ce1cb`：只筛选 DIRECT proofs 并逐条核对 evidence ID；Push CI #47109387118 与 PR CI #47109395641 均 success，85/85。
+- 结果：撤回 source-A 后 source-B 仍能支持当前 DIRECT 结论；撤回 source-B 后状态为 UNKNOWN；历史初始回答保留两条记录的 ID，快照恢复一致。
+- 结论边界：不同记录/source 标签不证明现实世界来源独立，也不证明陈述真实。未验证自主知识发现、自然语言理解、因果推理、神经基础模型或大规模训练。
