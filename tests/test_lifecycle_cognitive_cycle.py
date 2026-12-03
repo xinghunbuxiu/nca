@@ -288,5 +288,74 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(restored.snapshot(), cycle.snapshot())
 
 
+    def test_restore_rejects_unknown_or_missing_nested_result_fields(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        mutations = (
+            lambda result: result.update({"unexpected": True}),
+            lambda result: result.pop("status"),
+        )
+        for mutate in mutations:
+            snapshot = cycle.snapshot()
+            mutate(snapshot["interactions"][0]["result"])
+            with self.subTest(mutate=mutate):
+                with self.assertRaises(ValueError):
+                    LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_unknown_or_missing_nested_proof_fields(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        mutations = (
+            lambda proof: proof.update({"unexpected": True}),
+            lambda proof: proof.pop("kind"),
+        )
+        for mutate in mutations:
+            snapshot = cycle.snapshot()
+            mutate(snapshot["interactions"][0]["result"]["proofs"][0])
+            with self.subTest(mutate=mutate):
+                with self.assertRaises(ValueError):
+                    LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_unknown_or_missing_nested_fact_fields(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        mutations = (
+            lambda fact: fact.update({"unexpected": True}),
+            lambda fact: fact.pop("source"),
+        )
+        for mutate in mutations:
+            snapshot = cycle.snapshot()
+            fact = snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]
+            mutate(fact)
+            with self.subTest(mutate=mutate):
+                with self.assertRaises(ValueError):
+                    LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_malformed_proof_container_shapes(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        for malformed in ("not-a-proof", {"facts": "not-a-list"}):
+            snapshot = cycle.snapshot()
+            snapshot["interactions"][0]["result"]["proofs"] = [malformed]
+            with self.subTest(malformed=malformed):
+                with self.assertRaises(ValueError):
+                    LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_noncanonical_interaction_evidence_id_order(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.observe("树属于植物。", "source-B")
+        cycle.ask("树属于植物吗？")
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][0]["evidence_ids"].reverse()
+        with self.assertRaisesRegex(ValueError, "evidence ID summary"):
+            LifecycleCognitiveCycle.restore(snapshot)
+
+
+
 if __name__ == "__main__":
     unittest.main()
