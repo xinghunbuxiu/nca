@@ -340,3 +340,21 @@ The preceding chronology archive, current-state, and development-log updates all
 
 ### Bounded conclusion and next work
 The exact-head CI validates these tested alias boundaries and adversarial input cases only. It does not prove universal immutability or broader cognitive capability. Next, run long-history stress and failure-atomicity tests across both event streams; inspect nested result schema strictness and replay complexity. Preserve all failures as append-only experiment history. PR #41 remains open/unmerged.
+
+
+## 2026-12-03 — NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08 long-history stress
+
+### Optimization review
+- Reviewed historical replay cost in `nca/lifecycle_cognitive_cycle.py`. The prior validator rescanned event prefixes and rebuilt the evidence-record lookup for each interaction.
+- Commit `fc89808969e54d06d8684504e667540abc9e46c0` now builds the record lookup once, advances ACTIVE evidence incrementally across ordered lifecycle boundaries, and reuses the historical memory view for interactions sharing a boundary.
+- The validator still reruns the inference engine independently for every historical answer and compares the full result. This avoids using cached answers as inference inputs.
+- This removes repeated prefix scans and redundant lookup construction; it is not a claim of linear total runtime or production throughput.
+
+### Stress test and retained failure
+- Stress test commit `99325856dcd8ca362a8303aadb910cd65151b5a4` added four tests: 500 evidence records with 250 retractions and one correction; snapshot/restore across answer boundaries; tampered historical evidence reference; tampered event order; and distinct repeated same-boundary audit interactions.
+- Push CI #47083295859 and PR CI #47083305268 failed because the tampered-proof test expected the later `historical answer` diagnostic. Restore correctly rejected the earlier evidence-ID summary/proof mismatch. Classified as a test-oracle precedence mismatch, not an implementation defect.
+- Corrected expectation commit `52dbe00ca92929667117e2a507e44e2664db5924` expects `evidence ID summary does not match its proofs`.
+- Exact-SHA Push CI #47083567604 and PR CI #47083578955 both succeeded against `52dbe00ca92929667117e2a507e44e2664db5924`.
+
+### Conclusion and next gate
+The enumerated deterministic stress, restore, repeated-boundary, and tamper cases pass. The initial failing test run remains part of the permanent record in `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`; the corrected pass does not erase it. The candidate remains an isolated integration around the bounded symbolic reasoner, not a general learning model or large-scale training system. Next, test nested snapshot/result mutation and interaction-boundary adversarial cases without brittle timing thresholds. PR #41 remains open and unmerged.
