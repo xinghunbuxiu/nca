@@ -127,6 +127,33 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "boundaries must be ordered"):
             LifecycleCognitiveCycle.restore(snapshot)
 
+    def test_mutating_ask_result_does_not_mutate_recorded_history(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        result = cycle.ask("树属于植物吗？")
+        expected = copy.deepcopy(cycle.interactions[0]["result"])
+        result["proofs"][0]["facts"][0]["evidence_ids"].clear()
+        self.assertEqual(cycle.interactions[0]["result"], expected)
+
+    def test_mutating_snapshot_does_not_mutate_cycle_history(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        expected = copy.deepcopy(cycle.interactions[0]["result"])
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
+        self.assertEqual(cycle.interactions[0]["result"], expected)
+
+    def test_restore_detaches_from_caller_snapshot(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        snapshot = cycle.snapshot()
+        restored = LifecycleCognitiveCycle.restore(snapshot)
+        expected = copy.deepcopy(restored.interactions[0]["result"])
+        snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
+        self.assertEqual(restored.interactions[0]["result"], expected)
+
     def test_heldout_composition_works_after_correction_without_old_edge(self):
         cycle = LifecycleCognitiveCycle()
         old = cycle.observe("蕨类属于动物。", "source-A")
