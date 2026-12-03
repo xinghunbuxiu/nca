@@ -163,6 +163,46 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"].clear()
         self.assertEqual(restored.interactions[0]["result"], expected)
 
+    def test_restore_rejects_duplicate_or_reordered_interaction_sequence(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        cycle.ask("树属于植物吗？")
+        for sequence in (1, 3):
+            snapshot = cycle.snapshot()
+            snapshot["interactions"][1]["sequence"] = sequence
+            with self.assertRaisesRegex(ValueError, "invalid cognitive interaction event fields"):
+                LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_tampered_question_or_answer(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        for field, value in (("question", "树属于动物吗？"), ("status", "UNKNOWN")):
+            snapshot = cycle.snapshot()
+            snapshot["interactions"][0][field] = value
+            with self.assertRaises(ValueError):
+                LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_malformed_unhashable_evidence_id(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"] = [[]]
+        with self.assertRaises(ValueError):
+            LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_duplicate_evidence_ids_in_proof(self):
+        cycle = LifecycleCognitiveCycle()
+        observed = cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        snapshot = cycle.snapshot()
+        fact = snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]
+        fact["evidence_ids"] = [observed["evidence_id"], observed["evidence_id"]]
+        with self.assertRaises(ValueError):
+            LifecycleCognitiveCycle.restore(snapshot)
+
     def test_heldout_composition_works_after_correction_without_old_edge(self):
         cycle = LifecycleCognitiveCycle()
         old = cycle.observe("蕨类属于动物。", "source-A")
