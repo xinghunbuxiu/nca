@@ -206,3 +206,13 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Fix `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a`: reject status dates before activation; classify historical/current trust using the earliest trust-ending date.
 - Expanded regression tests `61977943a4e1dcc06556c7bb566fe900b47349e1` cover signatures between cutoffs and the inverse ordering.
 - Exact corrected-head CI pending. Do not close the experiment until Push and PR CI both pass.
+
+
+
+## 2026-12-03 — same-day key trust termination ambiguity
+
+- Probe commit `eb33dd3ea44d48e2af7b509c4e51eda28d0b21f4` added two tests for identical revocation and compromise dates.
+- Push CI #47032115440 and PR CI #47032122651 failed after 438 tests with two failures: the verifier arbitrarily returned revocation-specific statuses because the minimum-date selection retained the first list item on a tie.
+- Classification: implementation status-classification defect. The test correctly identified an ambiguous timeline; no unique earliest cause exists when dates are equal.
+- Fix commit `737aa4230bebc9cc4452db741d839b81a8c126f7` returns `VALID_PRE_TRUST_TERMINATION` for a pre-cutoff signature when trust has since ended, and `KEY_TRUST_TERMINATED` for a signature issued on/after the shared cutoff. Both reasons name both causes.
+- Exact corrected-head CI is pending. Earlier failed runs remain part of the permanent experiment history.
