@@ -307,3 +307,16 @@ The preceding chronology archive, current-state, and development-log updates all
 - Added five follow-up tests for correction/re-inference using replacement IDs, snapshot/restore, retraction persistence, failed-correction atomicity, and stale proof rejection.
 - Test commit `d47daf1a2ec3ff3b290e61b7dde37767ad1c0803`: Push CI #47045180534 and PR CI #47045173309 both passed. Combined with the first six cases (Push #47044278740 / PR #47044276726), 11 focused cases passed.
 - Archive and current-state record updated. This remains an isolated provenance projection prototype, not a completed CognitiveCycle integration.
+
+
+
+
+## 2026-12-03 — NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07 exact-head result
+
+- Added isolated candidate `nca/lifecycle_cognitive_cycle.py` with schema-v2 snapshots; legacy `CognitiveCycle` remains unchanged.
+- Thirteen focused tests cover legacy compatibility, stable proof evidence IDs, duplicate-observation provenance, retraction/correction, conflict recomputation, source scoping, atomic correction failure, snapshot/restore, historical-boundary validation, and held-out composition after correction.
+- Critical replay hardening reconstructs the ACTIVE evidence projection at each historical answer's recorded lifecycle event sequence, reruns the existing `InferenceEngine`, reattaches stable IDs, and compares the full recomputed result to the stored answer.
+- Exact candidate HEAD `1e703ca64cee5af9658f128b1076f6f87abf5e3e`: Push CI #47056136224 and PR CI #47056142996 both passed.
+- Permanent archive: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07/README.md`.
+- This remains an isolated research candidate. It does not replace the legacy cycle or demonstrate general learning, truth discovery, a foundation model, or large-scale training readiness.
+- Next adversarial gate: nested schema/type strictness, interaction duplication/reordering, question/result/proof tampering, malformed evidence IDs, atomicity across both streams, and replay cost for long histories.
