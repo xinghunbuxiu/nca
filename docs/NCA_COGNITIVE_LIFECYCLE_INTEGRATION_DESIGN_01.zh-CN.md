@@ -107,3 +107,57 @@ NCA-2.0x/2.0y 已有一个范围受限的符号认知循环：输入解析、带
 5. 实现范围不扩展到密码学、分布式系统或无关模块。
 
 本文件本身只是设计审查产物，不代表集成已经实现或通过。
+
+
+## 9. 第二轮代码级设计审查：新增的关键约束
+
+审查了当前 `nca/cognitive_cycle.py`、`nca/evidence_lifecycle.py`、`nca/facts.py`、`nca/inference.py` 及现有认知循环测试后，补充以下约束。此审查仍不修改生产代码。
+
+### 9.1 证明必须能回指稳定的 evidence_id
+
+当前 `InferenceEngine` 的 proof 只序列化 `Fact`（包含原句和 source），不包含 `EvidenceRecord.evidence_id`。这不足以证明某个推理具体依赖了生命周期账本中的哪一条记录，尤其当同一来源重复观察同一事实时。
+
+集成实现必须为每个 proof fact 附带稳定的 `evidence_ids`（允许一个完全相同的 Fact 对应多个记录 ID），并且这些 ID 必须都存在于当前快照且处于 ACTIVE 状态。不能仅凭 source 字符串推断证据身份。撤回/修正后重新询问，新的 proof 不得引用已关闭的 ID。
+
+### 9.2 活动投影与重复观察的语义
+
+`Fact.key()` 包含 subject、relation、object、polarity、evidence 原句和 source；因此不同来源的同命题和同来源不同原句会保留为不同 Fact。完全相同的原句和来源会被 `FactMemory` 去重。集成层必须保留所有 EvidenceRecord 和事件，但不能把重复记录数量当作独立来源数量，也不能因投影去重丢失 evidence_id 映射。
+
+### 9.3 认知事件不得缓存权威答案
+
+`QUESTION_ANSWERED` 事件可以保存问题、状态、证明摘要和 evidence_id 引用，用于审计历史当时的回答；但每次新问答必须从当前 ACTIVE 投影重新执行推理。历史答案不能作为未来推理输入，旧 proof 也不能被静默改写成新 proof。
+
+### 9.4 明确的候选 API 与快照契约
+
+候选接口（最终命名可在实现前调整）：
+- `observe(text, source) -> {status, evidence_id, ...}`
+- `retract(evidence_id, reason) -> {status, evidence_id}`
+- `correct(evidence_id, replacement, source, reason) -> {status, old_evidence_id, new_evidence_id}`
+- `ask(question) -> {status, ..., proofs: [... evidence_ids ...]}`
+
+候选 schema v2 至少包含：
+- `schema_version: 2`
+- 完整的 EvidenceLifecycle snapshot（records + lifecycle events）
+- 单独的认知交互事件列表（连续序号；不重复拥有观察事实）
+
+v1 快照迁移只能从现有事实构造明确标注的迁移观察；不能恢复历史上未保存的原始句子、重复观察、真实观察顺序或来源变更。v1 原始数据必须保留，迁移结果必须标记为非无损迁移；默认不自动迁移。
+
+### 9.5 具体回归测试名称（实现前冻结的候选集合）
+
+- `test_existing_cognitive_cycle_v1_behavior_unchanged`
+- `test_integrated_cycle_emits_stable_evidence_ids_in_direct_proofs`
+- `test_integrated_cycle_emits_all_ids_for_duplicate_identical_observations`
+- `test_retract_removes_only_target_evidence_from_new_proofs`
+- `test_correct_reinference_uses_replacement_evidence_id`
+- `test_retracted_evidence_never_reappears_after_snapshot_restore`
+- `test_independent_source_remains_after_other_source_retraction`
+- `test_conflict_and_unknown_are_recomputed_from_active_projection`
+- `test_failed_correction_is_atomic_for_records_and_both_event_streams`
+- `test_snapshot_restore_preserves_lifecycle_and_interaction_history`
+- `test_snapshot_rejects_invalid_cross_references_and_closed_proof_ids`
+- `test_v1_snapshot_is_not_silently_promoted_to_lossless_v2`
+- `test_heldout_composition_after_correction_uses_only_active_evidence`
+
+### 9.6 实现门槛更新
+
+在开始生产模块改动前，必须先通过一次小型原型证明：proof 的 evidence_id 映射不会丢失多来源记录；撤回后重新推理不会复用旧 proof；快照恢复不会让关闭证据重新进入活动投影。若这三项无法在不改变既有推理规则的情况下实现，应停止并重新设计，而不是扩大推理引擎范围。
