@@ -384,3 +384,25 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 
 ### 结论边界
 该实验验证既有 IS_A 传递规则与生命周期机制的组合，不证明自动知识发现、自然语言泛化、统计学习、因果推理或通用智能。完整记录见 `experiments/NCA-2.0z-MULTIHOP-LIFECYCLE-09/README.md`。PR #41 保持未合并。
+
+
+## 2026-12-03 — NCA-2.0z 测试发现缺陷审计与多路径推理
+
+### 测试发现缺陷：保留原始错误
+
+- 审查多跳测试文件时发现，提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 的两个新增测试位于 `if __name__ == "__main__": unittest.main()` 之后，且不在测试类内；标准 unittest discovery 不会发现它们。
+- 因此 Push CI #47096269017 和 PR CI #47096277225 的成功不能作为这两个测试已执行的证据。这是测试组织缺陷，不能包装为推理实现通过。
+- 修正提交 `c68951a969b1bf00903d41937419353b938d0fcd` 将测试移入 `LifecycleCognitiveCycleTests`，main guard 移至文件末尾。Push CI #47099423946、PR CI #47099430868 均对同一 SHA 成功，85/85 步。
+- 永久记录：`experiments/NCA-2.0z-TEST-DISCOVERY-10/README.md`。
+
+### 多路径推理实验
+
+- 测试提交 `9f2a0392b3ed6e9b716712442ab8f0746fcde02a` 新增双路径证明测试：路径 A 与路径 B 分别由两条 IS_A 事实组成，均指向同一结论。
+- 撤回路径 A 的一个前提后，当前答案仍为 DERIVED，且只保留路径 B 的证据 ID；撤回路径 B 的前提后答案为 UNKNOWN。
+- 快照恢复保留初始双路径历史证明、单路径历史证明及最终 UNKNOWN 历史回答。
+- Push CI #47100414602、PR CI #47100421912 均对同一 SHA 成功，完整 84 步完成。
+- 永久记录：`experiments/NCA-2.0z-MULTIPATH-11/README.md`。
+
+### 结论边界与下一步
+
+本轮验证的是有限 IS_A 传递规则下的多路径证明枚举、局部证据撤回和历史回放。不同证据路径不等于独立采集来源，也不证明来源真实、陈述为真或具备自动知识发现能力。下一轮优先测试正反证据并存时的冲突识别，以及证据不足时 UNKNOWN 边界是否稳定；不扩张到与认知目标无关的基础设施。PR #41 仍保持开放且未合并。
