@@ -374,3 +374,13 @@ The enumerated deterministic stress, restore, repeated-boundary, and tamper case
 
 ### Bounded conclusion and next gate
 The tested float, bool, and string schema-version impostors are rejected by the corrected restore boundary. Nested snapshot/result schema strictness remains a separate open test surface. Continue with adversarial nested mutation and interaction-boundary cases; preserve failures and avoid brittle timing thresholds. This is a software-integrity result, not evidence of general learning or model-scale readiness. PR #41 remains open and unmerged.
+
+## NCA-2.0z-MULTIHOP-LIFECYCLE-09 — 多跳推理的证据生命周期
+
+### 实验与结果
+- 提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 新增两个测试：多跳证明在撤回后保持历史 provenance、纠错只影响新推理且旧证据不再被引用。
+- Push CI #47096269017 与 PR CI #47096277225 均成功，且对应同一提交 SHA。
+- 关键观察：旧交互证明按回答时的生命周期边界重算验证；当前问题只使用当前 ACTIVE 证据。
+
+### 结论边界
+该实验验证既有 IS_A 传递规则与生命周期机制的组合，不证明自动知识发现、自然语言泛化、统计学习、因果推理或通用智能。完整记录见 `experiments/NCA-2.0z-MULTIHOP-LIFECYCLE-09/README.md`。PR #41 保持未合并。
