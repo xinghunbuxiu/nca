@@ -79,3 +79,12 @@ If the tests expose gaps, preserve the failed run and classify each issue separa
 - The strict-date correction is validated by the complete CI workflow on both push and pull-request paths. The seven failures from probe commit `36589336501facd7ad117f867472977b79656d8d` remain recorded above and are not overwritten.
 - Archive update commit `0249a3c4780702ccf56cfdfb3fa0bc07ca0442e8` passed Push CI #47035458738.
 - This closes the strict-format correction check, not the entire key-registry chronology research area; additional malformed-date boundary probes remain planned.
+
+
+## Impossible-date and leap-day boundary probe — exact-head validation passed
+
+- Test-only boundary probe commit: `35e79df9a60d03f3422f0c0eda4336e944e5a4dc`.
+- Added checks that impossible calendar dates are rejected in registry status dates; non-string values are rejected at registry, envelope-creation, and verifier date entry points; 2024-02-29 is accepted while 2025-02-29 is rejected; and an envelope carrying an impossible issued date verifies as `INVALID_PAYLOAD`.
+- Exact-SHA Push CI #47036255424 and PR CI #47036258541 both passed.
+- The implementation's strict lexical `YYYY-MM-DD` parser delegates calendar validity to `date.fromisoformat`, so impossible dates are rejected; verifier parsing classifies an invalid envelope issue date as `INVALID_PAYLOAD`.
+- This closes the current date-format/calendar-boundary probe set. It does not establish trusted wall-clock time, trusted timestamps, key custody, identity uniqueness, or independent trust governance.
