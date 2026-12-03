@@ -275,3 +275,10 @@ The preceding chronology archive, current-state, and development-log updates all
 - The design proposes one authoritative evidence history, ACTIVE-only inference projection, separate lifecycle and cognitive-interaction event streams, and an explicit non-lossless migration warning for old schema-v1 snapshots.
 - It defines acceptance tests for correction/retraction followed by re-inference, provenance, conflict/UNKNOWN, multi-source scope, atomic failure, snapshot restoration, adversarial event replay, and held-out composition.
 - No production code was modified. No integrated lifecycle capability is claimed. The next implementation requires review of the design and test matrix first.
+
+
+### Direction-audit documentation amendment
+
+- README research-status paragraph was stale and still led with NCA-2.0p diagnostics despite the validated 2.0x/2.0y work and 2.0z evidence-lifecycle branch. Updated it to distinguish the bounded symbolic cognitive baseline, held-out synthetic composition, supporting evidence-integrity infrastructure, separate numeric concept research, and the design-only next step.
+- README update commit: `d770ee823f948f374572716fefb584553049a033`.
+- This is a documentation alignment correction; it does not change implementation or capability claims.
