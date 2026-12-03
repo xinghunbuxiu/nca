@@ -423,3 +423,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 精确代码提交 `0818c7f3ca35e05075cb079ef5f262df40cb72c7`：Push #47110953282 与 PR #47110963002 均成功，85/85。
 - 永久实验档案：`experiments/NCA-2.0z-NEGATIVE-INHERITANCE-13/README.md`。
 - 该实验锁定当前规则的保守边界，不把否定属性自动推广到子类；不据此声称一般语义理解或现实属性推理。
+
+
+## 2026-12-03 — NCA-2.0z-ORDER-INVARIANCE-14 证据输入顺序不变性
+
+- 测试提交 `936ab6ef28fdd650429fd4085c2429f7338904a8` 新增 `test_conflict_and_proof_paths_are_invariant_to_evidence_insertion_order`。
+- 固定五条蕨类/植物/水的合成证据，分别按正序、逆序和交错顺序输入。三种顺序查询“蕨类需要水吗？”均得到 CONFLICT 且 polarity=None。
+- 规范化证明集合在三种顺序下完全一致：两条正向派生路径和一条直接负向证据；同时核对 evidence ID 到来源标签的映射，并验证每次 snapshot/restore。
+- Push CI #47130677031 与 PR CI #47130690348 均对同一精确 SHA 成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-ORDER-INVARIANCE-14/README.md`。本实验是固定小样本确定性测试，不证明现实来源独立或一般化认知能力；历史失败仍按原档案保留。
