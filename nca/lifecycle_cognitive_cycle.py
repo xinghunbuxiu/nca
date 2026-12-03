@@ -5,6 +5,8 @@ answers are audit records only; every new answer is recomputed from ACTIVE evide
 """
 from __future__ import annotations
 
+from copy import deepcopy
+
 from .evidence_lifecycle import EvidenceLifecycle
 from .evidence_projection import EvidenceProjection
 from .facts import Fact, FactMemory
@@ -34,8 +36,13 @@ class LifecycleCognitiveCycle:
 
     def __init__(self, lifecycle: EvidenceLifecycle | None = None, interactions=()):
         self.lifecycle = lifecycle if lifecycle is not None else EvidenceLifecycle()
-        self.interactions = [dict(item) for item in interactions]
+        self._interactions = deepcopy(list(interactions))
         self._validate_interactions()
+
+    @property
+    def interactions(self) -> list[dict]:
+        """Return a detached view so callers cannot mutate recorded history."""
+        return deepcopy(self._interactions)
 
     def observe(self, text: str, source: str = "user") -> dict:
         return self.lifecycle.observe(text, source)
@@ -55,7 +62,7 @@ class LifecycleCognitiveCycle:
         result["proofs"] = projection.annotate_proofs(result.get("proofs", []))
         ids = sorted({evidence_id for proof in result["proofs"]
                       for fact in proof["facts"] for evidence_id in fact["evidence_ids"]})
-        self.interactions.append({
+        self._interactions.append({
             "sequence": len(self.interactions) + 1,
             "type": "QUESTION_ANSWERED",
             "question": question,
@@ -64,7 +71,7 @@ class LifecycleCognitiveCycle:
             "evidence_ids": ids,
             "result": result,
         })
-        return result
+        return deepcopy(result)
 
     def _validate_interactions(self) -> None:
         expected_fields = {
@@ -72,7 +79,7 @@ class LifecycleCognitiveCycle:
             "lifecycle_event_sequence", "evidence_ids", "result",
         }
         previous_lifecycle_sequence = 0
-        for index, event in enumerate(self.interactions, start=1):
+        for index, event in enumerate(self._interactions, start=1):
             if not isinstance(event, dict) or set(event) != expected_fields:
                 raise ValueError("invalid cognitive interaction event schema")
             if (type(event["sequence"]) is not int or event["sequence"] != index
@@ -133,7 +140,7 @@ class LifecycleCognitiveCycle:
         return {
             "schema_version": SCHEMA_VERSION,
             "lifecycle": self.lifecycle.snapshot(),
-            "interactions": [dict(item) for item in self.interactions],
+            "interactions": deepcopy(self._interactions),
         }
 
     @classmethod
