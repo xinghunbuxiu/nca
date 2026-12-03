@@ -309,3 +309,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Exact-head Push CI #47086193266 and PR CI #47086202927 both succeeded against the same SHA.
 - The failed probe and fix are permanently recorded in experiment 08. This closes only the tested schema-version type boundary, not all nested snapshot validation.
 - Next: adversarial nested snapshot/result mutation and interaction-boundary testing. PR #41 remains open and unmerged.
+
+## NCA-2.0z-MULTIHOP-LIFECYCLE-09 — 多跳推理生命周期验证
+
+- 新增多跳 provenance 测试：两条 IS_A 前提分别绑定稳定 evidence ID；撤回前提后新答案转为 UNKNOWN，历史 DERIVED 证明仍保留。
+- 新增纠错测试：替换旧前提后，新推理不得引用旧 evidence ID；补齐新链路后才重新 DERIVED。
+- 提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 的 Push CI #47096269017、PR CI #47096277225 均成功，验证同一 SHA。
+- 实验档案：`experiments/NCA-2.0z-MULTIHOP-LIFECYCLE-09/README.md`。
+- 结论仅限既有符号规则与证据生命周期的组合行为；不代表通用语言学习或大规模训练就绪。PR #41 仍未合并。
