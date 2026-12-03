@@ -52,3 +52,11 @@ A signed tail after the latest checkpoint remains explicitly unanchored. If both
 
 ## Non-goals
 No production cognitive-cycle integration, no changes to inference/fusion/learning behavior, no merge of PR #41, and no claim of tamper-proof or truth-verifying cognition.
+
+
+## Dated failure record — 2026-12-03
+
+- Initial test commit `d61ab8e954a27a2c41c2c25c29ef344e0ec66759` failed Push CI #47013629945. The new truncation test wrote the two-character sequence `\\n` rather than a real newline; `read_envelope_log` correctly rejected the malformed JSONL line as incomplete. 426 tests ran with one error. This was a test-fixture defect, not a ledger-integrity failure.
+- Corrected test commit: `fa4c433648a0098ae3d27712040f7344e8975029`. It writes a real newline and asserts the truncated ledger no longer matches the lifecycle event sequence.
+- A separate verifier correction in `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` preserves explicit ledger/checkpoint failure statuses (including `CHECKPOINT_MISMATCH`) instead of masking them as a generic event mismatch.
+- The failed run remains permanent evidence. Final verification is pending exact-SHA Push and PR CI for the corrected test head and the subsequent experiment archive commit.
