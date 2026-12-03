@@ -373,3 +373,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 提问前后 lifecycle snapshot 完全一致，重复提问不产生生命周期事件变化；snapshot/restore 完整一致。
 - 永久档案：`experiments/NCA-2.0z-QUESTION-ORDER-15/README.md`。
 - 结论仅限固定知识集与问题集，不代表开放域、并发或一般认知能力。PR #41 仍开放且未合并。
+
+
+## NCA-2.0z-HISTORICAL-BOUNDARY-16 — 历史回答证据边界篡改
+
+- 精确代码/测试 HEAD：`d686981db14367623880fc9e106054ab80992d79`。
+- 测试先记录“树需要水吗？”的 DIRECT 历史回答，再加入相反证据，使后续查询成为 CONFLICT；随后将早期交互的 lifecycle-event boundary 篡改到冲突证据之后，要求 restore 拒绝该快照。
+- Push CI #47137772727、PR CI #47137792878 均 success，85/85 steps，针对同一 SHA。
+- 结果：恢复过程按伪造边界重建证据并重新计算历史答案，发现与保存的 DIRECT 结果不一致，因此拒绝快照。
+- 永久档案：`experiments/NCA-2.0z-HISTORICAL-BOUNDARY-16/README.md`。
+- 结论仅覆盖当前隔离候选和这一种边界篡改；不证明防篡改存储、可信时间、外部锚定、来源真实性、分布式一致性或一般认知能力。PR #41 仍开放且未合并。
