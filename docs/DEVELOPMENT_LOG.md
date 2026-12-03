@@ -1,5 +1,3 @@
-[object Object]
-
 ## 2026-12-02 — NCA-2.0v protocol decomposition
 
 ### Question
@@ -225,3 +223,13 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Classification: genuine date-input validation defect, not infrastructure or test-fixture failure.
 - Corrected in `d5f55939f0d3287bfd961895d15d6230dff47b36`: enforce lexical `YYYY-MM-DD`, validate calendar correctness and canonical round-trip, and treat only `None` as an absent optional trust date.
 - Exact corrected-head Push/PR CI is pending. The original failing run IDs and assertions are retained here and in the permanent experiment archive.
+
+
+### 2026-12-03 — strict key-date correction exact-head CI
+
+- Corrective code commit `d5f55939f0d3287bfd961895d15d6230dff47b36` passed Push CI #47035356745 and PR CI #47035363445.
+- Archive commit `0249a3c4780702ccf56cfdfb3fa0bc07ca0442e8` passed Push CI #47035458738.
+- Development-log commit `f7995979ce3790b6e37605b8b5c0f150e180957d` passed Push CI #47035465923 and PR CI #47035468248.
+- Current-state commit `eece4bd5036d2eff1569f7001ae69880ec1efeaa` passed Push CI #47035497504 and PR CI #47035505707.
+- The initial strict-date probe failures remain preserved; these successful runs validate the correction and its documentation rather than replacing the negative result.
+- Follow-up boundary probes will cover impossible calendar dates, non-string date inputs, leap-day validity, and malformed dates at every public entry point.
