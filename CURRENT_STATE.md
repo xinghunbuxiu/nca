@@ -119,3 +119,13 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Duplicate OBSERVED event was rejected, but creation-order validation ran before duplicate-introduction detection. The same failure persisted on later heads `418afa20b4a720089836a69878fe1c732e9ab4dc` and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877`; see experiment archive amendment for exact runs and classification.
 - Fix commit: `13928c6d9620cd6dbf9a356798becb03c0039a9f`, with duplicate detection now preceding sequential-ID validation.
 - Archive and development log amended without replacing the original failed results. Exact-SHA Push/PR CI for the fix is still required; do not mark this experiment passed yet.
+
+
+### NCA-2.0z-EVENT-ANCHOR-03 — signed lifecycle event ledger integration
+
+- New isolated adapter `nca/evidence_lifecycle_ledger.py` maps one lifecycle event to one signed Ed25519 ledger envelope, reusing `nca/signatures.py` and `nca/ledger.py`; no second hash-chain implementation was introduced.
+- New tests in `tests/test_evidence_lifecycle_ledger.py` cover rejected-only event omission, no-checkpoint vs anchored status, idempotent append, divergent history refusal, and truncation below a signed checkpoint.
+- Initial test commit `d61ab8e954a27a2c41c2c25c29ef344e0ec66759` failed Push CI #47013629945 (426 tests, one error) due to a test fixture writing a literal backslash-n instead of a newline. This is preserved in the experiment archive.
+- Fixes: verifier status propagation `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85`; test fixture correction `fa4c433648a0098ae3d27712040f7344e8975029`.
+- Experiment archive: `experiments/NCA-2.0z-EVENT-ANCHOR-03/README.md`. Exact final Push/PR CI is pending; do not mark verified yet.
+- `fully_anchored` is deliberately true only when snapshot events match signed ledger entries and the external checkpoint verifier returns `ANCHORED`. A signed but uncheckpointed tail remains unanchored.
