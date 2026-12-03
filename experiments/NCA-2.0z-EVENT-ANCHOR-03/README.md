@@ -63,3 +63,12 @@ No production cognitive-cycle integration, no changes to inference/fusion/learni
 
 - The intermediate verifier-status commit `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` also failed Push CI #47013668880 and PR CI #47013677180 for the same still-unfixed newline fixture. It did not introduce a second defect; the fixture correction followed in `fa4c433648a0098ae3d27712040f7344e8975029`.
 - Added a sixth test in `d054d182e22ba336914e3c816597c3081f8fa95b`: a valid signed tail added after the latest external checkpoint must remain `UNANCHORED_TAIL` and must not set `fully_anchored`.
+
+
+## Verification amendment — 2026-12-03
+
+- Six focused tests are now present, including the additional post-checkpoint signed-tail case: a valid event appended after the latest external checkpoint must report `UNANCHORED_TAIL`, preserve `history_matches=true`, keep `fully_anchored=false`, and report one unanchored entry.
+- Exact code/test HEAD `d054d182e22ba336914e3c816597c3081f8fa95b`: Push CI #47013929645 and PR CI #47013935824 both passed. The workflow completed the full unit-test and research-evaluation pipeline, including the lifecycle evaluator/artifact steps.
+- Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push CI #47013944974 and PR CI #47013954189 both passed.
+- The initial literal-backslash-newline fixture failure remains recorded above; it is not erased by the corrected runs.
+- Conclusion: EVENT-ANCHOR-03 is verified for the tested local signed-ledger/checkpoint model. It does not prove source truth, identity uniqueness, independent checkpoint custody, or protection against compromise of both the ledger and checkpoint domains.
