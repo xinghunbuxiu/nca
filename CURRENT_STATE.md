@@ -200,3 +200,29 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Verified rejection of impossible dates (including February 30, April 31, and month 13), rejection of non-string date values at public entry points, correct leap-day handling (2024 accepted; 2025 rejected), and `INVALID_PAYLOAD` for an envelope with an impossible issued date.
 - Archive update commit `cb18cd14af092f5dcac2a35233a4ff6626dfc19b` records the full probe result. Its CI and the current-state update CI are being checked separately.
 - Date-format and calendar-boundary probes are closed for the tested entry points. Trust-time, trusted timestamp, key custody, identity uniqueness, and independent governance remain out of scope.
+
+
+## 2026-12-03 — direction audit and next-stage guardrail
+
+### Audit conclusion
+
+The active NCA direction remains consistent with `docs/ARCHITECTURE.md`, `docs/RESEARCH_PROTOCOL.md`, and the NCA-2.0x/2.0y/2.0z research boundaries: one central cognitive core; explicit evidence, concepts, hypotheses, and decisions; auditable inference; UNKNOWN when support is missing; offline CPU-first reproducibility; and no capability claim beyond measured tests.
+
+### Drift risk identified
+
+Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, key rotation, key-date chronology, and trust metadata. These are relevant to evidence provenance and audit integrity, but they are supporting infrastructure, not cognitive learning or reasoning capability. The work did not alter production cognition, and must not be counted as progress toward a completed cognitive model. Continuing to deepen key-management mechanics without a direct cognitive requirement would be scope drift relative to the architecture's instruction to prove the single-machine cognitive core first.
+
+### Guardrails from this audit
+
+1. Treat NCA-2.0z evidence lifecycle and its cryptographic adapters as supporting evidence-integrity work; keep them isolated unless a specific cognitive-cycle acceptance test requires integration.
+2. Do not start another key-registry/cryptographic-hardening branch by default. Only pursue a security follow-up when a concrete threat invalidates a required cognitive experiment or its reproducibility.
+3. Return the main research path to cognition: connect the validated evidence lifecycle semantics to the existing `CognitiveCycle` through a narrowly scoped design and adversarial test plan first; do not modify production modules until the design and acceptance criteria are reviewed.
+4. Next cognitive milestone must measure behavior beyond infrastructure: evidence correction followed by re-inference, preserved proof provenance, conflicts/UNKNOWN after correction, snapshot/restore equivalence, and held-out composition. Report accuracy, coverage, robustness, and limitations separately.
+5. Keep numeric concept discovery and symbolic Chinese fact reasoning as distinct representations until a justified bridge is experimentally specified. Do not claim a unified learner or large-scale training readiness.
+6. Preserve all failed, negative, and superseded experiments. Keep the future children's growth album grounded in archived experiments, including mistakes and uncertainty.
+
+### Exact CI closure for this audit's source records
+
+- Chronology archive update `cb18cd14af092f5dcac2a35233a4ff6626dfc19b`: Push #47036787617 and PR #47036792619 passed.
+- This current-state update `744a15669fbcee3431a38f17660aac886a5ef049`: Push #47036802237 and PR #47036810826 passed.
+- Development-log update `17aea57d5693872bb84e8c2fbb48aae8149aa2f4`: Push #47036823551 and PR #47036830270 passed.
