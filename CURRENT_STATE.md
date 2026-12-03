@@ -1,5 +1,3 @@
-[object Object]
-
 ## NCA-2.0v — cross-layer observational indistinguishability (protocol stage)
 
 - Branch: research/nca-2-0v-cross-layer-observational-indistinguishability
@@ -176,3 +174,12 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Failure classification: real status-classification ambiguity, not a fixture error.
 - Fix commit `737aa4230bebc9cc4452db741d839b81a8c126f7` introduces explicit `VALID_PRE_TRUST_TERMINATION` and `KEY_TRUST_TERMINATED` statuses when both trust-ending causes share the earliest date.
 - Exact corrected-head Push/PR CI pending. Do not close the experiment until both pass.
+
+
+## NCA-2.0z strict key-date format probe — correction awaiting CI
+
+- Probe commit `36589336501facd7ad117f867472977b79656d8d`: Push CI #47034898858 and PR CI #47034904929 both failed after 442 tests with seven failures.
+- Defects: permissive ISO parsing accepted compact/week-date forms; empty optional revocation/compromise dates were treated as absent; envelope issue and verifier as-of dates accepted non-canonical forms.
+- Classification: real input-validation defect. Failure details are preserved in `experiments/NCA-2.0z-KEY-REGISTRY-CHRONOLOGY-05/README.md` and `docs/DEVELOPMENT_LOG.md`.
+- Fix commit: `d5f55939f0d3287bfd961895d15d6230dff47b36` enforces canonical `YYYY-MM-DD` and treats only `None` as an absent optional trust date.
+- Exact-SHA Push/PR CI for the fix is pending. Do not mark this experiment closed until both pass.
