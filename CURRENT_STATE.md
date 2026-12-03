@@ -343,3 +343,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 修正提交 `2a6366dc24c80c324b327482653fce18009ce1cb`：只筛选 DIRECT proofs 并逐条核对 evidence ID；Push CI #47109387118 与 PR CI #47109395641 均 success，85/85。
 - 结果：撤回 source-A 后 source-B 仍能支持当前 DIRECT 结论；撤回 source-B 后状态为 UNKNOWN；历史初始回答保留两条记录的 ID，快照恢复一致。
 - 结论边界：不同记录/source 标签不证明现实世界来源独立，也不证明陈述真实。未验证自主知识发现、自然语言理解、因果推理、神经基础模型或大规模训练。
+
+
+## NCA-2.0z-NEGATIVE-INHERITANCE-13 — 否定属性继承边界
+
+- 研究问题：上位类的负向 REQUIRES 证据是否会被错误推广到子类。
+- 测试构造：植物不需要盐 + 蕨类属于植物，查询蕨类是否需要盐；要求 UNKNOWN。随后加入蕨类直接负向证据，要求 DIRECT/false；撤回该直接证据后再次要求 UNKNOWN。
+- 精确代码提交 `0818c7f3ca35e05075cb079ef5f262df40cb72c7`：Push CI #47110953282、PR CI #47110963002 均 success，85/85。
+- 结果：负向 REQUIRES 不从上位类自动继承；子类直接负向证据仅支持该子类命题，撤回后回到 UNKNOWN；历史回答和快照恢复一致。
+- 永久档案：`experiments/NCA-2.0z-NEGATIVE-INHERITANCE-13/README.md`。
+- 结论边界：这是当前有限规则的保守边界，不代表现实世界所有属性的通用继承规律，不证明一般语义理解、因果推理、神经基础模型或大规模训练。
