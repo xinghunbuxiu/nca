@@ -291,3 +291,12 @@ The preceding chronology archive, current-state, and development-log updates all
 - Historical answer events may preserve proof references for audit, but each new question must recompute from current ACTIVE evidence; cached answers must not become inference inputs.
 - Added concrete candidate APIs, schema-v2 snapshot fields, explicit non-lossless v1 migration constraints, and a named regression test list to the design document.
 - No production implementation was changed. This remains a design review and a narrow provenance-mapping prototype is the next gate.
+
+
+## 2026-12-03 — NCA-2.0z-PROOF-PROVENANCE-06
+
+- Added isolated active evidence projection in `nca/evidence_projection.py`; tests in `tests/test_evidence_projection.py`.
+- The prototype maps each proof fact to stable `evidence_ids`, retaining multiple IDs where FactMemory deduplicates exact repeated observations. Distinct sources remain separate; only ACTIVE records enter the projection; proof annotation rejects facts outside it.
+- Six focused tests passed. Exact test commit `4c5be8213d93233600c7bd01758be4c37d3e6f11`: Push CI #47044278740 and PR CI #47044276726 both passed.
+- Archived as `experiments/NCA-2.0z-PROOF-PROVENANCE-06/README.md`.
+- This is not yet CognitiveCycle integration and does not alter inference rules or establish a learning capability. Next gate is correction/retraction and snapshot/restore cross-reference testing.
