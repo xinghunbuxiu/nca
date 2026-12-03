@@ -138,3 +138,13 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push #47013944974 and PR #47013954189 passed.
 - The first failure was a test fixture newline-encoding defect and remains permanently documented in the experiment archive.
 - Scope: signed event-history consistency and external checkpoint status only; no claim of source truth or real-world independence.
+
+
+## NCA-2.0z EVENT-ANCHOR-03 — append-path hardening exact-head result
+
+- Exact code/test HEAD: `66937fade02fcce21e651fd9310b4d2e1838942a`.
+- Push CI #47014925061 and PR CI #47014930718 both passed.
+- The lifecycle signed-ledger focused suite has eight tests: rejected-only event omission, checkpoint gating, unanchored signed tail, invalid lifecycle mutation rejected before signing, existing signature-chain validation on idempotent append, idempotent matching prefix, divergent prefix refusal, and checkpoint truncation detection.
+- Append validates a restored lifecycle snapshot before signing and validates an existing signature chain even when the operation would append zero entries.
+- The earlier newline-fixture failure remains permanently documented. The successful exact-head run does not erase it.
+- Bounded conclusion: tested append-path consistency and signature tamper rejection are validated. No claim of source truth, trusted time, multi-writer safety, independent custody, or tamper-proof storage.
