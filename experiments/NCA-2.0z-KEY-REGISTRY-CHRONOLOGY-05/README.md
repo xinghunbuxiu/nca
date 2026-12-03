@@ -71,3 +71,11 @@ If the tests expose gaps, preserve the failed run and classify each issue separa
 - Corrective implementation commit: `d5f55939f0d3287bfd961895d15d6230dff47b36`.
 - Correction requires an exact four-digit-year `YYYY-MM-DD` lexical form and canonical round-trip; optional trust dates are absent only when `None`, not when empty.
 - Exact-SHA Push and PR CI for the correction are pending. This probe remains open until both pass.
+
+
+## Strict date-format probe — exact-head CI result
+
+- Corrective code commit `d5f55939f0d3287bfd961895d15d6230dff47b36` passed exact-SHA Push CI #47035356745 and PR CI #47035363445.
+- The strict-date correction is validated by the complete CI workflow on both push and pull-request paths. The seven failures from probe commit `36589336501facd7ad117f867472977b79656d8d` remain recorded above and are not overwritten.
+- Archive update commit `0249a3c4780702ccf56cfdfb3fa0bc07ca0442e8` passed Push CI #47035458738.
+- This closes the strict-format correction check, not the entire key-registry chronology research area; additional malformed-date boundary probes remain planned.
