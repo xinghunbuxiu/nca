@@ -353,3 +353,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 结果：负向 REQUIRES 不从上位类自动继承；子类直接负向证据仅支持该子类命题，撤回后回到 UNKNOWN；历史回答和快照恢复一致。
 - 永久档案：`experiments/NCA-2.0z-NEGATIVE-INHERITANCE-13/README.md`。
 - 结论边界：这是当前有限规则的保守边界，不代表现实世界所有属性的通用继承规律，不证明一般语义理解、因果推理、神经基础模型或大规模训练。
+
+
+## NCA-2.0z-ORDER-INVARIANCE-14 — 证据输入顺序不变性
+
+- 精确代码/测试 HEAD：`936ab6ef28fdd650429fd4085c2429f7338904a8`。
+- Push CI #47130677031 与 PR CI #47130690348 均 success，均为 85/85 steps，且针对同一 SHA。
+- 三种输入顺序（正序、逆序、交错）加载相同五条证据后，查询“蕨类需要水吗？”均得到 CONFLICT、polarity=None，规范化证明集合均为三条：两条正向派生路径与一条直接负向证据。
+- 规范化时核对事实、规则、极性和来源，并验证 evidence ID 映射；不要求不同插入顺序生成相同 ID。三种顺序均通过 snapshot/restore 一致性检查。
+- 永久档案：`experiments/NCA-2.0z-ORDER-INVARIANCE-14/README.md`。
+- 结论仅限固定五条合成证据与当前有限规则，不证明真实来源独立、陈述真实、通用语言学习、因果推理或大规模训练能力。PR #41 仍开放且未合并。
