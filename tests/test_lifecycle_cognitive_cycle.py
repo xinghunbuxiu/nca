@@ -1,0 +1,147 @@
+import copy
+import unittest
+
+from nca.cognitive_cycle import CognitiveCycle
+from nca.lifecycle_cognitive_cycle import LifecycleCognitiveCycle
+
+
+class LifecycleCognitiveCycleTests(unittest.TestCase):
+    def test_existing_v1_cycle_behavior_is_unchanged(self):
+        cycle = CognitiveCycle()
+        cycle.observe("植物属于生物。树属于植物。", "seed")
+        self.assertEqual(cycle.ask("树属于生物吗？")["status"], "DERIVED")
+        self.assertEqual(cycle.snapshot()["schema_version"], 1)
+
+    def test_direct_proof_contains_stable_evidence_id(self):
+        cycle = LifecycleCognitiveCycle()
+        observed = cycle.observe("树属于植物。", "source-A")
+        result = cycle.ask("树属于植物吗？")
+        self.assertEqual(result["proofs"][0]["facts"][0]["evidence_ids"],
+                         [observed["evidence_id"]])
+
+    def test_duplicate_identical_observations_keep_all_ids(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("树属于植物。", "source-A")
+        second = cycle.observe("树属于植物。", "source-A")
+        result = cycle.ask("树属于植物吗？")
+        self.assertEqual(result["proofs"][0]["facts"][0]["evidence_ids"],
+                         [first["evidence_id"], second["evidence_id"]])
+
+    def test_retraction_changes_new_answer_but_preserves_historical_proof(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        cycle.retract(first["evidence_id"], "withdrawn")
+        self.assertEqual(cycle.ask("树属于植物吗？")["status"], "UNKNOWN")
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.interactions[0]["status"], "DIRECT")
+        self.assertEqual(restored.interactions[0]["evidence_ids"], [first["evidence_id"]])
+        self.assertEqual(restored.ask("树属于植物吗？")["status"], "UNKNOWN")
+
+    def test_correction_reinference_uses_only_replacement_id(self):
+        cycle = LifecycleCognitiveCycle()
+        old = cycle.observe("树属于动物。", "source-A")
+        cycle.ask("树属于动物吗？")
+        corrected = cycle.correct(old["evidence_id"], "树属于植物。",
+                                  "source-B", "taxonomy correction")
+        self.assertEqual(cycle.ask("树属于动物吗？")["status"], "UNKNOWN")
+        result = cycle.ask("树属于植物吗？")
+        self.assertEqual(result["status"], "DIRECT")
+        self.assertEqual(result["proofs"][0]["facts"][0]["evidence_ids"],
+                         [corrected["new_evidence_id"]])
+
+    def test_other_source_remains_after_selected_source_retraction(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("植物属于生物。", "source-A")
+        second = cycle.observe("植物属于生物。", "source-B")
+        cycle.retract(first["evidence_id"], "withdrawn")
+        result = cycle.ask("植物属于生物吗？")
+        ids = {item for proof in result["proofs"] for fact in proof["facts"]
+               for item in fact["evidence_ids"]}
+        self.assertEqual(ids, {second["evidence_id"]})
+
+    def test_conflict_is_recomputed_from_active_projection(self):
+        cycle = LifecycleCognitiveCycle()
+        positive = cycle.observe("树需要水。", "source-A")
+        cycle.observe("树不需要水。", "source-B")
+        self.assertEqual(cycle.ask("树需要水吗？")["status"], "CONFLICT")
+        cycle.retract(positive["evidence_id"], "withdrawn")
+        result = cycle.ask("树需要水吗？")
+        self.assertEqual(result["status"], "DIRECT")
+        self.assertFalse(result["polarity"])
+
+    def test_failed_correction_is_atomic_for_both_streams(self):
+        cycle = LifecycleCognitiveCycle()
+        old = cycle.observe("树属于动物。", "source-A")
+        before = cycle.snapshot()
+        with self.assertRaises(ValueError):
+            cycle.correct(old["evidence_id"], "树可能喜欢音乐。",
+                          "source-A", "unsupported")
+        self.assertEqual(cycle.snapshot(), before)
+
+    def test_snapshot_restore_preserves_both_histories(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("植物属于生物。", "source-A")
+        cycle.observe("树属于植物。", "source-B")
+        cycle.ask("树属于生物吗？")
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+        self.assertEqual(restored.ask("树属于生物吗？")["status"], "DERIVED")
+
+    def test_restore_rejects_historical_proof_id_not_active_at_answer_time(self):
+        cycle = LifecycleCognitiveCycle()
+        observed = cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        cycle.retract(observed["evidence_id"], "withdrawn")
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][0]["result"]["proofs"][0]["facts"][0]["evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "lacks evidence IDs"):
+            LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_proof_that_uses_evidence_added_after_answer(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.ask("树属于植物吗？")
+        observed = cycle.observe("树属于植物。", "source-A")
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][0]["result"]["status"] = "DIRECT"
+        snapshot["interactions"][0]["status"] = "DIRECT"
+        snapshot["interactions"][0]["result"]["proofs"] = [{
+            "kind": "DIRECT", "polarity": True, "facts": [{
+                "subject": "树", "relation": "IS_A", "object": "植物",
+                "polarity": True, "evidence": "树属于植物。", "source": "source-A",
+                "evidence_ids": [observed["evidence_id"]],
+            }]
+        }]
+        snapshot["interactions"][0]["evidence_ids"] = [observed["evidence_id"]]
+        with self.assertRaisesRegex(ValueError, "not active at answer time"):
+            LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_restore_rejects_non_monotonic_lifecycle_boundaries(self):
+        cycle = LifecycleCognitiveCycle()
+        cycle.observe("树属于植物。", "source-A")
+        cycle.ask("树属于植物吗？")
+        cycle.observe("植物属于生物。", "source-B")
+        cycle.ask("树属于生物吗？")
+        snapshot = cycle.snapshot()
+        snapshot["interactions"][1]["lifecycle_event_sequence"] = 0
+        with self.assertRaisesRegex(ValueError, "boundaries must be ordered"):
+            LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_heldout_composition_works_after_correction_without_old_edge(self):
+        cycle = LifecycleCognitiveCycle()
+        old = cycle.observe("蕨类属于动物。", "source-A")
+        cycle.observe("树属于植物。", "source-B")
+        cycle.correct(old["evidence_id"], "蕨类属于植物。", "source-C",
+                      "corrected taxonomy")
+        result = cycle.ask("蕨类属于生物吗？")
+        self.assertEqual(result["status"], "UNKNOWN")
+        cycle.observe("植物属于生物。", "source-D")
+        result = cycle.ask("蕨类属于生物吗？")
+        self.assertEqual(result["status"], "DERIVED")
+        used = {item for proof in result["proofs"] for fact in proof["facts"]
+                for item in fact["evidence_ids"]}
+        self.assertNotIn(old["evidence_id"], used)
+
+
+if __name__ == "__main__":
+    unittest.main()
