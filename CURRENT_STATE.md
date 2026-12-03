@@ -148,3 +148,12 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Append validates a restored lifecycle snapshot before signing and validates an existing signature chain even when the operation would append zero entries.
 - The earlier newline-fixture failure remains permanently documented. The successful exact-head run does not erase it.
 - Bounded conclusion: tested append-path consistency and signature tamper rejection are validated. No claim of source truth, trusted time, multi-writer safety, independent custody, or tamper-proof storage.
+
+
+## NCA-2.0z-KEY-ROTATION-04 — exact-head verification
+
+- Permanent record: `experiments/NCA-2.0z-KEY-ROTATION-04/README.md`.
+- Initial test-oracle commit `9ffd5c1b01e819e15259b026dac2c05683e28a84` failed Push CI #47017802744 after 431 tests with two incorrect expected-status assertions. The verifier correctly returned `VALID_PRE_REVOCATION` and `VALID_PRE_COMPROMISE`; the test incorrectly expected the key-record field names. This is classified as a test-oracle defect and is preserved.
+- Corrected exact HEAD `1d43b09045b28eae574582e3de146d3dbb14be56`: Push CI #47017813313 and PR CI #47017819878 both passed.
+- The experiment demonstrates separate status dimensions: historical signature validity, current key trust, and external history anchoring. Old pre-revocation/pre-compromise signatures remain historically checkable while `trusted_now=False`; the replacement active key is `VALID` and currently trusted. Matching lifecycle history with a valid external checkpoint reports `ANCHORED`.
+- Anchoring does not prove source-statement truth, trusted time, secure key custody, identity uniqueness, or independent checkpoint custody. This is not a new cognition capability and does not imply production integration.
