@@ -192,3 +192,11 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Development log commit `f7995979ce3790b6e37605b8b5c0f150e180957d` passed Push CI #47035465923 and PR CI #47035468248.
 - This state update's prior commit `eece4bd5036d2eff1569f7001ae69880ec1efeaa` passed Push CI #47035497504 and PR CI #47035505707.
 - The four strict-format defect groups are corrected and exact-head validated. Further boundary tests for invalid calendar dates, non-string inputs, and leap days remain open.
+
+
+## NCA-2.0z KEY-REGISTRY-CHRONOLOGY-05 — calendar boundary validation passed
+
+- Boundary probe commit `35e79df9a60d03f3422f0c0eda4336e944e5a4dc` passed exact-SHA Push CI #47036255424 and PR CI #47036258541.
+- Verified rejection of impossible dates (including February 30, April 31, and month 13), rejection of non-string date values at public entry points, correct leap-day handling (2024 accepted; 2025 rejected), and `INVALID_PAYLOAD` for an envelope with an impossible issued date.
+- Archive update commit `cb18cd14af092f5dcac2a35233a4ff6626dfc19b` records the full probe result. Its CI and the current-state update CI are being checked separately.
+- Date-format and calendar-boundary probes are closed for the tested entry points. Trust-time, trusted timestamp, key custody, identity uniqueness, and independent governance remain out of scope.
