@@ -261,3 +261,17 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Exact-SHA Push CI #47045180534 and PR CI #47045173309 both passed.
 - Together with the first six tests (Push #47044278740 / PR #47044276726), the isolated projection prototype now has 11 passing focused cases in full repository workflows.
 - Archive `experiments/NCA-2.0z-PROOF-PROVENANCE-06/README.md` records both rounds. Still no production CognitiveCycle integration or combined schema-v2 snapshot implementation.
+
+
+
+
+## NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07 — schema-v2 candidate exact-head result
+
+- Candidate exact HEAD: `1e703ca64cee5af9658f128b1076f6f87abf5e3e`.
+- Push CI #47056136224 and PR CI #47056142996 both passed on the exact same SHA.
+- Added isolated `nca/lifecycle_cognitive_cycle.py` and 13 focused tests in `tests/test_lifecycle_cognitive_cycle.py`; legacy `CognitiveCycle` and schema-v1 behavior remain unchanged.
+- New questions recompute from ACTIVE evidence. Proof facts carry stable `evidence_ids`, including all IDs for identical observations deduplicated by FactMemory.
+- Historical interactions store a lifecycle event sequence boundary. Restore checks evidence active at that boundary and recomputes the historical answer from that historical projection before accepting the snapshot.
+- Permanent archive: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07/README.md`.
+- Bounded conclusion: this validates an isolated schema-v2 integration candidate, not production replacement, broad language learning, autonomous truth discovery, a neural foundation model, or large-scale training readiness.
+- Next: adversarially validate nested result schemas, event ordering/duplication, proof tampering, malformed IDs, atomic failure, and long-history replay behavior. Keep PR #41 open/unmerged.
