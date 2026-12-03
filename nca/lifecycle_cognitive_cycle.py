@@ -1,0 +1,130 @@
+"""Isolated schema-v2 candidate joining evidence lifecycle and cognitive interactions.
+
+This is a research candidate, not a replacement for CognitiveCycle. Historical
+answers are audit records only; every new answer is recomputed from ACTIVE evidence.
+"""
+from __future__ import annotations
+
+from .evidence_lifecycle import EvidenceLifecycle
+from .evidence_projection import EvidenceProjection
+from .inference import InferenceEngine
+
+SCHEMA_VERSION = 2
+
+
+def _active_ids_at(lifecycle: EvidenceLifecycle, event_sequence: int) -> set[str]:
+    if type(event_sequence) is not int or not 0 <= event_sequence <= len(lifecycle.events):
+        raise ValueError("interaction references an invalid lifecycle event sequence")
+    active: set[str] = set()
+    for event in lifecycle.events[:event_sequence]:
+        kind = event["type"]
+        if kind == "OBSERVED":
+            active.add(event["evidence_id"])
+        elif kind == "RETRACTED":
+            active.discard(event["evidence_id"])
+        elif kind == "CORRECTED":
+            active.discard(event["old_evidence_id"])
+            active.add(event["new_evidence_id"])
+    return active
+
+
+class LifecycleCognitiveCycle:
+    """Versioned integration experiment; the legacy schema-v1 cycle is untouched."""
+
+    def __init__(self, lifecycle: EvidenceLifecycle | None = None, interactions=()):
+        self.lifecycle = lifecycle if lifecycle is not None else EvidenceLifecycle()
+        self.interactions = [dict(item) for item in interactions]
+        self._validate_interactions()
+
+    def observe(self, text: str, source: str = "user") -> dict:
+        return self.lifecycle.observe(text, source)
+
+    def retract(self, evidence_id: str, reason: str) -> dict:
+        return self.lifecycle.retract(evidence_id, reason)
+
+    def correct(self, evidence_id: str, replacement: str, source: str, reason: str) -> dict:
+        return self.lifecycle.correct(evidence_id, replacement, source, reason)
+
+    def ask(self, question: str) -> dict:
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must be a non-empty string")
+        projection = EvidenceProjection(self.lifecycle)
+        result = InferenceEngine(projection.memory).answer_question(question)
+        result = dict(result)
+        result["proofs"] = projection.annotate_proofs(result.get("proofs", []))
+        ids = sorted({evidence_id for proof in result["proofs"]
+                      for fact in proof["facts"] for evidence_id in fact["evidence_ids"]})
+        self.interactions.append({
+            "sequence": len(self.interactions) + 1,
+            "type": "QUESTION_ANSWERED",
+            "question": question,
+            "status": result.get("status", "UNKNOWN"),
+            "lifecycle_event_sequence": len(self.lifecycle.events),
+            "evidence_ids": ids,
+            "result": result,
+        })
+        return result
+
+    def _validate_interactions(self) -> None:
+        expected_fields = {
+            "sequence", "type", "question", "status",
+            "lifecycle_event_sequence", "evidence_ids", "result",
+        }
+        previous_lifecycle_sequence = 0
+        for index, event in enumerate(self.interactions, start=1):
+            if not isinstance(event, dict) or set(event) != expected_fields:
+                raise ValueError("invalid cognitive interaction event schema")
+            if (type(event["sequence"]) is not int or event["sequence"] != index
+                    or event["type"] != "QUESTION_ANSWERED"
+                    or not isinstance(event["question"], str) or not event["question"].strip()
+                    or not isinstance(event["status"], str)
+                    or not isinstance(event["evidence_ids"], list)
+                    or not isinstance(event["result"], dict)):
+                raise ValueError("invalid cognitive interaction event fields")
+            boundary = event["lifecycle_event_sequence"]
+            if type(boundary) is not int or boundary < previous_lifecycle_sequence:
+                raise ValueError("interaction lifecycle boundaries must be ordered")
+            previous_lifecycle_sequence = boundary
+            active_at_answer = _active_ids_at(self.lifecycle, boundary)
+            result = event["result"]
+            if result.get("status") != event["status"] or not isinstance(result.get("proofs"), list):
+                raise ValueError("interaction result does not match its summary")
+            referenced = set()
+            records = {record.evidence_id: record for record in self.lifecycle.records}
+            for proof in result["proofs"]:
+                if not isinstance(proof, dict) or not isinstance(proof.get("facts"), list):
+                    raise ValueError("invalid historical proof")
+                for fact_data in proof["facts"]:
+                    if not isinstance(fact_data, dict):
+                        raise ValueError("invalid historical proof fact")
+                    evidence_ids = fact_data.get("evidence_ids")
+                    if not isinstance(evidence_ids, list) or not evidence_ids:
+                        raise ValueError("historical proof fact lacks evidence IDs")
+                    fact_fields = {key: fact_data.get(key) for key in
+                                   ("subject", "relation", "object", "polarity", "evidence", "source")}
+                    for evidence_id in evidence_ids:
+                        record = records.get(evidence_id)
+                        if (not isinstance(evidence_id, str) or evidence_id not in active_at_answer
+                                or record is None
+                                or {key: getattr(record.fact, key) for key in fact_fields} != fact_fields):
+                            raise ValueError("historical proof references evidence not active at answer time")
+                        referenced.add(evidence_id)
+            if sorted(referenced) != sorted(event["evidence_ids"]):
+                raise ValueError("interaction evidence ID summary does not match its proofs")
+
+    def snapshot(self) -> dict:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "lifecycle": self.lifecycle.snapshot(),
+            "interactions": [dict(item) for item in self.interactions],
+        }
+
+    @classmethod
+    def restore(cls, payload: dict) -> "LifecycleCognitiveCycle":
+        if (not isinstance(payload, dict)
+                or set(payload) != {"schema_version", "lifecycle", "interactions"}
+                or payload.get("schema_version") != SCHEMA_VERSION
+                or not isinstance(payload.get("interactions"), list)):
+            raise ValueError("unsupported lifecycle cognitive-cycle snapshot schema")
+        lifecycle = EvidenceLifecycle.restore(payload["lifecycle"])
+        return cls(lifecycle, payload["interactions"])
