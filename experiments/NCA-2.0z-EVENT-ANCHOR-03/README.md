@@ -72,3 +72,15 @@ No production cognitive-cycle integration, no changes to inference/fusion/learni
 - Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push CI #47013944974 and PR CI #47013954189 both passed.
 - The initial literal-backslash-newline fixture failure remains recorded above; it is not erased by the corrected runs.
 - Conclusion: EVENT-ANCHOR-03 is verified for the tested local signed-ledger/checkpoint model. It does not prove source truth, identity uniqueness, independent checkpoint custody, or protection against compromise of both the ledger and checkpoint domains.
+
+
+## Final verification amendment — append hardening
+
+- Exact code/test HEAD: `66937fade02fcce21e651fd9310b4d2e1838942a`.
+- Push CI #47014925061 and PR CI #47014930718 both completed successfully.
+- The focused lifecycle-ledger suite now contains eight tests: the original six history/anchor cases plus two append-path hardening cases.
+- New case 1 mutates the in-memory lifecycle event sequence and confirms append refuses to sign invalid lifecycle history and creates no ledger file.
+- New case 2 tampers with an existing envelope signature and confirms even an idempotent append re-verifies and rejects the corrupted signature chain.
+- Append now restores/validates the lifecycle snapshot before signing, and validates an existing signature chain before comparing prefixes or returning an idempotent result.
+- Earlier fixture failures remain in this archive as historical failures; they are not erased by this successful exact-head run.
+- Conclusion: the adapter's tested append path now rejects invalid in-memory lifecycle state and corrupted existing signatures. This still does not provide multi-writer locking, trusted time, independent custody, or proof of source truth.
