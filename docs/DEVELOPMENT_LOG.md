@@ -155,3 +155,12 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Classification: validation-order / diagnostic precedence defect, not acceptance of a duplicate event.
 - Corrective commit `13928c6d9620cd6dbf9a356798becb03c0039a9f` moves duplicate-introduction detection ahead of sequential creation-order validation. Permanent dated amendment is recorded in `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
 - CI for the corrective commit is pending; do not declare EVENT-HISTORY-02 passed until exact-SHA Push and PR workflows both pass.
+
+
+### 2026-12-03 — NCA-2.0z-EVENT-ANCHOR-03 signed event ledger integration
+
+- Added `nca/evidence_lifecycle_ledger.py`, an adapter that reuses the existing Ed25519 envelope/hash-chain and external checkpoint implementation. Each lifecycle event, including rejected-only observations, becomes a signed ledger entry.
+- Added five tests for rejected-event omission detection, checkpoint requirement, idempotent prefix append, divergent history refusal, and checkpointed ledger truncation.
+- Preserved initial test failure: Push CI #47013629945 for `d61ab8e954a27a2c41c2c25c29ef344e0ec66759` ran 426 tests and failed one test because the truncation fixture wrote a literal `\\n` instead of an actual newline. Corrected in `fa4c433648a0098ae3d27712040f7344e8975029`.
+- Verifier correction `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` ensures checkpoint failures such as `CHECKPOINT_MISMATCH` are not masked by event comparison status.
+- Archive: `experiments/NCA-2.0z-EVENT-ANCHOR-03/README.md`. Exact corrected-head Push/PR CI is pending; no success claim yet.
