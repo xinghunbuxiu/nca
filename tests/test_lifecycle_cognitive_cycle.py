@@ -355,11 +355,6 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "evidence ID summary"):
             LifecycleCognitiveCycle.restore(snapshot)
 
-
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_multihop_proof_provenance_survives_retraction_and_restore(self):
         cycle = LifecycleCognitiveCycle()
         first = cycle.observe("树属于植物。", "source-A")
@@ -414,3 +409,6 @@ if __name__ == "__main__":
         restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
         self.assertEqual(restored.snapshot(), cycle.snapshot())
 
+
+if __name__ == "__main__":
+    unittest.main()
