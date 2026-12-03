@@ -211,7 +211,15 @@ def verify_envelope(
     earliest_ending = min(trust_endings, default=None, key=lambda item: item[0])
     if earliest_ending is not None:
         ending_date, ending_kind = earliest_ending
+        simultaneous_endings = {
+            kind for day, kind in trust_endings if day == ending_date
+        }
         if issued >= ending_date:
+            if len(simultaneous_endings) > 1:
+                return Verification(
+                    "KEY_TRUST_TERMINATED", False, None,
+                    "evidence was issued on/after simultaneous key revocation and compromise",
+                )
             status = "KEY_REVOKED" if ending_kind == "revocation" else "KEY_COMPROMISED"
             reason = (
                 "evidence was issued on/after the earliest recorded key revocation"
@@ -220,6 +228,11 @@ def verify_envelope(
             )
             return Verification(status, False, None, reason)
         if now >= ending_date:
+            if len(simultaneous_endings) > 1:
+                return Verification(
+                    "VALID_PRE_TRUST_TERMINATION", False, evidence_hash,
+                    "signature is historically valid; current trust is withheld after simultaneous revocation and compromise",
+                )
             status = "VALID_PRE_REVOCATION" if ending_kind == "revocation" else "VALID_PRE_COMPROMISE"
             reason = (
                 "signature is historically valid; current trust is withheld after revocation"
