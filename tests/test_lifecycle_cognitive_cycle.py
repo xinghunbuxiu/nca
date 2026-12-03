@@ -510,17 +510,23 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
 
         initial = cycle.ask("树属于植物吗？")
         self.assertEqual(initial["status"], "DIRECT")
-        self.assertEqual(len(initial["proofs"]), 1)
+        initial_direct = [proof for proof in initial["proofs"] if proof["kind"] == "DIRECT"]
+        self.assertEqual(len(initial_direct), 2)
         self.assertEqual(
-            initial["proofs"][0]["facts"][0]["evidence_ids"],
-            [first["evidence_id"], second["evidence_id"]],
+            {proof["facts"][0]["evidence_ids"][0] for proof in initial_direct},
+            {first["evidence_id"], second["evidence_id"]},
         )
 
         cycle.retract(first["evidence_id"], "withdraw source A")
         after_first_retraction = cycle.ask("树属于植物吗？")
         self.assertEqual(after_first_retraction["status"], "DIRECT")
+        remaining_direct = [
+            proof for proof in after_first_retraction["proofs"]
+            if proof["kind"] == "DIRECT"
+        ]
+        self.assertEqual(len(remaining_direct), 1)
         self.assertEqual(
-            after_first_retraction["proofs"][0]["facts"][0]["evidence_ids"],
+            remaining_direct[0]["facts"][0]["evidence_ids"],
             [second["evidence_id"]],
         )
 
@@ -533,9 +539,13 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
             [event["result"]["status"] for event in restored.interactions],
             ["DIRECT", "DIRECT", "UNKNOWN"],
         )
+        historical_direct = [
+            proof for proof in restored.interactions[0]["result"]["proofs"]
+            if proof["kind"] == "DIRECT"
+        ]
         self.assertEqual(
-            restored.interactions[0]["result"]["proofs"][0]["facts"][0]["evidence_ids"],
-            [first["evidence_id"], second["evidence_id"]],
+            {proof["facts"][0]["evidence_ids"][0] for proof in historical_direct},
+            {first["evidence_id"], second["evidence_id"]},
         )
 
 
