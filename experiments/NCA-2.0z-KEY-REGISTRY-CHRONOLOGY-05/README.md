@@ -88,3 +88,10 @@ If the tests expose gaps, preserve the failed run and classify each issue separa
 - Exact-SHA Push CI #47036255424 and PR CI #47036258541 both passed.
 - The implementation's strict lexical `YYYY-MM-DD` parser delegates calendar validity to `date.fromisoformat`, so impossible dates are rejected; verifier parsing classifies an invalid envelope issue date as `INVALID_PAYLOAD`.
 - This closes the current date-format/calendar-boundary probe set. It does not establish trusted wall-clock time, trusted timestamps, key custody, identity uniqueness, or independent trust governance.
+
+
+### Documentation CI closure
+
+- Archive commit `cb18cd14af092f5dcac2a35233a4ff6626dfc19b`: Push CI #47036787617 and PR CI #47036792619 both passed.
+- Current-state commit `744a15669fbcee3431a38f17660aac886a5ef049`: Push CI #47036802237 and PR CI #47036810826 both passed.
+- Development-log commit `17aea57d5693872bb84e8c2fbb48aae8149aa2f4`: Push CI #47036823551 and PR CI #47036830270 both passed.
