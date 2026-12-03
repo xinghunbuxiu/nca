@@ -167,3 +167,12 @@ All NCA experiments — successful, failed, negative, inconclusive, superseded, 
 - Fix commit `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a` validates status dates against `active_from` and chooses the earliest trust-ending event.
 - Expanded ordering tests commit `61977943a4e1dcc06556c7bb566fe900b47349e1` adds cases for both revocation-first and compromise-first timelines.
 - Exact-head CI is pending. No pass claim until both Push and PR checks complete.
+
+
+
+## NCA-2.0z-KEY-REGISTRY-CHRONOLOGY-05 — same-day ambiguity probe
+
+- Probe commit `eb33dd3ea44d48e2af7b509c4e51eda28d0b21f4`: Push #47032115440 and PR #47032122651 failed after 438 tests with two failures. Equal revocation/compromise dates caused arbitrary first-list-item precedence.
+- Failure classification: real status-classification ambiguity, not a fixture error.
+- Fix commit `737aa4230bebc9cc4452db741d839b81a8c126f7` introduces explicit `VALID_PRE_TRUST_TERMINATION` and `KEY_TRUST_TERMINATED` statuses when both trust-ending causes share the earliest date.
+- Exact corrected-head Push/PR CI pending. Do not close the experiment until both pass.
