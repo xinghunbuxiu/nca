@@ -20,6 +20,7 @@ from nca.signatures import (
     EvidenceEnvelope,
     PublicKeyRecord,
     create_envelope,
+    verify_chain,
 )
 
 
@@ -44,8 +45,18 @@ def append_lifecycle_events(
     as_of: str,
 ) -> int:
     """Append missing lifecycle events; refuse divergence or a rewritten prefix."""
-    events = lifecycle.snapshot()["events"]
+    try:
+        validated = EvidenceLifecycle.restore(lifecycle.snapshot())
+    except (TypeError, ValueError) as exc:
+        raise LedgerError("lifecycle history is invalid; refusing to sign") from exc
+    events = validated.snapshot()["events"]
     existing = read_envelope_log(path)
+    if existing:
+        chain = verify_chain(existing, key_registry, as_of)
+        if len(chain.results) != len(existing) or any(
+            result.evidence_hash is None for result in chain.results
+        ):
+            raise LedgerError("existing lifecycle ledger signature chain is invalid")
     if len(existing) > len(events):
         raise LedgerError("signed ledger contains events absent from lifecycle history")
     for index, envelope in enumerate(existing):
