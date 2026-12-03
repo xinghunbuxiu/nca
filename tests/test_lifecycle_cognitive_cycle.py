@@ -503,5 +503,41 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(restored.ask("蕨类需要水吗？")["status"], "UNKNOWN")
 
 
+    def test_duplicate_fact_evidence_remains_independently_retractable(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("树属于植物。", "source-A")
+        second = cycle.observe("树属于植物。", "source-B")
+
+        initial = cycle.ask("树属于植物吗？")
+        self.assertEqual(initial["status"], "DIRECT")
+        self.assertEqual(len(initial["proofs"]), 1)
+        self.assertEqual(
+            initial["proofs"][0]["facts"][0]["evidence_ids"],
+            [first["evidence_id"], second["evidence_id"]],
+        )
+
+        cycle.retract(first["evidence_id"], "withdraw source A")
+        after_first_retraction = cycle.ask("树属于植物吗？")
+        self.assertEqual(after_first_retraction["status"], "DIRECT")
+        self.assertEqual(
+            after_first_retraction["proofs"][0]["facts"][0]["evidence_ids"],
+            [second["evidence_id"]],
+        )
+
+        cycle.retract(second["evidence_id"], "withdraw source B")
+        self.assertEqual(cycle.ask("树属于植物吗？")["status"], "UNKNOWN")
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+        self.assertEqual(
+            [event["result"]["status"] for event in restored.interactions],
+            ["DIRECT", "DIRECT", "UNKNOWN"],
+        )
+        self.assertEqual(
+            restored.interactions[0]["result"]["proofs"][0]["facts"][0]["evidence_ids"],
+            [first["evidence_id"], second["evidence_id"]],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
