@@ -652,5 +652,54 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(normalized_results[0], normalized_results[2])
 
 
+    def test_question_order_does_not_change_answers_or_evidence_state(self):
+        observations = (
+            ("植物属于生物。", "source-A"),
+            ("树属于植物。", "source-B"),
+            ("植物需要水。", "source-C"),
+        )
+        questions = (
+            "树属于生物吗？",
+            "树需要水吗？",
+            "树需要盐吗？",
+        )
+        orders = (
+            (0, 1, 2),
+            (2, 1, 0),
+            (1, 2, 0),
+        )
+
+        normalized_answers = []
+        for order in orders:
+            with self.subTest(order=order):
+                cycle = LifecycleCognitiveCycle()
+                for statement, source in observations:
+                    cycle.observe(statement, source)
+                evidence_state_before = cycle.lifecycle.snapshot()
+
+                answers = {}
+                for index in order:
+                    question = questions[index]
+                    answers[question] = cycle.ask(question)
+
+                self.assertEqual(cycle.lifecycle.snapshot(), evidence_state_before)
+                self.assertEqual(answers[questions[0]]["status"], "DERIVED")
+                self.assertEqual(answers[questions[1]]["status"], "DERIVED")
+                self.assertEqual(answers[questions[2]]["status"], "UNKNOWN")
+
+                repeated_answers = {
+                    question: cycle.ask(question) for question in questions
+                }
+                self.assertEqual(repeated_answers, answers)
+                self.assertEqual(cycle.lifecycle.snapshot(), evidence_state_before)
+
+                restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+                self.assertEqual(restored.snapshot(), cycle.snapshot())
+                normalized_answers.append(answers)
+
+        self.assertEqual(normalized_answers[0], normalized_answers[1])
+        self.assertEqual(normalized_answers[0], normalized_answers[2])
+
+
 if __name__ == "__main__":
     unittest.main()
