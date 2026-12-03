@@ -213,5 +213,28 @@ class Ed25519EvidenceTests(unittest.TestCase):
 
 
 
+    def test_same_day_revocation_and_compromise_do_not_get_arbitrary_precedence(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-06-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_TRUST_TERMINATION")
+        self.assertFalse(result.trusted_now)
+        self.assertIn("revocation", result.reason)
+        self.assertIn("compromise", result.reason)
+
+    def test_signature_on_same_day_as_multiple_trust_endings_is_rejected_ambiguously(self):
+        envelope = self.envelope(issued_at="2026-06-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-06-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "KEY_TRUST_TERMINATED")
+        self.assertFalse(result.trusted_now)
+        self.assertIn("revocation", result.reason)
+        self.assertIn("compromise", result.reason)
+
+
 if __name__ == "__main__":
     unittest.main()
