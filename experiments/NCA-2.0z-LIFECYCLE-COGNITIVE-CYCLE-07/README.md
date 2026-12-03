@@ -99,3 +99,18 @@ The tested candidate now isolates the tested mutable object boundaries and rejec
 
 ### Next gate
 Stress-test long histories and public API failure atomicity, then inspect nested interaction schema strictness and replay complexity. Any optimization must retain an independent replay/correctness oracle. Keep PR #41 open and unmerged.
+
+
+## 2026-12-03 amendment — long-history replay optimization and stress gate
+
+The next gate is archived separately as `NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08`; this amendment links the continuation without rewriting the original stage result.
+
+- Code review identified repeated lifecycle-prefix scans and repeated evidence-index construction during historical interaction validation. Commit `fc89808969e54d06d8684504e667540abc9e46c0` changed validation to build the record index once, incrementally advance active evidence across ordered event boundaries, and reuse historical memory for repeated questions at the same boundary.
+- Every historical answer is still independently recomputed with the existing inference engine and compared against its stored result. This optimization does not make cached answers inference inputs.
+- Stress test commit `99325856dcd8ca362a8303aadb910cd65151b5a4` initially failed Push #47083295859 and PR #47083305268 because the tampered-proof test expected a later diagnostic. Restore correctly rejected the evidence-ID summary/proof mismatch earlier. This is retained as a test-oracle precedence mismatch.
+- Corrected test expectation commit and exact tested HEAD: `52dbe00ca92929667117e2a507e44e2664db5924`.
+- Push CI #47083567604 and PR CI #47083578955 both passed against that exact SHA.
+- The stress fixture includes 500 evidence records, 250 retractions, one correction, multiple historical question boundaries, repeated same-boundary questions, snapshot/restore, historical evidence-reference tampering, and lifecycle event-order tampering.
+- The optimization removes repeated prefix scans and redundant index construction, but no total linear-time or production-throughput claim is made. Inference is still rerun for each historical interaction, and memory reconstruction remains necessary when the lifecycle boundary changes.
+
+Bounded result: the tested stress scenarios pass exact-head CI. This remains a deterministic software-validation result for an isolated symbolic candidate, not a general learning or model-scale capability. See `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`.
