@@ -87,6 +87,8 @@ class LifecycleCognitiveCycle:
                     or not isinstance(event["question"], str) or not event["question"].strip()
                     or not isinstance(event["status"], str)
                     or not isinstance(event["evidence_ids"], list)
+                    or not all(isinstance(item, str) for item in event["evidence_ids"])
+                    or len(set(event["evidence_ids"])) != len(event["evidence_ids"])
                     or not isinstance(event["result"], dict)):
                 raise ValueError("invalid cognitive interaction event fields")
             boundary = event["lifecycle_event_sequence"]
@@ -106,8 +108,10 @@ class LifecycleCognitiveCycle:
                     if not isinstance(fact_data, dict):
                         raise ValueError("invalid historical proof fact")
                     evidence_ids = fact_data.get("evidence_ids")
-                    if not isinstance(evidence_ids, list) or not evidence_ids:
-                        raise ValueError("historical proof fact lacks evidence IDs")
+                    if (not isinstance(evidence_ids, list) or not evidence_ids
+                            or not all(isinstance(item, str) for item in evidence_ids)
+                            or len(set(evidence_ids)) != len(evidence_ids)):
+                        raise ValueError("historical proof fact has invalid evidence IDs")
                     fact_fields = {key: fact_data.get(key) for key in
                                    ("subject", "relation", "object", "polarity", "evidence", "source")}
                     for evidence_id in evidence_ids:
