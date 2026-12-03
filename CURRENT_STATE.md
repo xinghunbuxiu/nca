@@ -235,3 +235,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - The design proposes a single evidence source of truth, ACTIVE-only inference projection, separate lifecycle and interaction event streams, and explicit snapshot schema migration limits.
 - Acceptance scenarios cover correction/retraction followed by re-inference, provenance, conflict/UNKNOWN, multi-source scope, snapshot restore, adversarial replay, and held-out composition.
 - This is a design artifact only. No production code changed and no integration capability is claimed. Implementation must wait until boundaries and tests are reviewed.
+
+
+## 2026-12-03 — code-level integration design review addendum
+
+- Reviewed current CognitiveCycle, EvidenceLifecycle, FactMemory, InferenceEngine, and existing cognitive-cycle tests.
+- Critical gap: inference proofs currently serialize Fact fields but not stable EvidenceRecord IDs. Integration must attach stable `evidence_ids` to each proof, including all IDs when identical observations are deduplicated in the FactMemory projection. Source strings alone are insufficient provenance.
+- New questions must recompute from ACTIVE evidence; historical QUESTION_ANSWERED events may preserve the answer/proof reference for audit but must never become inference inputs.
+- Added explicit candidate API, schema-v2 snapshot contract, v1 non-lossless migration warning, and named regression tests to `docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md`.
+- Design-only. No production code changed. The next gate is a minimal provenance-mapping prototype; no expansion of inference rules or cryptographic infrastructure.
