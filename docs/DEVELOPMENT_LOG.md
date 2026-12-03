@@ -432,3 +432,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 规范化证明集合在三种顺序下完全一致：两条正向派生路径和一条直接负向证据；同时核对 evidence ID 到来源标签的映射，并验证每次 snapshot/restore。
 - Push CI #47130677031 与 PR CI #47130690348 均对同一精确 SHA 成功，85/85 steps。
 - 永久档案：`experiments/NCA-2.0z-ORDER-INVARIANCE-14/README.md`。本实验是固定小样本确定性测试，不证明现实来源独立或一般化认知能力；历史失败仍按原档案保留。
+
+
+## 2026-12-03 — NCA-2.0z-QUESTION-ORDER-15 提问顺序与证据状态隔离
+
+- 测试提交 `a0ded796d925754307f627b45c072778cec45f6c` 新增 `test_question_order_does_not_change_answers_or_evidence_state`。
+- 三条固定知识和三个固定问题，使用三种提问顺序；DERIVED、DERIVED、UNKNOWN 结果保持一致。
+- 查询前后 lifecycle snapshot 一致；重复查询结果一致且不修改证据状态；snapshot/restore 一致。
+- Push CI #47133255542、PR CI #47133268405 均对同一精确 SHA 成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-QUESTION-ORDER-15/README.md`。结论只覆盖当前固定测试范围，不外推为通用认知能力。
