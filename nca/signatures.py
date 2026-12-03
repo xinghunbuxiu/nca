@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -27,10 +28,15 @@ def _canonical(value: Any) -> str:
 
 
 def _day(value: str) -> date:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value) is None:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format")
     try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("dates must use ISO YYYY-MM-DD format") from exc
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format") from exc
+    if parsed.isoformat() != value:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format")
+    return parsed
 
 
 def generate_keypair() -> tuple[Ed25519PrivateKey, bytes]:
@@ -58,11 +64,11 @@ class PublicKeyRecord:
         if len(self.public_key) != 32:
             raise ValueError("Ed25519 public keys must be exactly 32 raw bytes")
         active = _day(self.active_from)
-        if self.revoked_at:
+        if self.revoked_at is not None:
             revoked = _day(self.revoked_at)
             if revoked < active:
                 raise ValueError("revoked_at cannot precede active_from")
-        if self.compromised_from:
+        if self.compromised_from is not None:
             compromised = _day(self.compromised_from)
             if compromised < active:
                 raise ValueError("compromised_from cannot precede active_from")
@@ -203,10 +209,10 @@ def verify_envelope(
     evidence_hash = envelope.envelope_hash()
     trust_endings = [
         (_day(key_record.revoked_at), "revocation")
-        for _ in [0] if key_record.revoked_at
+        for _ in [0] if key_record.revoked_at is not None
     ] + [
         (_day(key_record.compromised_from), "compromise")
-        for _ in [0] if key_record.compromised_from
+        for _ in [0] if key_record.compromised_from is not None
     ]
     earliest_ending = min(trust_endings, default=None, key=lambda item: item[0])
     if earliest_ending is not None:
