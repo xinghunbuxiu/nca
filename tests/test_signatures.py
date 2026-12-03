@@ -267,5 +267,46 @@ class Ed25519EvidenceTests(unittest.TestCase):
             verify_envelope(self.envelope(), self.record, "2026-W22-1")
 
 
+    def test_registry_rejects_impossible_calendar_dates(self):
+        for field, value in (
+            ("active_from", "2026-02-30"),
+            ("revoked_at", "2026-04-31"),
+            ("compromised_from", "2026-13-01"),
+        ):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: value},
+                    )
+
+    def test_date_entry_points_reject_non_string_values(self):
+        with self.assertRaises(ValueError):
+            PublicKeyRecord("publisher-A", "key-invalid", self.public,
+                            active_from=20260601)
+        with self.assertRaises(ValueError):
+            create_envelope(self.private, "publisher-A", "key-A1", 1,
+                            20260601, {"fact": "test"})
+        with self.assertRaises(ValueError):
+            verify_envelope(self.envelope(), self.record, 20261201)
+
+    def test_leap_day_is_accepted_only_for_a_leap_year(self):
+        record = PublicKeyRecord(
+            "publisher-A", "key-leap", self.public,
+            active_from="2024-02-29",
+        )
+        self.assertEqual(record.active_from, "2024-02-29")
+        with self.assertRaises(ValueError):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2025-02-29",
+            )
+
+    def test_verifier_rejects_impossible_issued_calendar_date(self):
+        envelope = dataclasses.replace(self.envelope(), issued_at="2026-02-30")
+        result = verify_envelope(envelope, self.record, "2026-12-01")
+        self.assertEqual(result.status, "INVALID_PAYLOAD")
+
+
 if __name__ == "__main__":
     unittest.main()
