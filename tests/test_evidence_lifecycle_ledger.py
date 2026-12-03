@@ -106,6 +106,28 @@ class EvidenceLifecycleSignedLedgerTests(unittest.TestCase):
         self.assertFalse(result.fully_anchored)
         self.assertEqual(result.ledger_report.unanchored_entries, 1)
 
+    def test_append_refuses_mutated_invalid_lifecycle_before_signing(self):
+        lifecycle = EvidenceLifecycle()
+        lifecycle.observe("树属于植物", "source-A")
+        lifecycle.events[0]["sequence"] = 9
+
+        with self.assertRaisesRegex(LedgerError, "lifecycle history is invalid"):
+            self.append(lifecycle)
+        self.assertFalse(self.ledger_path.exists())
+
+    def test_idempotent_append_still_verifies_existing_signature_chain(self):
+        lifecycle = EvidenceLifecycle()
+        lifecycle.observe("树属于植物", "source-A")
+        self.append(lifecycle)
+        contents = self.ledger_path.read_text(encoding="utf-8")
+        self.ledger_path.write_text(
+            contents.replace('"signature_b64":"', '"signature_b64":"!'),
+            encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(LedgerError, "signature chain is invalid"):
+            self.append(lifecycle)
+
     def test_append_is_idempotent_for_existing_matching_prefix(self):
         lifecycle = EvidenceLifecycle()
         lifecycle.observe("树属于植物", "source-A")
