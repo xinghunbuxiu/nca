@@ -236,5 +236,36 @@ class Ed25519EvidenceTests(unittest.TestCase):
         self.assertIn("compromise", result.reason)
 
 
+    def test_registry_dates_require_canonical_yyyy_mm_dd(self):
+        for field, value in (
+            ("active_from", "20260601"),
+            ("revoked_at", "2026-W22-1"),
+            ("compromised_from", "20260601"),
+        ):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: value},
+                    )
+
+    def test_empty_optional_trust_dates_are_not_silently_ignored(self):
+        for field in ("revoked_at", "compromised_from"):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: ""},
+                    )
+
+    def test_envelope_issued_date_requires_canonical_yyyy_mm_dd(self):
+        with self.assertRaises(ValueError):
+            self.envelope(issued_at="20260601")
+
+    def test_verification_date_requires_canonical_yyyy_mm_dd(self):
+        with self.assertRaises(ValueError):
+            verify_envelope(self.envelope(), self.record, "2026-W22-1")
+
+
 if __name__ == "__main__":
     unittest.main()
