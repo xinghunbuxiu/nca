@@ -266,3 +266,12 @@ The project direction has not changed: NCA remains a CPU-first, offline, inspect
 
 ### CI closure
 The preceding chronology archive, current-state, and development-log updates all passed their exact-SHA Push and PR workflows: #47036787617/#47036792619, #47036802237/#47036810826, and #47036823551/#47036830270 respectively.
+
+
+## 2026-12-03 — cognitive-cycle/evidence-lifecycle integration design (not implemented)
+
+- Added `docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md` after auditing the architecture, research protocol, current state, and NCA-2.0x/2.0y/2.0z scope documents.
+- Main finding: the direction remains one central, offline, CPU-first inspectable cognitive core. Recent key-registry/cryptographic work is supporting evidence-integrity infrastructure, not a cognitive capability; continuing it without a concrete blocker would risk scope drift.
+- The design proposes one authoritative evidence history, ACTIVE-only inference projection, separate lifecycle and cognitive-interaction event streams, and an explicit non-lossless migration warning for old schema-v1 snapshots.
+- It defines acceptance tests for correction/retraction followed by re-inference, provenance, conflict/UNKNOWN, multi-source scope, atomic failure, snapshot restoration, adversarial event replay, and held-out composition.
+- No production code was modified. No integrated lifecycle capability is claimed. The next implementation requires review of the design and test matrix first.
