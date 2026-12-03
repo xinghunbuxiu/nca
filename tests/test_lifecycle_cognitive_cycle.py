@@ -2,6 +2,7 @@ import copy
 import unittest
 
 from nca.cognitive_cycle import CognitiveCycle
+from nca.evidence_lifecycle import EvidenceLifecycle
 from nca.lifecycle_cognitive_cycle import LifecycleCognitiveCycle
 
 
@@ -202,6 +203,20 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         fact["evidence_ids"] = [observed["evidence_id"], observed["evidence_id"]]
         with self.assertRaises(ValueError):
             LifecycleCognitiveCycle.restore(snapshot)
+
+    def test_constructor_detaches_from_external_lifecycle_instance(self):
+        lifecycle = EvidenceLifecycle()
+        observed = lifecycle.observe("树属于植物。", "source-A")
+        cycle = LifecycleCognitiveCycle(lifecycle)
+        lifecycle.retract(observed["evidence_id"], "external mutation")
+        self.assertEqual(cycle.ask("树属于植物吗？")["status"], "DIRECT")
+
+    def test_exposed_lifecycle_view_cannot_mutate_cycle_history(self):
+        cycle = LifecycleCognitiveCycle()
+        observed = cycle.observe("树属于植物。", "source-A")
+        view = cycle.lifecycle
+        view.retract(observed["evidence_id"], "external mutation")
+        self.assertEqual(cycle.ask("树属于植物吗？")["status"], "DIRECT")
 
     def test_heldout_composition_works_after_correction_without_old_edge(self):
         cycle = LifecycleCognitiveCycle()
