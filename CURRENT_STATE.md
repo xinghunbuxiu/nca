@@ -253,3 +253,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Verified stable evidence-ID annotation for direct and derived proofs, preservation of all IDs across exact-fact deduplication, separate source provenance, exclusion of retracted records from new projections, and rejection of proof facts outside the active projection.
 - This remains an isolated supporting prototype, not production CognitiveCycle integration. No inference rule changed; no model-learning capability is claimed.
 - Next gate: test correction/retraction plus snapshot/restore and cross-reference integrity before considering any core integration.
+
+
+### Proof provenance prototype follow-up — exact CI passed
+
+- Follow-up test commit `d47daf1a2ec3ff3b290e61b7dde37767ad1c0803` added correction/re-inference, snapshot restore, retracted-evidence persistence, atomic failed correction, and stale-proof rejection tests.
+- Exact-SHA Push CI #47045180534 and PR CI #47045173309 both passed.
+- Together with the first six tests (Push #47044278740 / PR #47044276726), the isolated projection prototype now has 11 passing focused cases in full repository workflows.
+- Archive `experiments/NCA-2.0z-PROOF-PROVENANCE-06/README.md` records both rounds. Still no production CognitiveCycle integration or combined schema-v2 snapshot implementation.
