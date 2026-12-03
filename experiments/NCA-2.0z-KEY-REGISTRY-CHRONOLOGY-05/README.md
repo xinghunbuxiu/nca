@@ -58,3 +58,16 @@ If the tests expose gaps, preserve the failed run and classify each issue separa
 - Corrective implementation commit: `737aa4230bebc9cc4452db741d839b81a8c126f7`.
 - New behavior: same-day dual termination returns `VALID_PRE_TRUST_TERMINATION` for a historically valid earlier signature after current trust ends, and `KEY_TRUST_TERMINATED` for evidence issued on/after the cutoff. The reason names both revocation and compromise.
 - Exact-SHA Push and PR CI for the correction are pending. This experiment remains open until both pass.
+
+
+## Strict date-format probe — failures preserved and implementation corrected
+
+- Test-only probe commit: `36589336501facd7ad117f867472977b79656d8d`.
+- Push CI #47034898858 and PR CI #47034904929 both failed after 442 tests with seven assertion failures across four probe categories:
+  - `date.fromisoformat` accepted basic date form `20260601` and ISO week-date form `2026-W22-1`, although the registry contract requires canonical `YYYY-MM-DD`;
+  - empty strings for `revoked_at` and `compromised_from` were silently treated as absent because validation used truthiness;
+  - `create_envelope` and `verify_envelope` accepted non-canonical date spellings for issue and verification dates.
+- Classification: real input-validation defect. The tests were valid; Python's ISO parser accepts more than the narrower public format, and optional-field truthiness bypassed validation for empty strings.
+- Corrective implementation commit: `d5f55939f0d3287bfd961895d15d6230dff47b36`.
+- Correction requires an exact four-digit-year `YYYY-MM-DD` lexical form and canonical round-trip; optional trust dates are absent only when `None`, not when empty.
+- Exact-SHA Push and PR CI for the correction are pending. This probe remains open until both pass.
