@@ -96,6 +96,16 @@ def verify_lifecycle_snapshot(
             if payload != event:
                 matches = False
                 break
+    if report.status in {
+        "INVALID_LEDGER", "INVALID_CHECKPOINT_CHAIN",
+        "INVALID_CHECKPOINT_AUTHORITY", "INVALID_CHECKPOINT_PAYLOAD",
+        "CHECKPOINT_SCOPE_MISMATCH", "CHECKPOINT_SEQUENCE_INVALID",
+        "CHECKPOINT_MISMATCH",
+    }:
+        return LifecycleLedgerVerification(
+            report.status, len(events), len(ledger_entries), matches,
+            False, report, report.reason,
+        )
     if not matches:
         return LifecycleLedgerVerification(
             "EVENT_HISTORY_MISMATCH", len(events), len(ledger_entries),
