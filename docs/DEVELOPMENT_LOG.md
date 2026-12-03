@@ -195,3 +195,14 @@ A researcher swaps the familiar tree for a fern and divides the classification p
 - Exact corrected HEAD passed Push CI #47017813313 and PR CI #47017819878.
 - Result: historical validity, current trust, and checkpoint anchoring are separate. Old signatures can remain historically valid while their key is not trusted now; the new key is active/trusted; the complete matching history can still be externally anchored.
 - This validates bounded key-registry/ledger behavior only. It does not prove source truth, trusted time, secure key custody, unique identity, independent checkpoint custody, or distributed consensus.
+
+
+## 2026-12-03 — NCA-2.0z key registry chronology: defect found and corrected, CI pending
+
+- Adversarial test commit `3f8692f1e0b9b59eb2cd9c5a0e01e5aaf58c6d80` failed both Push CI #47023707890 and PR CI #47023714730 after 434 tests with three failures.
+- Two failures were real metadata validation defects: key revocation and compromise dates earlier than `active_from` were accepted.
+- One failure was a real trust-status precedence defect: revocation on 2026-06-01 followed by compromise on 2026-08-01 yielded `VALID_PRE_COMPROMISE`, hiding the earlier revocation cutoff.
+- Archive commit `6e9d5219aae94b773c808e8ddc8e2fd15c8b6a10` reran the same failing suite (Push #47023726104, PR #47023732438); it did not reveal additional defects.
+- Fix `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a`: reject status dates before activation; classify historical/current trust using the earliest trust-ending date.
+- Expanded regression tests `61977943a4e1dcc06556c7bb566fe900b47349e1` cover signatures between cutoffs and the inverse ordering.
+- Exact corrected-head CI pending. Do not close the experiment until Push and PR CI both pass.
