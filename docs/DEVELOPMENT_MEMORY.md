@@ -93,3 +93,14 @@
 - Restore cannot detect deletion of a rejected-only event from a plain snapshot because no record remains to expose the omission. This is an integrity limitation, not a parser or inference defect.
 - A future tamper-evidence stage needs a hash chain plus an externally retained checkpoint/anchor. A self-contained local chain alone cannot prove completeness if both data and chain head can be rewritten.
 - Preserve the characterization test and its limitation; do not turn it into an expected rejection without implementing and validating an external integrity mechanism.
+
+
+## NCA direction-audit guardrail — keep infrastructure subordinate to cognition
+
+- Architecture authority remains one central cognitive core; memory, retrieval, compute, execution, provenance, and verification are subordinate capabilities, not peer decision-makers.
+- Evidence lifecycle, signatures, ledgers, key rotation, and trust registries protect the inspectability/integrity of evidence records. They do not themselves demonstrate learning, understanding, inference, or model capability.
+- After a bounded infrastructure experiment closes, return to a cognitive acceptance question. Do not expand cryptographic/key-management work without a concrete threat that blocks a required cognitive experiment.
+- The next mainline step is design-first: specify how validated evidence lifecycle operations affect the existing CognitiveCycle, including re-inference, proof provenance, conflict/UNKNOWN, and snapshot/restore. Keep production modules unchanged until acceptance criteria and adversarial cases are reviewed.
+- Keep numeric concept discovery and symbolic Chinese fact reasoning separate until an explicit, testable representation bridge is justified. Do not imply large-scale training readiness or a completed core model.
+- Every capability claim must be supported by held-out and adversarial measurements; report accuracy, coverage, calibration, generalization, robustness, efficiency, and synthetic-data limitations independently where applicable.
+- Preserve failures, negative results, test-oracle defects, fixture defects, and corrections as permanent research history. Child-facing growth stories must be derived from those records without exaggeration.
