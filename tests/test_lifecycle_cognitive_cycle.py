@@ -549,5 +549,37 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         )
 
 
+    def test_negative_requirement_is_not_inherited_from_superclass(self):
+        cycle = LifecycleCognitiveCycle()
+        superclass_negative = cycle.observe("植物不需要盐。", "source-A")
+        membership = cycle.observe("蕨类属于植物。", "source-B")
+
+        inherited = cycle.ask("蕨类需要盐吗？")
+        self.assertEqual(inherited["status"], "UNKNOWN")
+        self.assertEqual(inherited["proofs"], [])
+
+        direct_negative = cycle.observe("蕨类不需要盐。", "source-C")
+        direct = cycle.ask("蕨类需要盐吗？")
+        self.assertEqual(direct["status"], "DIRECT")
+        self.assertIs(direct["polarity"], False)
+        direct_ids = {
+            item for proof in direct["proofs"]
+            for fact in proof["facts"] for item in fact["evidence_ids"]
+        }
+        self.assertEqual(direct_ids, {direct_negative["evidence_id"]})
+        self.assertNotIn(superclass_negative["evidence_id"], direct_ids)
+        self.assertNotIn(membership["evidence_id"], direct_ids)
+
+        cycle.retract(direct_negative["evidence_id"], "withdraw direct negative")
+        self.assertEqual(cycle.ask("蕨类需要盐吗？")["status"], "UNKNOWN")
+
+        restored = LifecycleCognitiveCycle.restore(cycle.snapshot())
+        self.assertEqual(restored.snapshot(), cycle.snapshot())
+        self.assertEqual(
+            [event["result"]["status"] for event in restored.interactions],
+            ["UNKNOWN", "DIRECT", "UNKNOWN"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
