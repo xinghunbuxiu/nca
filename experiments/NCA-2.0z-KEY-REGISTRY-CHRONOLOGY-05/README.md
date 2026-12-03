@@ -28,3 +28,20 @@ This is a registry-metadata consistency experiment. It does not prove that the d
 ## Follow-up
 
 If the tests expose gaps, preserve the failed run and classify each issue separately (metadata validation defect vs status-classification defect), then add the smallest correction and rerun the complete CI on the exact corrected commit.
+
+
+## Preserved initial failures and diagnosis
+
+- Test commit `3f8692f1e0b9b59eb2cd9c5a0e01e5aaf58c6d80`: Push CI #47023707890 and PR CI #47023714730 failed after 434 tests with three failures.
+- The two chronology tests exposed real metadata-validation gaps: `PublicKeyRecord` accepted `revoked_at` and `compromised_from` earlier than `active_from`.
+- The precedence test exposed a real classification defect: when revocation (2026-06-01) preceded compromise (2026-08-01), the verifier reported `VALID_PRE_COMPROMISE` rather than the earliest cutoff `VALID_PRE_REVOCATION`.
+- The archive-only commit `6e9d5219aae94b773c808e8ddc8e2fd15c8b6a10` also triggered Push CI #47023726104 and PR CI #47023732438, which failed on the same three tests. These were not independent new defects; the archive commit inherited the uncorrected code and tests.
+
+## Corrective implementation and expanded regression coverage
+
+- Implementation fix: `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a`.
+- `PublicKeyRecord` now rejects revocation or compromise dates earlier than `active_from`.
+- Verification now selects the earliest recorded trust-ending date, so later metadata cannot mask the first trust cutoff.
+- Additional ordering tests: `61977943a4e1dcc06556c7bb566fe900b47349e1`.
+- Added coverage for a signature issued between revocation and later compromise, and the inverse ordering where compromise precedes revocation.
+- Exact-head Push and PR CI are pending; record their results before closing this experiment.
