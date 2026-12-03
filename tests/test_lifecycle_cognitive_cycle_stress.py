@@ -54,7 +54,7 @@ class LifecycleCognitiveCycleStressTests(unittest.TestCase):
         snapshot["interactions"][0]["evidence_ids"] = [first["evidence_id"]]
         self.assertNotEqual(first["evidence_id"], second["evidence_id"])
 
-        with self.assertRaisesRegex(ValueError, "historical answer"):
+        with self.assertRaisesRegex(ValueError, "evidence ID summary does not match its proofs"):
             LifecycleCognitiveCycle.restore(snapshot)
 
     def test_restore_rejects_tampered_lifecycle_event_order(self):
