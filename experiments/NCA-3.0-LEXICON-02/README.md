@@ -206,3 +206,14 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 学习器收到训练原文和无标签留出原文，但不接收目标边界、概念标签、family/split 元数据或 evaluator gold pipe。
 - 该进程接口是数据/API边界，不是 OS sandbox；同 UID 恶意代码仍可能利用系统级能力。探针成功不代表学习能力。
 - 状态：EXACT-HEAD CI PENDING。
+
+
+### LEARNER-PROCESS-GATE-RESULT-01 — 公开输入进程协议验证
+
+- 测试代码提交：5b556b86ab157e7cf6aba4a854a5d1e9aa8af587。
+- 专项 workflow run：47373456286，SUCCESS；21/21 项测试通过，数据门禁 runner all_passed=true。
+- 学习器探针作为独立 Python 子进程启动，只接收 training_observations 与无标签 heldout_observations；字段白名单通过。
+- 探针进程发现的额外继承文件描述符：[]；隐藏目标标签、边界、概念 ID、family/split 元数据均不在公开输入中。
+- 探针只返回空预测，learning_implemented=false；这不是学习器，也没有任何学习能力结论。
+- 与独立 evaluator worker 顺序集成：learner probe 先结束并输出预测，随后 evaluator worker 单独接收 gold pipe 并评分。两进程不共享 gold FD。
+- 安全边界仍为同 UID 进程/API 隔离，不是 OS sandbox；无法防御恶意代码通过系统调试、/proc 或进程注入等手段攻击。
