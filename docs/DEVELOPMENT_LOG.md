@@ -932,3 +932,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 每个候选保留文章/来源/句子 ID、原文起止位置、句内起止位置、左右上下文和句子哈希；候选状态仍为 CANDIDATE，类型仍是 REPEATED_SURFACE_PATTERN。
 - 不使用词典、标签、分词器、外部大模型或语义解析器。重复字符片段不等于词、概念或理解；句子边界只是有限标点启发式。
 - 新增专项测试、中文受控实验运行器、独立 CI 和永久实验记录。验证以精确最终 HEAD 的 Push、PR、全量 NCA CI 为准；本条记录时尚未完成。
+
+
+## 2026-12-04 — ARTICLE-CONTEXT-01 上下文差异实验
+
+- 新增 `nca/article_context.py`：按候选片段的精确左/右局部字符上下文分组，生成确定性上下文 ID；可比较同一候选在新增文章前后的上下文组和出现次数变化。
+- 新文章追加后，原有上下文组全部保留；只报告新增/移除的结构组。输出状态明确为 `CONTEXT_VARIATION_ONLY`，解释状态为 `UNDETERMINED`，不推断词义、语义角色、语法、真假或语义差异。
+- 新增 6 项专项测试、受控运行器和 `experiments/ARTICLE-CONTEXT-01/` 实验档案。实现 HEAD `d7eaa6da458512d036ed60c14aad98b2ff6f6e29` 的专项 Push run `47342947516` 通过，6/6 测试通过且运行器完成；最终文档 HEAD 的 PR 和全量 NCA CI 尚待确认。
+- 受控材料中“苹果”初始出现 4 次、4 个精确上下文组；新增文章后出现 6 次、6 个上下文组，新增 2 组、移除 0 组。这只证明字符上下文差异被保留，不代表完成词义消歧。
