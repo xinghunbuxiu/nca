@@ -44,3 +44,12 @@ No success claim is made until the focused workflow and full repository CI finis
 The first dedicated workflow passed on `580e2df5dcd8f2583a1b769850d020260f8d52ff` (workflow run `47292144728`), but the result was a quality failure: train precision 0.2995 / F1 0.4610; held-out precision 0.3441 / F1 0.5120; recall 1.0 on both; shuffled-character negative control produced 51 candidates / 107 occurrences. Full evidence is preserved in [BASELINE-RESULT-01.md](BASELINE-RESULT-01.md).
 
 The next implementation adds a minimum number of distinct observation IDs as a replication filter. It is not semantic context understanding. The evaluator now sweeps support thresholds 2–6 on both train and held-out and the negative control. New results are pending CI.
+
+
+## Independent-observation support sweep result
+
+The corrected evaluator API passed the focused workflow (run `47292589470`, commit `9937a74f4f2051e83ef258d56e537a92e4496c31`). Thresholds 2–6 were measured on train, held-out, and shuffled-character negative control. See [SUPPORT-SWEEP-RESULT-01.md](SUPPORT-SWEEP-RESULT-01.md) for the full table and interpretation.
+
+The strongest held-out precision occurred at support threshold 6 (0.9368), but held-out recall fell to 0.9271 and train precision was only 0.6194. Threshold 5 had full held-out recall and 0.8421 precision, but train precision was 0.4764. This is not evidence of generalization beyond the controlled synthetic distribution. No universal threshold is selected.
+
+A second implementation/test integration failure caused by the stale `CONFIG` import is permanently archived in [CI-FAILURE-02.md](CI-FAILURE-02.md); the corrected evaluator test passed in run `47292589470`.
