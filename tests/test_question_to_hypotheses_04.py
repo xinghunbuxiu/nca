@@ -43,12 +43,15 @@ class CrossExpressionRobustnessTests(unittest.TestCase):
         )
         self.assertTrue(all(item.status == "UNKNOWN" for item in result.hypothesis_results))
 
-    def test_added_modifier_exposes_context_window_limit(self):
+    def test_added_modifier_challenges_only_the_still_matching_opposite_anchor(self):
         result = evaluate_structural_hypotheses_on_heldout(
             self.hypotheses,
             [Observation.create("modifier", "甲的苹果乙。", "heldout-modifier")]
         )
-        self.assertTrue(all(item.status == "UNKNOWN" for item in result.hypothesis_results))
+        statuses = [item.status for item in result.hypothesis_results]
+        self.assertIn("CHALLENGES", statuses)
+        self.assertIn("UNKNOWN", statuses)
+        self.assertNotIn("SUPPORTS", statuses)
 
     def test_evaluation_does_not_mutate_frozen_hypothesis_set(self):
         before = self.hypotheses
