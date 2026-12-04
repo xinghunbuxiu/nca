@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+from nca.lexicon02_process import evaluate_in_isolated_process
 from nca.lexicon02_fixture import (
     audit_learner_payload, audit_split_integrity, generate_fixture,
 )
@@ -16,10 +17,15 @@ def main() -> None:
         forbidden_values=("hidden-concept-", "train-template-", "heldout-template-"))
     split_audit = audit_split_integrity(fixture)
     empty = {x.observation_id: [] for x in fixture.heldout_input.observations}
-    segmentation = fixture.evaluator.evaluate_segmentation(empty)
-    grounding = fixture.evaluator.evaluate_grounding_clusters({
-        x.observation_id: f"unassigned-{i}"
-        for i, x in enumerate(fixture.heldout_input.observations)})
+    isolated = evaluate_in_isolated_process(
+        fixture,
+        segmentation_predictions=empty,
+        grounding_predictions={
+            x.observation_id: f"unassigned-{i}"
+            for i, x in enumerate(fixture.heldout_input.observations)},
+    )
+    segmentation = isolated["segmentation"]
+    grounding = isolated["grounding"]
     report = {
         "experiment": "NCA-3.0-LEXICON-02-DATA-GATE",
         "classification": "fixture_and_hidden_evaluator_isolation; no learner",
