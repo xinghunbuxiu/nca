@@ -364,3 +364,9 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 - FOUNDATION-02 baseline outcome: `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md` (high recall, low precision; quality failure).
 - Subsequent independent-observation support-threshold sweep is under CI; evaluator API test import failure is archived in `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`.
+
+
+### FOUNDATION-02 source-diversity stress
+
+- Protocol: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`.
+- Adds `min_distinct_sources` to candidate filtering and sweeps source support from 1 to 8. Synthetic sources are partitions from one generator, not independent authorities. CI is running.
