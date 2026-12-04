@@ -360,3 +360,7 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - [Permanent CI failure record](experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md)
 - Implementation: `nca/candidate_discovery.py`; tests: `tests/test_nca3_candidate_discovery.py` and `tests/test_cognition_foundation_02.py`.
 - First implementation is a repeated-substring frequency baseline with exact spans and context diagnostics only. Synthetic evaluator keeps hidden motif spans separate from discoverer input. CI status pending after fixture correction.
+
+
+- FOUNDATION-02 baseline outcome: `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md` (high recall, low precision; quality failure).
+- Subsequent independent-observation support-threshold sweep is under CI; evaluator API test import failure is archived in `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`.
