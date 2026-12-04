@@ -64,6 +64,9 @@ class LearningProtocolTests(unittest.TestCase):
         self.assertEqual(self.ledger.state("task-math").status, "OPEN")
 
     def test_pause_resume_block_unblock_and_close(self):
+        self.ledger.append(self.event(
+            "material-1", "MATERIAL_ATTACHED", observation=self.article
+        ))
         self.ledger.append(self.event("pause", "PAUSED", note="等待更多材料"))
         self.assertEqual(self.ledger.state(self.task.task_id).status, "PAUSED")
         self.ledger.append(self.event("resume", "RESUMED"))
@@ -76,6 +79,11 @@ class LearningProtocolTests(unittest.TestCase):
         self.assertEqual(self.ledger.state(self.task.task_id).status, "CLOSED")
         with self.assertRaisesRegex(ValueError, "closed task"):
             self.ledger.append(self.event("late", "PAUSED", note="late"))
+
+    def test_unblocking_an_open_task_restores_open_not_active(self):
+        self.ledger.append(self.event("block", "BLOCKED", note="needs input"))
+        self.ledger.append(self.event("unblock", "UNBLOCKED"))
+        self.assertEqual(self.ledger.state(self.task.task_id).status, "OPEN")
 
     def test_event_retry_idempotency_and_conflicting_reuse(self):
         event = self.event("pause", "PAUSED", note="wait")
