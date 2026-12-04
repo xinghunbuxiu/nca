@@ -877,3 +877,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Required outcomes include ambiguity/conflict retention, UNKNOWN rejection, provenance, replay consistency, adversarial leakage checks, and permanent failure archives.
 - Exact documentation commit: `db9557f2f2fc9cbcba9e660f463e6f5ad6f9bb04`. The file was fetched back successfully from that exact commit.
 - Push workflows observed for that commit were still in progress at the time of this amendment; no CI pass is claimed. No learner implementation or production-core change was made.
+
+
+## NCA-3.0-LEXICON-02 — data generator and hidden evaluator gate opened
+
+- Branch: research/nca-3-0-learning-to-solution-model.
+- Added nca/lexicon02_fixture.py, tests/test_lexicon02_fixture.py, experiments/run_lexicon02_data_gate.py, and dedicated workflow .github/workflows/nca-3.0-lexicon02-data-gate.yml.
+- Controlled synthetic fixture: 16 training observations and 12 held-out observations; training/held-out context-template families and opaque observation IDs are disjoint.
+- Learner-facing payload allowlist contains only observation_id and raw text. Gold spans, hidden concept IDs, family IDs, and split labels remain evaluator-side and are not serialized.
+- Hidden evaluator returns aggregate exact-span and pairwise concept-clustering metrics only. Canary, schema, split-integrity, deterministic-seed, invalid-ID, malformed-prediction, and oracle-mutation tests added.
+- Important limitation: evaluator separation is an in-process Python API boundary, not a sandbox against hostile code. Independent-process isolation remains a required later gate.
+- No segmentation learner or grounding learner is implemented. No autonomous language learning, semantic understanding, or transfer result is claimed. Exact-head CI pending.
