@@ -491,3 +491,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 重要边界：当前算法就是重复子串频率基线；上下文仅作为诊断字段，尚未参与候选筛选，也没有证明上下文带来收益。
 - 首轮测试失败（run #47291824068，538 项中 1 项）：测试配置 context_window=1 却断言两字符上下文。永久记录在 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md`，修正为窗口 2 的新提交 `fbfcf32e190e59d59e395f678439c599fd9a3579`。
 - 修正后的 CI/实验待完成；不宣称算法测试通过。PR #42 保持 Draft/open/unmerged。
+
+
+## 2026-12-04 — FOUNDATION-02 基线结果与独立观察支持约束
+
+- 首轮专用 workflow run `47292144728` 成功，11 项候选测试 + 3 项 evaluator 隔离测试通过，实验脚本完成。
+- 首轮质量结果不理想：训练 precision 0.2995 / recall 1.0 / F1 0.4610；held-out precision 0.3441 / recall 1.0 / F1 0.5120；打乱字符负控制仍出现 51 个候选、107 次出现。详见 `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。
+- 新增独立观察支持阈值 `min_distinct_observations`，要求候选至少在 N 条不同 observation 中出现；新增阈值 2..6 的 train/held-out/negative-control sweep。
+- 该过滤只证明跨观察复现，不是语义理解。新一轮 CI 结果待完成。
