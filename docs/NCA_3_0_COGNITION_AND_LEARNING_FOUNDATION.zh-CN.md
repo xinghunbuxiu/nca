@@ -241,3 +241,12 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 
 
 验证补记：初始测试夹具失败（run `47350742325`）已作为独立 CI-FAILURE-01 保留；原因是测试只提供一条预测，提前触发提案自身的最小长度校验。修正后的精确 HEAD `a6c390148894d42059d1036cd15ec5ef0d714e2d` 专项 Push `47350973132`、PR `47350979079` 均通过，6/6 测试和受控运行器通过。全量 NCA PR CI `47350979125` 当时仍在运行。该结果只验证桥接和输入校验，不验证自主假设生成或语义学习。
+
+
+### QUESTION-TO-HYPOTHESES-02 — 从观察生成有限结构候选假设
+
+`nca/structural_hypothesis_generation.py` 从文章研究问题所携带的精确局部上下文签名中，自动实例化两类结构关系候选：LEFT_TO_RIGHT 与 RIGHT_TO_LEFT。每条候选都绑定生成它的 context ID，声明局部作用范围，并给出未来同类局部观察的预测。
+
+若某锚定上下文在已有观察中对应多个不同结果，则相应的单值映射规则被拒绝，并保留反例上下文引用。没有得到支持的规则时返回 UNKNOWN。未来未观察到锚定上下文不能作为反证。
+
+当前规则空间是有限且显式定义的；NCA 自动生成的是规则实例，而非无限制的新理论语言。候选均保持 CANDIDATE，不推断词义、语法、因果或真值。受控实验与限制见 `experiments/QUESTION-TO-HYPOTHESES-02/`。
