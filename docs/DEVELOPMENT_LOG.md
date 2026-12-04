@@ -987,3 +987,8 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 专项 Push run `47353986257` 和 PR run `47353990847` 均通过，6/6 测试和运行器成功。精确实现 HEAD 为 `7aec8429a11ea2c9c08220f3a1288b56b73ff85c`。
 - 全量 NCA PR CI run `47353991098` 在本条目记录时仍运行中。
 - 边界：这是从证据中实例化的有限、设计者定义的关系假设空间，不是开放域自主理论形成，也不是语义理解。失败、UNKNOWN 与冲突均需保留。
+
+
+## 2026-12-04 — QUESTION-TO-HYPOTHESES-03 留出预测与挑战
+
+新增隔离式留出评估器：训练文章只进入 ArticleLearningSession、上下文分析、ResearchQuestion 和结构假设生成；留出文章仅在假设冻结后交给评估器。评估器按精确锚点记录支持、挑战、混合结果或未知，并输出独立多数结果基线。训练/留出来源 ID 重叠直接拒绝。首轮夹具哈希错误作为 CI-FAILURE-01 永久归档，修复版本另行验证。此实验只检验有限字符上下文规则，不声称语义理解或开放域学习。
