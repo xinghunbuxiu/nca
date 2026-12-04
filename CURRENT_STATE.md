@@ -827,3 +827,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 专属 Push run `47356151596` 和 PR run `47356159980` 均成功。Full NCA PR run `47356159988` 在该结果归档时仍运行中，需单独确认。
 - 两次失败 `CI-FAILURE-01.md`、`CI-FAILURE-02.md` 均保留。
 - 最新分支 HEAD：`7aa9ddec1cc669291e02a29a2744995aad0e1357`；PR #42 仍 Draft/Open/Unmerged。
+
+
+## QUESTION-TO-HYPOTHESES-03 — 基线方法学审计修正
+
+- 复核发现 RESULT-02 的多数基线是从留出结果本身计算的，属于回顾性描述统计，不是公平的训练期预测基线。
+- 未覆盖原记录；新增 RESULT-03 说明该问题与修正。
+- `StructuralHypothesisSet` 现在在训练阶段冻结各方向多数结果；评估器只读取训练基线并在留出材料上评分。
+- 新增回归测试：更换留出材料不得改变基线预测。
+- 当前修正代码 CI 待确认；RESULT-02 的旧基线数值不得再作为训练/测试比较证据。
