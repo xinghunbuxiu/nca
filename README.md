@@ -394,3 +394,12 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - COGNITION-FOUNDATION-03 discriminating test ranking: `nca/active_testing.py` (ranks caller-provided proposals by prediction disagreement; not autonomous test generation).
+
+
+
+### COGNITION-FOUNDATION-05 — Bounded learner-generated hypotheses
+
+- Implementation: `nca/induction.py`; tests: `tests/test_induction.py`.
+- The learner enumerates fitting modulo-residue and one-cut threshold rules from integer input/output observations, then derives probes from candidate prediction disagreement.
+- End-to-end controlled experiment: `experiments/run_cognition_foundation_05.py`; archive: `experiments/COGNITION-FOUNDATION-05/README.md`.
+- Explicit limit: the hypothesis grammar is researcher-defined and narrow. This is not open-domain or natural-language autonomous learning.
