@@ -32,3 +32,8 @@ Dedicated workflow run `47293081738` passed on `d1d92c0ae83e3560e05e7b184c60a4ab
 ## Exact-copy attack extension
 
 The implementation now also records each observation's content SHA-256 on every candidate occurrence and supports `min_distinct_content_hashes`. A dedicated attack repeats byte-identical content under multiple different observation IDs and claimed source IDs. This detects exact copying, not paraphrases, near-duplicates, shared authorship, or coordinated generation. The extension is being validated by the focused workflow.
+
+
+## Exact-copy attack result
+
+The exact-copy attack passed in dedicated workflow run `47293475381`. Eight distinct claimed source IDs over byte-identical content produced candidates without the content-hash diversity guard and zero candidates when at least two distinct content hashes were required. See [COPY-ATTACK-RESULT-01.md](COPY-ATTACK-RESULT-01.md). This only detects byte-identical copies.
