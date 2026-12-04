@@ -10,9 +10,9 @@ def parity(value):
 
 def build():
     training = (
-        Observation.create("resume-train-1", "1\\tB", "synthetic-training"),
-        Observation.create("resume-train-2", "2\\tA", "synthetic-training"),
-        Observation.create("resume-train-4", "4\\tA", "synthetic-training"),
+        Observation.create("resume-train-1", "1\tB", "synthetic-training"),
+        Observation.create("resume-train-2", "2\tA", "synthetic-training"),
+        Observation.create("resume-train-4", "4\tA", "synthetic-training"),
     )
     return ResumableLearningCycle(
         training_observations=training,
