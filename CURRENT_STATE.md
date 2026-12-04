@@ -772,3 +772,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Added append-only `ResearchQuestionLedger`: deterministic IDs, idempotent retries, conflicting-ID rejection, JSON-compatible snapshot and deterministic restore.
 - Added 6 focused tests, controlled runner and `experiments/ARTICLE-QUESTION-01/` archive. Initial CI failure `47344277237` is preserved in `CI-FAILURE-01.md`; it exposed tuple/list serialization mismatch and was fixed separately.
 - This is deterministic template selection from structural variation, not open-ended curiosity, semantic understanding, answer generation, hypothesis induction or autonomous experiment execution. Final-head CI status is pending.
+
+
+## NCA-3.0 ARTICLE-QUESTION-VALIDATION-01 — conservative new-material checks
+
+- Research questions now retain exact left/right context signatures as well as context IDs and source/article provenance.
+- Added `nca/question_validation.py`: checks those signatures against caller-supplied new raw articles. Exact matches from sources absent in the original question are `REPLICATED_IN_NEW_SOURCE`; matches only from original sources are `SAME_SOURCE_ONLY`; missing matches are `NOT_OBSERVED`. New signatures are preserved separately.
+- **Absence is never treated as falsification or counterevidence.** The checker does not infer meanings or truth. Source IDs are caller-provided labels, not independently authenticated source identities.
+- Added 6 focused tests and a controlled runner/archive under `experiments/ARTICLE-QUESTION-VALIDATION-01/`. Focused Push run `47345165612` passed 12/12 tests and runner: 1 of 4 baseline context groups replicated in new source, 3 not observed, 1 novel context, no absence-based falsification. Final PR/full NCA checks pending.
+- CI failure `47345070328` preserved as `CI-FAILURE-01.md`: a test expected a one-character context but the configured window correctly produced two characters; fixture corrected separately.
