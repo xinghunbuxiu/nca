@@ -38,3 +38,10 @@ NCA 能否在不预设领域词汇、类别或语义规则的前提下，保存�
 ## 后续门槛
 
 下一实验应研究候选表示如何由通用观察过程提出、如何保留竞争解释，以及如何设计可区分假设的检验；不得直接把当前候选表示接口等同于认知能力。
+
+
+## CI failure and correction record
+
+- Permanent failure record: [CI-FAILURE-01.md](CI-FAILURE-01.md). It preserves the exact full-suite failure on HEAD `282c876ede4f1cbf8031e18457019e059df4a474` (527 tests, one failure).
+- Fix commit: `ef3560414bc29afb55f5378b9df8333bc6ffd271`. Existing representation IDs are now checked before validating a conflicting payload: exact retry is idempotent; changed payload is rejected as an identity conflict; unseen IDs still undergo full span/status validation.
+- The correction is awaiting fresh CI. The archived failure remains unchanged.
