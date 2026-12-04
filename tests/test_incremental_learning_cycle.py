@@ -46,7 +46,7 @@ class IncrementalLearningCycleTests(unittest.TestCase):
         ))
 
     def test_uncovered_bucket_is_recorded_as_unknown(self):
-        self.add("new-2", "2\tA")
+        self.add("new-3", "3\tA")
         unknown = [a for a in self.session.assessments if a.status == "UNKNOWN"]
         self.assertTrue(unknown)
         self.assertTrue(all(a.predicted_outcome is None for a in unknown))
