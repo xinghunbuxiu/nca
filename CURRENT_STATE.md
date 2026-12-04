@@ -544,3 +544,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新增测试：5 个不同 claimed source ID 但内容完全相同的副本，在 content hash diversity=2 时必须被拒绝。
 - 此机制不识别改写、近重复、模板复制、共同作者或协同生成。它只是精确复制防护，不代表真正来源独立。
 - 新代码及专用 workflow 正在验证。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装实验结果
+
+- 专用 workflow run `47293475381` 成功：8 个不同 observation_id/source_id、相同文本内容的副本，在 content-hash 支持阈值 2 下被拒绝；未启用哈希多样性约束时可产生候选。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md`。
+- 结论仅限字节级完全复制防护，不识别改写、近重复、共同模板、共享作者或协同生成。内容哈希不是来源认证。
+- 下一轮要测近重复/模板复制与来源家族，而不是仅增加 source_id 数量。
