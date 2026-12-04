@@ -550,3 +550,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 ### 状态
 
 代码与档案已提交到独立 NCA-3.0 分支；CI 尚待确认。没有覆盖此前失败实验，也没有修改或合并 NCA-2.0z PR #41。
+
+
+## 2026-12-04 — NCA-3.0-LEXICON-01 用户本机验证与数据计数校正
+
+- 用户在本机运行 `python3 -m nca.lexical_learning --data data/lexicon/starter_zh_en.json`，实际加载 54 条词条：中文 29、英文 25。早先开发记录提及 53 条，是计数记录错误；词表文件和实际运行结果均为 54。
+- 用户实测火/火山/学生、words 火、en train、spell student 均返回预期结果；未收录的“你好”返回 UNKNOWN。
+- 裸输入“火”不作为查询命令，CLI 提示“请输入内容”；当前要求显式 `zh 火`。将其记录为后续 CLI 易用性改进候选。
+- 精确 HEAD `183acfe050021c56a595c66b40279e5927f73f92` 的全仓库 PR CI #47277925084 最终 success（85/85 steps）；专用 Push #47277919720 与 PR #47277925020 均 success。
+- 人工验证与有限结论已补入 `experiments/NCA-3.0-LEXICON-01/README.md`。这仍是数据驱动的词汇记忆/检索，不是从上下文自主形成词义。
