@@ -32,6 +32,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 
 - [Current state and session handoff](CURRENT_STATE.md)
 
+- [NCA-3.0 从学习到解决问题的认知方法模型（研究基线提案，尚未实现）](docs/NCA_3_0_LEARNING_TO_SOLUTION_MODEL.zh-CN.md)
 - [认知循环与证据生命周期集成设计审查（中文，尚未实现）](docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md)
 - [NCA-2.0z evidence lifecycle (English)](docs/NCA_20Z_EVIDENCE_LIFECYCLE.md)
 - [NCA-2.0z 证据生命周期与显式修订（中文）](docs/NCA_20Z_EVIDENCE_LIFECYCLE.zh-CN.md)
