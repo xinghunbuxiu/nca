@@ -535,3 +535,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 来源阈值 5 在该合成 seed 下 train P/R/F1=0.7164/1.0/0.8348，held-out=1.0/1.0/1.0；阈值 6 held-out recall 降至 0.8958；阈值 7/8 明显过度过滤。
 - 这 8 个 source_id 是同一生成器产生的合成分区，不是独立现实来源。该结果不支持普适阈值或事实独立佐证结论。
 - 下一步测试必须包含复制模板、同源伪装、多生成器/生成机制、held-out motif family 与来源分布漂移。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装控制
+
+- CandidateOccurrence 新增 `content_sha256`，CandidateDiscoveryConfig 新增 `min_distinct_content_hashes`。
+- 目的：防止同一份字节级相同内容通过更换 observation_id/source_id 伪装成多来源支持。
+- 新增测试：5 个不同 claimed source ID 但内容完全相同的副本，在 content hash diversity=2 时必须被拒绝。
+- 此机制不识别改写、近重复、模板复制、共同作者或协同生成。它只是精确复制防护，不代表真正来源独立。
+- 新代码及专用 workflow 正在验证。
