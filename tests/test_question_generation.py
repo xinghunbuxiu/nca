@@ -1,4 +1,5 @@
 import copy
+import json
 import unittest
 
 from nca.article_context import analyze_article_contexts
@@ -59,7 +60,7 @@ class ResearchQuestionGenerationTests(unittest.TestCase):
     def test_snapshot_restore_is_deterministic_and_json_compatible(self):
         ledger = ResearchQuestionLedger(self.generated())
         payload = ledger.snapshot()
-        restored = ResearchQuestionLedger.restore(copy.deepcopy(payload))
+        restored = ResearchQuestionLedger.restore(json.loads(json.dumps(payload)))
         self.assertEqual(restored.snapshot(), payload)
 
     def test_generated_question_cannot_be_marked_answered(self):
