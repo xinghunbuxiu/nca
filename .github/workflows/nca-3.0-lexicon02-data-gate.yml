@@ -7,8 +7,11 @@ on:
       - "nca/lexicon02_fixture.py"
       - "nca/lexicon02_process.py"
       - "nca/lexicon02_evaluator_worker.py"
+      - "nca/lexicon02_learner_process.py"
+      - "nca/lexicon02_learner_probe.py"
       - "tests/test_lexicon02_fixture.py"
       - "tests/test_lexicon02_process.py"
+      - "tests/test_lexicon02_learner_process.py"
       - "experiments/run_lexicon02_data_gate.py"
       - "experiments/NCA-3.0-LEXICON-02/**"
       - ".github/workflows/nca-3.0-lexicon02-data-gate.yml"
@@ -35,6 +38,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run focused isolation tests
-        run: python -m unittest tests.test_lexicon02_fixture tests.test_lexicon02_process -v
+        run: python -m unittest tests.test_lexicon02_fixture tests.test_lexicon02_process tests.test_lexicon02_learner_process -v
       - name: Run deterministic data gate
         run: python experiments/run_lexicon02_data_gate.py
