@@ -383,3 +383,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 结果：恢复过程按伪造边界重建证据并重新计算历史答案，发现与保存的 DIRECT 结果不一致，因此拒绝快照。
 - 永久档案：`experiments/NCA-2.0z-HISTORICAL-BOUNDARY-16/README.md`。
 - 结论仅覆盖当前隔离候选和这一种边界篡改；不证明防篡改存储、可信时间、外部锚定、来源真实性、分布式一致性或一般认知能力。PR #41 仍开放且未合并。
+
+
+
+## NCA-2.0z-HISTORICAL-BOUNDARY-16 — 测试发现缺陷已修正，精确验证完成
+
+- 原始测试提交 `d686981db14367623880fc9e106054ab80992d79` 的新增测试未被 unittest discovery 发现；原 Push #47137772727、PR #47137792878 的绿色结果不作为该断言通过的证据。
+- 中间修正提交 `7b1317f7a7cc7f1c970664ae759ced8e257c5e6c` 不完整；最终修正提交 `eee10032b188996bfc98140a82e40e17a0a61807` 恢复方法声明，并将测试放入 `LifecycleCognitiveCycleTests`、置于 main guard 之前。
+- 修正后的测试名：`test_restore_rejects_historical_boundary_shift_across_later_conflict`。
+- 精确修正 HEAD 的 Push CI #47248996278 与 PR CI #47249001618 均成功，SHA 完全一致。
+- 结论：测试发现缺陷已修正；该测试现在被标准测试发现机制执行，并验证 restore 会拒绝这一种越过后续冲突的伪造历史边界。原始错误及中间不完整提交均保留在永久档案中。
+- 结论边界：仅验证当前隔离候选中的一个确定性篡改案例，不代表防篡改存储、可信时间、来源真实性或一般认知能力。PR #41 仍开放且未合并。
