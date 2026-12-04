@@ -738,3 +738,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Added focused tests, a controlled runner, dedicated CI and experiment archive under `experiments/LEARNING-CYCLE-03/`.
 - Scope remains a designer-bounded numeric grammar with externally supplied labels. No natural-language understanding, truth verification, winner selection, neural training or distributed persistence is claimed.
 - Exact-head validation pending; PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 LEARNING-CYCLE-03 — incremental material ingestion
+
+- Added `nca/incremental_learning_cycle.py`: accepts new labelled observations after initial induction; preserves initial and incremental raw materials.
+- Each existing candidate is assessed against each new observation. Covered predictions append SUPPORTS/CHALLENGES; uncovered feature buckets are recorded separately as UNKNOWN.
+- Newly discovered mapping variants receive distinct candidate identities; old candidates and histories are retained. Duplicate identical observation retry is idempotent; conflicting ID reuse is rejected.
+- Checkpoint restore deterministically replays the full material sequence and compares the reconstructed snapshot exactly.
+- Added 7 focused tests, controlled runner, dedicated workflow and permanent archive. Exact implementation HEAD `07dc1bf3829f3d22b3cc255e6a89fa48b86f39f1`: dedicated Push `47339523790` and PR `47339534103` passed; full NCA CI PR `47339534091` was pending at the time of this entry.
+- Three earlier failures and their corrections are preserved as `CI-FAILURE-01.md` through `CI-FAILURE-04.md`; no failure was overwritten. Scope is finite numeric rules with externally supplied labels, not natural-language understanding or truth verification.
