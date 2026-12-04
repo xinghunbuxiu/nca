@@ -323,3 +323,10 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - Starter data: `data/lexicon/starter_zh_en.json` (NCA-authored CC0 seed; not a full dictionary)
 - Offline CLI: `python -m nca.lexical_learning --data data/lexicon/starter_zh_en.json`
 - Scope: bilingual term lookup, explicit Chinese character-to-word indexing, English spelling, and UNKNOWN for missing terms. This is a lexical memory baseline, not autonomous language learning.
+
+
+## NCA-3.0 — User-directed language learning
+
+- [中文研究设计：从“学习中文”任务到文章中的字、词、句、篇章学习](docs/NCA_3_0_USER_DIRECTED_LANGUAGE_LEARNING.zh-CN.md)
+- Defines the deployed interaction goal: users issue learning tasks in natural language; NCA ingests articles, preserves source spans, forms lexical/syntactic/discourse hypotheses, tests them on held-out material, and reports verified/uncertain/unknown outcomes.
+- This is a research target and staged plan, not an implemented capability claim.
