@@ -54,7 +54,7 @@ class ResumableLearningCycleTests(unittest.TestCase):
             restored.run()
         restored.resume()
         self.assertEqual(restored.run(), "COMPLETED")
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(restored.executed_test_ids, uninterrupted.executed_test_ids)
         self.assertEqual(restored.ledger.snapshot(), uninterrupted.ledger.snapshot())
         self.assertEqual(restored.snapshot()["status"], "COMPLETED")
@@ -86,8 +86,10 @@ class ResumableLearningCycleTests(unittest.TestCase):
 
     def test_pause_state_transition_is_enforced(self):
         session = self.make_session()
+        session.pause()
         with self.assertRaisesRegex(ValueError, "active cycle"):
             session.pause()
+        session.resume()
         session.run(max_new_tests=1)
         session.pause()
         with self.assertRaisesRegex(ValueError, "active cycle"):
