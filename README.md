@@ -373,3 +373,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - Source-diversity sweep result: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md` (synthetic source partitions; threshold-sensitive, no real-world independence claim).
+
+
+- Exact-copy source spoofing result: `experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md` (byte-identical clones rejected by content-hash diversity; no paraphrase detection claim).
