@@ -178,3 +178,10 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 安全边界：这是进程/API 隔离原型，不是 OS sandbox。worker 与调用方仍使用相同 OS 用户和运行环境；恶意同 UID 代码仍可能通过 /proc、调试器、进程注入或其他系统能力攻击。不得宣称防恶意代码。
 - 当前尚无 learner process；本阶段只验证可信 harness 到 evaluator worker 的管道协议和汇总返回。真正 learner integration 要求 learner 只获得公开 JSON，并在无 gold FD 的独立进程中运行。
 - 结果状态：EXACT-HEAD CI PENDING。未通过前不推进 segmentation learner。
+
+
+### PROCESS-CI-FAILURE-01 — 测试断言修正
+
+- 首次进程门禁 run 47372834462：17 项测试中 15 项通过、2 项失败。
+- 一项为异常文本连字符预期不一致；另一项把合法指标名称中的 target_span 子串误判为隐藏标签字段。
+- 只修正测试断言；不改 worker、pipe 协议或评估指标。详细原始分类见 PROCESS-CI-FAILURE-01.md。
