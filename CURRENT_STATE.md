@@ -705,6 +705,8 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 
 - Added `nca/learning_protocol.py`: separates immutable protocol/version/stages, user task objective/scope, and source Observations.
 - Append-only task events support material attachment, caller-recorded stages, pause/resume, block/unblock, and close. Evidence references must point to attached observations. Resume restores the previous OPEN/ACTIVE state.
-- Added 10 lifecycle tests, a controlled protocol experiment, dedicated workflow, and research archive.
+- Added 11 lifecycle tests, a controlled protocol experiment, dedicated workflow, and research archive.
 - Strict boundary: this is orchestration/event bookkeeping only. It does not parse natural-language intents, understand material, generate hypotheses/tests, or establish mastery. CLOSED means task process closed, not learned.
 - Next proposed milestone: LEARNING-CYCLE-01, integrating existing cognition/hypothesis/testing/revision primitives into a bounded resumable loop.
+
+- Dedicated PR workflow run `47316356802` passed on implementation HEAD `7951ff03466eb98511052a9067fe12bfa52b02e1`; result archived at `experiments/LEARNING-PROTOCOL-01/RESULT-01.md`. At result-recording time Push run `47316350440` was queued and full NCA CI PR run `47316356621` was in progress; check final documentation HEAD before claiming full validation.
