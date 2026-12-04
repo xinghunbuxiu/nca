@@ -728,3 +728,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Added LEARNING-CYCLE-02 controlled parity experiment and dedicated CI.
 - This is checkpoint/replay in memory/serialized data only, not durable storage, distributed consensus, or cryptographic tamper-proofing. The numeric grammar and external environment boundaries remain unchanged.
 - Exact-head Push, PR, and full NCA CI results must be checked before declaring this milestone validated. PR #42 remains unmerged.
+
+
+## NCA-3.0 LEARNING-CYCLE-03 — incremental material ingestion
+
+- Added `nca/incremental_learning_cycle.py`: new labelled observations append without mutating initial material; existing candidates receive SUPPORTS/CHALLENGES events when they predict; uncovered feature buckets are separately recorded as UNKNOWN.
+- Newly induced candidate identities are added to the ledger; old candidates are never removed. Duplicate identical observation IDs are idempotent; conflicting ID reuse is rejected.
+- Snapshot stores initial and incremental raw observations, rule definitions, ledger and assessments. Restore rebuilds by deterministic replay and requires exact snapshot equality.
+- Added focused tests, a controlled runner, dedicated CI and experiment archive under `experiments/LEARNING-CYCLE-03/`.
+- Scope remains a designer-bounded numeric grammar with externally supplied labels. No natural-language understanding, truth verification, winner selection, neural training or distributed persistence is claimed.
+- Exact-head validation pending; PR #42 remains Draft/open/unmerged.
