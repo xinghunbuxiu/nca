@@ -1036,3 +1036,11 @@ A post-run audit found that the initial majority baseline was calculated from he
 - Added process-boundary tests and switched the deterministic data gate to the worker process.
 - This is not an OS sandbox; same-UID malicious code is not contained. No learner process is implemented.
 - Exact-head CI pending. Do not begin segmentation learner until this gate is verified and the learner process contract is separately tested.
+
+
+## LEXICON-02 — PROCESS-GATE-RESULT-01
+
+- Exact tested commit 130f40ab2cc466d4951b94fb97963a37f40eacec; dedicated workflow #47373066224 SUCCESS, 17/17 tests passed, runner all_passed=true.
+- Independent Python evaluator worker receives gold only over a dedicated inherited pipe; predictions enter via stdin; aggregate-only metrics return via stdout.
+- Initial process-test failures are retained in PROCESS-CI-FAILURE-01.md; only assertions were corrected.
+- This proves the trusted harness/worker protocol, not OS-level hostile-code isolation. No learner process or learning capability is tested.
