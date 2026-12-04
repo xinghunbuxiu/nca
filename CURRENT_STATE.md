@@ -792,3 +792,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Implementation commits: `9e606e7` bridge, `046c125` tests, `0a84d3c` runner, `6a4b7aa` README, `1600cda` initial result, `1ad2eaa` workflow. Initial test-fixture failure run `47350742325` is preserved in `CI-FAILURE-01.md`; corrected fixture commit `166711a` reached the intended missing-ID validation branch. Exact-head dedicated Push run `47350973132` and PR run `47350979079` both passed (6/6 focused tests plus controlled runner). Full NCA PR CI run `47350979125` was still running at the time of this update.
 - Prior ARTICLE-QUESTION-VALIDATION-01 exact HEAD `344f8d2c170475627a91787087608eba249b307f` passed full NCA PR CI run `47345360972`; the dedicated question validation/generation and other scoped PR workflows on that SHA also completed successfully. This does not validate the new bridge commits.
 - PR #42 remains Draft/open/unmerged. No merge performed.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-02 — bounded structural hypothesis generation
+
+- Added `nca/structural_hypothesis_generation.py`: generates candidate local character-context regularities from the exact context signatures already attached to an article-derived ResearchQuestion.
+- Finite grammar v1 contains LEFT_TO_RIGHT and RIGHT_TO_LEFT relations. Each generated hypothesis includes deterministic ID, exact context-ID provenance, explicit scope, and a future-occurrence prediction. It does not infer word meaning, syntax, causality, truth, or open-domain explanations.
+- If an anchor maps to multiple observed outcomes, the corresponding functional rule is rejected and retained with the conflicting context IDs. If no rule is supported, output UNKNOWN; absence of future anchor occurrences is also UNKNOWN, not falsification.
+- Controlled fixture: 4 context signatures for “苹果”; generated 4 structural candidate hypotheses, rejected 2 anchor patterns with observed counterexamples; all generated hypotheses remain CANDIDATE; no semantic inference, truth verification, or new-material test.
+- Added 6 focused tests, controlled runner, dedicated workflow, and permanent experiment archive under `experiments/QUESTION-TO-HYPOTHESES-02/`.
+- Exact implementation HEAD `7aec8429a11ea2c9c08220f3a1288b56b73ff85c`: dedicated Push run `47353986257` and PR run `47353990847` passed; logs show 6/6 tests and runner successful. Full NCA PR CI run `47353991098` was still running when this entry was prepared; do not infer its outcome.
+- This is a bounded, designer-defined relation grammar whose instances are generated from evidence. It is not unrestricted autonomous theory formation. PR #42 remains Draft/open/unmerged.
