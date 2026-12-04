@@ -145,9 +145,10 @@ class ResearchQuestionLedger:
             "prompt", "context_ids", "article_ids", "source_ids",
             "answer_status", "answer", "evidence_status",
         }
-        for row in payload["questions"]:
-            if not isinstance(row, dict) or set(row) != expected:
+        for source_row in payload["questions"]:
+            if not isinstance(source_row, dict) or set(source_row) != expected:
                 raise ValueError("invalid research question record")
+            row = dict(source_row)
             for key in ("context_ids", "article_ids", "source_ids"):
                 if not isinstance(row[key], list):
                     raise ValueError(f"{key} must be a list")
