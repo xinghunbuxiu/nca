@@ -1,5 +1,3 @@
-[object Object]
-
 ## 2026-12-02 — NCA-2.0v protocol decomposition
 
 ### Question
@@ -96,3 +94,406 @@ Can a verifier-initiated acquisition challenge add genuinely new observable evid
 ### Learning-story seed
 
 A researcher swaps the familiar tree for a fern and divides the classification path into two steps. The system can connect the new entity names through explicit evidence while retaining each source card. When the animal link is absent, it says UNKNOWN. This is a real test scenario, not a claim that the system has learned biological taxonomy generally.
+
+
+## 2026-12-02 — NCA-2.0z append-only evidence lifecycle prototype opened
+
+- NCA-2.0y exact head c0270327253ad3a13a6e9b994d646be5142957a3 passed both Push CI #46889395927 and PR CI #46889468258. Its evaluator JSON artifacts were downloaded, parsed, and found byte-identical (3,427 bytes; SHA-256 0b59d461addd93e463de076ead772dab273d05d957750f46608868025c5a5318); all six assertions passed.
+- Code audit found the cognitive loop can accumulate counter-evidence and report conflict, but has no explicit evidence lifecycle for withdrawal/correction while preserving an immutable historical trail.
+- Opened research/nca-2-0z-evidence-lifecycle-revision from the NCA-2.0y head.
+- Added an isolated evidence lifecycle prototype, seven focused tests, six evaluator assertions, bilingual semantics docs, and CI wiring. The prototype does not modify production cognition, inference, fusion, or learner modules.
+- Validation is pending. No success claim until both workflow runs and result artifacts are checked.
+- Design guardrail: an explicit correction records source and reason; it is not autonomous truth discovery. Retracting one evidence ID must not erase another source's record. Failed correction must be atomic. Historical evidence remains inspectable; inference uses only ACTIVE evidence.
+- Child-friendly story seed records a real software behavior: correction marks the old note superseded and links the replacement rather than silently erasing history.
+
+
+## 2026-12-02 — NCA-2.0z adversarial validation and exact-head CI
+
+- The first full adversarial run exposed a test expectation mismatch: inference can emit multiple valid proof paths from one remaining source. The test now checks the set of sources across all proof facts rather than assuming one proof path. This was a test assumption failure, not a production inference defect.
+- Subsequent tampered-snapshot tests failed because the fixture changed one correction-event field while leaving linked event/record fields inconsistent. Preserved failures included mismatched replacement ID, source, and statement; these did not isolate the intended backward-supersession condition.
+- Final repair added an invariant to `EvidenceLifecycle._validate`: a SUPERSEDED record must point to an existing later record (`target_index > source_index`). Missing, self, and backward links are rejected.
+- Exact HEAD `30c2afb86a2ad8b8337cd3a8b3ffdfb297e4978d` passed Push CI #46903861838 and PR CI #46903878943.
+- Downloaded Push artifact #15617941355 and PR artifact #15616194513. Both contain `nca_2_0z_evidence_lifecycle.json`; embedded 1,014-byte JSON files are byte-identical, SHA-256 `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608`.
+- All six evaluator assertions passed: scoped retraction, inactive evidence exclusion, correction history, atomic failed correction, full-history restore, and unsupported-claim rejection. Metrics: 4 records, 2 active, 2 closed, 5 events.
+- Scope remains isolated: production CognitiveCycle, FactMemory, InferenceEngine, fusion, and learners were not modified. This does not establish autonomous truth discovery or durable tamper-proof storage.
+
+### Next adversarial work
+- Harden rejected-observation event validation: bind rejected text/status/reason to parser output and reject inconsistent fields.
+- Validate exact event schemas and record/fact types; test duplicate, reordered, omitted, and extra-field events.
+- Exercise longer correction chains, retraction after correction, and restore after each lifecycle transition.
+- Keep PR #41 open until the next adversarial pass and user approval; do not merge automatically.
+## 2026-12-02 — permanent experiment archive standard adopted
+
+- Established docs/EXPERIMENT_ARCHIVE_STANDARD.md: every NCA experiment is retained regardless of outcome, including failed, negative, inconclusive, superseded, and invalidated experiments.
+- Required records include hypothesis, exact commit, inputs/method, raw outputs, failure classification, final disposition, reproduction instructions, CI run IDs, artifact hashes, limitations, and links to follow-up experiments.
+- Historical results must not be overwritten. Corrections are dated amendments; invalid test fixtures remain recorded and are classified as invalid tests rather than silently discarded.
+- This standard explicitly separates implementation defects, experiment-design defects, test-oracle/fixture defects, infrastructure failures, and scientific/hypothesis failures.
+- NCA-2.0z strict-event-validation commit f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558.
+- Push artifact #15618292300 and PR artifact #15619056176 contain byte-identical 1,014-byte evaluator JSON; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608. All six evaluator assertions passed.
+- The four new tests specifically reject tampered rejected-observation status/reason and unexpected event fields. Passing evaluator metrics are unchanged; this is a validation-hardening step, not a new cognition capability.
+## 2026-12-02 — NCA-2.0z-EVENT-ORDER-01: event chronology defect discovered
+
+- Added permanent experiment record at experiments/NCA-2.0z-EVENT-ORDER-01/README.md.
+- PR CI #46912191184 for test commit b929f85d39c284718147cb77f7ef114e6e85f3a1 failed: 417 tests run, 1 failure. The failing test `test_restore_rejects_observation_events_out_of_evidence_id_order` expected ValueError but restore accepted two valid observation events whose payloads had been swapped while sequence numbers remained 1 and 2.
+- Classification: genuine implementation defect. The prior validator checked contiguous event sequence but did not check monotonically increasing evidence introduction IDs.
+- Corrected in commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8: enforce next sequential evidence ID on OBSERVED/CORRECTED introductions, replay active IDs through corrections/retractions, and reject non-string event type safely.
+- Corrected commit Push CI #46912456808 and PR CI #46912470708 were pending at documentation time. Preserve the failure as an immutable historical result; do not relabel it as a successful test.
+## 2026-12-02 — NCA-2.0z-EVENT-HISTORY-02
+
+- Added permanent experiment record: `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- Added tests for duplicated OBSERVED event, duplicated RETRACTED event, missing observation introduction, and deletion of a rejected-only event.
+- The rejected-only deletion test is an intentional characterization of a known limitation: restore accepts a truncated history when the deleted event created no evidence record. The snapshot has no external integrity anchor, so internal consistency checks cannot establish completeness.
+- Test commit: `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937`. CI verification must be tied to this exact SHA before marking the experiment complete.
+
+
+### 2026-12-02 — EVENT-HISTORY-02 CI failure and correction
+
+- Exact failing test commit `33d2f63d5a9fe94ac3d5527386f1b66b82ec5937`: Push CI #46913644614 and PR CI #46913660414 both failed after 421 tests with one failure, `test_restore_rejects_duplicate_observation_event`.
+- The validator rejected the duplicated event, but reported creation-order violation before detecting that the evidence ID had already been introduced. Subsequent heads `418afa20b4a720089836a69878fe1c732e9ab4dc` and `8a3cd4a201ba3a64a2f4e8683ad84858ea066877` retained the same failure (runs #46913713384/#46913732233 and #46913771461).
+- Classification: validation-order / diagnostic precedence defect, not acceptance of a duplicate event.
+- Corrective commit `13928c6d9620cd6dbf9a356798becb03c0039a9f` moves duplicate-introduction detection ahead of sequential creation-order validation. Permanent dated amendment is recorded in `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- CI for the corrective commit is pending; do not declare EVENT-HISTORY-02 passed until exact-SHA Push and PR workflows both pass.
+
+
+### 2026-12-03 — NCA-2.0z-EVENT-ANCHOR-03 signed event ledger integration
+
+- Added `nca/evidence_lifecycle_ledger.py`, an adapter that reuses the existing Ed25519 envelope/hash-chain and external checkpoint implementation. Each lifecycle event, including rejected-only observations, becomes a signed ledger entry.
+- Added five tests for rejected-event omission detection, checkpoint requirement, idempotent prefix append, divergent history refusal, and checkpointed ledger truncation.
+- Preserved initial test failure: Push CI #47013629945 for `d61ab8e954a27a2c41c2c25c29ef344e0ec66759` ran 426 tests and failed one test because the truncation fixture wrote a literal `\\n` instead of an actual newline. Corrected in `fa4c433648a0098ae3d27712040f7344e8975029`.
+- Verifier correction `9ea8de0b4f0260ed3531bdaf47eeab82a4736b85` ensures checkpoint failures such as `CHECKPOINT_MISMATCH` are not masked by event comparison status.
+- Archive: `experiments/NCA-2.0z-EVENT-ANCHOR-03/README.md`. Exact corrected-head Push/PR CI is pending; no success claim yet.
+
+
+### 2026-12-03 — EVENT-ANCHOR-03 exact-head verification
+
+- Added the sixth test for a signed event tail newer than the latest external checkpoint. The expected status is `UNANCHORED_TAIL`; event equality can be true while `fully_anchored` remains false.
+- Exact code/test HEAD `d054d182e22ba336914e3c816597c3081f8fa95b`: Push #47013929645 and PR #47013935824 both passed.
+- Exact archive HEAD `6c0e21da1f91271978b5f18beb0bca557958afbf`: Push #47013944974 and PR #47013954189 both passed.
+- The original fixture failure remains preserved; corrected CI does not overwrite its historical result.
+- Bounded result: signed lifecycle-event consistency and checkpoint state are validated in the current test model. Source truth, unique human identity, genuinely independent checkpoint custody, and compromise resistance across both storage domains remain unproven.
+
+
+## 2026-12-03 — NCA-2.0z signed lifecycle append hardening
+
+- Review of the signed lifecycle adapter found two append-path gaps: a mutated in-memory lifecycle could be passed to the signer, and the idempotent zero-append path did not re-check the existing envelope signature chain.
+- Added restore/validation of the lifecycle snapshot before signing. Invalid in-memory history now raises `LedgerError` and is not written.
+- Added signature-chain verification before prefix comparison, including the idempotent path.
+- Added two regression tests: invalid in-memory event sequence is rejected before file creation; tampered existing signature is rejected even when no new event is needed.
+- Exact code/test HEAD `66937fade02fcce21e651fd9310b4d2e1838942a` passed Push CI #47014925061 and PR CI #47014930718.
+- Lifecycle-ledger focused tests now total eight. Prior failures remain preserved in the experiment archive.
+- Scope remains the evidence lifecycle adapter only. No production cognitive cycle, inference, fusion, or learner modules changed.
+
+
+## 2026-12-03 — NCA-2.0z-KEY-ROTATION-04 exact-head result
+
+- Added permanent record: `experiments/NCA-2.0z-KEY-ROTATION-04/README.md`.
+- Tested writer-key rotation for one source identity across both revocation and compromise cases: old key signs before the status-change date; replacement key signs afterward.
+- Preserved initial test-oracle failure: commit `9ffd5c1b01e819e15259b026dac2c05683e28a84`, Push CI #47017802744, 431 tests with two failures. The test expected `REVOKED_AT` / `COMPROMISED_FROM`, but the verifier correctly returned `VALID_PRE_REVOCATION` / `VALID_PRE_COMPROMISE`. Classification: incorrect test expectation, not a verifier defect.
+- Corrected expected statuses in commit `1d43b09045b28eae574582e3de146d3dbb14be56`.
+- Exact corrected HEAD passed Push CI #47017813313 and PR CI #47017819878.
+- Result: historical validity, current trust, and checkpoint anchoring are separate. Old signatures can remain historically valid while their key is not trusted now; the new key is active/trusted; the complete matching history can still be externally anchored.
+- This validates bounded key-registry/ledger behavior only. It does not prove source truth, trusted time, secure key custody, unique identity, independent checkpoint custody, or distributed consensus.
+
+
+## 2026-12-03 — NCA-2.0z key registry chronology: defect found and corrected, CI pending
+
+- Adversarial test commit `3f8692f1e0b9b59eb2cd9c5a0e01e5aaf58c6d80` failed both Push CI #47023707890 and PR CI #47023714730 after 434 tests with three failures.
+- Two failures were real metadata validation defects: key revocation and compromise dates earlier than `active_from` were accepted.
+- One failure was a real trust-status precedence defect: revocation on 2026-06-01 followed by compromise on 2026-08-01 yielded `VALID_PRE_COMPROMISE`, hiding the earlier revocation cutoff.
+- Archive commit `6e9d5219aae94b773c808e8ddc8e2fd15c8b6a10` reran the same failing suite (Push #47023726104, PR #47023732438); it did not reveal additional defects.
+- Fix `d86b03ce13e8ec2dbab2bb3a08a9b603041dd29a`: reject status dates before activation; classify historical/current trust using the earliest trust-ending date.
+- Expanded regression tests `61977943a4e1dcc06556c7bb566fe900b47349e1` cover signatures between cutoffs and the inverse ordering.
+- Exact corrected-head CI pending. Do not close the experiment until Push and PR CI both pass.
+
+
+
+## 2026-12-03 — same-day key trust termination ambiguity
+
+- Probe commit `eb33dd3ea44d48e2af7b509c4e51eda28d0b21f4` added two tests for identical revocation and compromise dates.
+- Push CI #47032115440 and PR CI #47032122651 failed after 438 tests with two failures: the verifier arbitrarily returned revocation-specific statuses because the minimum-date selection retained the first list item on a tie.
+- Classification: implementation status-classification defect. The test correctly identified an ambiguous timeline; no unique earliest cause exists when dates are equal.
+- Fix commit `737aa4230bebc9cc4452db741d839b81a8c126f7` returns `VALID_PRE_TRUST_TERMINATION` for a pre-cutoff signature when trust has since ended, and `KEY_TRUST_TERMINATED` for a signature issued on/after the shared cutoff. Both reasons name both causes.
+- Exact corrected-head CI is pending. Earlier failed runs remain part of the permanent experiment history.
+
+
+## 2026-12-03 — NCA-2.0z strict key-date format probe
+
+- Added four test groups in probe commit `36589336501facd7ad117f867472977b79656d8d`: registry date canonical form, empty optional trust dates, envelope issue date, and verification date.
+- Push CI #47034898858 and PR CI #47034904929 both failed after 442 tests with seven assertions. `date.fromisoformat` accepted compact and week-date formats; empty optional strings bypassed validation; envelope and verification date paths shared the permissive parser.
+- Classification: genuine date-input validation defect, not infrastructure or test-fixture failure.
+- Corrected in `d5f55939f0d3287bfd961895d15d6230dff47b36`: enforce lexical `YYYY-MM-DD`, validate calendar correctness and canonical round-trip, and treat only `None` as an absent optional trust date.
+- Exact corrected-head Push/PR CI is pending. The original failing run IDs and assertions are retained here and in the permanent experiment archive.
+
+
+### 2026-12-03 — strict key-date correction exact-head CI
+
+- Corrective code commit `d5f55939f0d3287bfd961895d15d6230dff47b36` passed Push CI #47035356745 and PR CI #47035363445.
+- Archive commit `0249a3c4780702ccf56cfdfb3fa0bc07ca0442e8` passed Push CI #47035458738.
+- Development-log commit `f7995979ce3790b6e37605b8b5c0f150e180957d` passed Push CI #47035465923 and PR CI #47035468248.
+- Current-state commit `eece4bd5036d2eff1569f7001ae69880ec1efeaa` passed Push CI #47035497504 and PR CI #47035505707.
+- The initial strict-date probe failures remain preserved; these successful runs validate the correction and its documentation rather than replacing the negative result.
+- Follow-up boundary probes will cover impossible calendar dates, non-string date inputs, leap-day validity, and malformed dates at every public entry point.
+
+
+## 2026-12-03 — NCA-2.0z key-registry chronology date-boundary probe
+
+### Question
+Does the strict canonical date parser also reject impossible calendar dates and non-string values, while accepting valid leap days?
+
+### Probe and result
+- Test-only commit `35e79df9a60d03f3422f0c0eda4336e944e5a4dc` added impossible-date cases for registry status fields, non-string inputs at registry/envelope/verifier entry points, leap-year and non-leap-year February 29 cases, and invalid envelope issue-date verification.
+- Exact-SHA Push CI #47036255424 and PR CI #47036258541 both passed.
+- The envelope carrying an impossible issue date is rejected as `INVALID_PAYLOAD`; impossible registry dates and non-string date inputs raise `ValueError`.
+- No implementation correction was needed for this boundary probe. The earlier failures for permissive ISO spellings and empty optional strings remain preserved in the chronology archive, together with the corrective implementation and its successful CI.
+
+### Conclusion and limits
+The tested public date entry points now have coverage for canonical spelling, calendar validity, type validation, and leap-day behavior. This does not create trusted timestamps or prove when a key was actually compromised or revoked; those still depend on external trust and governance mechanisms.
+
+
+## 2026-12-03 — research-direction audit
+
+### Review basis
+Reviewed `README.md`, `CURRENT_STATE.md`, `docs/ARCHITECTURE.md`, `docs/RESEARCH_PROTOCOL.md`, `docs/DEVELOPMENT_MEMORY.md`, and the NCA-2.0x/2.0y/2.0z scope documents against the active research branch.
+
+### Finding
+The project direction has not changed: NCA remains a CPU-first, offline, inspectable system with one central cognitive core, explicit evidence/provenance, bounded symbolic reasoning, and UNKNOWN for unsupported claims. The recent 2.0z key lifecycle and chronology work is related to evidence integrity, but it is supporting infrastructure and does not demonstrate new cognitive learning or reasoning. Production cognition modules remain unchanged. Treating this infrastructure work as if it completed the cognitive model would be a material overclaim.
+
+### Corrective direction
+- Close the current key-date chronology work after the documented exact-head and documentation CI checks; do not automatically open another cryptographic-hardening experiment.
+- Return the mainline to the cognitive loop. First write a design and acceptance plan for how the validated evidence lifecycle affects `CognitiveCycle`: correction followed by re-inference, proof provenance, conflict/UNKNOWN behavior, and snapshot/restore equivalence.
+- Keep implementation isolated until the design and adversarial test matrix are reviewed. Keep numeric concept discovery separate from symbolic fact reasoning until a justified representation bridge is tested.
+- Continue preserving all failures and negative results, and keep future growth-album content grounded in the actual experiment archive.
+
+### CI closure
+The preceding chronology archive, current-state, and development-log updates all passed their exact-SHA Push and PR workflows: #47036787617/#47036792619, #47036802237/#47036810826, and #47036823551/#47036830270 respectively.
+
+
+## 2026-12-03 — cognitive-cycle/evidence-lifecycle integration design (not implemented)
+
+- Added `docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md` after auditing the architecture, research protocol, current state, and NCA-2.0x/2.0y/2.0z scope documents.
+- Main finding: the direction remains one central, offline, CPU-first inspectable cognitive core. Recent key-registry/cryptographic work is supporting evidence-integrity infrastructure, not a cognitive capability; continuing it without a concrete blocker would risk scope drift.
+- The design proposes one authoritative evidence history, ACTIVE-only inference projection, separate lifecycle and cognitive-interaction event streams, and an explicit non-lossless migration warning for old schema-v1 snapshots.
+- It defines acceptance tests for correction/retraction followed by re-inference, provenance, conflict/UNKNOWN, multi-source scope, atomic failure, snapshot restoration, adversarial event replay, and held-out composition.
+- No production code was modified. No integrated lifecycle capability is claimed. The next implementation requires review of the design and test matrix first.
+
+
+### Direction-audit documentation amendment
+
+- README research-status paragraph was stale and still led with NCA-2.0p diagnostics despite the validated 2.0x/2.0y work and 2.0z evidence-lifecycle branch. Updated it to distinguish the bounded symbolic cognitive baseline, held-out synthetic composition, supporting evidence-integrity infrastructure, separate numeric concept research, and the design-only next step.
+- README update commit: `d770ee823f948f374572716fefb584553049a033`.
+- This is a documentation alignment correction; it does not change implementation or capability claims.
+
+
+## 2026-12-03 — second-pass code review of cognitive integration design
+
+- Inspected the concrete implementations of `CognitiveCycle`, `EvidenceLifecycle`, `FactMemory`, and `InferenceEngine`, plus the existing cognitive-cycle tests.
+- Identified a key integration requirement not explicit enough in the first design: inference proofs contain serialized Fact data but no stable lifecycle `evidence_id`. The integration must map every proof fact to stable evidence IDs, including multiple IDs for identical observations that FactMemory projection deduplicates.
+- Historical answer events may preserve proof references for audit, but each new question must recompute from current ACTIVE evidence; cached answers must not become inference inputs.
+- Added concrete candidate APIs, schema-v2 snapshot fields, explicit non-lossless v1 migration constraints, and a named regression test list to the design document.
+- No production implementation was changed. This remains a design review and a narrow provenance-mapping prototype is the next gate.
+
+
+## 2026-12-03 — NCA-2.0z-PROOF-PROVENANCE-06
+
+- Added isolated active evidence projection in `nca/evidence_projection.py`; tests in `tests/test_evidence_projection.py`.
+- The prototype maps each proof fact to stable `evidence_ids`, retaining multiple IDs where FactMemory deduplicates exact repeated observations. Distinct sources remain separate; only ACTIVE records enter the projection; proof annotation rejects facts outside it.
+- Six focused tests passed. Exact test commit `4c5be8213d93233600c7bd01758be4c37d3e6f11`: Push CI #47044278740 and PR CI #47044276726 both passed.
+- Archived as `experiments/NCA-2.0z-PROOF-PROVENANCE-06/README.md`.
+- This is not yet CognitiveCycle integration and does not alter inference rules or establish a learning capability. Next gate is correction/retraction and snapshot/restore cross-reference testing.
+
+
+### NCA-2.0z-PROOF-PROVENANCE-06 follow-up
+
+- Added five follow-up tests for correction/re-inference using replacement IDs, snapshot/restore, retraction persistence, failed-correction atomicity, and stale proof rejection.
+- Test commit `d47daf1a2ec3ff3b290e61b7dde37767ad1c0803`: Push CI #47045180534 and PR CI #47045173309 both passed. Combined with the first six cases (Push #47044278740 / PR #47044276726), 11 focused cases passed.
+- Archive and current-state record updated. This remains an isolated provenance projection prototype, not a completed CognitiveCycle integration.
+
+
+
+
+## 2026-12-03 — NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07 exact-head result
+
+- Added isolated candidate `nca/lifecycle_cognitive_cycle.py` with schema-v2 snapshots; legacy `CognitiveCycle` remains unchanged.
+- Thirteen focused tests cover legacy compatibility, stable proof evidence IDs, duplicate-observation provenance, retraction/correction, conflict recomputation, source scoping, atomic correction failure, snapshot/restore, historical-boundary validation, and held-out composition after correction.
+- Critical replay hardening reconstructs the ACTIVE evidence projection at each historical answer's recorded lifecycle event sequence, reruns the existing `InferenceEngine`, reattaches stable IDs, and compares the full recomputed result to the stored answer.
+- Exact candidate HEAD `1e703ca64cee5af9658f128b1076f6f87abf5e3e`: Push CI #47056136224 and PR CI #47056142996 both passed.
+- Permanent archive: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-07/README.md`.
+- This remains an isolated research candidate. It does not replace the legacy cycle or demonstrate general learning, truth discovery, a foundation model, or large-scale training readiness.
+- Next adversarial gate: nested schema/type strictness, interaction duplication/reordering, question/result/proof tampering, malformed evidence IDs, atomicity across both streams, and replay cost for long histories.
+
+
+## 2026-12-03 — NCA-2.0z lifecycle cognitive cycle adversarial isolation
+
+### Probe and retained failures
+- The adversarial aliasing probe at commit `682b8f3` exposed three real defects after 473 tests: mutation of an `ask()` return value could alter historical answers; mutation of nested snapshot data could alter history; mutation of caller-owned snapshot data after restore could alter restored history.
+- Deep-copy isolation and private interaction storage were added in `d8df74d`, `6c4f83c`, and `7bb6dab`. Exact HEAD `7bb6dab239ba222e364d1e99179ca89ad50512b4` passed Push #47062602890 and PR #47062610889.
+- Follow-up external-lifecycle aliasing probe `19570ab6e886170c09679eefb57b734af44cba86` failed Push #47067155681 / PR #47067164794, exposing a real constructor-input alias.
+- Detachment and adversarial validation were added in `823be9013204ed1413fe7197c75113276ca63e56`. Push #47067227454 / PR #47067235200 failed one stale diagnostic assertion: expected text was outdated, while stricter evidence-ID validation correctly raised `historical proof fact has invalid evidence IDs`. Classified as test-oracle mismatch.
+- Corrected assertion commit `a57c85b598e5d14ceddee42a92dbc0da5737b399` passed exact-SHA Push #47067318780 and PR #47067326331.
+
+### Validated changes
+- Candidate constructor detaches from caller-owned `EvidenceLifecycle` state by restoring a private copy.
+- Public `lifecycle` view returns a detached lifecycle copy.
+- `ask()`, `interactions`, and `snapshot()` do not expose mutable internal interaction history; restore detaches from caller-owned snapshot objects.
+- Event summaries and proof-fact evidence IDs reject malformed types and duplicates.
+- Interaction sequence/order, tampered question/answer, and duplicate evidence ID adversarial cases are covered.
+
+### Bounded conclusion and next work
+The exact-head CI validates these tested alias boundaries and adversarial input cases only. It does not prove universal immutability or broader cognitive capability. Next, run long-history stress and failure-atomicity tests across both event streams; inspect nested result schema strictness and replay complexity. Preserve all failures as append-only experiment history. PR #41 remains open/unmerged.
+
+
+## 2026-12-03 — NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08 long-history stress
+
+### Optimization review
+- Reviewed historical replay cost in `nca/lifecycle_cognitive_cycle.py`. The prior validator rescanned event prefixes and rebuilt the evidence-record lookup for each interaction.
+- Commit `fc89808969e54d06d8684504e667540abc9e46c0` now builds the record lookup once, advances ACTIVE evidence incrementally across ordered lifecycle boundaries, and reuses the historical memory view for interactions sharing a boundary.
+- The validator still reruns the inference engine independently for every historical answer and compares the full result. This avoids using cached answers as inference inputs.
+- This removes repeated prefix scans and redundant lookup construction; it is not a claim of linear total runtime or production throughput.
+
+### Stress test and retained failure
+- Stress test commit `99325856dcd8ca362a8303aadb910cd65151b5a4` added four tests: 500 evidence records with 250 retractions and one correction; snapshot/restore across answer boundaries; tampered historical evidence reference; tampered event order; and distinct repeated same-boundary audit interactions.
+- Push CI #47083295859 and PR CI #47083305268 failed because the tampered-proof test expected the later `historical answer` diagnostic. Restore correctly rejected the earlier evidence-ID summary/proof mismatch. Classified as a test-oracle precedence mismatch, not an implementation defect.
+- Corrected expectation commit `52dbe00ca92929667117e2a507e44e2664db5924` expects `evidence ID summary does not match its proofs`.
+- Exact-SHA Push CI #47083567604 and PR CI #47083578955 both succeeded against `52dbe00ca92929667117e2a507e44e2664db5924`.
+
+### Conclusion and next gate
+The enumerated deterministic stress, restore, repeated-boundary, and tamper cases pass. The initial failing test run remains part of the permanent record in `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`; the corrected pass does not erase it. The candidate remains an isolated integration around the bounded symbolic reasoner, not a general learning model or large-scale training system. Next, test nested snapshot/result mutation and interaction-boundary adversarial cases without brittle timing thresholds. PR #41 remains open and unmerged.
+
+
+## 2026-12-03 — NCA-2.0z lifecycle snapshot schema-version type defect
+
+### Probe and retained failure
+- Test commit `4726ca35b005eab09578d4f340a4de3165b8b0b0` added malformed schema-version inputs `2.0`, `True`, and `"2"`.
+- Push CI #47085453294 and PR CI #47085463517 failed. The float `2.0` was accepted because Python considers it equal to integer `2`; bool and string were already rejected. This exposed a real restore-validation defect.
+- The failed run is retained; it is not reclassified as a test-oracle problem.
+
+### Correction and verification
+- Fix commit `e70215331819980bb78c37cd08483f5b7cdf1240` adds exact integer-type validation before the supported-version equality check.
+- Push CI #47086193266 and PR CI #47086202927 both succeeded against exact HEAD `e70215331819980bb78c37cd08483f5b7cdf1240`.
+- Permanent experiment amendment: `experiments/NCA-2.0z-LIFECYCLE-COGNITIVE-CYCLE-08/README.md`.
+
+### Bounded conclusion and next gate
+The tested float, bool, and string schema-version impostors are rejected by the corrected restore boundary. Nested snapshot/result schema strictness remains a separate open test surface. Continue with adversarial nested mutation and interaction-boundary cases; preserve failures and avoid brittle timing thresholds. This is a software-integrity result, not evidence of general learning or model-scale readiness. PR #41 remains open and unmerged.
+
+## NCA-2.0z-MULTIHOP-LIFECYCLE-09 — 多跳推理的证据生命周期
+
+### 实验与结果
+- 提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 新增两个测试：多跳证明在撤回后保持历史 provenance、纠错只影响新推理且旧证据不再被引用。
+- Push CI #47096269017 与 PR CI #47096277225 均成功，且对应同一提交 SHA。
+- 关键观察：旧交互证明按回答时的生命周期边界重算验证；当前问题只使用当前 ACTIVE 证据。
+
+### 结论边界
+该实验验证既有 IS_A 传递规则与生命周期机制的组合，不证明自动知识发现、自然语言泛化、统计学习、因果推理或通用智能。完整记录见 `experiments/NCA-2.0z-MULTIHOP-LIFECYCLE-09/README.md`。PR #41 保持未合并。
+
+
+## 2026-12-03 — NCA-2.0z 测试发现缺陷审计与多路径推理
+
+### 测试发现缺陷：保留原始错误
+
+- 审查多跳测试文件时发现，提交 `824810fde43d582a17b00bb7c2f7dc82770be058` 的两个新增测试位于 `if __name__ == "__main__": unittest.main()` 之后，且不在测试类内；标准 unittest discovery 不会发现它们。
+- 因此 Push CI #47096269017 和 PR CI #47096277225 的成功不能作为这两个测试已执行的证据。这是测试组织缺陷，不能包装为推理实现通过。
+- 修正提交 `c68951a969b1bf00903d41937419353b938d0fcd` 将测试移入 `LifecycleCognitiveCycleTests`，main guard 移至文件末尾。Push CI #47099423946、PR CI #47099430868 均对同一 SHA 成功，85/85 步。
+- 永久记录：`experiments/NCA-2.0z-TEST-DISCOVERY-10/README.md`。
+
+### 多路径推理实验
+
+- 测试提交 `9f2a0392b3ed6e9b716712442ab8f0746fcde02a` 新增双路径证明测试：路径 A 与路径 B 分别由两条 IS_A 事实组成，均指向同一结论。
+- 撤回路径 A 的一个前提后，当前答案仍为 DERIVED，且只保留路径 B 的证据 ID；撤回路径 B 的前提后答案为 UNKNOWN。
+- 快照恢复保留初始双路径历史证明、单路径历史证明及最终 UNKNOWN 历史回答。
+- Push CI #47100414602、PR CI #47100421912 均对同一 SHA 成功，完整 84 步完成。
+- 永久记录：`experiments/NCA-2.0z-MULTIPATH-11/README.md`。
+
+### 结论边界与下一步
+
+本轮验证的是有限 IS_A 传递规则下的多路径证明枚举、局部证据撤回和历史回放。不同证据路径不等于独立采集来源，也不证明来源真实、陈述为真或具备自动知识发现能力。下一轮优先测试正反证据并存时的冲突识别，以及证据不足时 UNKNOWN 边界是否稳定；不扩张到与认知目标无关的基础设施。PR #41 仍保持开放且未合并。
+
+
+## 2026-12-03 — NCA-2.0z-DUPLICATE-EVIDENCE-12
+
+- 原始测试提交 `ac99f76e63cb918c26cecbde15ccb4ed7afc544b`：Push #47108769774、PR #47108778641 均失败。498 项测试中仅新增断言失败，原因是测试错误地预期不同来源的相同命题只会产生一条 proof。Fact.key 包含 evidence 文本和 source，因此这是测试 oracle 缺陷，不是已证实的实现缺陷。
+- 失败与分类保存在 `experiments/NCA-2.0z-DUPLICATE-EVIDENCE-12/README.md`。
+- 修正提交 `2a6366dc24c80c324b327482653fce18009ce1cb`：Push #47109387118、PR #47109395641 均成功，85/85。
+- 结果：两条不同记录可分别提供 DIRECT 支持；撤回一条不影响另一条；全部撤回后 UNKNOWN；历史交互与快照保留原始证据 ID。
+- 不得把不同 source 标签解释为现实世界来源独立性的证明。
+
+
+## 2026-12-03 — NCA-2.0z-NEGATIVE-INHERITANCE-13
+
+- 新增测试 `test_negative_requirement_is_not_inherited_from_superclass`：上位类负向 REQUIRES + 子类 IS_A 不足以推出子类负向 REQUIRES，结果必须 UNKNOWN；子类直接负向证据可产生 DIRECT/false；撤回后回到 UNKNOWN。
+- 精确代码提交 `0818c7f3ca35e05075cb079ef5f262df40cb72c7`：Push #47110953282 与 PR #47110963002 均成功，85/85。
+- 永久实验档案：`experiments/NCA-2.0z-NEGATIVE-INHERITANCE-13/README.md`。
+- 该实验锁定当前规则的保守边界，不把否定属性自动推广到子类；不据此声称一般语义理解或现实属性推理。
+
+
+## 2026-12-03 — NCA-2.0z-ORDER-INVARIANCE-14 证据输入顺序不变性
+
+- 测试提交 `936ab6ef28fdd650429fd4085c2429f7338904a8` 新增 `test_conflict_and_proof_paths_are_invariant_to_evidence_insertion_order`。
+- 固定五条蕨类/植物/水的合成证据，分别按正序、逆序和交错顺序输入。三种顺序查询“蕨类需要水吗？”均得到 CONFLICT 且 polarity=None。
+- 规范化证明集合在三种顺序下完全一致：两条正向派生路径和一条直接负向证据；同时核对 evidence ID 到来源标签的映射，并验证每次 snapshot/restore。
+- Push CI #47130677031 与 PR CI #47130690348 均对同一精确 SHA 成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-ORDER-INVARIANCE-14/README.md`。本实验是固定小样本确定性测试，不证明现实来源独立或一般化认知能力；历史失败仍按原档案保留。
+
+
+## 2026-12-03 — NCA-2.0z-QUESTION-ORDER-15 提问顺序与证据状态隔离
+
+- 测试提交 `a0ded796d925754307f627b45c072778cec45f6c` 新增 `test_question_order_does_not_change_answers_or_evidence_state`。
+- 三条固定知识和三个固定问题，使用三种提问顺序；DERIVED、DERIVED、UNKNOWN 结果保持一致。
+- 查询前后 lifecycle snapshot 一致；重复查询结果一致且不修改证据状态；snapshot/restore 一致。
+- Push CI #47133255542、PR CI #47133268405 均对同一精确 SHA 成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-QUESTION-ORDER-15/README.md`。结论只覆盖当前固定测试范围，不外推为通用认知能力。
+
+
+## 2026-12-03 — NCA-2.0z-HISTORICAL-BOUNDARY-16 历史回答证据边界篡改
+
+- 新增测试 `test_restore_rejects_historical_answer_boundary_moved_past_conflict`：先记录 DIRECT 历史回答，再追加相反证据形成 CONFLICT；篡改早期交互的生命周期边界，使其越过后续冲突证据，验证 snapshot restore 必须拒绝。
+- 精确代码/测试提交 `d686981db14367623880fc9e106054ab80992d79`：Push CI #47137772727 与 PR CI #47137792878 均成功，85/85 steps。
+- 永久档案：`experiments/NCA-2.0z-HISTORICAL-BOUNDARY-16/README.md`。
+- 结论：当前候选在该确定性对抗案例中能够检测历史答案与伪造证据边界之间的不一致。该结果不代表防篡改存储、可信时间或来源真实性；未改变推理规则及旧版 CognitiveCycle。
+
+
+
+## 2026-12-04 — NCA-2.0z-HISTORICAL-BOUNDARY-16 测试发现修正与精确验证
+
+### 保留的缺陷历史
+- 原始测试提交 `d686981db14367623880fc9e106054ab80992d79` 将新增测试放在 main guard 之后且置于测试类之外，标准 unittest discovery 未执行该断言。因此 Push #47137772727、PR #47137792878 的成功不能证明该实验断言通过。
+- 中间修正提交 `7b1317f7a7cc7f1c970664ae759ced8e257c5e6c` 未完整恢复方法声明；最终修正提交为 `eee10032b188996bfc98140a82e40e17a0a61807`。以上历史均不覆盖、不删除。
+
+### 修正结果
+- 测试 `test_restore_rejects_historical_boundary_shift_across_later_conflict` 已位于 `LifecycleCognitiveCycleTests` 类内，并处于模块 main guard 之前。
+- 精确 SHA `eee10032b188996bfc98140a82e40e17a0a61807` 的 Push CI #47248996278 与 PR CI #47249001618 均成功。
+- 分类：原问题是测试放置/发现缺陷，不是已证实的推理实现缺陷。修正后的断言验证 restore 在历史边界被移动到后续冲突之后时拒绝该快照。
+- 结论仅限这一种确定性边界篡改案例；不证明防篡改存储、可信时间、来源真实性或一般认知能力。永久档案已追加 Amendment 2。
+
+
+## 2026-12-04 — NCA-2.0z-CORRECTION-HISTORY-17 纠错后的历史问答隔离
+
+### 研究问题
+显式纠错后，旧问答是否保持回答当时的证据身份；新问答是否只引用替换后的证据；快照恢复是否保留两套历史边界？
+
+### 测试与结果
+- 精确测试提交 `1ea67ab80dfdc2916e3a7eebe7dfb4f4d34c98d5` 新增 `test_correction_preserves_historical_answer_and_rebinds_new_answer`。
+- 初始证据“树属于动物。”支持旧问题 DIRECT，并绑定原 evidence ID。
+- 将原证据纠正为“树属于植物。”后，旧问题转为 UNKNOWN；新问题得到 DIRECT，证明只绑定 replacement evidence ID。
+- Snapshot/restore 后交互状态保持 DIRECT/UNKNOWN/DIRECT；第一条历史 DIRECT 仍引用旧 ID，最后一条 DIRECT 只引用替换 ID。
+- Push CI #47255339027 与 PR CI #47255347082 均 success，且针对同一精确 SHA。
+- 永久实验档案：`experiments/NCA-2.0z-CORRECTION-HISTORY-17/README.md`。
+
+### 结论边界
+本实验只验证当前隔离候选中一个确定性纠错/历史问答场景。它不证明自主事实发现、现实事实真伪判断、一般语言理解、因果推理、神经基础模型或大规模训练就绪。没有修改推理规则或旧版 `CognitiveCycle`；PR #41 保持开放且未合并。
+
+
+## 2026-12-04 — NCA-2.0z-CONTINUOUS-CORRECTION-18 连续纠错链与历史证据谱系
+
+### 研究问题与测试
+- 检验同一证据连续 A→B→C 两次显式纠错后，superseded_by 链、ACTIVE 投影、历史回答证据身份及 snapshot/restore 是否一致。
+- 精确测试提交 `90269ac67a7b3a8435a55d35265d2bf70998b308` 新增 `test_two_consecutive_corrections_preserve_full_evidence_lineage`。
+- 测试覆盖：A→B→C 状态与链接；OBSERVED/CORRECTED/CORRECTED 事件序列；六条历史问答的证据身份；快照往返；当前 C 只引用 C；篡改 A.superseded_by 后恢复拒绝。
+
+### 结果
+- Push CI #47258513800 与 PR CI #47258521253 均 success，针对同一精确 SHA。
+- 结果支持当前隔离候选中的线性连续纠错链和历史问答边界一致性。
+
+### 结论边界与后续
+- 这是确定性符号软件测试，纠错仍由显式操作触发；不证明自主学习、现实事实真伪判断、并发分支一致性、来源独立性、神经基础模型或大规模训练能力。
+- 永久实验档案：`experiments/NCA-2.0z-CONTINUOUS-CORRECTION-18/README.md`。
+- 下一步研究多分支纠错及竞争修订分支的状态隔离；先定义并发与分支语义，再实现。PR #41 保持开放且未合并。

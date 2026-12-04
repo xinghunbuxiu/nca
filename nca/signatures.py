@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -27,10 +28,15 @@ def _canonical(value: Any) -> str:
 
 
 def _day(value: str) -> date:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value) is None:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format")
     try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("dates must use ISO YYYY-MM-DD format") from exc
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format") from exc
+    if parsed.isoformat() != value:
+        raise ValueError("dates must use canonical ISO YYYY-MM-DD format")
+    return parsed
 
 
 def generate_keypair() -> tuple[Ed25519PrivateKey, bytes]:
@@ -57,11 +63,15 @@ class PublicKeyRecord:
             raise ValueError("source_id and key_id are required")
         if len(self.public_key) != 32:
             raise ValueError("Ed25519 public keys must be exactly 32 raw bytes")
-        _day(self.active_from)
-        if self.revoked_at:
-            _day(self.revoked_at)
-        if self.compromised_from:
-            _day(self.compromised_from)
+        active = _day(self.active_from)
+        if self.revoked_at is not None:
+            revoked = _day(self.revoked_at)
+            if revoked < active:
+                raise ValueError("revoked_at cannot precede active_from")
+        if self.compromised_from is not None:
+            compromised = _day(self.compromised_from)
+            if compromised < active:
+                raise ValueError("compromised_from cannot precede active_from")
 
 
 @dataclass(frozen=True)
@@ -197,16 +207,45 @@ def verify_envelope(
         return Verification("INVALID_SIGNATURE", False, None, "Ed25519 signature verification failed")
 
     evidence_hash = envelope.envelope_hash()
-    if key_record.compromised_from and issued >= _day(key_record.compromised_from):
-        return Verification("KEY_COMPROMISED", False, None, "evidence was issued on/after known compromise")
-    if key_record.revoked_at and issued >= _day(key_record.revoked_at):
-        return Verification("KEY_REVOKED", False, None, "evidence was issued on/after key revocation")
-    if key_record.compromised_from and now >= _day(key_record.compromised_from):
-        return Verification("VALID_PRE_COMPROMISE", False, evidence_hash,
-                            "signature is historically valid; current trust is withheld after compromise")
-    if key_record.revoked_at and now >= _day(key_record.revoked_at):
-        return Verification("VALID_PRE_REVOCATION", False, evidence_hash,
-                            "signature is historically valid; key is no longer currently trusted")
+    trust_endings = [
+        (_day(key_record.revoked_at), "revocation")
+        for _ in [0] if key_record.revoked_at is not None
+    ] + [
+        (_day(key_record.compromised_from), "compromise")
+        for _ in [0] if key_record.compromised_from is not None
+    ]
+    earliest_ending = min(trust_endings, default=None, key=lambda item: item[0])
+    if earliest_ending is not None:
+        ending_date, ending_kind = earliest_ending
+        simultaneous_endings = {
+            kind for day, kind in trust_endings if day == ending_date
+        }
+        if issued >= ending_date:
+            if len(simultaneous_endings) > 1:
+                return Verification(
+                    "KEY_TRUST_TERMINATED", False, None,
+                    "evidence was issued on/after simultaneous key revocation and compromise",
+                )
+            status = "KEY_REVOKED" if ending_kind == "revocation" else "KEY_COMPROMISED"
+            reason = (
+                "evidence was issued on/after the earliest recorded key revocation"
+                if ending_kind == "revocation"
+                else "evidence was issued on/after the earliest recorded key compromise"
+            )
+            return Verification(status, False, None, reason)
+        if now >= ending_date:
+            if len(simultaneous_endings) > 1:
+                return Verification(
+                    "VALID_PRE_TRUST_TERMINATION", False, evidence_hash,
+                    "signature is historically valid; current trust is withheld after simultaneous revocation and compromise",
+                )
+            status = "VALID_PRE_REVOCATION" if ending_kind == "revocation" else "VALID_PRE_COMPROMISE"
+            reason = (
+                "signature is historically valid; current trust is withheld after revocation"
+                if ending_kind == "revocation"
+                else "signature is historically valid; current trust is withheld after compromise"
+            )
+            return Verification(status, False, evidence_hash, reason)
     return Verification("VALID", True, evidence_hash, "Ed25519 signature and envelope metadata verified")
 
 

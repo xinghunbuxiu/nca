@@ -168,5 +168,145 @@ class Ed25519EvidenceTests(unittest.TestCase):
             self.envelope(issued_at="12/01/2026")
 
 
+    def test_key_revocation_cannot_precede_activation(self):
+        with self.assertRaisesRegex(ValueError, "cannot precede active_from"):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2026-06-01", revoked_at="2026-05-31",
+            )
+
+    def test_key_compromise_cannot_precede_activation(self):
+        with self.assertRaisesRegex(ValueError, "cannot precede active_from"):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2026-06-01", compromised_from="2026-05-31",
+            )
+
+    def test_earliest_trust_ending_event_controls_historical_status(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_REVOCATION")
+        self.assertFalse(result.trusted_now)
+
+
+
+    def test_signature_between_revocation_and_later_compromise_is_rejected_by_revocation(self):
+        envelope = self.envelope(issued_at="2026-07-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "KEY_REVOKED")
+        self.assertFalse(result.trusted_now)
+
+    def test_earlier_compromise_takes_precedence_over_later_revocation(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, compromised_from="2026-06-01", revoked_at="2026-08-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_COMPROMISE")
+        self.assertFalse(result.trusted_now)
+
+
+
+    def test_same_day_revocation_and_compromise_do_not_get_arbitrary_precedence(self):
+        envelope = self.envelope(issued_at="2026-02-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-06-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "VALID_PRE_TRUST_TERMINATION")
+        self.assertFalse(result.trusted_now)
+        self.assertIn("revocation", result.reason)
+        self.assertIn("compromise", result.reason)
+
+    def test_signature_on_same_day_as_multiple_trust_endings_is_rejected_ambiguously(self):
+        envelope = self.envelope(issued_at="2026-06-01")
+        record = dataclasses.replace(
+            self.record, revoked_at="2026-06-01", compromised_from="2026-06-01",
+        )
+        result = verify_envelope(envelope, record, "2026-12-01")
+        self.assertEqual(result.status, "KEY_TRUST_TERMINATED")
+        self.assertFalse(result.trusted_now)
+        self.assertIn("revocation", result.reason)
+        self.assertIn("compromise", result.reason)
+
+
+    def test_registry_dates_require_canonical_yyyy_mm_dd(self):
+        for field, value in (
+            ("active_from", "20260601"),
+            ("revoked_at", "2026-W22-1"),
+            ("compromised_from", "20260601"),
+        ):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: value},
+                    )
+
+    def test_empty_optional_trust_dates_are_not_silently_ignored(self):
+        for field in ("revoked_at", "compromised_from"):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: ""},
+                    )
+
+    def test_envelope_issued_date_requires_canonical_yyyy_mm_dd(self):
+        with self.assertRaises(ValueError):
+            self.envelope(issued_at="20260601")
+
+    def test_verification_date_requires_canonical_yyyy_mm_dd(self):
+        with self.assertRaises(ValueError):
+            verify_envelope(self.envelope(), self.record, "2026-W22-1")
+
+
+    def test_registry_rejects_impossible_calendar_dates(self):
+        for field, value in (
+            ("active_from", "2026-02-30"),
+            ("revoked_at", "2026-04-31"),
+            ("compromised_from", "2026-13-01"),
+        ):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    PublicKeyRecord(
+                        "publisher-A", "key-invalid", self.public,
+                        **{field: value},
+                    )
+
+    def test_date_entry_points_reject_non_string_values(self):
+        with self.assertRaises(ValueError):
+            PublicKeyRecord("publisher-A", "key-invalid", self.public,
+                            active_from=20260601)
+        with self.assertRaises(ValueError):
+            create_envelope(self.private, "publisher-A", "key-A1", 1,
+                            20260601, {"fact": "test"})
+        with self.assertRaises(ValueError):
+            verify_envelope(self.envelope(), self.record, 20261201)
+
+    def test_leap_day_is_accepted_only_for_a_leap_year(self):
+        record = PublicKeyRecord(
+            "publisher-A", "key-leap", self.public,
+            active_from="2024-02-29",
+        )
+        self.assertEqual(record.active_from, "2024-02-29")
+        with self.assertRaises(ValueError):
+            PublicKeyRecord(
+                "publisher-A", "key-invalid", self.public,
+                active_from="2025-02-29",
+            )
+
+    def test_verifier_rejects_impossible_issued_calendar_date(self):
+        envelope = dataclasses.replace(self.envelope(), issued_at="2026-02-30")
+        result = verify_envelope(envelope, self.record, "2026-12-01")
+        self.assertEqual(result.status, "INVALID_PAYLOAD")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -48,3 +48,59 @@
 - Snapshot/restore must preserve fact provenance and contiguous event order.
 - The first integration does not induce general rules from unrestricted text; numeric concept clustering and supervised feature-rule induction remain separate until a justified representation bridge is tested.
 - Child-facing growth-book stories should show actual observed experiments, mistakes, revisions, and UNKNOWN honestly; do not anthropomorphize a capability the system does not have.
+
+
+## NCA-2.0z durable guardrails — evidence lifecycle
+
+- Evidence withdrawal/correction must never silently erase historical observations. Preserve immutable records and append explicit lifecycle events.
+- Retraction is scoped to one evidence ID. Never retract all matching propositions or erase another source's record as a side effect.
+- A correction must validate the replacement before mutating history; unsupported replacement leaves the ledger byte-for-byte unchanged.
+- Mark old evidence SUPERSEDED and link it to the replacement; keep source, original statement, reason, and event order.
+- Inference uses only ACTIVE evidence, while audit/history views retain ACTIVE, RETRACTED, and SUPERSEDED records.
+- Explicit human/source correction is not autonomous truth discovery. Do not infer that the latest claim is true merely because it is newer.
+- Keep the prototype isolated until tests and adversarial cases justify integration. No production fusion/learning changes as a shortcut.
+- Child-facing growth stories should show actual correction history without claiming the system independently discovered truth.
+
+
+## NCA-2.0z measured validation memory — exact HEAD 30c2afb
+
+- Push CI #46903861838 and PR CI #46903878943 both passed at exact HEAD `30c2afb86a2ad8b8337cd3a8b3ffdfb297e4978d`.
+- Push artifact #15617941355 and PR artifact #15616194513 contain byte-identical embedded evaluator JSON (1,014 bytes; SHA-256 `fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608`).
+- Six of six evaluator assertions passed. Totals: 4 historical records, 2 active, 2 closed, 5 lifecycle events.
+- Durable invariant: a supersession link must point to an existing later evidence record. A backward link is invalid even if coupled event fields are tampered consistently.
+- Test-quality lesson: do not assume inference emits one proof path; validate semantic properties across all paths. For tamper tests, change coupled fields only when isolating the intended invariant, otherwise an earlier validator may correctly reject the fixture.
+- Keep distinctions explicit: append-only application-level history is not tamper-proof storage; a human/source correction is not autonomous truth discovery; source labels do not prove source independence.
+- Next attack surface: rejected-observation events, strict event schemas, malformed fact payloads, duplicate/reordered/extra events, longer correction chains, and restore after mixed retract/correct transitions.
+## Permanent experiment-history rule
+
+- Treat every NCA experiment as a durable research artifact, including failures, negative results, inconclusive results, superseded hypotheses, and invalid test fixtures.
+- Never delete or overwrite an earlier result to make the current narrative cleaner. Give new runs distinct identities; use dated amendments for corrections and retain the original evidence.
+- Record exact code SHA, inputs/fixture hashes, method, environment, commands, raw logs/results, CI IDs, artifact SHA-256, failure classification, limitations, and reproduction steps.
+- Classify implementation defects separately from test-oracle/fixture defects, environment failures, and scientific/hypothesis failures. A malformed fixture is not evidence of a system defect; a later passing run does not erase the earlier failure.
+- Child-facing growth-book content must be based on actual archived experiments and show attempts, mistakes, corrections, and uncertainty honestly.
+- Canonical policy: docs/EXPERIMENT_ARCHIVE_STANDARD.md.
+- NCA-2.0z exact HEAD f7e539239fbb22387a26bcedd3a99b311afa861f passed Push CI #46905629023 and PR CI #46905642558; evaluator artifacts matched byte-for-byte (1,014 bytes; SHA-256 fc5198dcaf76e76e6e96e50642532e53d4bcd79002548aaa7f43b91c0a2e5608). Four new strict-event-validation adversarial tests are included.
+## 2026-12-02 — permanent event-order failure lesson
+
+- NCA-2.0z-EVENT-ORDER-01 is recorded at experiments/NCA-2.0z-EVENT-ORDER-01/README.md.
+- PR CI #46912191184 on b929f85 failed 1 of 417 tests: restore accepted out-of-order observation payloads despite contiguous event sequence numbers. This was a real implementation defect, not a fixture error.
+- Correction commit 47d65632f64e9082d82bc5ecc8908d68b404e2b8 enforces sequential evidence introduction and active-state lifecycle replay. Its Push/PR verification runs #46912456808 and #46912470708 were pending at record time.
+- Preserve the failed run and its diagnosis even if the fix passes. Future lifecycle validation must replay transitions, not merely inspect final record states and event sequence counters.
+## 2026-12-02 — event-history completeness boundary
+
+- NCA-2.0z-EVENT-HISTORY-02 is archived at `experiments/NCA-2.0z-EVENT-HISTORY-02/README.md`.
+- Restore should reject duplicate lifecycle transitions and omitted introductions needed to explain retained evidence records.
+- Restore cannot detect deletion of a rejected-only event from a plain snapshot because no record remains to expose the omission. This is an integrity limitation, not a parser or inference defect.
+- A future tamper-evidence stage needs a hash chain plus an externally retained checkpoint/anchor. A self-contained local chain alone cannot prove completeness if both data and chain head can be rewritten.
+- Preserve the characterization test and its limitation; do not turn it into an expected rejection without implementing and validating an external integrity mechanism.
+
+
+## NCA direction-audit guardrail — keep infrastructure subordinate to cognition
+
+- Architecture authority remains one central cognitive core; memory, retrieval, compute, execution, provenance, and verification are subordinate capabilities, not peer decision-makers.
+- Evidence lifecycle, signatures, ledgers, key rotation, and trust registries protect the inspectability/integrity of evidence records. They do not themselves demonstrate learning, understanding, inference, or model capability.
+- After a bounded infrastructure experiment closes, return to a cognitive acceptance question. Do not expand cryptographic/key-management work without a concrete threat that blocks a required cognitive experiment.
+- The next mainline step is design-first: specify how validated evidence lifecycle operations affect the existing CognitiveCycle, including re-inference, proof provenance, conflict/UNKNOWN, and snapshot/restore. Keep production modules unchanged until acceptance criteria and adversarial cases are reviewed.
+- Keep numeric concept discovery and symbolic Chinese fact reasoning separate until an explicit, testable representation bridge is justified. Do not imply large-scale training readiness or a completed core model.
+- Every capability claim must be supported by held-out and adversarial measurements; report accuracy, coverage, calibration, generalization, robustness, efficiency, and synthetic-data limitations independently where applicable.
+- Preserve failures, negative results, test-oracle defects, fixture defects, and corrections as permanent research history. Child-facing growth stories must be derived from those records without exaggeration.
