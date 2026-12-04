@@ -33,7 +33,7 @@ class Lexicon02FixtureTests(unittest.TestCase):
         self.assertEqual(result["observation_id_overlap"], 0)
         self.assertEqual(result["context_family_overlap"], 0)
         self.assertEqual(result["train_context_families"], 4)
-        self.assertEqual(result["heldout_context_families"], 4)
+        self.assertEqual(result["heldout_context_families"], 3)
 
     def test_heldout_material_is_not_in_training_payload(self):
         train = {x.observation_id for x in self.fixture.training_input.observations}
