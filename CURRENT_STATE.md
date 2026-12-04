@@ -679,3 +679,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Result archive: `experiments/COGNITION-FOUNDATION-07/RESULT-01.md`.
 - No winner selected; no observation deleted or relabeled; noise budget remains externally specified.
 - PR workflow and full NCA CI on the newest archive HEAD remain pending verification.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-08 — evidence-driven candidate revision
+
+- Added `nca/candidate_revision.py`: immutable candidate identity/model version/scope, append-only evidence events, and deterministic per-candidate revision chains.
+- Prediction matches append SUPPORTS; mismatches append CHALLENGES; mixed evidence yields CONFLICTED. Prior revisions and raw observations remain intact.
+- Exact event retries are idempotent; conflicting event-ID reuse and unknown candidate references are rejected. Snapshot restore replays the event log.
+- Added focused tests, controlled evaluator, archive, and dedicated workflow `nca-3.0-cognition-foundation-08.yml`.
+- This is a bounded event-lifecycle prototype. Statuses describe prediction agreement within recorded tests, not truth or VERIFIED. In-memory only; no distributed persistence or tamper resistance.
+- Exact-head CI must be checked after all documentation updates. PR #42 remains open/unmerged; no merge performed.
