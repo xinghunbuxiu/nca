@@ -391,3 +391,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - COGNITION-FOUNDATION-03 competing hypotheses and evidence records: `experiments/COGNITION-FOUNDATION-03/README.md` (append-only candidate hypotheses; no autonomous inference claim).
+
+
+- COGNITION-FOUNDATION-03 discriminating test ranking: `nca/active_testing.py` (ranks caller-provided proposals by prediction disagreement; not autonomous test generation).
