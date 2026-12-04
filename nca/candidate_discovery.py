@@ -22,9 +22,12 @@ class CandidateDiscoveryConfig:
     min_distinct_observations: int = 2
     min_distinct_sources: int = 1
     min_distinct_content_hashes: int = 1
+    min_distinct_content_families: int = 1
+    near_duplicate_jaccard_threshold: float = 0.90
+    near_duplicate_shingle_size: int = 5
 
     def validate(self) -> None:
-        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations", "min_distinct_sources", "min_distinct_content_hashes"):
+        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations", "min_distinct_sources", "min_distinct_content_hashes", "min_distinct_content_families", "near_duplicate_shingle_size"):
             value = getattr(self, name)
             if type(value) is not int:
                 raise ValueError(f"{name} must be an integer")
@@ -42,6 +45,14 @@ class CandidateDiscoveryConfig:
             raise ValueError("min_distinct_sources must be positive")
         if self.min_distinct_content_hashes < 1:
             raise ValueError("min_distinct_content_hashes must be positive")
+        if self.min_distinct_content_families < 1:
+            raise ValueError("min_distinct_content_families must be positive")
+        if not isinstance(self.near_duplicate_jaccard_threshold, (int, float)) or isinstance(self.near_duplicate_jaccard_threshold, bool):
+            raise ValueError("near_duplicate_jaccard_threshold must be numeric")
+        if not 0.0 < self.near_duplicate_jaccard_threshold <= 1.0:
+            raise ValueError("near_duplicate_jaccard_threshold must be in (0, 1]")
+        if self.near_duplicate_shingle_size < 1:
+            raise ValueError("near_duplicate_shingle_size must be positive")
 
 
 @dataclass(frozen=True)
@@ -72,6 +83,50 @@ class PatternCandidate:
         return result
 
 
+def _content_family_ids(observations: tuple[Observation, ...], config: CandidateDiscoveryConfig) -> dict[str, int]:
+    """Group near-duplicate whole observations by character-shingle Jaccard.
+
+    Connected components are deliberately conservative and transitive: if A
+    resembles B and B resembles C, all three belong to one family. This is a
+    surface-similarity heuristic, not semantic equivalence or source identity.
+    """
+    parent = list(range(len(observations)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        a, b = find(left), find(right)
+        if a != b:
+            parent[max(a, b)] = min(a, b)
+
+    def shingles(content: str) -> set[str]:
+        size = min(config.near_duplicate_shingle_size, len(content))
+        if size == 0:
+            return set()
+        return {content[i:i + size] for i in range(len(content) - size + 1)}
+
+    sets = [shingles(item.content) for item in observations]
+    for i in range(len(observations)):
+        for j in range(i + 1, len(observations)):
+            left, right = sets[i], sets[j]
+            if not left or not right:
+                continue
+            similarity = len(left & right) / len(left | right)
+            if similarity >= config.near_duplicate_jaccard_threshold:
+                union(i, j)
+
+    roots = sorted({find(i) for i in range(len(observations))})
+    root_ids = {root: family_id for family_id, root in enumerate(roots)}
+    return {
+        item.observation_id: root_ids[find(index)]
+        for index, item in enumerate(observations)
+    }
+
+
 def discover_candidates(
     observations: Iterable[Observation],
     config: CandidateDiscoveryConfig = CandidateDiscoveryConfig(),
@@ -91,6 +146,7 @@ def discover_candidates(
             raise ValueError("duplicate observation_id in discovery input")
         seen_ids.add(observation.observation_id)
 
+    content_families = _content_family_ids(items, config)
     grouped: dict[str, list[CandidateOccurrence]] = {}
     for observation in items:
         content = observation.content
@@ -119,11 +175,15 @@ def discover_candidates(
         distinct_observation_count = len({item.observation_id for item in occurrences})
         distinct_source_count = len({item.source_id for item in occurrences})
         distinct_content_count = len({item.content_sha256 for item in occurrences})
+        distinct_content_family_count = len({
+            content_families[item.observation_id] for item in occurrences
+        })
         if (
             len(occurrences) < config.min_occurrences
             or distinct_observation_count < config.min_distinct_observations
             or distinct_source_count < config.min_distinct_sources
             or distinct_content_count < config.min_distinct_content_hashes
+            or distinct_content_family_count < config.min_distinct_content_families
         ):
             continue
         occurrences.sort(key=lambda item: (item.observation_id, item.start, item.end))
