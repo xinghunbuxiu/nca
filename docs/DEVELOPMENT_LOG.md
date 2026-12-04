@@ -667,3 +667,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - threshold=5：train precision 0.4764 / recall 1.0 / F1 0.6454；held-out precision 0.8421 / recall 1.0 / F1 0.9143；negative-control candidates 0。
 - threshold=6：train precision 0.6194 / recall 1.0 / F1 0.7649；held-out precision 0.9368 / recall 0.9271 / F1 0.9319；negative-control candidates 0。
 - 结论只限于受控重复 motif 合成材料。train 与 held-out 的精度不对称，不能选择一个阈值宣称普遍有效。下一步应攻击来源独立性假设、模板复制和分布漂移。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性过滤
+
+- 在独立 observation 支持阈值后，进一步区分 observation_id 与 source_id。新增 `min_distinct_sources`，防止同一来源内部的重复被误当作跨来源复现。
+- 新增来源多样性压力实验：8 个 synthetic source partitions，训练 48 条（每来源 6 条），held-out 24 条（每来源 3 条），阈值 1..8，包含随机打乱负控制。
+- 发现器仍只接收原始观察与来源 ID，隐藏 motif span 只在 evaluator 中使用。
+- 重要限制：source partitions 是一个合成生成器内的分组，不代表现实世界独立权威。此实验检验 provenance filtering，不证明语义一致或事实真实性。
+- 专项 workflow 纳入新测试和实验；结果等待 CI。
