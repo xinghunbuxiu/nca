@@ -1011,3 +1011,11 @@ A post-run audit found that the initial majority baseline was calculated from he
 ### QUESTION-TO-HYPOTHESES-04 — RESULT-01
 
 跨表达稳健性诊断结果已归档。4 个冻结结构假设在原样表达上产生 2 SUPPORTS、2 UNKNOWN；标点变化和空格变化均为 4 UNKNOWN；增加修饰语后为 1 CHALLENGES、3 UNKNOWN。初始过严测试预期以 CI-FAILURE-01 保存。修正后的专项 Push `47359912523` 与 PR `47359919968` 成功，5/5 测试及诊断运行器通过。全量 NCA CI `47359919917` 当时仍运行中。该结果明确显示精确字符锚点的表面敏感性，不构成语义迁移证据。
+
+
+## 2026-12-04 — LEXICON-02 data gate CI-FAILURE-01
+
+- 首次专项 Push run 47363222451：12 项测试中 11 项通过，1 项失败。
+- 失败测试错误地期望留出上下文模板族为 4；生成器每个概念生成 3 条留出观察，实际模板族数量为 3。
+- 分类：测试断言计数错误，不是生成器/评估器缺陷。原始失败已归档至 experiments/NCA-3.0-LEXICON-02/CI-FAILURE-01.md。
+- 修复只调整测试预期；没有更改生成器、评估器或研究假设。修复后的精确 HEAD CI 待确认。
