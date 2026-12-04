@@ -968,3 +968,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 不生成假设、预测或测试，不执行测试，不判断真值，不提升候选知识。新增 5 项专项测试、受控运行器、专项 CI 和永久档案。
 - 早先 ARTICLE-QUESTION-VALIDATION-01 的最终 SHA `344f8d2c170475627a91787087608eba249b307f` 已通过全量 NCA PR CI run `47345360972`；这不代表新桥接代码已经通过，须以新代码精确 HEAD 的 Push、PR 和全量 CI 为准。
 - 当前阶段仅证明模块连接与输入约束，不声称自主假设生成、语义学习或理解。
+
+
+### QUESTION-TO-HYPOTHESES-01 验证与失败归档补记
+
+- 初始专项 PR run `47350742325` 失败，原因是缺失预测测试夹具只传入一条预测，提前触发 TestProposal 的最小长度校验；测试却期待后续的 hypothesis-ID 覆盖错误。该失败分类为测试夹具/断言错误，不是桥接模块缺陷，原始日志已归档至 `experiments/QUESTION-TO-HYPOTHESES-01/CI-FAILURE-01.md`。
+- 修复后的夹具提供两条预测，但将其中一个预期 ID 替换为未知 ID，因而进入正确的覆盖完整性检查分支。
+- 精确代码与档案 HEAD `a6c390148894d42059d1036cd15ec5ef0d714e2d` 的专项 Push run `47350973132` 和 PR run `47350979079` 均通过；6/6 测试通过，运行器输出 2 个调用方假设、2 个调用方测试提案，仅排序出 `batch-01`。运行器明确显示 NCA 未生成假设/预测、未执行测试、未产生语义结论。
+- 全量 NCA PR CI run `47350979125` 在本补记时仍运行中，不能提前宣布全量通过。
