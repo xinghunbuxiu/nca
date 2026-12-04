@@ -54,6 +54,20 @@ class HeldoutHypothesisEvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_structural_hypotheses_on_heldout(self.hypotheses, [obs])
 
+    def test_baseline_is_training_derived_not_heldout_derived(self):
+        first = evaluate_structural_hypotheses_on_heldout(
+            self.hypotheses,
+            [Observation.create("held-base-a", "甲苹果乙。", "held-source-base-a")]
+        )
+        second = evaluate_structural_hypotheses_on_heldout(
+            self.hypotheses,
+            [Observation.create("held-base-b", "丙苹果戊。", "held-source-base-b")]
+        )
+        first_map = {item.rule_kind: item.majority_outcome for item in first.baselines}
+        second_map = {item.rule_kind: item.majority_outcome for item in second.baselines}
+        self.assertEqual(first_map, second_map)
+        self.assertEqual(first_map, dict(self.hypotheses.training_majority_outcomes))
+
     def test_baseline_is_reported_separately(self):
         result = evaluate_structural_hypotheses_on_heldout(
             self.hypotheses,
