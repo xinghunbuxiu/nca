@@ -480,3 +480,20 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 
 ### 结论边界
 本实验只验证当前隔离候选中一个确定性纠错/历史问答场景。它不证明自主事实发现、现实事实真伪判断、一般语言理解、因果推理、神经基础模型或大规模训练就绪。没有修改推理规则或旧版 `CognitiveCycle`；PR #41 保持开放且未合并。
+
+
+## 2026-12-04 — NCA-2.0z-CONTINUOUS-CORRECTION-18 连续纠错链与历史证据谱系
+
+### 研究问题与测试
+- 检验同一证据连续 A→B→C 两次显式纠错后，superseded_by 链、ACTIVE 投影、历史回答证据身份及 snapshot/restore 是否一致。
+- 精确测试提交 `90269ac67a7b3a8435a55d35265d2bf70998b308` 新增 `test_two_consecutive_corrections_preserve_full_evidence_lineage`。
+- 测试覆盖：A→B→C 状态与链接；OBSERVED/CORRECTED/CORRECTED 事件序列；六条历史问答的证据身份；快照往返；当前 C 只引用 C；篡改 A.superseded_by 后恢复拒绝。
+
+### 结果
+- Push CI #47258513800 与 PR CI #47258521253 均 success，针对同一精确 SHA。
+- 结果支持当前隔离候选中的线性连续纠错链和历史问答边界一致性。
+
+### 结论边界与后续
+- 这是确定性符号软件测试，纠错仍由显式操作触发；不证明自主学习、现实事实真伪判断、并发分支一致性、来源独立性、神经基础模型或大规模训练能力。
+- 永久实验档案：`experiments/NCA-2.0z-CONTINUOUS-CORRECTION-18/README.md`。
+- 下一步研究多分支纠错及竞争修订分支的状态隔离；先定义并发与分支语义，再实现。PR #41 保持开放且未合并。
