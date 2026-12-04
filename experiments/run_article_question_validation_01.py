@@ -44,7 +44,7 @@ def main():
     )
     assert replicated == 1
     assert not_observed > 0
-    assert ("买", "。") in result.new_context_signatures
+    assert ("我买", "。") in result.new_context_signatures
     assert result.absence_means_false is False
     print({
         "question_candidate": question.candidate_value,
