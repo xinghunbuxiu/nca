@@ -14,6 +14,14 @@ class CognitionFoundation02SourceDiversityTests(unittest.TestCase):
     def test_source_threshold_sweep_covers_all_source_counts(self):
         self.assertEqual(SOURCE_SUPPORT_THRESHOLDS, tuple(range(1, SOURCE_COUNT + 1)))
 
+    def test_copied_source_attack_is_blocked_by_content_hash_diversity(self):
+        from experiments.run_cognition_foundation_02_source_diversity import copied_source_attack
+        result = copied_source_attack()
+        self.assertEqual(result["claimed_source_count"], SOURCE_COUNT)
+        self.assertEqual(result["distinct_content_hash_count"], 1)
+        self.assertGreater(result["candidate_count_without_content_diversity_guard"], 0)
+        self.assertEqual(result["candidate_count_with_content_diversity_guard"], 0)
+
     def test_high_source_threshold_cannot_increase_candidate_count(self):
         rows, gold = make_split(SEED + 1, 48, _motif_bank(SEED), "train")
         loose = score(rows, gold, 2)
