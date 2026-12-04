@@ -698,3 +698,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Two induced candidates (modulo-2 and threshold-1) each received one SUPPORTS and one CHALLENGES event; both ended CONFLICTED with 3 revisions apiece. Four raw-observation-linked evidence events were retained; snapshot replay was identical; no winner selected.
 - Result: `experiments/COGNITION-FOUNDATION-08/RESULT-01.md`.
 - Full NCA CI PR run `47314947225` was in progress at the time of result recording (4/84 steps complete, no failures observed). Do not claim full-suite success until a completed result is checked on the final HEAD.
+
+
+
+## NCA-3.0 LEARNING-PROTOCOL-01 — generic learning task protocol
+
+- Added `nca/learning_protocol.py`: separates immutable protocol/version/stages, user task objective/scope, and source Observations.
+- Append-only task events support material attachment, caller-recorded stages, pause/resume, block/unblock, and close. Evidence references must point to attached observations. Resume restores the previous OPEN/ACTIVE state.
+- Added 10 lifecycle tests, a controlled protocol experiment, dedicated workflow, and research archive.
+- Strict boundary: this is orchestration/event bookkeeping only. It does not parse natural-language intents, understand material, generate hypotheses/tests, or establish mastery. CLOSED means task process closed, not learned.
+- Next proposed milestone: LEARNING-CYCLE-01, integrating existing cognition/hypothesis/testing/revision primitives into a bounded resumable loop.
