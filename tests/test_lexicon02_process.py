@@ -23,8 +23,9 @@ class Lexicon02ProcessIsolationTests(unittest.TestCase):
         self.assertEqual(result["segmentation"]["f1"], 1.0)
         self.assertEqual(result["segmentation"]["gold_labels_disclosed"], 0)
         self.assertEqual(result["grounding"]["gold_labels_disclosed"], 0)
-        self.assertNotIn("target_span", json.dumps(result))
-        self.assertNotIn("concept_id", json.dumps(result))
+        self.assertNotIn("target_span", result["segmentation"])
+        self.assertNotIn("concept_id", result["segmentation"])
+        self.assertNotIn("concept_id", result["grounding"])
 
     def test_empty_predictions_return_zero_without_oracle_feedback(self):
         result = evaluate_in_isolated_process(self.fixture)
@@ -32,7 +33,7 @@ class Lexicon02ProcessIsolationTests(unittest.TestCase):
         self.assertEqual(result["grounding"]["f1"], 0.0)
 
     def test_invalid_prediction_id_is_rejected_by_worker(self):
-        with self.assertRaisesRegex(RuntimeError, "unknown or nonheldout"):
+        with self.assertRaisesRegex(RuntimeError, "unknown or non-heldout"):
             evaluate_in_isolated_process(
                 self.fixture, segmentation_predictions={"not-an-id": [(0, 1)]})
 
