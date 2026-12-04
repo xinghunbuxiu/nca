@@ -849,3 +849,13 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 实验断言 modulo-2 候选预测输入 3 为 B，同时明确标记第三条观察 4→B 为 mismatch。
 - 结果归档：`experiments/COGNITION-FOUNDATION-07/RESULT-01.md`。
 - 本轮仅证明显式 mismatch budget 能保留候选并记录冲突，不是概率噪声模型或自动纠错。没有选择赢家、删除样本或重写标签。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-08：证据驱动的候选修订
+
+- 在 NCA-3.0 分支新增 `nca/candidate_revision.py`：候选身份固定绑定 model_version 与 scope；新观察/检验结果作为不可变事件追加；每条事件生成引用上一版的候选修订。
+- 匹配预测追加 SUPPORTS，不匹配追加 CHALLENGES；两类证据共存时状态为 CONFLICTED。状态不代表事实真伪或 VERIFIED。
+- 事件精确重试幂等，冲突 ID 复用拒绝；快照保存原始 Observation，恢复时确定性重放事件。
+- 新增 `tests/test_candidate_revision.py`、`experiments/run_cognition_foundation_08.py`、实验协议档案和独立 workflow。
+- 受控实验使用 modulo-2 / threshold-1 两个竞争候选，并安排两条结果使双方均保留支持与挑战证据；不选赢家。
+- 本轮仍是进程内追加式账本，不含分布式持久化、并发控制、防篡改、概率噪声模型或现实环境自主探索。CI 结果须以最终文档 HEAD 为准。
