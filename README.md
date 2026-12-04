@@ -352,3 +352,11 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - [实验协议](docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md)
 - Studies domain-neutral repeated-substring and context-pattern candidates from raw observations, with source spans, overlapping alternatives, negative controls, hidden evaluator labels, and held-out compositions.
 - Protocol only: no algorithm or result is claimed. Implementation is gated on FOUNDATION-01 full-suite CI verification.
+
+
+### COGNITION-FOUNDATION-02 — Raw candidate discovery implementation
+
+- [Experiment archive](experiments/COGNITION-FOUNDATION-02/README.md)
+- [Permanent CI failure record](experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md)
+- Implementation: `nca/candidate_discovery.py`; tests: `tests/test_nca3_candidate_discovery.py` and `tests/test_cognition_foundation_02.py`.
+- First implementation is a repeated-substring frequency baseline with exact spans and context diagnostics only. Synthetic evaluator keeps hidden motif spans separate from discoverer input. CI status pending after fixture correction.
