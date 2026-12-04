@@ -404,3 +404,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Push CI #47255339027 与 PR CI #47255347082 均 success，且验证同一精确 SHA。
 - 永久档案：`experiments/NCA-2.0z-CORRECTION-HISTORY-17/README.md`。
 - 结论仅覆盖一个确定性纠错与历史记录场景，不代表自主事实发现、真实世界纠错、通用语言理解或大规模训练能力。PR #41 仍开放且未合并。
+
+
+## NCA-2.0z-CONTINUOUS-CORRECTION-18 — 连续纠错链与历史证据谱系
+
+- 精确测试提交：`90269ac67a7b3a8435a55d35265d2bf70998b308`；新增 `test_two_consecutive_corrections_preserve_full_evidence_lineage`。
+- 线性纠错 A→B→C 后，A、B 均为 SUPERSEDED 并分别指向其替代记录；C 为 ACTIVE。当前查询只引用 C。
+- 历史问答保留回答时的证据 ID 与状态；六条历史结果在 snapshot/restore 后保持 DIRECT(A)、UNKNOWN、DIRECT(B)、UNKNOWN、UNKNOWN、DIRECT(C)。
+- 事件序列为 OBSERVED、CORRECTED、CORRECTED；篡改 A.superseded_by 且不修改事件账本时，restore 拒绝不一致快照。
+- Push CI #47258513800 与 PR CI #47258521253 均 success，且针对同一精确 SHA。
+- 永久档案：`experiments/NCA-2.0z-CONTINUOUS-CORRECTION-18/README.md`。
+- 结论仅覆盖当前隔离符号候选中的线性、显式、连续两次纠错；不证明自主事实发现、现实真伪判断、并发分支一致性、一般语言学习、神经基础模型或大规模训练能力。PR #41 仍开放且未合并。
