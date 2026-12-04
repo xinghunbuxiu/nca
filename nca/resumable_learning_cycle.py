@@ -219,6 +219,28 @@ class ResumableLearningCycle:
         event_test_ids = {event.test_id for event in restored_ledger.events}
         if event_test_ids != set(executed):
             raise ValueError("checkpoint executed tests and ledger events disagree")
+        expected_event_ids = {
+            f"{test_id}:{rule.rule_id}:revision"
+            for test_id in executed for rule in session.rules
+        }
+        actual_event_ids = {event.event_id for event in restored_ledger.events}
+        if actual_event_ids != expected_event_ids:
+            raise ValueError("checkpoint does not contain exactly one revision per candidate and test")
+        rules_by_id = {rule.rule_id: rule for rule in session.rules}
+        for event in restored_ledger.events:
+            if event.candidate_id not in rules_by_id:
+                raise ValueError("checkpoint event references an unknown candidate")
+            value = int(event.test_id.rsplit(":", 1)[1])
+            rule = rules_by_id[event.candidate_id]
+            if event.predicted_outcome != rule.predict(value):
+                raise ValueError("checkpoint prediction does not match the declared hypothesis")
+            if event.observation.observation_id != f"{event.test_id}:observation":
+                raise ValueError("checkpoint test observation identity is inconsistent")
+            expected_prefix = f"input={value}\\toutput="
+            if not event.observation.content.startswith(expected_prefix):
+                raise ValueError("checkpoint test observation content is inconsistent")
+            if event.observation.source_id != payload["execution_provider"]:
+                raise ValueError("checkpoint test observation provider is inconsistent")
         session.ledger = restored_ledger
         session.executed_test_ids = list(executed)
         session.status = payload["status"]
