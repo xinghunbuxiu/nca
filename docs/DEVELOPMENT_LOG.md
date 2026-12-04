@@ -789,3 +789,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 
 ### 下一步
 先核验 exact-head CI；再设计对抗样本：噪声标签、缺失输入区域、非整数/多变量输入、规则族之外的隐藏规则、训练/测试分布漂移，以及多探针下候选保留/淘汰是否可审计。失败必须另存，不覆盖本轮结果。
+
+
+## 2026-12-04 — FOUNDATION-05 受限规则归纳实验结果
+
+- 首次 push run `47297660147`：7 项 focused tests 通过，端到端 runner 因 PYTHONPATH 未包含仓库根目录失败。失败记录永久保存于 `experiments/COGNITION-FOUNDATION-05/CI-FAILURE-01.md`。
+- 修复 workflow 使用 `PYTHONPATH=.` 后，exact implementation commit `6fcd2b6b51f7ce1bd86e239cfe778aa040c29bd4` 的 push run `47297760143` 成功；7/7 单元测试及端到端双隐藏世界实验均通过。
+- 学习器从 1→B、2→A、4→A 自动产生 modulo-2 和 threshold-1 两个拟合候选，并推导 probe-3；隐藏 parity / threshold 环境使 SUPPORTS 与 CHALLENGES 极性反转。
+- 结果档案：`experiments/COGNITION-FOUNDATION-05/RESULT-01.md`。
+- 结论仅限研究者预定义的两类规则语法与单个受控探针。尚无噪声鲁棒性、广泛分布外泛化或自然语言学习证据。PR CI 和完整 NCA CI 需在最终文档 HEAD 继续核验。
