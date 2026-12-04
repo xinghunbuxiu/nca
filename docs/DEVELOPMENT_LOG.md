@@ -859,3 +859,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增 `tests/test_candidate_revision.py`、`experiments/run_cognition_foundation_08.py`、实验协议档案和独立 workflow。
 - 受控实验使用 modulo-2 / threshold-1 两个竞争候选，并安排两条结果使双方均保留支持与挑战证据；不选赢家。
 - 本轮仍是进程内追加式账本，不含分布式持久化、并发控制、防篡改、概率噪声模型或现实环境自主探索。CI 结果须以最终文档 HEAD 为准。
+
+
+## 2026-12-04 — FOUNDATION-08 实验结果
+
+- Exact tested implementation/documentation HEAD：`5c951757eecb6c2afeb62ca046b6dd332e42e75f`。
+- 专用 Push run `47314939262`、PR run `47314947323` 均成功；8/8 focused tests 与端到端实验通过。
+- 受控评估得到 modulo-2 / threshold-1 两个候选；两条 held-out 结果使每个候选都追加一条 SUPPORTS 与一条 CHALLENGES，最终均为 CONFLICTED；每条历史链长度 3，共 4 个原始观察关联事件；快照恢复一致；未选赢家。
+- 结果永久归档：`experiments/COGNITION-FOUNDATION-08/RESULT-01.md`。该夹具验证的是事件与版本链，不是自然数据真值或泛化。
+- 全仓库 PR CI run `47314947225` 当时仍在运行（4/84 steps 完成、未见失败）；必须在最终 HEAD 重新核验。
