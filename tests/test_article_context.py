@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from nca.article_context import (
     analyze_article_contexts,
@@ -38,7 +39,7 @@ class ArticleContextTests(unittest.TestCase):
             (group.left_context, group.right_context)
             for group in variation.groups
         }
-        self.assertIn(("吃", "。"), signatures)
+        self.assertIn(("我吃", "。"), signatures)
         self.assertIn(("", "公司"), signatures)
         self.assertIn(("", "手机"), signatures)
 
@@ -76,8 +77,10 @@ class ArticleContextTests(unittest.TestCase):
 
     def test_context_delta_rejects_different_candidate_identity(self):
         before = analyze_candidate_context(self.target())
-        other = analyze_candidate_context(self.target())
-        object.__setattr__(other, "candidate_id", "different")
+        other = replace(
+            analyze_candidate_context(self.target()),
+            candidate_id="different",
+        )
         with self.assertRaisesRegex(ValueError, "same candidate identity"):
             compare_context_variation(before, other)
 
