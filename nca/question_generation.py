@@ -121,7 +121,12 @@ class ResearchQuestionLedger:
     def snapshot(self) -> dict:
         return {
             "schema_version": 1,
-            "questions": [asdict(item) for item in self.questions],
+            "questions": [{
+                **asdict(item),
+                "context_ids": list(item.context_ids),
+                "article_ids": list(item.article_ids),
+                "source_ids": list(item.source_ids),
+            } for item in self.questions],
         }
 
     @classmethod
