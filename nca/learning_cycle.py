@@ -71,7 +71,7 @@ def parse_numeric_observations(
     rows = []
     for observation in observations:
         observation.validate()
-        parts = observation.content.split("\\t")
+        parts = observation.content.split("\t")
         if len(parts) != 2:
             raise ValueError("numeric training observation must be 'integer<TAB>label'")
         try:
@@ -151,7 +151,7 @@ def run_learning_cycle(
             raise ValueError("environment must return a non-empty string outcome")
         result_observation = Observation.create(
             f"{test_id}:observation",
-            f"input={value}\\toutput={observed}",
+            f"input={value}\toutput={observed}",
             execution_provider,
             "text",
         )
