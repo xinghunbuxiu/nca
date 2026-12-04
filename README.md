@@ -385,3 +385,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - Content-family adversarial failure experiment: `experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md` (shared-template false merge, low-overlap paraphrase miss, and transitive-chain risk; CI pending).
+
+
+- Content-family adversarial result: `experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md` (three failure modes reproduced; confirms surface-similarity limits).
