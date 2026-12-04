@@ -379,3 +379,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - Near-duplicate content-family experiment: `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-01.md` (character-shingle Jaccard; surface heuristic only; CI pending).
+
+
+- Near-duplicate content-family result: `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md` (controlled attack rejected; unrelated control retained; no semantic deduplication claim).
