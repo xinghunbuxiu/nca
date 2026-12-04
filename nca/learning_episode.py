@@ -41,6 +41,7 @@ class EpisodeReport:
     used_test_ids: tuple[str, ...]
     remaining_budget: int
     unresolved_hypothesis_ids: tuple[str, ...]
+    observations: tuple[Observation, ...]
 
 
 def run_bounded_episode(
@@ -66,8 +67,13 @@ def run_bounded_episode(
         observation_ids=(item.observation_id for item in observations),
         hypotheses=hypothesis_items,
     )
+    observation_by_id: dict[str, Observation] = {}
     for item in observations:
         item.validate()
+        existing = observation_by_id.get(item.observation_id)
+        if existing is not None and existing != item:
+            raise ValueError("observation_id reused with different content")
+        observation_by_id[item.observation_id] = item
 
     used: list[str] = []
     steps: list[EpisodeStep] = []
@@ -84,6 +90,10 @@ def run_bounded_episode(
         result.validate()
         if result.test_id != selected_id:
             raise ValueError("environment returned a result for a different test")
+        existing_observation = observation_by_id.get(result.observation.observation_id)
+        if existing_observation is not None and existing_observation != result.observation:
+            raise ValueError("observation_id reused with different content")
+        observation_by_id[result.observation.observation_id] = result.observation
         record.add_observation_reference(result.observation.observation_id)
         predicted = next(p for p in proposal_items if p.test_id == selected_id)
         prediction_map = dict(predicted.predictions)
@@ -114,4 +124,5 @@ def run_bounded_episode(
         used_test_ids=tuple(used),
         remaining_budget=test_budget - len(used),
         unresolved_hypothesis_ids=tuple(item.hypothesis_id for item in hypothesis_items),
+        observations=tuple(observation_by_id.values()),
     )
