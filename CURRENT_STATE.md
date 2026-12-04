@@ -719,3 +719,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - This is a bounded numeric end-to-end integration, not semantic language learning. The grammar/parser/probe bounds are designer-specified; the environment is external and not truth-verified.
 - One-shot cycle only; persistent pause/resume/checkpoint composition is not yet implemented.
 - Validation must be reported against the exact final HEAD after Push and PR workflows complete. PR #42 remains open/unmerged.
+
+
+## NCA-3.0 — LEARNING-CYCLE-02 (resumable execution)
+
+- Added `nca/resumable_learning_cycle.py`: ACTIVE/PAUSED/COMPLETED lifecycle, JSON-compatible checkpoint, strict restore validation, explicit environment reinjection, and deterministic continuation.
+- Added tests for pause/restore/resume equivalence, terminal idempotence, invalid checkpoint rejection, observation hash tampering, and state transitions.
+- Added LEARNING-CYCLE-02 controlled parity experiment and dedicated CI.
+- This is checkpoint/replay in memory/serialized data only, not durable storage, distributed consensus, or cryptographic tamper-proofing. The numeric grammar and external environment boundaries remain unchanged.
+- Exact-head Push, PR, and full NCA CI results must be checked before declaring this milestone validated. PR #42 remains unmerged.
