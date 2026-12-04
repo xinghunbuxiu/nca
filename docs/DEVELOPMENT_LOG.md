@@ -770,3 +770,22 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 补强 `nca/learning_episode.py`：EpisodeReport 保留完整原始观察；重复 observation_id 若内容不同则拒绝。
 - 更新 FOUNDATION-03 专项 workflow，纳入隐藏规则环境测试；实验限制写入 FOUNDATION-04 档案。
 - 限制：候选假设和预测仍由测试夹具给出；同进程接口不是安全沙箱。本阶段不声称自主发现或开放域学习。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-05：观察驱动的受限规则归纳
+
+### 研究问题
+学习器能否不接收调用者手写的假设，而是只从训练观察中生成多个候选规则，并根据候选规则的预测差异自动构造区分性测试？
+
+### 实现
+- 新增 `nca/induction.py`，定义整数输入/离散输出的最小观察格式。
+- 在明确公开的假设语言中枚举 modulo residue map 和 single-cut threshold map；仅保留与全部训练观察相容的候选。
+- 从候选规则对探针的预测差异自动生成 `TestProposal`；任何候选无法预测的探针均跳过，不猜测未观察类别。
+- 新增 `tests/test_induction.py`、`experiments/run_cognition_foundation_05.py`、实验档案和独立 CI workflow。
+- 训练观察为 1→B、2→A、4→A；候选语法 max_modulus=2 导出 modulo-2 与 threshold-1 两种解释；probe 3 产生 B/A 分歧。评估端分别隐藏 parity 与 threshold 规则，验证证据极性反转。
+
+### 关键边界
+本轮首次实现“学习器在受限假设语言内生成候选”，但规则族由研究者预先定义，不能称为无先验的自主发现。当前只覆盖整数输入、离散输出和两类规则；单个 held-out probe 不能证明稳健泛化。没有外部 LLM/NLP 参与。
+
+### 下一步
+先核验 exact-head CI；再设计对抗样本：噪声标签、缺失输入区域、非整数/多变量输入、规则族之外的隐藏规则、训练/测试分布漂移，以及多探针下候选保留/淘汰是否可审计。失败必须另存，不覆盖本轮结果。
