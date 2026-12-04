@@ -48,7 +48,7 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
     def test_context_statistics_are_surface_only(self):
         candidates = discover_candidates(
             [self.obs("a", "x-cat-y"), self.obs("b", "z-cat-w")],
-            CandidateDiscoveryConfig(3, 3, 2, 1),
+            CandidateDiscoveryConfig(3, 3, 2, 2),
         )
         cat = next(item for item in candidates if item.value == "cat")
         self.assertEqual(cat.distinct_left_contexts, 2)
