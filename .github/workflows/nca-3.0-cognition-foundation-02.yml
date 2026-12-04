@@ -24,3 +24,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_cognition_foundation_02.py' -v
       - name: Run controlled synthetic experiment
         run: python -m experiments.run_cognition_foundation_02
+      - name: Test source diversity stress evaluator
+        run: python -m unittest discover -s tests -p 'test_cognition_foundation_02_source_diversity.py' -v
+      - name: Run source diversity stress experiment
+        run: python -m experiments.run_cognition_foundation_02_source_diversity
