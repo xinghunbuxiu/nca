@@ -370,3 +370,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 - Protocol: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`.
 - Adds `min_distinct_sources` to candidate filtering and sweeps source support from 1 to 8. Synthetic sources are partitions from one generator, not independent authorities. CI is running.
+
+
+- Source-diversity sweep result: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md` (synthetic source partitions; threshold-sensitive, no real-world independence claim).
