@@ -250,3 +250,8 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 若某锚定上下文在已有观察中对应多个不同结果，则相应的单值映射规则被拒绝，并保留反例上下文引用。没有得到支持的规则时返回 UNKNOWN。未来未观察到锚定上下文不能作为反证。
 
 当前规则空间是有限且显式定义的；NCA 自动生成的是规则实例，而非无限制的新理论语言。候选均保持 CANDIDATE，不推断词义、语法、因果或真值。受控实验与限制见 `experiments/QUESTION-TO-HYPOTHESES-02/`。
+
+
+## QUESTION-TO-HYPOTHESES-03：留出预测与反证
+
+新增实验要求训练材料与留出材料在数据流上隔离。结构假设必须在留出材料进入评估器之前生成并冻结；评估器不得回流留出信息修改训练假设。对每个假设记录精确锚点的支持/挑战计数及 Observation ID；未出现锚点只能是 UNKNOWN。训练来源与留出来源重复必须拒绝。多数结果基线独立报告，不能利用留出集调参。该实验仍局限于字符上下文关系，不代表语义理解或真实世界独立来源证明。
