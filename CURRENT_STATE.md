@@ -473,3 +473,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Failure preserved permanently in `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
 - Fix commit `ef3560414bc29afb55f5378b9df8333bc6ffd271`: check an existing representation ID before validating a changed payload; identical retries remain idempotent, conflicting reuse is rejected, unseen IDs still undergo full validation.
 - Latest CI status is pending verification; no claim of full-suite success is made yet. PR #42 remains Draft/open/unmerged; PR #41 remains open/unmerged.
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 候选结构发现协议
+
+- 新增 `docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md`，冻结从原始观察自动提出重复片段/上下文结构候选的首轮实验协议。
+- 发现器只读取原始观察和通用参数；隐藏生成标签仅供隔离 evaluator 使用。输出保留原文 span、竞争/重叠候选并保持 CANDIDATE。
+- 设计频率基线、上下文候选发现器、负控制、歧义控制、held-out 新组合和资源成本指标。
+- 该文件是协议，不是算法实现或实验结果。按协议要求，FOUNDATION-01 全仓库 CI 通过前不进入 FOUNDATION-02 算法实现。
