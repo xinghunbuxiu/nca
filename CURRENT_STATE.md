@@ -623,3 +623,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新增 `tests/test_controlled_environment.py`：分别验证 parity / constant 两种隐藏规则导致的证据极性反转，以及未知/重复测试和非法输出拒绝。
 - `EpisodeReport` 现在保留完整原始 Observation；同 observation_id 不允许映射到不同内容，避免证据引用与原始材料脱节。
 - 该隔离仅是实验 API 边界，不是同进程 Python 安全沙箱。假设与预测仍由夹具提供；尚未实现自主假设生成。
+
+
+## NCA-3.0 COGNITION-FOUNDATION-05 — bounded learner-generated hypotheses
+
+- Branch: `research/nca-3-0-learning-to-solution-model`; implementation started from HEAD `6f01d4aaed036682a584b78b290d70dd7b3106a1`.
+- Added `nca/induction.py`: from raw numeric input/output examples, enumerate fitting modulo-residue maps and one-cut threshold maps; derive discriminating proposals from rule prediction differences.
+- Added `tests/test_induction.py`, `experiments/run_cognition_foundation_05.py`, experiment archive `experiments/COGNITION-FOUNDATION-05/README.md`, and dedicated workflow `.github/workflows/nca-3.0-cognition-foundation-05.yml`.
+- Controlled training observations: 1→B, 2→A, 4→A. Learner grammar (max_modulus=2) derives modulo-2 and threshold-1 candidates; probe 3 separates their predictions.
+- Evaluator keeps parity or threshold rule hidden from learner; two worlds should reverse SUPPORTS/CHALLENGES evidence.
+- Critical limit: rule grammar is researcher-defined and narrow; input is integer/output is discrete string; no open-domain or natural-language induction claim. One probe is a controlled demonstration only.
+- CI is triggered by the commits and must be checked on the exact latest HEAD before reporting validation. All PRs remain unmerged.
