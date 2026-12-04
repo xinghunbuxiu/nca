@@ -481,3 +481,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 发现器只读取原始观察和通用参数；隐藏生成标签仅供隔离 evaluator 使用。输出保留原文 span、竞争/重叠候选并保持 CANDIDATE。
 - 设计频率基线、上下文候选发现器、负控制、歧义控制、held-out 新组合和资源成本指标。
 - 该文件是协议，不是算法实现或实验结果。按协议要求，FOUNDATION-01 全仓库 CI 通过前不进入 FOUNDATION-02 算法实现。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 首轮实现与测试修正
+
+- 新增 `nca/candidate_discovery.py`：对原始 Observation 枚举连续子串，发现达到重复阈值的表面模式，保留全部重叠位置、source/observation provenance、精确 span、左右字符上下文统计，输出始终为 CANDIDATE。
+- 新增 `tests/test_nca3_candidate_discovery.py`、`experiments/run_cognition_foundation_02.py`、`tests/test_cognition_foundation_02.py` 和专用 workflow `.github/workflows/nca-3.0-cognition-foundation-02.yml`。
+- 新增实验档案 `experiments/COGNITION-FOUNDATION-02/README.md`。
+- 重要边界：当前算法就是重复子串频率基线；上下文仅作为诊断字段，尚未参与候选筛选，也没有证明上下文带来收益。
+- 首轮测试失败（run #47291824068，538 项中 1 项）：测试配置 context_window=1 却断言两字符上下文。永久记录在 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md`，修正为窗口 2 的新提交 `fbfcf32e190e59d59e395f678439c599fd9a3579`。
+- 修正后的 CI/实验待完成；不宣称算法测试通过。PR #42 保持 Draft/open/unmerged。
