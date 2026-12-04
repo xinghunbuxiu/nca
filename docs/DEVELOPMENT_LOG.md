@@ -924,3 +924,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 专项测试 7 项。精确 HEAD `07dc1bf3829f3d22b3cc255e6a89fa48b86f39f1` 的 Push run `47339523790`、PR run `47339534103` 均通过。实验输出：初始材料 3 条、新材料 2 条、候选 4 个、修订事件 5 条、评估记录 6 条；3 个旧候选全部保留；快照重放一致；未选赢家、未验证真值。
 - 早期失败永久保存在 CI-FAILURE-01 至 CI-FAILURE-04；全量 NCA CI PR run `47339534091` 在本条记录时仍运行中，不能提前宣布全量通过。
 - 本实验仍是有限数值规则和外部标签，不代表自然语言理解或开放域自主学习。
+
+
+## 2026-12-04 — ARTICLE-LEARNING-01 raw article observation opened
+
+- 新增 `nca/article_learning.py`：接收并原样保留文章 Observation；用明确声明的标点/换行启发式切分句子；保留原文 Unicode 字符偏移；对句子观察发现重复表面片段，并把每次出现映射回原文章位置。
+- 每个候选保留文章/来源/句子 ID、原文起止位置、句内起止位置、左右上下文和句子哈希；候选状态仍为 CANDIDATE，类型仍是 REPEATED_SURFACE_PATTERN。
+- 不使用词典、标签、分词器、外部大模型或语义解析器。重复字符片段不等于词、概念或理解；句子边界只是有限标点启发式。
+- 新增专项测试、中文受控实验运行器、独立 CI 和永久实验记录。验证以精确最终 HEAD 的 Push、PR、全量 NCA CI 为准；本条记录时尚未完成。
