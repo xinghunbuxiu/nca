@@ -1019,3 +1019,12 @@ A post-run audit found that the initial majority baseline was calculated from he
 - 失败测试错误地期望留出上下文模板族为 4；生成器每个概念生成 3 条留出观察，实际模板族数量为 3。
 - 分类：测试断言计数错误，不是生成器/评估器缺陷。原始失败已归档至 experiments/NCA-3.0-LEXICON-02/CI-FAILURE-01.md。
 - 修复只调整测试预期；没有更改生成器、评估器或研究假设。修复后的精确 HEAD CI 待确认。
+
+
+### LEXICON-02 DATA-GATE-RESULT-01 — 修复后验证
+
+- 测试代码精确提交 8095f3acee53a3a7586f81f02ee871375021dfac 的专项 Push workflow #47363392322 成功；12/12 测试通过，独立 runner 成功。
+- 训练 16 条、留出 12 条；训练/留出观察 ID 和上下文模板族均无交集。payload 白名单和 canary 探针通过。
+- 训练/留出 payload SHA-256 分别为 3787c3d4328a05f07913ac23dfcca6c39b8c5fd7fd0e16242557111144fbe7b3 与 fa07c5d798f733cf1ec708cf268d28748fc39964d3949aa5e1a85bf9361af953。
+- 空预测 F1=0 是接口 smoke 的预期值，不是模型性能。当前只验证 fixture/evaluator 边界；没有实现学习器，没有学习能力结论。
+- 首次失败 47363222451 已永久归档；后续修正的测试代码通过。
