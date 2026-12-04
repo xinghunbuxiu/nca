@@ -685,3 +685,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 阈值 5 在本次合成分区下 train P/R/F1=0.7164/1.0/0.8348，held-out=1.0/1.0/1.0；阈值 6 held-out recall=0.8958；阈值 7/8 过度过滤。
 - 不能将同一生成器的 source partitions 称为现实独立来源。来源数量是 provenance 信号，不是独立事实证明。
 - 后续反例：复制/模板来源、同源伪装、多生成器机制、motif family held-out、来源分布漂移。所有既有结果保留，不把 threshold 5 固化成通用规则。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装控制
+
+- 在 source_id 多样性约束之上新增 `min_distinct_content_hashes`。每个 CandidateOccurrence 记录原始 observation 的 SHA-256 内容哈希。
+- 新增 adversarial fixture：把完全相同的文本复制成多条 observation，并伪造多个 source_id。仅依赖 source_id 时会产生候选；要求至少两个不同内容哈希后应拒绝。
+- 该控制只防止字节级完全复制，不防止 paraphrase、近重复、共享模板或协同生成。不能据此断言来源独立。
+- 专用 workflow 正在验证。
