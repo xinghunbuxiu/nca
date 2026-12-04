@@ -903,3 +903,13 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - Environment callbacks are not serialized; callers must explicitly re-inject them on restore.
 - Added pause/checkpoint/restore/resume equivalence tests and a controlled parity experiment against an uninterrupted control.
 - Validation is pending on the final exact HEAD. This does not establish distributed persistence, tamper resistance, semantic language learning, or autonomous open-domain learning.
+
+
+## 2026-12-04 — NCA-3.0 LEARNING-CYCLE-03 implementation opened
+
+- Added incremental labelled-material ingestion over the existing finite numeric candidate grammar.
+- Original observations and candidate identities are retained. Each new material is compared with all existing candidates; covered predictions append immutable SUPPORTS/CHALLENGES events, while uncovered buckets remain explicit UNKNOWN assessments.
+- Newly induced candidate identities are appended rather than replacing prior candidates. Exact duplicate material retry is idempotent; conflicting observation-ID reuse is rejected.
+- Checkpoint restore reconstructs the state from original and incremental observations and validates exact deterministic replay of rules, assessments and revision ledger.
+- Added focused tests, deterministic synthetic runner, dedicated Push/PR workflow, and permanent experiment records. Validation pending exact final HEAD.
+- Strict scope: numeric labels are externally supplied, grammar is designer-defined, and candidate relations do not establish truth or semantic understanding. No winner selection, neural training, open-domain learning or distributed persistence.
