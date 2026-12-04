@@ -884,3 +884,13 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 实验记录一个协议版本、一个用户目标、一份原始材料、5 个调用方提交的阶段事件；暂停后恢复，快照重放一致，任务状态保持 ACTIVE；没有掌握声明。
 - 结果：`experiments/LEARNING-PROTOCOL-01/RESULT-01.md`。
 - 结果记录时 Push workflow `47316350440` 排队中，全仓库 NCA CI PR run `47316356621` 运行中（3/84 步骤完成、未见失败）。最终 HEAD 的 CI 仍须重新核验。
+
+
+## 2026-12-04 — NCA-3.0 LEARNING-CYCLE-01 implementation opened
+
+- Reviewed the exact NCA-3.0 branch HEAD and verified that the full NCA CI for the prior HEAD completed successfully (run 47316583372); all dedicated FOUNDATION-02/03/05/06/07/08, lexical, and learning-protocol PR workflows on that HEAD also completed successfully.
+- Added a bounded end-to-end cycle joining raw observations, repeated surface-pattern discovery, finite numeric rule induction, discriminating probe generation/ranking, an explicitly injected environment, and append-only candidate revision events.
+- The first controlled fixture uses three training observations and a synthetic parity environment. The finite grammar is modulo and single-threshold integer-to-label rules.
+- Added focused tests and a dedicated workflow. CI is pending at the initial implementation HEAD; do not claim tests pass until exact-head Push and PR runs complete.
+- Known limitations: the grammar/parser/probe interval are fixed by design; environment results are not independently verified; no winner is selected; no neural weights or open-domain language ability; persistent cycle pause/resume is not yet integrated.
+- No failed result is erased. Any CI or experiment failure will be archived separately before a correction.
