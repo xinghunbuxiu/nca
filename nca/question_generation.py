@@ -22,6 +22,7 @@ class ResearchQuestion:
     question_kind: str
     prompt: str
     context_ids: tuple[str, ...]
+    context_signatures: tuple[tuple[str, str], ...]
     article_ids: tuple[str, ...]
     source_ids: tuple[str, ...]
     answer_status: str = "UNANSWERED"
@@ -40,8 +41,16 @@ class ResearchQuestion:
             raise ValueError("generated questions must remain unanswered")
         if self.evidence_status != "OBSERVATION_ONLY":
             raise ValueError("generated questions cannot claim validated evidence")
-        if not self.context_ids or not self.article_ids or not self.source_ids:
+        if not self.context_ids or not self.context_signatures or not self.article_ids or not self.source_ids:
             raise ValueError("questions require traceable context, article and source references")
+        if len(self.context_ids) != len(self.context_signatures):
+            raise ValueError("context IDs and signatures must have matching lengths")
+        if any(
+            not isinstance(pair, tuple) or len(pair) != 2
+            or not all(isinstance(value, str) for value in pair)
+            for pair in self.context_signatures
+        ):
+            raise ValueError("context signatures must be pairs of strings")
 
 
 def _question_id(candidate_id: str, kind: str, context_ids: tuple[str, ...]) -> str:
@@ -60,7 +69,11 @@ def generate_research_questions(
     for variation in variations:
         if variation.context_group_count < 2:
             continue
-        context_ids = tuple(sorted(group.context_id for group in variation.groups))
+        ordered_groups = tuple(sorted(variation.groups, key=lambda group: group.context_id))
+        context_ids = tuple(group.context_id for group in ordered_groups)
+        context_signatures = tuple(
+            (group.left_context, group.right_context) for group in ordered_groups
+        )
         article_ids = tuple(sorted({
             occurrence.article_id
             for group in variation.groups
@@ -87,6 +100,7 @@ def generate_research_questions(
             question_kind="CROSS_SOURCE_CONTEXT_REPLICATION",
             prompt=prompt,
             context_ids=context_ids,
+            context_signatures=context_signatures,
             article_ids=article_ids,
             source_ids=source_ids,
         )
@@ -124,6 +138,7 @@ class ResearchQuestionLedger:
             "questions": [{
                 **asdict(item),
                 "context_ids": list(item.context_ids),
+                "context_signatures": [list(pair) for pair in item.context_signatures],
                 "article_ids": list(item.article_ids),
                 "source_ids": list(item.source_ids),
             } for item in self.questions],
@@ -142,7 +157,7 @@ class ResearchQuestionLedger:
         rows = []
         expected = {
             "question_id", "candidate_id", "candidate_value", "question_kind",
-            "prompt", "context_ids", "article_ids", "source_ids",
+            "prompt", "context_ids", "context_signatures", "article_ids", "source_ids",
             "answer_status", "answer", "evidence_status",
         }
         for source_row in payload["questions"]:
@@ -153,6 +168,11 @@ class ResearchQuestionLedger:
                 if not isinstance(row[key], list):
                     raise ValueError(f"{key} must be a list")
                 row[key] = tuple(row[key])
+            if not isinstance(row["context_signatures"], list):
+                raise ValueError("context_signatures must be a list")
+            if any(not isinstance(pair, list) or len(pair) != 2 for pair in row["context_signatures"]):
+                raise ValueError("each context signature must be a two-item list")
+            row["context_signatures"] = tuple(tuple(pair) for pair in row["context_signatures"])
             rows.append(ResearchQuestion(**row))
         ledger = cls(rows)
         if ledger.snapshot() != payload:
