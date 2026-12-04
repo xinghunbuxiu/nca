@@ -599,3 +599,24 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - Permanent failure evidence: `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
 - Correction commit: `ef3560414bc29afb55f5378b9df8333bc6ffd271`. After verifying the referenced observation exists, check whether the representation ID already exists. Exact payload retries are idempotent; different payloads with the same ID fail as identity conflicts; only unseen IDs proceed to full validation.
 - The failed run and its evidence are retained; the fix is a new commit, not a rewrite of history. Fresh CI must determine whether the correction is complete.
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 候选结构发现实验协议
+
+### 研究目标
+
+在不提供人工 Representation、词典、目标标签或语义答案的情况下，让候选发现器直接读取原始观察，提出可定位、可并存、可检验的表面结构候选。
+
+### 协议决策
+
+- 首版限于领域无关的连续子串重复统计与左右上下文分布，不使用中文专用规则、词典、分词器或外部 LLM。
+- 同时保留重叠片段和竞争解释；每个候选必须保留来源 observation 与精确 span，且只能处于 CANDIDATE。
+- 合成生成器的潜在结构真值与 evaluator 隔离；发现器不可读取。训练、验证、held-out、负控制和歧义控制严格分离。
+- 对照无候选基线、频率基线和上下文发现器；报告边界质量、覆盖、错误候选、歧义过度合并、held-out、新组合和 CPU/内存成本。
+- 成功结论严格限定于合成序列结构恢复，不等于词义、概念、语言理解或自主认知。
+
+### 当前状态
+
+- 协议文件：`docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md`。
+- 仅完成实验设计，没有实现算法、没有生成实验结果。
+- FOUNDATION-01 的全仓库 CI 修复仍在验证；按门槛，待该 CI 通过后再开始 FOUNDATION-02 实现。
