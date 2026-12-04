@@ -14,7 +14,7 @@ training = ArticleLearningSession()
 training.add_article(Observation.create("train-a", "甲苹果乙。", "train-source-a"))
 training.add_article(Observation.create("train-b", "丙苹果丁。", "train-source-b"))
 variations = analyze_article_contexts(training.analyze())
-question = next(item for item in generate_research_questions(variations) if item.value == "苹果")
+question = next(item for item in generate_research_questions(variations) if item.candidate_value == "苹果")
 frozen = generate_structural_hypotheses(question)
 
 variants = (
