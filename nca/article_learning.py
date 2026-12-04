@@ -15,7 +15,7 @@ from nca.cognition import Observation
 from nca.candidate_discovery import CandidateDiscoveryConfig, discover_candidates
 
 
-_BOUNDARIES = frozenset("。！？!?；;\n\r")
+_BOUNDARIES = frozenset("。！？!?；;.\n\r")
 
 
 @dataclass(frozen=True)
