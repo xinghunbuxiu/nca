@@ -97,7 +97,7 @@ def main() -> None:
     args = parser.parse_args()
     learner = LexiconLearner()
     report = learner.learn(args.data)
-    print(f"学习完成：{report['entries']} 条词条（中文 {report['chinese_entries']}，英文 {report['english_entries']}）")
+    print(f"词表载入完成：{report['entries']} 条词条（中文 {report['chinese_entries']}，英文 {report['english_entries']}）")
     print("命令：zh <汉字或词语> | en <英文单词> | words <汉字> | spell <英文单词> | quit")
     while True:
         try:
