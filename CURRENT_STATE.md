@@ -517,3 +517,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 阈值 6：train=0.6194/1.0/0.7649；held-out=0.9368/0.9271/0.9319；负控制候选 0。
 - 训练精度明显低于 held-out，说明数据生成分布和阈值敏感性仍是风险。暂不设定通用默认阈值；下一轮检验来源依赖、模板重复和分布漂移。
 - 最新全仓库 CI 仍在运行，等待最终 HEAD 的完整状态。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性压力实验
+
+- `nca/candidate_discovery.py` 新增 `min_distinct_sources` 过滤维度，候选必须满足最少不同 source_id 数量。
+- 新增 `experiments/run_cognition_foundation_02_source_diversity.py` 和 `tests/test_cognition_foundation_02_source_diversity.py`，在 8 个合成 source 分区、训练/held-out、打乱负控制上扫描来源阈值 1..8。
+- 专项 workflow 已纳入来源多样性测试和实验。
+- 协议文件：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`。所有 source 分区仍由一个生成器产生，不能称为独立现实来源。
+- CI 状态待本轮 workflow 完成。
