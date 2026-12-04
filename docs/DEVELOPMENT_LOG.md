@@ -710,3 +710,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增攻击样本：仅尾部一个字符不同的内容带不同 observation/source/hash，测试内容家族约束能否阻止其伪装成两个独立材料；另设低相似度控制，避免过滤器把所有共享候选的文档都合并。
 - 专用 workflow 新增近重复评估器测试与实验。
 - 限制：只测表面字符相似；共享模板可能误合并，语义改写可能漏检，连通分量可能产生传递链式合并。结果待 CI，不宣称语义能力。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族实验结果
+
+- 专用 workflow run `47294165078` 成功，提交 `7af00015a06907a2b6844b4a721ebcb876a23c92`。
+- 近重复攻击 fixture 在无家族过滤时产生 17 个候选，启用家族过滤后 0 个；独立控制中的共同候选仍被保留。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md`。
+- 结论限于受控字符串样本。Jaccard 字符片段只能测表面相似，不是语义改写识别；共享模板、低重叠改写、传递链式合并仍是未解决风险。
+- 最新全仓库 CI run `47294165110` 查询时仍运行中，未见失败；不得提前宣布全仓库通过。
