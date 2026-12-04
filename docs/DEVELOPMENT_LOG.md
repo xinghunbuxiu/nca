@@ -798,3 +798,23 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 学习器从 1→B、2→A、4→A 自动产生 modulo-2 和 threshold-1 两个拟合候选，并推导 probe-3；隐藏 parity / threshold 环境使 SUPPORTS 与 CHALLENGES 极性反转。
 - 结果档案：`experiments/COGNITION-FOUNDATION-05/RESULT-01.md`。
 - 结论仅限研究者预定义的两类规则语法与单个受控探针。尚无噪声鲁棒性、广泛分布外泛化或自然语言学习证据。PR CI 和完整 NCA CI 需在最终文档 HEAD 继续核验。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-06：受限归纳器对抗性评估
+
+### 目标
+不扩展 FOUNDATION-05 规则语法，先验证当前候选归纳器面对噪声、未知分区、分布漂移和语法外规律时的失败边界。
+
+### 实现
+- 新增 `nca/induction_evaluation.py`：只读评估候选规则，统计候选数量、总预测数、覆盖预测数、正确预测数、覆盖率、已覆盖准确率，并保留每条规则的逐样本预测。
+- 新增 `tests/test_induction_evaluation.py`：验证 UNKNOWN 不被算作正确、语法外输出导致高覆盖但零正确、噪声标签使精确拟合候选消失、分布外评估指标按规则×样本对聚合。
+- 新增 `experiments/run_cognition_foundation_06.py` 与独立 workflow。
+
+### 对抗场景
+1. parity 真值在更远输入区域的分布漂移。
+2. 隐藏输出类别 C 不在候选规则语法中，检查候选是否会高覆盖地给出错误 A/B。
+3. 输入分区未在训练数据中出现，要求保留 UNKNOWN 并报告零覆盖。
+4. 一条标签噪声令 max_modulus=2 的 exact-fit 候选从 2 个降至 0 个。
+
+### 边界
+这是失败诊断，不是噪声鲁棒算法。没有概率建模、软约束、复杂度选择、开放规则语言或自然语言学习。测试通过表示诊断器正确揭示预期局限，不表示局限已被解决。
