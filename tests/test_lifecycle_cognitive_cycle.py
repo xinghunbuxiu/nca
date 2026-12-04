@@ -702,6 +702,7 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
 
 
 
+    def test_restore_rejects_historical_boundary_shift_across_later_conflict(self):
         cycle = LifecycleCognitiveCycle()
         positive = cycle.observe("树需要水。", "source-A")
         first_answer = cycle.ask("树需要水吗？")
