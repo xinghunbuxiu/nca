@@ -394,3 +394,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 精确修正 HEAD 的 Push CI #47248996278 与 PR CI #47249001618 均成功，SHA 完全一致。
 - 结论：测试发现缺陷已修正；该测试现在被标准测试发现机制执行，并验证 restore 会拒绝这一种越过后续冲突的伪造历史边界。原始错误及中间不完整提交均保留在永久档案中。
 - 结论边界：仅验证当前隔离候选中的一个确定性篡改案例，不代表防篡改存储、可信时间、来源真实性或一般认知能力。PR #41 仍开放且未合并。
+
+
+## NCA-2.0z-CORRECTION-HISTORY-17 — 纠错后的历史问答隔离
+
+- 精确代码/测试提交：`1ea67ab80dfdc2916e3a7eebe7dfb4f4d34c98d5`。
+- 新增测试 `test_correction_preserves_historical_answer_and_rebinds_new_answer`：纠错前旧问题为 DIRECT，证明绑定旧 evidence ID；纠错后旧问题变为 UNKNOWN；新问题为 DIRECT，且只引用 replacement evidence ID。
+- Snapshot/restore 后历史状态保持 DIRECT/UNKNOWN/DIRECT；原始历史回答仍绑定旧 evidence ID，新回答仍只绑定替换 ID。
+- Push CI #47255339027 与 PR CI #47255347082 均 success，且验证同一精确 SHA。
+- 永久档案：`experiments/NCA-2.0z-CORRECTION-HISTORY-17/README.md`。
+- 结论仅覆盖一个确定性纠错与历史记录场景，不代表自主事实发现、真实世界纠错、通用语言理解或大规模训练能力。PR #41 仍开放且未合并。
