@@ -62,6 +62,13 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(result, ())
 
+    def test_distinct_observation_support_threshold_is_enforced(self):
+        rows = [self.obs("a", "cat"), self.obs("b", "cat")]
+        result = discover_candidates(
+            rows, CandidateDiscoveryConfig(3, 3, 2, 0, 3)
+        )
+        self.assertEqual(result, ())
+
     def test_single_occurrence_is_not_proposed(self):
         result = discover_candidates(
             [self.obs("a", "once"), self.obs("b", "else")],
