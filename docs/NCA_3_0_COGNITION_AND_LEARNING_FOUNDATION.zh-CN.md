@@ -222,3 +222,10 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 新增 `nca/question_generation.py`。当候选具有多个精确上下文组时，系统生成一个有限类型的后续研究问题，并关联原始上下文、文章和来源。问题保持未回答状态，不会自动生成语义答案或宣称事实成立。问题记录采用追加式账本，支持幂等写入和 JSON 快照恢复。
 
 该能力仍是受限模板机制，不是开放式自主提问。实验与失败记录见 `experiments/ARTICLE-QUESTION-01/`。
+
+
+### ARTICLE-QUESTION-VALIDATION-01 — 用新材料检查问题
+
+新增 `nca/question_validation.py`，允许将问题中保留的精确上下文签名与新文章比较。新来源中的精确匹配仅记录为一次复现观察；原来源的重复材料单独标记；未观察到的上下文保持 `NOT_OBSERVED`，绝不自动视为反例或证伪。新增上下文也会独立保留。
+
+该机制不推断语义或真伪，来源独立性依赖调用方提供的来源 ID。实验与失败记录见 `experiments/ARTICLE-QUESTION-VALIDATION-01/`。
