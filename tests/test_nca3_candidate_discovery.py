@@ -90,6 +90,40 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(result, ())
 
+    def test_near_duplicate_documents_do_not_fake_distinct_content_families(self):
+        rows = [
+            self.obs("a", "prefix-common-tail-AAAA", "source-a"),
+            self.obs("b", "prefix-common-tail-AAAB", "source-b"),
+        ]
+        permissive = discover_candidates(
+            rows, CandidateDiscoveryConfig(6, 6, 2, 0, 2, 2, 2)
+        )
+        guarded = discover_candidates(
+            rows, CandidateDiscoveryConfig(
+                6, 6, 2, 0, 2, 2, 2,
+                min_distinct_content_families=2,
+                near_duplicate_jaccard_threshold=0.70,
+                near_duplicate_shingle_size=3,
+            )
+        )
+        self.assertTrue(any(item.value == "common" for item in permissive))
+        self.assertFalse(any(item.value == "common" for item in guarded))
+
+    def test_unrelated_documents_remain_separate_content_families(self):
+        rows = [
+            self.obs("a", "alpha-common-111", "source-a"),
+            self.obs("b", "omega-common-999", "source-b"),
+        ]
+        guarded = discover_candidates(
+            rows, CandidateDiscoveryConfig(
+                6, 6, 2, 0, 2, 2, 2,
+                min_distinct_content_families=2,
+                near_duplicate_jaccard_threshold=0.80,
+                near_duplicate_shingle_size=3,
+            )
+        )
+        self.assertTrue(any(item.value == "common" for item in guarded))
+
     def test_single_occurrence_is_not_proposed(self):
         result = discover_candidates(
             [self.obs("a", "once"), self.obs("b", "else")],
@@ -107,6 +141,9 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
             CandidateDiscoveryConfig(1, 2, 2, 0, 1, 0),
             CandidateDiscoveryConfig(1, 2, 2, 0, 1, 1, 0),
             CandidateDiscoveryConfig(1.0, 2, 2, 0),
+            CandidateDiscoveryConfig(1, 2, 2, 0, min_distinct_content_families=0),
+            CandidateDiscoveryConfig(1, 2, 2, 0, near_duplicate_jaccard_threshold=0.0),
+            CandidateDiscoveryConfig(1, 2, 2, 0, near_duplicate_shingle_size=0),
         ]
         for config in configs:
             with self.subTest(config=config), self.assertRaises(ValueError):
