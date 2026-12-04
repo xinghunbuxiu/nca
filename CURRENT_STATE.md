@@ -900,3 +900,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Empty-prediction smoke yielded segmentation F1=0 and grounding pairwise F1=0 by design; this validates evaluator behavior only, not learning.
 - Initial test expectation failure is preserved in experiments/NCA-3.0-LEXICON-02/CI-FAILURE-01.md.
 - Bounded conclusion: fixture/evaluator protocol gate PASS at the exact tested code commit; learning capability NOT TESTED. In-process Python separation is not a hostile-code security sandbox.
+
+
+## NCA-3.0-LEXICON-02 — evaluator process isolation prototype
+
+- Added nca/lexicon02_evaluator_worker.py and nca/lexicon02_process.py.
+- Trusted harness passes evaluator gold records through a dedicated inherited pipe; frozen predictions enter worker stdin; only aggregate metrics return on stdout. Gold records are not placed in worker argv/env or learner payload.
+- Added tests/test_lexicon02_process.py and changed the deterministic data-gate runner to call the evaluator worker process.
+- Workflow now includes process-boundary tests.
+- Security limitation: this is process/API separation, not an OS sandbox. Same-UID hostile code may still inspect or interfere with processes through OS facilities. No hostile-code isolation claim is made.
+- No learner process has been implemented or integrated. Exact-head CI is pending; segmentation learner remains blocked.
