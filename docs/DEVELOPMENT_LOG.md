@@ -761,3 +761,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增 `tests/test_learning_episode.py` 覆盖闭环、证据极性、无区分测试、预算上限和错误环境响应。
 - 新增实验协议 `experiments/COGNITION-FOUNDATION-04/README.md`，并将测试接入 FOUNDATION-03 专项 workflow。
 - 研究边界：假设、检验提案与预测仍由调用者提供；外部回调执行测试。本轮只验证闭环编排与证据保留，不证明自主发现、预测正确或真实世界泛化。
+
+
+## 2026-12-04 — FOUNDATION-04 第二阶段：隐藏规则环境
+
+- 新增 `nca/controlled_environment.py`，将隐藏规则留在评估端，学习端通过已注册 test_id 触发探针，只接收 Observation 与 outcome。
+- 新增 `tests/test_controlled_environment.py`，对 parity 与 constant 两种隐藏规则做对照；隐藏规则改变时，证据极性必须反转。
+- 补强 `nca/learning_episode.py`：EpisodeReport 保留完整原始观察；重复 observation_id 若内容不同则拒绝。
+- 更新 FOUNDATION-03 专项 workflow，纳入隐藏规则环境测试；实验限制写入 FOUNDATION-04 档案。
+- 限制：候选假设和预测仍由测试夹具给出；同进程接口不是安全沙箱。本阶段不声称自主发现或开放域学习。
