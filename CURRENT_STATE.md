@@ -580,3 +580,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 这些是预期复现的失败案例，不是模型能力成功。评估器持有隐藏关系说明，发现器只看到原文与 source_id。
 - 协议：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md`。
 - 已纳入专用 workflow，等待 CI。
+
+
+## 2026-12-04 — FOUNDATION-02 内容家族反例实验结果
+
+- 专用 workflow run `47294469507` 在提交 `1ff2510a0ccded24224faa29690e11c4bdb50d88` 上成功，三类反例全部按预期复现。
+- 共享模板：不相关文档被合并为 1 个家族，导致共同候选被过滤。
+- 低重叠改写：评估器认为相关的两段文本仍被分成 2 个家族。
+- 传递链：A-B、B-C 相似导致 A/B/C 合并，远端端点也被错误归并。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md`。
+- 这些测试“通过”表示失败模式被成功复现并留档，不表示算法解决了这些问题。
