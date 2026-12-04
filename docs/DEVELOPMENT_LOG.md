@@ -752,3 +752,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 测试方案必须覆盖同一 question_id 下全部候选假设；可排除已执行的 test_id；完全相同的预测不作为有效区分检验。
 - 新增 6 项测试并接入 FOUNDATION-03 workflow。
 - 能力边界：预测和检验方案是外部输入，不是 NCA 自主生成；不判断预测正确性，不执行检验，不做概率估计或后验更新。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-04 有限假设检验闭环
+
+- 新增 `nca/learning_episode.py`：在有限测试预算内，选择区分性测试、调用外部环境、校验返回 test_id、将观察结果与每个候选假设的声明预测比较，并追加 SUPPORTS/CHALLENGES 证据。
+- 停止条件：预算耗尽或无剩余区分性测试。报告明确保留全部 unresolved 假设，不选赢家、不提升 VERIFIED。
+- 新增 `tests/test_learning_episode.py` 覆盖闭环、证据极性、无区分测试、预算上限和错误环境响应。
+- 新增实验协议 `experiments/COGNITION-FOUNDATION-04/README.md`，并将测试接入 FOUNDATION-03 专项 workflow。
+- 研究边界：假设、检验提案与预测仍由调用者提供；外部回调执行测试。本轮只验证闭环编排与证据保留，不证明自主发现、预测正确或真实世界泛化。
