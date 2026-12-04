@@ -572,3 +572,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 结果档案：`experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md`。
 - 该结果只支持两个受控 fixture，不代表语义改写检测、来源认证或真实性判断。共享模板误合并、低相似度改写漏检、传递链式合并仍需压力测试。
 - 最新全仓库 NCA CI run `47294165110` 仍在运行；查询时 4/84 steps 完成，未见失败。
+
+
+## 2026-12-04 — FOUNDATION-02 内容家族反例实验
+
+- 新增 `experiments/run_cognition_foundation_02_content_family_adversarial.py` 与对应测试，覆盖三种已知失败：共享模板导致不相关文档误合并；低字面重叠改写无法聚为同一族；A-B、B-C 相似但 A-C 不相似时，连通分量仍会链式合并。
+- 这些是预期复现的失败案例，不是模型能力成功。评估器持有隐藏关系说明，发现器只看到原文与 source_id。
+- 协议：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md`。
+- 已纳入专用 workflow，等待 CI。
