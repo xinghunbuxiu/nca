@@ -846,3 +846,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 修正训练多数基线的实现已经完成：训练期冻结多数输出，留出集只用于评分。QUESTION-TO-HYPOTHESES-03 专项 Push `47359122223`、PR `47359130265` 成功（8/8 tests）；全量 NCA CI `47359130046` 仍在运行。
 - QUESTION-TO-HYPOTHESES-04 PR run `47359694982` 排队中；全量 CI 最新 run `47359694782` 排队中。
 - 最新代码 HEAD：`b7b7f5b8931d7e2bbcc87e4200cf3f50f15712ed`。PR #42 保持未合并。
+
+
+## QUESTION-TO-HYPOTHESES-04 — RESULT-01 已归档
+
+- 结果：`experiments/QUESTION-TO-HYPOTHESES-04/RESULT-01.md`。
+- 4 个冻结假设；4 种留出表达：原样表达 2 SUPPORTS / 2 UNKNOWN；标点变化 4 UNKNOWN；空格变化 4 UNKNOWN；添加修饰语 1 CHALLENGES / 3 UNKNOWN。
+- 专项 Push `47359912523` 成功（5/5 tests + runner）；专项 PR `47359919968` 成功。
+- 首次失败 `CI-FAILURE-01.md` 保留：修饰语实验的原测试预期过严，修正后按单侧锚点仍可观测的实际结果断言。
+- Full NCA CI `47359919917` 在归档时仍运行中。
+- 结论：当前系统是精确字符上下文假设机制；标点/空格改变后无法迁移，不能宣称语义迁移。
+- 最新实验代码 HEAD：`398532bdab7639e2919afb344b58a27dc3734e28`；PR #42 仍未合并。
