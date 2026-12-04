@@ -11,8 +11,8 @@ from nca.heldout_hypothesis_evaluation import evaluate_structural_hypotheses_on_
 class HeldoutHypothesisEvaluationTests(unittest.TestCase):
     def setUp(self):
         session = ArticleLearningSession()
-        session.add_article(Observation("train-1", "甲苹果乙。甲苹果乙。", "train-source-1"))
-        session.add_article(Observation("train-2", "丙苹果丁。丙苹果丁。", "train-source-2"))
+        session.add_article(Observation.create("train-1", "甲苹果乙。甲苹果乙。", "train-source-1"))
+        session.add_article(Observation.create("train-2", "丙苹果丁。丙苹果丁。", "train-source-2"))
         analysis = session.analyze()
         variations = analyze_article_contexts(analysis)
         question = next(item for item in generate_research_questions(variations) if item.candidate_value == "苹果")
@@ -20,44 +20,44 @@ class HeldoutHypothesisEvaluationTests(unittest.TestCase):
 
     def test_matching_heldout_supports_scoped_hypothesis(self):
         result = evaluate_structural_hypotheses_on_heldout(
-            self.hypotheses, [Observation("held-1", "甲苹果乙。", "held-source-1")]
+            self.hypotheses, [Observation.create("held-1", "甲苹果乙。", "held-source-1")]
         )
         self.assertTrue(any(item.status == "SUPPORTS" for item in result.hypothesis_results))
         self.assertFalse(result.truth_verified)
 
     def test_mismatch_challenges_hypothesis(self):
         result = evaluate_structural_hypotheses_on_heldout(
-            self.hypotheses, [Observation("held-2", "甲苹果戊。", "held-source-2")]
+            self.hypotheses, [Observation.create("held-2", "甲苹果戊。", "held-source-2")]
         )
         self.assertTrue(any(item.status in {"CHALLENGES", "MIXED_SUPPORT_AND_CHALLENGE"} for item in result.hypothesis_results))
 
     def test_absent_anchor_is_unknown(self):
         result = evaluate_structural_hypotheses_on_heldout(
-            self.hypotheses, [Observation("held-3", "没有相关目标。", "held-source-3")]
+            self.hypotheses, [Observation.create("held-3", "没有相关目标。", "held-source-3")]
         )
         self.assertTrue(all(item.status == "UNKNOWN" for item in result.hypothesis_results))
 
     def test_heldout_mutation_cannot_change_training_hypotheses(self):
         before = self.hypotheses
         _ = evaluate_structural_hypotheses_on_heldout(
-            before, [Observation("held-4", "完全不同。", "held-source-4")]
+            before, [Observation.create("held-4", "完全不同。", "held-source-4")]
         )
         self.assertEqual(before, self.hypotheses)
 
     def test_duplicate_heldout_ids_rejected(self):
-        obs = Observation("same", "甲苹果乙。", "held-source")
+        obs = Observation.create("same", "甲苹果乙。", "held-source")
         with self.assertRaises(ValueError):
             evaluate_structural_hypotheses_on_heldout(self.hypotheses, [obs, obs])
 
     def test_training_source_overlap_rejected(self):
-        obs = Observation("held-overlap", "甲苹果乙。", "train-source-1")
+        obs = Observation.create("held-overlap", "甲苹果乙。", "train-source-1")
         with self.assertRaises(ValueError):
             evaluate_structural_hypotheses_on_heldout(self.hypotheses, [obs])
 
     def test_baseline_is_reported_separately(self):
         result = evaluate_structural_hypotheses_on_heldout(
             self.hypotheses,
-            [Observation("held-5", "甲苹果乙。丙苹果丁。", "held-source-5")]
+            [Observation.create("held-5", "甲苹果乙。丙苹果丁。", "held-source-5")]
         )
         self.assertTrue(result.baselines)
         self.assertTrue(all(0 <= item.accuracy <= 1 for item in result.baselines))
