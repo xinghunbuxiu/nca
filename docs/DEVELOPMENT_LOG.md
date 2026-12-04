@@ -620,3 +620,25 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 协议文件：`docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md`。
 - 仅完成实验设计，没有实现算法、没有生成实验结果。
 - FOUNDATION-01 的全仓库 CI 修复仍在验证；按门槛，待该 CI 通过后再开始 FOUNDATION-02 实现。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 首轮候选发现器
+
+### 实现
+
+- 新增 `nca/candidate_discovery.py`。输入为原始 Observation，不接受词典、目标标签、参考切分或人工 Representation。按配置枚举连续子串，按重复值聚合，并输出确定性候选 ID、所有出现位置、来源、半开区间、左右字符上下文多样性和 CANDIDATE 状态。
+- 重叠出现与重叠候选值均保留，不进行唯一分词决策。Unicode offset 遵循 Python code-point 索引，与 FOUNDATION-01 一致。
+- 新增合成 evaluator：潜在 motif span 仅由生成器返回给评估器，发现器只接收 Observation。训练/held-out 使用不同随机种子；加入字符打乱负控制和精确 span 指标。
+- 新增专用 GitHub Actions workflow，运行候选发现测试、评估器隔离测试和合成实验。
+
+### 关键限制
+
+当前算法本质上是**重复子串频率基线**。左右上下文只被记录为诊断信息，没有影响候选筛选。因此不能声称上下文理解或相较频率基线有收益。合成 motif 由生成器刻意重复，结果只能说明该受控结构任务上的恢复情况。
+
+### 失败与修复
+
+- 全仓库 CI run #47291824068，HEAD `4ca343df6a6aff35a57cbf1804c62dc242a62137`：538 项测试中 1 项失败。原因是 context_window=1 却断言两字符上下文。
+- 永久失败档案：`experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md`。
+- 新提交 `fbfcf32e190e59d59e395f678439c599fd9a3579` 将测试窗口修正为 2。修复后的 CI 和实验结果待核验。
+
+失败证据不覆盖；后续若再次失败，继续新增档案记录。
