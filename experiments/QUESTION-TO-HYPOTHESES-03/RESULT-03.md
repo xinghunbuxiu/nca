@@ -16,7 +16,7 @@ A post-run methodology audit found that RESULT-02's majority baseline was calcul
 ## Corrected controlled result
 
 - Tested code HEAD: `6236783ec96a502a408e7e4315d8e1a0205138d5`
-- Dedicated PR run: `47359130265` — success; 8/8 focused tests and controlled experiment passed.
+- Dedicated Push run: `47359122223` — success.\n- Dedicated PR run: `47359130265` — success; 8/8 focused tests and controlled experiment passed.
 - Training-derived majority baseline on held-out observations:
   - LEFT_TO_RIGHT: predicted `丁。`, 0/2 correct, accuracy 0.00.
   - RIGHT_TO_LEFT: predicted `丙`, 0/2 correct, accuracy 0.00.
