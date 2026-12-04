@@ -803,3 +803,16 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Added 6 focused tests, controlled runner, dedicated workflow, and permanent experiment archive under `experiments/QUESTION-TO-HYPOTHESES-02/`.
 - Exact implementation HEAD `7aec8429a11ea2c9c08220f3a1288b56b73ff85c`: dedicated Push run `47353986257` and PR run `47353990847` passed; logs show 6/6 tests and runner successful. Full NCA PR CI run `47353991098` was still running when this entry was prepared; do not infer its outcome.
 - This is a bounded, designer-defined relation grammar whose instances are generated from evidence. It is not unrestricted autonomous theory formation. PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-03 — 留出预测与挑战（实现与CI验证中）
+
+- 新增 `nca/heldout_hypothesis_evaluation.py`：冻结训练假设后，使用独立传入的留出文章，按精确字符上下文锚点计算 SUPPORTS / CHALLENGES / MIXED_SUPPORT_AND_CHALLENGE / UNKNOWN，并保留证据 Observation ID。
+- 训练来源 ID 随 StructuralHypothesisSet 保存；评估器拒绝训练来源与留出来源重叠，避免把同源材料伪装成留出集。
+- 单独报告多数结果基线；基线仅作描述性比较，不在留出集上调参。
+- 新增 7 项聚焦测试：匹配支持、冲突挑战、锚点缺失 UNKNOWN、留出源泄漏拒绝、重复 ID 拒绝、训练假设不受留出材料变更影响、基线报告。
+- 新增 `experiments/QUESTION-TO-HYPOTHESES-03/` 和专属 workflow。
+- 首次失败已保留：`CI-FAILURE-01.md`，原因是测试夹具直接构造 Observation 时缺少内容哈希；修复为统一使用 Observation.create，不覆盖原失败。
+- 当前最新代码 HEAD：`9e2694a09fa1ec99e2561c62b70a6a10eee40586`；专属 Push run `47355885610` 排队中，PR / 全量 NCA CI 需在该 HEAD 完成后确认。
+- 解释边界：这仍是有限字符上下文规则的留出预测测试，不等于词义理解、开放域泛化或真实来源独立性证明。
+- PR #42 仍保持 Draft/Open/Unmerged；不得自行合并。
