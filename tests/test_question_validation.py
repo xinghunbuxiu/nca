@@ -69,7 +69,7 @@ class QuestionValidationTests(unittest.TestCase):
             [Observation.create("novel-context", "我买苹果。", "source-new")],
             context_window=2,
         )
-        self.assertIn(("买", "。"), result.new_context_signatures)
+        self.assertIn(("我买", "。"), result.new_context_signatures)
         self.assertEqual(result.interpretation, "OBSERVATION_ONLY")
 
     def test_duplicate_observation_ids_rejected(self):
