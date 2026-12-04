@@ -69,6 +69,17 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(result, ())
 
+    def test_distinct_source_support_is_enforced(self):
+        rows = [
+            self.obs("a", "cat", "same-source"),
+            self.obs("b", "cat", "same-source"),
+            self.obs("c", "cat", "same-source"),
+        ]
+        result = discover_candidates(
+            rows, CandidateDiscoveryConfig(3, 3, 2, 0, 2, 2)
+        )
+        self.assertEqual(result, ())
+
     def test_single_occurrence_is_not_proposed(self):
         result = discover_candidates(
             [self.obs("a", "once"), self.obs("b", "else")],
@@ -83,6 +94,7 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
             CandidateDiscoveryConfig(1, 2, 1, 0),
             CandidateDiscoveryConfig(1, 2, 2, -1),
             CandidateDiscoveryConfig(1, 2, 2, 0, 0),
+            CandidateDiscoveryConfig(1, 2, 2, 0, 1, 0),
             CandidateDiscoveryConfig(1.0, 2, 2, 0),
         ]
         for config in configs:
