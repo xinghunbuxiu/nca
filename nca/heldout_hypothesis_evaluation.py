@@ -90,9 +90,11 @@ def evaluate_structural_hypotheses_on_heldout(
             raise ValueError("duplicate held-out observation_id")
         ids.add(item.observation_id)
 
-    # Candidate is embedded in each generated claim, but the explicit field
-    # below is populated by the split manifest wrapper to avoid parsing prose.
-    candidate = hypothesis_set.candidate_id
+    # The set retains the literal candidate value and original source IDs.
+    original_sources = set(hypothesis_set.source_ids)
+    if any(item.source_id in original_sources for item in items):
+        raise ValueError("held-out sources overlap training sources")
+    candidate = hypothesis_set.candidate_value
     pairs = _collect_pairs(items, candidate, context_window)
     results: list[HypothesisHoldoutResult] = []
     baseline_rows: dict[str, list[str]] = {"LEFT_TO_RIGHT": [], "RIGHT_TO_LEFT": []}
