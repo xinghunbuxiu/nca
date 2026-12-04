@@ -607,3 +607,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新增 `tests/test_active_testing.py`，覆盖强/弱/无区分力检验排序、已执行检验排除、缺失预测和错误问题引用。
 - 专用 workflow `nca-3.0-cognition-foundation-03.yml` 已增加该测试。
 - 严格边界：检验方案和预测均由调用者提供；算法不生成检验、不验证预测、不执行实验、不观察结果、不更新假设证据。只是一种可复现的区分性排序原语。
+
+
+## NCA-3.0 COGNITION-FOUNDATION-04（进行中）
+
+- 已新增 `nca/learning_episode.py`：将竞争假设、区分性测试排序、外部环境回调和追加式证据记录组成有预算上限的 episode。
+- 已新增 `tests/test_learning_episode.py`：覆盖证据极性、无区分测试时保留未知、预算上限和环境 test_id 校验。
+- 已更新 FOUNDATION-03 workflow 纳入 episode 测试；实验协议归档于 `experiments/COGNITION-FOUNDATION-04/README.md`。
+- 当前仍是调用者提供假设/预测/测试的受控闭环原语，不是自主假设生成或开放域自主学习。CI 状态以当前 HEAD 对应的最新 run 为准。
