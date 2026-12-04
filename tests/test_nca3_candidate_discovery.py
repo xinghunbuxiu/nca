@@ -80,6 +80,16 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(result, ())
 
+    def test_copied_content_does_not_count_as_distinct_independent_documents(self):
+        rows = [
+            self.obs(f"copy-{i}", "abcabc", f"claimed-source-{i}")
+            for i in range(5)
+        ]
+        result = discover_candidates(
+            rows, CandidateDiscoveryConfig(3, 3, 2, 0, 2, 5, 2)
+        )
+        self.assertEqual(result, ())
+
     def test_single_occurrence_is_not_proposed(self):
         result = discover_candidates(
             [self.obs("a", "once"), self.obs("b", "else")],
@@ -95,6 +105,7 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
             CandidateDiscoveryConfig(1, 2, 2, -1),
             CandidateDiscoveryConfig(1, 2, 2, 0, 0),
             CandidateDiscoveryConfig(1, 2, 2, 0, 1, 0),
+            CandidateDiscoveryConfig(1, 2, 2, 0, 1, 1, 0),
             CandidateDiscoveryConfig(1.0, 2, 2, 0),
         ]
         for config in configs:
