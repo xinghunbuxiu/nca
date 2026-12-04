@@ -865,3 +865,15 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - QUESTION-TO-HYPOTHESES-04 初始失败的完整记录已补入同一 `CI-FAILURE-01.md`：全量 CI `47359694782` 在旧测试预期上失败；不是新缺陷。
 - 修正后的 04 专项 Push `47359912523`、PR `47359919968` 均成功；全量 CI `47359919917` 仍在运行。
 - 当前最新提交：`b90e2373796901ccc753512a6c187d90d83203e1`；PR #42 Draft/Open/Unmerged。
+
+
+## NCA-3.0-LEXICON-02 — context-driven lexical/concept learning experiment design
+
+- Design-only protocol added at `experiments/NCA-3.0-LEXICON-02/README.md`.
+- Research question: can NCA form testable lexical-unit and lexical-to-concept candidates from raw expressions plus permitted context/interaction observations without receiving target dictionaries, segmentation labels, glosses, concept names, or held-out answers?
+- The experiment explicitly separates (A) segmentation hypotheses from (B) lexical grounding hypotheses; each has separate metrics and cannot mask the other's failure.
+- First implementation gate is the hidden evaluator/data generator and leakage probes only. The learner is not to be implemented until evaluator isolation is demonstrated.
+- Required comparisons: lookup, frequency-only, fixed-rule, and NCA learner on identical train/held-out partitions; baseline tuning is training-only.
+- Required outcomes include ambiguity/conflict retention, UNKNOWN rejection, provenance, replay consistency, adversarial leakage checks, and permanent failure archives.
+- Exact documentation commit: `db9557f2f2fc9cbcba9e660f463e6f5ad6f9bb04`. The file was fetched back successfully from that exact commit.
+- Push workflows observed for that commit were still in progress at the time of this amendment; no CI pass is claimed. No learner implementation or production-core change was made.
