@@ -382,3 +382,6 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 
 
 - Near-duplicate content-family result: `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md` (controlled attack rejected; unrelated control retained; no semantic deduplication claim).
+
+
+- Content-family adversarial failure experiment: `experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md` (shared-template false merge, low-overlap paraphrase miss, and transitive-chain risk; CI pending).
