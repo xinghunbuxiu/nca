@@ -876,3 +876,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 追加式事件支持 MATERIAL_ATTACHED、STEP_RECORDED、PAUSED、RESUMED、BLOCKED、UNBLOCKED、CLOSED；阶段证据只能引用已附加观察；暂停/阻塞后恢复此前 OPEN/ACTIVE 状态。
 - 新增 `tests/test_learning_protocol.py`（10 项）、`experiments/run_learning_protocol_01.py`、专用 CI 和实验档案。
 - 该阶段只证明任务编排和事件生命周期，不代表自然语言理解或自主学习；CLOSED 不等于掌握。下一步 LEARNING-CYCLE-01 串接现有认知、假设、测试和候选修订原语。
+
+
+## 2026-12-04 — LEARNING-PROTOCOL-01 实验结果归档
+
+- 专用 PR workflow run `47316356802` 在实现 HEAD `7951ff03466eb98511052a9067fe12bfa52b02e1` 成功，完整执行专用测试和实验 runner。
+- 实验记录一个协议版本、一个用户目标、一份原始材料、5 个调用方提交的阶段事件；暂停后恢复，快照重放一致，任务状态保持 ACTIVE；没有掌握声明。
+- 结果：`experiments/LEARNING-PROTOCOL-01/RESULT-01.md`。
+- 结果记录时 Push workflow `47316350440` 排队中，全仓库 NCA CI PR run `47316356621` 运行中（3/84 步骤完成、未见失败）。最终 HEAD 的 CI 仍须重新核验。
