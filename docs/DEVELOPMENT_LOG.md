@@ -868,3 +868,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 受控评估得到 modulo-2 / threshold-1 两个候选；两条 held-out 结果使每个候选都追加一条 SUPPORTS 与一条 CHALLENGES，最终均为 CONFLICTED；每条历史链长度 3，共 4 个原始观察关联事件；快照恢复一致；未选赢家。
 - 结果永久归档：`experiments/COGNITION-FOUNDATION-08/RESULT-01.md`。该夹具验证的是事件与版本链，不是自然数据真值或泛化。
 - 全仓库 PR CI run `47314947225` 当时仍在运行（4/84 steps 完成、未见失败）；必须在最终 HEAD 重新核验。
+
+
+## 2026-12-04 — LEARNING-PROTOCOL-01：通用学习任务协议
+
+- 新增 `nca/learning_protocol.py`，将协议版本/阶段、用户任务目标/范围、原始 Observation 材料分开建模。
+- 追加式事件支持 MATERIAL_ATTACHED、STEP_RECORDED、PAUSED、RESUMED、BLOCKED、UNBLOCKED、CLOSED；阶段证据只能引用已附加观察；暂停/阻塞后恢复此前 OPEN/ACTIVE 状态。
+- 新增 `tests/test_learning_protocol.py`（10 项）、`experiments/run_learning_protocol_01.py`、专用 CI 和实验档案。
+- 该阶段只证明任务编排和事件生命周期，不代表自然语言理解或自主学习；CLOSED 不等于掌握。下一步 LEARNING-CYCLE-01 串接现有认知、假设、测试和候选修订原语。
