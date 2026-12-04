@@ -615,3 +615,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 已新增 `tests/test_learning_episode.py`：覆盖证据极性、无区分测试时保留未知、预算上限和环境 test_id 校验。
 - 已更新 FOUNDATION-03 workflow 纳入 episode 测试；实验协议归档于 `experiments/COGNITION-FOUNDATION-04/README.md`。
 - 当前仍是调用者提供假设/预测/测试的受控闭环原语，不是自主假设生成或开放域自主学习。CI 状态以当前 HEAD 对应的最新 run 为准。
+
+
+### COGNITION-FOUNDATION-04 第二阶段（隐藏规则环境）
+
+- 新增 `nca/controlled_environment.py`：评估端持有隐藏规则，学习端通过 test_id 执行受控探针，只收到原始 Observation 和 outcome。
+- 新增 `tests/test_controlled_environment.py`：分别验证 parity / constant 两种隐藏规则导致的证据极性反转，以及未知/重复测试和非法输出拒绝。
+- `EpisodeReport` 现在保留完整原始 Observation；同 observation_id 不允许映射到不同内容，避免证据引用与原始材料脱节。
+- 该隔离仅是实验 API 边界，不是同进程 Python 安全沙箱。假设与预测仍由夹具提供；尚未实现自主假设生成。
