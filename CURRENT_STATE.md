@@ -689,3 +689,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Added focused tests, controlled evaluator, archive, and dedicated workflow `nca-3.0-cognition-foundation-08.yml`.
 - This is a bounded event-lifecycle prototype. Statuses describe prediction agreement within recorded tests, not truth or VERIFIED. In-memory only; no distributed persistence or tamper resistance.
 - Exact-head CI must be checked after all documentation updates. PR #42 remains open/unmerged; no merge performed.
+
+
+### FOUNDATION-08 exact implementation and experiment result
+
+- Exact result HEAD before this state-log amendment: `5c951757eecb6c2afeb62ca046b6dd332e42e75f`.
+- Dedicated Push run `47314939262` and PR run `47314947323` both completed successfully; each ran all 8 focused tests and the end-to-end experiment.
+- Two induced candidates (modulo-2 and threshold-1) each received one SUPPORTS and one CHALLENGES event; both ended CONFLICTED with 3 revisions apiece. Four raw-observation-linked evidence events were retained; snapshot replay was identical; no winner selected.
+- Result: `experiments/COGNITION-FOUNDATION-08/RESULT-01.md`.
+- Full NCA CI PR run `47314947225` was in progress at the time of result recording (4/84 steps complete, no failures observed). Do not claim full-suite success until a completed result is checked on the final HEAD.
