@@ -836,3 +836,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - `StructuralHypothesisSet` 现在在训练阶段冻结各方向多数结果；评估器只读取训练基线并在留出材料上评分。
 - 新增回归测试：更换留出材料不得改变基线预测。
 - 当前修正代码 CI 待确认；RESULT-02 的旧基线数值不得再作为训练/测试比较证据。
+
+
+## QUESTION-TO-HYPOTHESES-04 — 跨表达形式稳健性诊断（CI 中）
+
+- 新增 `tests/test_question_to_hypotheses_04.py`、`experiments/run_question_to_hypotheses_04.py`、专属 workflow 与实验目录。
+- 冻结训练假设后，分别测试完全相同表达、标点变化、空格变化、邻接修饰语变化。
+- 研究目标不是声称语义迁移，而是检查当前精确字符锚点机制在变化后是否诚实返回 UNKNOWN。
+- 修正训练多数基线的实现已经完成：训练期冻结多数输出，留出集只用于评分。QUESTION-TO-HYPOTHESES-03 专项 Push `47359122223`、PR `47359130265` 成功（8/8 tests）；全量 NCA CI `47359130046` 仍在运行。
+- QUESTION-TO-HYPOTHESES-04 PR run `47359694982` 排队中；全量 CI 最新 run `47359694782` 排队中。
+- 最新代码 HEAD：`b7b7f5b8931d7e2bbcc87e4200cf3f50f15712ed`。PR #42 保持未合并。
