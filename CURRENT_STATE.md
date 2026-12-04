@@ -652,3 +652,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Adversarial cases: shifted held-out inputs; hidden output outside the hypothesis grammar; unobserved residue/partial prediction coverage; one contradictory training label that empties the exact-fit candidate set.
 - The evaluation explicitly separates coverage from correctness; UNKNOWN is not counted as correct.
 - This round diagnoses FOUNDATION-05 limitations; it does not fix noise robustness or open-world induction. CI must be checked on exact latest HEAD.
+
+
+### FOUNDATION-06 exact result and failure archive
+
+- Exact tested HEAD: `50b11e29fde45a4a72b2a0043a64429fdcfc4e3f`; Push run `47310551742` completed all focused tests (5/5) and adversarial runner successfully.
+- Results: shifted parity inputs accuracy 5/8 (0.625) at 100% coverage; out-of-grammar output C had 0/2 correct at 100% coverage; unobserved partition had 0% coverage and preserved UNKNOWN; one contradictory label reduced exact-fit candidates from 2 to 0.
+- Permanent result: `experiments/COGNITION-FOUNDATION-06/RESULT-01.md`.
+- Initial wrong-branch integration failure retained in `experiments/COGNITION-FOUNDATION-06/CI-FAILURE-01.md`; evaluator copied to research branch in commit `6aa1caa620e115e651ef620356e0d523ea3cbed3`.
+- This is diagnostic evidence only; no robustness algorithm was added. Latest documentation HEAD CI must be rechecked after archive updates.
