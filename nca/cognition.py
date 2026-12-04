@@ -101,12 +101,14 @@ class CognitiveRecord:
         observation = self._observations.get(representation.observation_id)
         if observation is None:
             raise ValueError("representation requires an existing observation")
-        representation.validate(observation)
+        # Enforce append-only identity before validating a conflicting payload.
+        # Exact retries are idempotent; a reused ID can never be reinterpreted.
         existing = self._representations.get(representation.representation_id)
         if existing is not None:
             if existing != representation:
                 raise ValueError("representation_id already exists with different content")
             return False
+        representation.validate(observation)
         self._representations[representation.representation_id] = representation
         return True
 
