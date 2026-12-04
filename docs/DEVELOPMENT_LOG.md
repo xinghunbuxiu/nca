@@ -590,3 +590,4 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 本次仅建立研究基线和协议文档；没有实现通用学习循环，没有声称 NCA 已能自主学习中文或理解文章。
 - LEXICON-01 仍只是显式词条记忆/检索对照，不升级为自主学习成果。
 - PR #42 与 PR #41 均保持开放且未合并。
+\n\n## 2026-12-04 — COGNITION-FOUNDATION-01 原始观察与候选表示边界\n\n### 研究问题与实现\n\n- 将认知基础的第一个可验证边界限定为：原始输入与解释分离，候选表示必须可回溯到原文，候选不得自动升级为事实。\n- 新增 `nca/cognition.py`：Observation 保存原文、来源标识、模态和 SHA-256；Representation 保存候选类型、值、原始观察引用和精确字符区间；CognitiveRecord 提供追加式记录与严格快照恢复。\n- 表示区间使用 Python Unicode code-point 左闭右开索引；不等同于 UTF-8 字节偏移或 UI grapheme cluster。\n- 相同内容的不同观察记录不会被合并；内容哈希不能证明来源独立。\n- 新增 14 项 focused tests，覆盖原文保留、哈希篡改、ID 冲突、跨来源重复内容、span、候选状态、快照和 schema。\n- 永久实验档案：`experiments/COGNITION-FOUNDATION-01/README.md`。\n\n### 结论边界\n\n该实现只建立数据完整性和可追溯性支架。Representation 仍由调用者提供，系统没有自动识别实体、概念或语义；不得宣称已实现自主认知或语言学习。CI 结果须以最新精确 HEAD 的实际运行记录为准。\n
