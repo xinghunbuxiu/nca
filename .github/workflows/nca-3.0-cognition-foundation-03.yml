@@ -22,3 +22,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_hypotheses.py' -v
       - name: Test discriminating test ranking
         run: python -m unittest discover -s tests -p 'test_active_testing.py' -v
+      - name: Test bounded hypothesis testing episode
+        run: python -m unittest discover -s tests -p 'test_learning_episode.py' -v
