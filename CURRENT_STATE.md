@@ -756,3 +756,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Candidate status remains CANDIDATE and evidence kind remains REPEATED_SURFACE_PATTERN. No dictionary, labels, tokenizer, external LLM or semantic parser is used.
 - Added tests, controlled Chinese article runner, dedicated workflow and archive under `experiments/ARTICLE-LEARNING-01/`.
 - Limits: repeated character strings are not necessarily words or concepts; sentence splitting is heuristic; no syntax/semantics/fact extraction/truth verification is claimed. Exact-head validation pending. PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 ARTICLE-CONTEXT-01 — exact context variation
+
+- Added `nca/article_context.py`: groups each repeated surface candidate's occurrences by exact local left/right character context; context IDs are deterministic; same-candidate analyses can be compared to identify added/removed context groups and occurrence deltas.
+- Appending a third article adds new context groups while retaining all previous groups. The module explicitly reports `CONTEXT_VARIATION_ONLY` and `UNDETERMINED`; it does not infer word senses, semantic roles, syntax, truth, or semantic difference.
+- Added 6 focused tests, controlled runner and archive under `experiments/ARTICLE-CONTEXT-01/`. On implementation HEAD `d7eaa6da458512d036ed60c14aad98b2ff6f6e29`, dedicated Push run `47342947516` passed: 6/6 tests and runner completed. Final docs HEAD PR/full NCA checks pending.
+- Fixture: “苹果” appears 4 times in 4 exact context groups; after a new article it appears 6 times in 6 groups, with 2 new groups and 0 removed groups. This is surface-context variation only, not evidence of sense disambiguation.
