@@ -330,3 +330,11 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - [中文研究设计：从“学习中文”任务到文章中的字、词、句、篇章学习](docs/NCA_3_0_USER_DIRECTED_LANGUAGE_LEARNING.zh-CN.md)
 - Defines the deployed interaction goal: users issue learning tasks in natural language; NCA ingests articles, preserves source spans, forms lexical/syntactic/discourse hypotheses, tests them on held-out material, and reports verified/uncertain/unknown outcomes.
 - This is a research target and staged plan, not an implemented capability claim.
+
+
+## NCA-3.0 — Cognition and Learning foundations
+
+- [认知与学习基础研究基线](docs/NCA_3_0_COGNITION_AND_LEARNING_FOUNDATION.zh-CN.md)
+- Core decision: cognition and learning are domain-general foundations; language, mathematics, article reading, and problem solving are tasks built on them, not hard-coded domain modules.
+- Separates the learning protocol (how to learn), user task (what to learn), and materials/experience (from where to learn). A system instruction is a process scaffold, not proof that the capability exists.
+- Status: architecture/protocol baseline only. No general learning cycle implementation or open-domain capability is claimed.
