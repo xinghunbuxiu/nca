@@ -843,7 +843,7 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新增 `tests/test_question_to_hypotheses_04.py`、`experiments/run_question_to_hypotheses_04.py`、专属 workflow 与实验目录。
 - 冻结训练假设后，分别测试完全相同表达、标点变化、空格变化、邻接修饰语变化。
 - 研究目标不是声称语义迁移，而是检查当前精确字符锚点机制在变化后是否诚实返回 UNKNOWN。
-- 修正训练多数基线的实现已经完成：训练期冻结多数输出，留出集只用于评分。QUESTION-TO-HYPOTHESES-03 专项 Push `47359122223`、PR `47359130265` 成功（8/8 tests）；全量 NCA CI `47359130046` 仍在运行。
+- 修正训练多数基线的实现已经完成：训练期冻结多数输出，留出集只用于评分。QUESTION-TO-HYPOTHESES-03 专项 Push `47359122223`、PR `47359130265` 成功（8/8 tests）；全量 NCA CI `47359130046` 已成功（683 tests）。
 - QUESTION-TO-HYPOTHESES-04 PR run `47359694982` 排队中；全量 CI 最新 run `47359694782` 排队中。
 - 最新代码 HEAD：`b7b7f5b8931d7e2bbcc87e4200cf3f50f15712ed`。PR #42 保持未合并。
 
@@ -854,6 +854,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 4 个冻结假设；4 种留出表达：原样表达 2 SUPPORTS / 2 UNKNOWN；标点变化 4 UNKNOWN；空格变化 4 UNKNOWN；添加修饰语 1 CHALLENGES / 3 UNKNOWN。
 - 专项 Push `47359912523` 成功（5/5 tests + runner）；专项 PR `47359919968` 成功。
 - 首次失败 `CI-FAILURE-01.md` 保留：修饰语实验的原测试预期过严，修正后按单侧锚点仍可观测的实际结果断言。
-- Full NCA CI `47359919917` 在归档时仍运行中。
+- Full NCA CI `47359919917` 在归档时仍运行中；该 run 覆盖修正后的 04 代码。
 - 结论：当前系统是精确字符上下文假设机制；标点/空格改变后无法迁移，不能宣称语义迁移。
 - 最新实验代码 HEAD：`398532bdab7639e2919afb344b58a27dc3734e28`；PR #42 仍未合并。
+
+
+## 最新验证补记
+
+- QUESTION-TO-HYPOTHESES-03 基线修正的全量 NCA CI：`47359130046` 已成功，683 tests。
+- QUESTION-TO-HYPOTHESES-04 初始失败的完整记录已补入同一 `CI-FAILURE-01.md`：全量 CI `47359694782` 在旧测试预期上失败；不是新缺陷。
+- 修正后的 04 专项 Push `47359912523`、PR `47359919968` 均成功；全量 CI `47359919917` 仍在运行。
+- 当前最新提交：`b90e2373796901ccc753512a6c187d90d83203e1`；PR #42 Draft/Open/Unmerged。
