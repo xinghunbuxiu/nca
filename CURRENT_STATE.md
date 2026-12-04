@@ -590,3 +590,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 传递链：A-B、B-C 相似导致 A/B/C 合并，远端端点也被错误归并。
 - 结果归档：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md`。
 - 这些测试“通过”表示失败模式被成功复现并留档，不表示算法解决了这些问题。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-03 竞争性假设记录
+
+- 新增 `nca/hypotheses.py`：Hypothesis 保存 question_id、claim、prediction、scope，状态强制 CANDIDATE；HypothesisEvidence 关联已知 observation，区分 SUPPORTS、CHALLENGES、LIMITS；HypothesisRecord 支持追加式存储、同 ID 幂等、冲突拒绝、引用校验和严格快照恢复。
+- 同一 question_id 允许多个候选假设并存；支持证据与挑战证据可以同时存在，不计算置信度、不自动选赢家。
+- 新增 `tests/test_hypotheses.py` 与专用 workflow `.github/workflows/nca-3.0-cognition-foundation-03.yml`。
+- 协议：`experiments/COGNITION-FOUNDATION-03/README.md`。
+- 当前实现是证据记录基础设施，不是自主提出假设、主动实验选择或真伪判断能力；CI 待验证。
