@@ -167,3 +167,14 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 留出 payload SHA-256：fa07c5d798f733cf1ec708cf268d28748fc39964d3949aa5e1a85bf9361af953。
 - 首次测试失败仍保存在 CI-FAILURE-01.md；修复只调整错误的测试计数预期。
 - 结论：数据/评估接口的受控隔离检查 PASS；学习能力结论仍为 NOT TESTED。当前实现没有独立进程隔离，不能抵御恶意 Python 代码。
+
+
+## 12. 第二道门 — 独立进程评估器原型
+
+- 新增 nca/lexicon02_evaluator_worker.py：独立 Python worker 读取专用继承管道中的 gold 记录，只从 stdin 接收冻结预测，只向 stdout 返回聚合指标。
+- 新增 nca/lexicon02_process.py：可信 harness 通过单向 pipe 传入 gold，通过 stdin 传入 predictions；gold 不进入 worker argv/env，也不进入 learner payload。
+- 新增 tests/test_lexicon02_process.py；数据门禁 runner 已改为通过独立进程执行 evaluator。
+- 专项 workflow 已覆盖 worker、process harness 和新测试。
+- 安全边界：这是进程/API 隔离原型，不是 OS sandbox。worker 与调用方仍使用相同 OS 用户和运行环境；恶意同 UID 代码仍可能通过 /proc、调试器、进程注入或其他系统能力攻击。不得宣称防恶意代码。
+- 当前尚无 learner process；本阶段只验证可信 harness 到 evaluator worker 的管道协议和汇总返回。真正 learner integration 要求 learner 只获得公开 JSON，并在无 gold FD 的独立进程中运行。
+- 结果状态：EXACT-HEAD CI PENDING。未通过前不推进 segmentation learner。
