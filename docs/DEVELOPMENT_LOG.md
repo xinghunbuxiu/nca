@@ -463,3 +463,20 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 精确 SHA `eee10032b188996bfc98140a82e40e17a0a61807` 的 Push CI #47248996278 与 PR CI #47249001618 均成功。
 - 分类：原问题是测试放置/发现缺陷，不是已证实的推理实现缺陷。修正后的断言验证 restore 在历史边界被移动到后续冲突之后时拒绝该快照。
 - 结论仅限这一种确定性边界篡改案例；不证明防篡改存储、可信时间、来源真实性或一般认知能力。永久档案已追加 Amendment 2。
+
+
+## 2026-12-04 — NCA-2.0z-CORRECTION-HISTORY-17 纠错后的历史问答隔离
+
+### 研究问题
+显式纠错后，旧问答是否保持回答当时的证据身份；新问答是否只引用替换后的证据；快照恢复是否保留两套历史边界？
+
+### 测试与结果
+- 精确测试提交 `1ea67ab80dfdc2916e3a7eebe7dfb4f4d34c98d5` 新增 `test_correction_preserves_historical_answer_and_rebinds_new_answer`。
+- 初始证据“树属于动物。”支持旧问题 DIRECT，并绑定原 evidence ID。
+- 将原证据纠正为“树属于植物。”后，旧问题转为 UNKNOWN；新问题得到 DIRECT，证明只绑定 replacement evidence ID。
+- Snapshot/restore 后交互状态保持 DIRECT/UNKNOWN/DIRECT；第一条历史 DIRECT 仍引用旧 ID，最后一条 DIRECT 只引用替换 ID。
+- Push CI #47255339027 与 PR CI #47255347082 均 success，且针对同一精确 SHA。
+- 永久实验档案：`experiments/NCA-2.0z-CORRECTION-HISTORY-17/README.md`。
+
+### 结论边界
+本实验只验证当前隔离候选中一个确定性纠错/历史问答场景。它不证明自主事实发现、现实事实真伪判断、一般语言理解、因果推理、神经基础模型或大规模训练就绪。没有修改推理规则或旧版 `CognitiveCycle`；PR #41 保持开放且未合并。
