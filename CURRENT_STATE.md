@@ -710,3 +710,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Next proposed milestone: LEARNING-CYCLE-01, integrating existing cognition/hypothesis/testing/revision primitives into a bounded resumable loop.
 
 - Dedicated PR workflow run `47316356802` passed on implementation HEAD `7951ff03466eb98511052a9067fe12bfa52b02e1`; result archived at `experiments/LEARNING-PROTOCOL-01/RESULT-01.md`. At result-recording time Push run `47316350440` was queued and full NCA CI PR run `47316356621` was in progress; check final documentation HEAD before claiming full validation.
+
+
+## NCA-3.0 — LEARNING-CYCLE-01 (implementation opened)
+
+- Added nca/learning_cycle.py: raw Observation ingestion, explicit tabular task adapter, bounded finite-grammar induction, discriminating probe ranking, injected environment execution, and append-only candidate revision evidence.
+- Added focused tests, controlled parity experiment, and dedicated CI workflow.
+- This is a bounded numeric end-to-end integration, not semantic language learning. The grammar/parser/probe bounds are designer-specified; the environment is external and not truth-verified.
+- One-shot cycle only; persistent pause/resume/checkpoint composition is not yet implemented.
+- Validation must be reported against the exact final HEAD after Push and PR workflows complete. PR #42 remains open/unmerged.
