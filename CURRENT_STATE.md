@@ -552,3 +552,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 结果归档：`experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md`。
 - 结论仅限字节级完全复制防护，不识别改写、近重复、共同模板、共享作者或协同生成。内容哈希不是来源认证。
 - 下一轮要测近重复/模板复制与来源家族，而不是仅增加 source_id 数量。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族实验
+
+- `nca/candidate_discovery.py` 新增字符 shingle Jaccard 近重复分组：完整 Observation 被映射到 content family（连通分量），候选可要求至少跨越 N 个内容家族。
+- 配置新增 `min_distinct_content_families`、`near_duplicate_jaccard_threshold`、`near_duplicate_shingle_size`。
+- 新增测试覆盖：近重复副本不能伪造内容家族多样性；字面差异较大的独立控制材料仍能保留共同候选。
+- 新实验 runner：`experiments/run_cognition_foundation_02_near_duplicate.py`；协议 `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-01.md`。
+- 已纳入专用 workflow，结果待 CI。
+- 风险：共享模板误合并、低字面重叠改写漏检、连通分量传递链式合并。此方法不是语义去重或来源认证。
