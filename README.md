@@ -315,3 +315,11 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - [NCA-2.0x cognitive cycle (English)](docs/NCA_20X_COGNITIVE_CYCLE.md) / [中文](docs/NCA_20X_COGNITIVE_CYCLE.zh-CN.md)
 - [NCA-2.0y held-out composition and provenance (English)](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.md) / [中文](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.zh-CN.md)
 - NCA-2.0y evaluator: python -m experiments.evaluate_heldout_composition_provenance
+
+
+## NCA-3.0-LEXICON-01 — Bilingual lexical memory baseline
+
+- [Experiment archive](experiments/NCA-3.0-LEXICON-01/README.md)
+- Starter data: `data/lexicon/starter_zh_en.json` (NCA-authored CC0 seed; not a full dictionary)
+- Offline CLI: `python -m nca.lexical_learning --data data/lexicon/starter_zh_en.json`
+- Scope: bilingual term lookup, explicit Chinese character-to-word indexing, English spelling, and UNKNOWN for missing terms. This is a lexical memory baseline, not autonomous language learning.
