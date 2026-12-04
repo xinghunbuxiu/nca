@@ -178,3 +178,8 @@ FOUNDATION-06 对 FOUNDATION-05 做四类压力测试：更远输入上的分布
 账本支持材料附加、阶段记录、暂停/恢复、阻塞/解除阻塞和任务关闭。事件追加式保存，精确重试幂等，冲突 ID 复用拒绝；证据只能引用已经附加的原始观察。暂停或阻塞后恢复到此前 OPEN/ACTIVE 状态。关闭只表示流程关闭，不表示知识掌握。
 
 该实现只证明任务/协议/材料的结构分离和生命周期记录，不实现自然语言意图解析、自动观察、假设生成、测试生成或语义理解。阶段记录由调用者提供，不能把记录事件等同真实认知行为。详见 `experiments/LEARNING-PROTOCOL-01/README.md`。
+
+
+### LEARNING-CYCLE-02 — resumable execution
+
+The bounded numeric learning loop now has an explicit pause/checkpoint/restore/resume implementation. The checkpoint preserves raw source observations, candidate revision history, consumed probes, configuration and lifecycle status. Restore performs strict structural and consistency checks; execution callbacks are deliberately re-injected by the caller. This provides deterministic local continuation only. It is not a distributed durable store, signed checkpoint, or truth-verification mechanism. The finite numeric hypothesis language remains designer-specified.
