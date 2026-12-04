@@ -133,3 +133,10 @@ FOUNDATION-01 修复后的全仓库 CI 已在提交 `bd225a4`（run `47290981710
 5. 所有失败输入、输出、种子和评估报告继续永久归档。
 
 本文件冻结的是可证伪实验协议，不是实验结果。
+
+
+## 11. 首轮结果与第二轮假设
+
+首轮专用 workflow run `47292144728` 成功执行，但候选质量不合格：训练集 precision 约 0.2995，held-out precision 约 0.3441，两个集合 recall 均为 1.0；打乱字符负控制仍产生 51 个候选、107 次出现。详见 `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。
+
+第二轮增加“至少出现在 N 条不同 observation 中”的支持约束，并在 train/held-out/负控制上扫描 N=2..6。它是独立观察复现约束，不是语义上下文理解。结果以新 CI 实验为准。
