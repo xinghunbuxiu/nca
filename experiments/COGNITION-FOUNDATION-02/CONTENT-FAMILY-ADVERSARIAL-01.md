@@ -25,3 +25,8 @@ A single global character-similarity threshold cannot solve source independence.
 - authenticated source provenance.
 
 These are separate evidence types and should not be collapsed into one similarity score.
+
+
+## Result
+
+Dedicated workflow run `47294469507` passed on `1ff2510a0ccded24224faa29690e11c4bdb50d88`. All three intended failure modes were reproduced: shared-template false merge, low-overlap paraphrase miss, and transitive-chain over-merge. See [CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md](CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md).
