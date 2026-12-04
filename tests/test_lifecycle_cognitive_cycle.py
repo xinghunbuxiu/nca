@@ -701,10 +701,7 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertEqual(normalized_answers[0], normalized_answers[2])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
-    def test_restore_rejects_historical_boundary_shift_across_later_conflict(self):
         cycle = LifecycleCognitiveCycle()
         positive = cycle.observe("树需要水。", "source-A")
         first_answer = cycle.ask("树需要水吗？")
@@ -735,3 +732,7 @@ if __name__ == "__main__":
             LifecycleCognitiveCycle.restore(tampered)
 
         self.assertNotEqual(positive["evidence_id"], negative["evidence_id"])
+
+
+if __name__ == "__main__":
+    unittest.main()
