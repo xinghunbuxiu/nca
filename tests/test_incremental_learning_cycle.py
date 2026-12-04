@@ -81,6 +81,7 @@ class IncrementalLearningCycleTests(unittest.TestCase):
     def test_old_candidates_are_never_removed(self):
         old_ids = {r.rule_id for r in self.session.rules.values()}
         self.add("new-6", "6\tA")
+        self.add("new-3", "3\tA")
         self.assertTrue(old_ids.issubset(self.session.rules))
         candidate_ids = {row["candidate_id"] for row in self.session.ledger.snapshot()["candidates"]}
         self.assertTrue(old_ids.issubset(candidate_ids))
