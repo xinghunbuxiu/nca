@@ -527,3 +527,26 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 本轮只完成研究方向和实验协议提案；没有实现学习器，没有运行 NCA-3.0 学习实验，也没有核心假设通过的结论。
 - 下一步先冻结数据生成器、任务划分、泄漏审计、基线和失败判据，再编写最小通用学习器。禁止把预先写入目标答案的规则程序包装成自主学习。
 - 失败、无效和负面实验继续永久留档；PR #41 保持开放、未合并。
+
+
+## 2026-12-04 — NCA-3.0-LEXICON-01 双语词汇记忆最小基线
+
+### 研究问题
+
+先让普通 CPU 上的 NCA 能从本地汉英词条文件建立基础词汇记忆，完成单字组词、汉英互查和英文拼写等最基本任务，并对未收录词明确返回 UNKNOWN。
+
+### 实现
+
+- 新增 `nca/lexical_learning.py`：原子加载词条、校验 schema 和重复词条、建立中英词汇索引与汉字组词索引。
+- 新增 `data/lexicon/starter_zh_en.json`：NCA 自编 CC0 起步词表。
+- 新增 `tests/test_lexical_learning.py`：覆盖加载数量、汉英双向映射、单字组词、英文拼写、未知词拒绝、加载失败原子性和学习前调用保护。
+- 新增 `experiments/run_lexical_learning.py` 与实验档案 `experiments/NCA-3.0-LEXICON-01/README.md`。
+- 新增专用 workflow `.github/workflows/nca-3.0-lexical-learning.yml`，只针对本实验运行测试与 smoke evaluator。
+
+### 结论边界
+
+该实现只是受控词表的记忆与检索基线；词义、翻译和汉字组成关系均由数据直接提供。它没有从原始文本自主学习词义、没有词语切分/发音/语法学习，也不能作为完整汉语或英语能力的证据。下一步应使用许可清晰、来源可追溯的更大词典，并设计遮蔽词义和 held-out 语境任务，检验是否真正从例句和上下文中形成概念。
+
+### 状态
+
+代码与档案已提交到独立 NCA-3.0 分支；CI 尚待确认。没有覆盖此前失败实验，也没有修改或合并 NCA-2.0z PR #41。
