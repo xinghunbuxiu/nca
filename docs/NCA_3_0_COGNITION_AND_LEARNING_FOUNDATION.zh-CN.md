@@ -183,3 +183,16 @@ FOUNDATION-06 对 FOUNDATION-05 做四类压力测试：更远输入上的分布
 ### LEARNING-CYCLE-02 — resumable execution
 
 The bounded numeric learning loop now has an explicit pause/checkpoint/restore/resume implementation. The checkpoint preserves raw source observations, candidate revision history, consumed probes, configuration and lifecycle status. Restore performs strict structural and consistency checks; execution callbacks are deliberately re-injected by the caller. This provides deterministic local continuation only. It is not a distributed durable store, signed checkpoint, or truth-verification mechanism. The finite numeric hypothesis language remains designer-specified.
+
+
+### LEARNING-CYCLE-03 — incremental material ingestion
+
+新增 `nca/incremental_learning_cycle.py`，在已有候选形成后继续接收新材料：
+
+- 初始观察与后续材料分开保存，原始 Observation 不被覆盖；
+- 新材料对每个已有候选逐一评估。候选能够预测时，追加 SUPPORTS 或 CHALLENGES 修订事件；候选没有覆盖该特征桶时，单独记录 UNKNOWN，不伪造预测；
+- 扩展材料后发现的新候选以新身份加入，旧候选及其历史不删除、不替换；
+- 相同观察 ID 与相同内容的重试幂等，ID 冲突拒绝；
+- 快照包含原始材料、增量材料、候选规则、修订账本和评估记录；恢复通过确定性重放并要求快照完全一致。
+
+**边界：**本轮仍是有限数值规则语法和外部提供标签的实验。SUPPORTS/CHALLENGES 只比较候选预测与给定标签，不证明事实真伪；UNKNOWN 只表示候选在该输入桶没有映射。它不代表自然语言理解、神经网络训练、开放域自主学习或分布式持久化。实验记录见 `experiments/LEARNING-CYCLE-03/README.md`。
