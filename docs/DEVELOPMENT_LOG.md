@@ -839,3 +839,13 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增候选枚举总量上限 `max_candidates`，超限 fail closed；未观察桶继续返回 UNKNOWN。
 - 新增 `tests/test_noise_tolerant_induction.py`、`experiments/run_cognition_foundation_07.py`、实验档案和专用 CI。
 - 关键边界：噪声预算由外部指定；不估计噪声概率、不判定哪条样本错误、不选择赢家。当前为候选保留机制，不是抗噪学习能力结论。
+
+
+## 2026-12-04 — FOUNDATION-07 显式噪声预算实验结果
+
+- 专用 Push workflow run `47311134715`（exact tested HEAD `6a5e23754381f367f0a877bdd0f77ff7dc838035`）成功：7/7 focused tests 与端到端实验通过。
+- 在 1→B、2→A、4→B 的冲突观察上，exact-fit mismatch budget=0 得到 0 个候选；budget=1 得到 6 个竞争候选，每个候选恰有 1 个不匹配观察。
+- 不同候选挑战不同观察，整体 mismatch index union 为 [0,1,2]；不能据此判断哪条观察错误。
+- 实验断言 modulo-2 候选预测输入 3 为 B，同时明确标记第三条观察 4→B 为 mismatch。
+- 结果归档：`experiments/COGNITION-FOUNDATION-07/RESULT-01.md`。
+- 本轮仅证明显式 mismatch budget 能保留候选并记录冲突，不是概率噪声模型或自动纠错。没有选择赢家、删除样本或重写标签。
