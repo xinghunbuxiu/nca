@@ -229,3 +229,12 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 新增 `nca/question_validation.py`，允许将问题中保留的精确上下文签名与新文章比较。新来源中的精确匹配仅记录为一次复现观察；原来源的重复材料单独标记；未观察到的上下文保持 `NOT_OBSERVED`，绝不自动视为反例或证伪。新增上下文也会独立保留。
 
 该机制不推断语义或真伪，来源独立性依赖调用方提供的来源 ID。实验与失败记录见 `experiments/ARTICLE-QUESTION-VALIDATION-01/`。
+
+
+### QUESTION-TO-HYPOTHESES-01 — 研究问题与假设/主动测试模块连接
+
+新增 `nca/question_hypothesis_bridge.py`，把文章结构观察产生的 ResearchQuestion 连接到已有 Hypothesis 与主动测试排序能力。连接层要求调用方显式提供至少两个属于同一 question 的候选假设，以及每个测试提案对所有假设的预测；之后复用既有区分性测试排序器。
+
+该层只做来源关联、输入校验和计划排序。它不生成假设、主张、预测、测试或答案，不执行测试，不判断真伪，也不把候选提升为已验证知识。输出明确标记为 `PLANNING_ONLY`。
+
+受控实验使用有限材料批次内的操作性结果作为预测（观察到 / 未观察到）。有限批次中的未观察到只是一项范围受限的观察结果，不能推导全局不存在，更不能推导语义意义。详见 `experiments/QUESTION-TO-HYPOTHESES-01/`。
