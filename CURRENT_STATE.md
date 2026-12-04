@@ -920,3 +920,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Held-out count 12; train/held-out context-family overlap 0; both evaluator responses disclose zero gold labels.
 - Initial process test failure is preserved in experiments/NCA-3.0-LEXICON-02/PROCESS-CI-FAILURE-01.md.
 - Scope: trusted harness/worker protocol PASS only. This is not an OS sandbox against hostile same-UID code. No learner process or autonomous learning capability has been implemented/tested.
+
+
+## NCA-3.0-LEXICON-02 — LEARNER-PROCESS-GATE-RESULT-01
+
+- Tested commit: 5b556b86ab157e7cf6aba4a854a5d1e9aa8af587.
+- Dedicated workflow #47373456286 succeeded; 21/21 tests passed; deterministic runner all_passed=true.
+- Learner protocol probe runs as a separate process and receives only raw training observations plus unlabeled held-out observations. Public schema allowlist passed; extra inherited file descriptors: none.
+- Probe emits empty predictions and explicitly reports learning_implemented=false. This validates the process input contract, not learning.
+- Evaluator is started after learner probe exits; gold pipe is never passed to learner process. Both are separate processes, but same-UID OS-level hostile-code isolation is not provided.
