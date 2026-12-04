@@ -634,3 +634,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Evaluator keeps parity or threshold rule hidden from learner; two worlds should reverse SUPPORTS/CHALLENGES evidence.
 - Critical limit: rule grammar is researcher-defined and narrow; input is integer/output is discrete string; no open-domain or natural-language induction claim. One probe is a controlled demonstration only.
 - CI is triggered by the commits and must be checked on the exact latest HEAD before reporting validation. All PRs remain unmerged.
+
+
+### FOUNDATION-05 exact experiment result
+
+- Exact tested implementation commit: `6fcd2b6b51f7ce1bd86e239cfe778aa040c29bd4`.
+- Push workflow run `47297760143`: completed success; focused tests 7/7 and end-to-end learner-generated hypothesis experiment passed.
+- Result archive: `experiments/COGNITION-FOUNDATION-05/RESULT-01.md`.
+- First runner import failure preserved: `experiments/COGNITION-FOUNDATION-05/CI-FAILURE-01.md`; fixed by setting `PYTHONPATH=.`.
+- This result is restricted to researcher-defined modulo-2 / one-cut threshold grammar and one controlled held-out probe. Full NCA CI and PR CI on the latest documentation HEAD must still be checked separately.
