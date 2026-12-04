@@ -693,3 +693,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增 adversarial fixture：把完全相同的文本复制成多条 observation，并伪造多个 source_id。仅依赖 source_id 时会产生候选；要求至少两个不同内容哈希后应拒绝。
 - 该控制只防止字节级完全复制，不防止 paraphrase、近重复、共享模板或协同生成。不能据此断言来源独立。
 - 专用 workflow 正在验证。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装实验结果
+
+- 专用 workflow run `47293475381` 成功，覆盖精确复制攻击。
+- 8 个不同 observation_id/source_id 指向同一份字节级文本，未启用 content-hash diversity 时产生候选；要求至少 2 个不同内容哈希后候选数为 0。
+- 结果永久保存：`experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md`。
+- 该机制仅检测完全相同内容，不能识别 paraphrase、near duplicate、shared template 或来源伪装。不能把 hash diversity 当作来源认证。
