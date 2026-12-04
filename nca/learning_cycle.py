@@ -7,7 +7,7 @@ recorded. This is not an open-domain or natural-language learner.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Callable, Iterable
 
 from nca.candidate_discovery import CandidateDiscoveryConfig, discover_candidates
@@ -15,6 +15,8 @@ from nca.candidate_revision import (
     CandidateRevisionEvent, CandidateRevisionLedger, CandidateSpec,
 )
 from nca.cognition import Observation
+from nca.hypotheses import Hypothesis
+from nca.active_testing import rank_discriminating_tests
 from nca.induction import (
     InputOutputExample, derive_discriminating_proposals, induce_candidate_rules,
 )
@@ -127,12 +129,11 @@ def run_learning_cycle(
     executed = []
     used = set()
     # Rank all still-available proposals each iteration; deterministic tie-break.
-    from nca.active_testing import rank_discriminating_tests
     while len(executed) < config.test_budget:
         ranked = rank_discriminating_tests(
             tuple(
                 # Hypothesis is a lightweight declared representation of each rule.
-                __import__("nca.hypotheses", fromlist=["Hypothesis"]).Hypothesis(
+                Hypothesis(
                     rule_id, question_id, f"{rule.family} rule {rule.parameters}",
                     rule.rule_id, config.scope,
                 )
