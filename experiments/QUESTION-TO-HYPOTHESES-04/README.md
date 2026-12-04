@@ -27,3 +27,8 @@ the evaluator has not established semantic equivalence between the variants.
 This is deliberately a limitation diagnostic, not a semantic-learning success.
 The experiment tests whether the current system can honestly report its
 out-of-scope cases without inventing transfer.
+
+
+## Modifier-shift nuance
+
+An added modifier does not necessarily make every rule UNKNOWN. If one side's exact anchor remains unchanged, that directional rule can still be tested; a changed opposite context is a CHALLENGE to that narrowly scoped structural mapping. Other directional rules whose anchors no longer occur remain UNKNOWN. Neither result says anything about semantic equivalence or meaning.
