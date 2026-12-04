@@ -14,7 +14,7 @@ def main():
         initial_observations=initial,
         config=LearningCycleConfig(
             task_id="incremental-parity", scope="integer inputs 0..8",
-            max_modulus=3, test_budget=2, probe_min=0, probe_max=8,
+            max_modulus=4, test_budget=2, probe_min=0, probe_max=8,
         ),
         execution_provider="synthetic-labelled-material",
     )
