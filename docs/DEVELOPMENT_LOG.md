@@ -701,3 +701,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 8 个不同 observation_id/source_id 指向同一份字节级文本，未启用 content-hash diversity 时产生候选；要求至少 2 个不同内容哈希后候选数为 0。
 - 结果永久保存：`experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md`。
 - 该机制仅检测完全相同内容，不能识别 paraphrase、near duplicate、shared template 或来源伪装。不能把 hash diversity 当作来源认证。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族过滤
+
+- 新增完整观察级字符 shingle Jaccard 相似度，将近重复观察通过连通分量归为 content family。
+- CandidateDiscoveryConfig 新增最少内容家族数、Jaccard 阈值和 shingle 长度三个参数。候选支持可分别要求 observation/source/content hash/content family 多样性。
+- 新增攻击样本：仅尾部一个字符不同的内容带不同 observation/source/hash，测试内容家族约束能否阻止其伪装成两个独立材料；另设低相似度控制，避免过滤器把所有共享候选的文档都合并。
+- 专用 workflow 新增近重复评估器测试与实验。
+- 限制：只测表面字符相似；共享模板可能误合并，语义改写可能漏检，连通分量可能产生传递链式合并。结果待 CI，不宣称语义能力。
