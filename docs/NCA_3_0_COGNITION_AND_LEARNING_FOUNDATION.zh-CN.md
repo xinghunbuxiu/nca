@@ -196,3 +196,15 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 - 快照包含原始材料、增量材料、候选规则、修订账本和评估记录；恢复通过确定性重放并要求快照完全一致。
 
 **边界：**本轮仍是有限数值规则语法和外部提供标签的实验。SUPPORTS/CHALLENGES 只比较候选预测与给定标签，不证明事实真伪；UNKNOWN 只表示候选在该输入桶没有映射。它不代表自然语言理解、神经网络训练、开放域自主学习或分布式持久化。实验记录见 `experiments/LEARNING-CYCLE-03/README.md`。
+
+
+### ARTICLE-LEARNING-01 — 从原始文章产生可追溯的结构候选
+
+新增 `nca/article_learning.py`：
+
+- 完整原始文章作为 Observation 保存，不覆盖原文；
+- 使用有限标点和换行规则切分句子，并保留每个句子在原文中的 Unicode 字符偏移；
+- 对句子观察执行重复表面片段发现，将候选每次出现的位置映射回原文章；
+- 保存来源、句子、左右上下文和内容哈希；候选始终保持 CANDIDATE。
+
+本实验不使用词典、外部模型、语义标签或预置答案。它只发现可追溯的重复字符结构，不代表分词、语法理解、语义理解或事实判断。句子切分规则对缩写、数字、小标题和特殊标点仍可能失败。详见 `experiments/ARTICLE-LEARNING-01/README.md`。
