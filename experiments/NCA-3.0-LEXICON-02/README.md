@@ -146,3 +146,11 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 新增固定种子、多种子、字段白名单、canary、split family 隔离、未知/训练 ID 拒绝、非法预测和 oracle mutation 测试。
 - 此处“隐藏”是同一 Python 进程中的 API/对象边界，不是恶意代码安全隔离；后续必须将 evaluator 拆分为独立进程或服务，才能进一步检验真正的访问隔离。
 - 当前没有实现 segmentation learner 或 grounding learner；数据门禁 CI 待精确 HEAD 验证。不得把数据隔离测试通过解释为学习能力。
+
+
+### CI-FAILURE-01 — held-out context-family count expectation
+
+- 首次专项 CI run 47363222451：12 项测试中 11 项通过，1 项失败。
+- 失败原因是测试把留出模板族数量预期为 4；生成器每个概念只生成 3 条留出观察，因此实际是 3。
+- 分类：测试期望/夹具计数错误；不是生成器或评估器实现缺陷。
+- 原始失败永久保存在 CI-FAILURE-01.md。修复只调整断言，不改生成器、数据或评估器。
