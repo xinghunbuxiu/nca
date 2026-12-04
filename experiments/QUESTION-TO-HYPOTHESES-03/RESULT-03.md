@@ -21,7 +21,7 @@ A post-run methodology audit found that RESULT-02's majority baseline was calcul
   - LEFT_TO_RIGHT: predicted `丁。`, 0/2 correct, accuracy 0.00.
   - RIGHT_TO_LEFT: predicted `丙`, 0/2 correct, accuracy 0.00.
 - Per-hypothesis outcomes remain: one MIXED_SUPPORT_AND_CHALLENGE, one SUPPORTS, two UNKNOWN.
-- Full NCA CI run: `47359130046` — in progress at result recording time.
+- Full NCA CI run: `47359130046` — success (683-test suite) on the corrected baseline code HEAD `6236783ec96a502a408e7e4315d8e1a0205138d5`.
 
 The corrected baseline is fixed from training signatures. It is not recalculated from held-out labels. The old RESULT-02 majority figures must not be used as predictive baseline evidence.
 
