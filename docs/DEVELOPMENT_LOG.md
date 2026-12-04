@@ -992,3 +992,8 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 ## 2026-12-04 — QUESTION-TO-HYPOTHESES-03 留出预测与挑战
 
 新增隔离式留出评估器：训练文章只进入 ArticleLearningSession、上下文分析、ResearchQuestion 和结构假设生成；留出文章仅在假设冻结后交给评估器。评估器按精确锚点记录支持、挑战、混合结果或未知，并输出独立多数结果基线。训练/留出来源 ID 重叠直接拒绝。首轮夹具哈希错误作为 CI-FAILURE-01 永久归档，修复版本另行验证。此实验只检验有限字符上下文规则，不声称语义理解或开放域学习。
+
+
+### QUESTION-TO-HYPOTHESES-03 — baseline methodology audit
+
+A post-run audit found that the initial majority baseline was calculated from held-out outcomes, making it retrospective rather than a valid predictive baseline. The original RESULT-02 remains unchanged as historical evidence, but its majority figures are explicitly disqualified as a fair train/test comparison. The corrected implementation freezes majority outcomes from training context signatures and evaluates those fixed predictions on held-out observations. A regression test verifies that changing held-out material cannot change the baseline prediction. See RESULT-03.
