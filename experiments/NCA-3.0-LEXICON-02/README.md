@@ -196,3 +196,13 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 日志确认：训练/留出上下文族交集 0；留出 12 条；两类 evaluator 均 gold_labels_disclosed=0；runner all_passed=true。
 - 首次进程测试失败保留在 PROCESS-CI-FAILURE-01.md；修复只改正两个测试断言。
 - 结论：可信 harness 与 evaluator worker 的进程/管道协议门禁 PASS。仍不是 OS sandbox：同 UID 恶意代码的系统级隔离未实现。当前没有 learner process，也未验证自主学习能力。
+
+
+## 13. 第三道门 — 学习器进程公开输入协议
+
+- 新增 nca/lexicon02_learner_process.py：只构造 schema_version、training_observations、heldout_observations 三类公开字段，并通过 stdin 启动独立学习器进程。
+- 新增 nca/lexicon02_learner_probe.py：纯协议探针，不做任何学习；检查输入字段白名单，返回空预测，并检查是否继承额外文件描述符。
+- 新增 tests/test_lexicon02_learner_process.py；runner 已串联公开输入探针与独立 evaluator worker。
+- 学习器收到训练原文和无标签留出原文，但不接收目标边界、概念标签、family/split 元数据或 evaluator gold pipe。
+- 该进程接口是数据/API边界，不是 OS sandbox；同 UID 恶意代码仍可能利用系统级能力。探针成功不代表学习能力。
+- 状态：EXACT-HEAD CI PENDING。
