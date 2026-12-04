@@ -48,6 +48,7 @@ class StructuralHypothesisSet:
     interpretation: str = "STRUCTURAL_RELATION_ONLY"
     candidate_value: str = ""
     source_ids: tuple[str, ...] = ()
+    training_majority_outcomes: tuple[tuple[str, str], ...] = ()
 
 
 def _hypothesis_id(question_id: str, rule_kind: str, anchor: str, outcome: str) -> str:
@@ -84,6 +85,7 @@ def generate_structural_hypotheses(
 
     proposals: list[GeneratedHypothesis] = []
     rejected: list[RejectedHypothesisPattern] = []
+    training_majorities: list[tuple[str, str]] = []
     relation_specs = (
         ("LEFT_TO_RIGHT", 0, 1,
          "同一精确左上下文对应一个精确右上下文"),
@@ -93,6 +95,11 @@ def generate_structural_hypotheses(
 
     for rule_kind, anchor_index, outcome_index, description in relation_specs:
         grouped: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        all_outcomes = [signature[outcome_index] for signature in question.context_signatures]
+        if all_outcomes:
+            counts = {value: all_outcomes.count(value) for value in set(all_outcomes)}
+            majority = sorted(counts, key=lambda value: (-counts[value], value))[0]
+            training_majorities.append((rule_kind, majority))
         for context_id, signature in zip(
             question.context_ids, question.context_signatures
         ):
@@ -162,4 +169,5 @@ def generate_structural_hypotheses(
         unknown_reason="" if proposals else "NO_SUPPORTED_LOCAL_REGULARITY",
         candidate_value=question.candidate_value,
         source_ids=question.source_ids,
+        training_majority_outcomes=tuple(training_majorities),
     )
