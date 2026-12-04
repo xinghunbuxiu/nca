@@ -202,6 +202,7 @@ class LearningProtocolLedger:
             raise ValueError("unknown task_id")
         events = self._task_events[task_id]
         status = "OPEN"
+        resume_status = "OPEN"
         observations: list[str] = []
         stages: list[str] = []
         for event in events:
@@ -216,13 +217,15 @@ class LearningProtocolLedger:
                     stages.append(event.stage)
                 status = "ACTIVE"
             elif event.event_type == "PAUSED":
+                resume_status = status
                 status = "PAUSED"
             elif event.event_type == "RESUMED":
-                status = "ACTIVE"
+                status = resume_status
             elif event.event_type == "BLOCKED":
+                resume_status = status
                 status = "BLOCKED"
             elif event.event_type == "UNBLOCKED":
-                status = "ACTIVE" if events else "OPEN"
+                status = resume_status
             elif event.event_type == "CLOSED":
                 status = "CLOSED"
         return LearningTaskState(
