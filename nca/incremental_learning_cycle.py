@@ -6,7 +6,9 @@ It is a bounded numeric experiment, not natural-language understanding.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
 from typing import Iterable
 
 from nca.candidate_revision import CandidateRevisionEvent, CandidateRevisionLedger, CandidateSpec
@@ -103,6 +105,17 @@ class IncrementalLearningCycle:
         except ValueError:
             discovered = ()
         for rule in discovered:
+            existing = self.rules.get(rule.rule_id)
+            if existing is not None and existing.output_map == rule.output_map:
+                continue
+            if existing is not None:
+                identity = json.dumps(
+                    {"family": rule.family, "parameters": rule.parameters,
+                     "output_map": rule.output_map},
+                    ensure_ascii=False, sort_keys=True,
+                )
+                suffix = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
+                rule = replace(rule, rule_id=f"{rule.rule_id}@{suffix}")
             if rule.rule_id in self.rules:
                 continue
             self.rules[rule.rule_id] = rule
@@ -123,7 +136,6 @@ class IncrementalLearningCycle:
                 "parameters": list(r.parameters),
                 "output_map": [[k, v] for k, v in r.output_map],
                 "training_example_count": r.training_example_count,
-                "mismatch_indices": list(r.mismatch_indices),
             } for r in self.rules.values()],
             "ledger": self.ledger.snapshot(),
             "assessments": [asdict(x) for x in self.assessments],
