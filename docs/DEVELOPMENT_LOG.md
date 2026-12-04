@@ -913,3 +913,14 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - Checkpoint restore reconstructs the state from original and incremental observations and validates exact deterministic replay of rules, assessments and revision ledger.
 - Added focused tests, deterministic synthetic runner, dedicated Push/PR workflow, and permanent experiment records. Validation pending exact final HEAD.
 - Strict scope: numeric labels are externally supplied, grammar is designer-defined, and candidate relations do not establish truth or semantic understanding. No winner selection, neural training, open-domain learning or distributed persistence.
+
+
+## 2026-12-04 — LEARNING-CYCLE-03 incremental material learning
+
+- 新增增量材料接收：新 Observation 追加保存，初始材料不修改。
+- 新材料逐一评估既有候选；可预测时追加 SUPPORTS/CHALLENGES，不可预测时记录 UNKNOWN。
+- 新映射变化以新候选身份追加，旧候选与修订历史保留；精确重试幂等，ID 内容冲突拒绝。
+- 快照恢复使用原始材料顺序确定性重放，并要求完整快照相等。
+- 专项测试 7 项。精确 HEAD `07dc1bf3829f3d22b3cc255e6a89fa48b86f39f1` 的 Push run `47339523790`、PR run `47339534103` 均通过。实验输出：初始材料 3 条、新材料 2 条、候选 4 个、修订事件 5 条、评估记录 6 条；3 个旧候选全部保留；快照重放一致；未选赢家、未验证真值。
+- 早期失败永久保存在 CI-FAILURE-01 至 CI-FAILURE-04；全量 NCA CI PR run `47339534091` 在本条记录时仍运行中，不能提前宣布全量通过。
+- 本实验仍是有限数值规则和外部标签，不代表自然语言理解或开放域自主学习。
