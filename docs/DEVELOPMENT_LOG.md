@@ -957,3 +957,14 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - **未观察到绝不等于证伪或反面证据。** 模块不推断词义或事实真假。来源 ID 由调用方提供，并未经过独立身份认证。
 - 新增 6 项专项测试和受控运行器，档案位于 `experiments/ARTICLE-QUESTION-VALIDATION-01/`。专项 Push run `47345165612` 通过，12/12 测试及运行器完成：4 个原始上下文组中，1 个在新来源复现，3 个未观察到，另发现 1 个新上下文；没有把缺失当作证伪。最终 PR/全量 NCA CI 待确认。
 - CI 失败 `47345070328` 已保存为 `CI-FAILURE-01.md`：测试对上下文长度的预期错误，配置窗口为 2 个字符，测试夹具已另行修正。
+
+
+## 2026-12-04 — QUESTION-TO-HYPOTHESES-01 question bridge
+
+- 新增 `nca/question_hypothesis_bridge.py`，将 ARTICLE-QUESTION-01 产生的研究问题与既有 Hypothesis / active-testing 模块连接。
+- 连接层只接受调用方明确提供的假设、范围、预测和测试提案；校验假设归属同一 question，并复用现有预测覆盖检查与区分性测试排序。
+- 返回结果保留 question、candidate、context、source 溯源，并明确标记 `CALLER_SUPPLIED_HYPOTHESES_AND_PREDICTIONS` 与 `PLANNING_ONLY`。
+- 受控夹具中的两个假设只区分一个有限材料批次内的精确上下文是否被观察到；批次内 NOT_OBSERVED 不是全局证伪，更不是语义结论。
+- 不生成假设、预测或测试，不执行测试，不判断真值，不提升候选知识。新增 5 项专项测试、受控运行器、专项 CI 和永久档案。
+- 早先 ARTICLE-QUESTION-VALIDATION-01 的最终 SHA `344f8d2c170475627a91787087608eba249b307f` 已通过全量 NCA PR CI run `47345360972`；这不代表新桥接代码已经通过，须以新代码精确 HEAD 的 Push、PR 和全量 CI 为准。
+- 当前阶段仅证明模块连接与输入约束，不声称自主假设生成、语义学习或理解。
