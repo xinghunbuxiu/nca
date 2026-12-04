@@ -11,7 +11,7 @@ from typing import Iterable
 
 from nca.candidate_revision import CandidateRevisionEvent, CandidateRevisionLedger, CandidateSpec
 from nca.cognition import Observation
-from nca.induction import InputOutputExample, induce_candidate_rules
+from nca.induction import induce_candidate_rules
 from nca.learning_cycle import LearningCycleConfig, parse_numeric_observations
 
 
