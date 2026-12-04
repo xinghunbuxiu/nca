@@ -940,3 +940,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新文章追加后，原有上下文组全部保留；只报告新增/移除的结构组。输出状态明确为 `CONTEXT_VARIATION_ONLY`，解释状态为 `UNDETERMINED`，不推断词义、语义角色、语法、真假或语义差异。
 - 新增 6 项专项测试、受控运行器和 `experiments/ARTICLE-CONTEXT-01/` 实验档案。实现 HEAD `d7eaa6da458512d036ed60c14aad98b2ff6f6e29` 的专项 Push run `47342947516` 通过，6/6 测试通过且运行器完成；最终文档 HEAD 的 PR 和全量 NCA CI 尚待确认。
 - 受控材料中“苹果”初始出现 4 次、4 个精确上下文组；新增文章后出现 6 次、6 个上下文组，新增 2 组、移除 0 组。这只证明字符上下文差异被保留，不代表完成词义消歧。
+
+
+## 2026-12-04 — ARTICLE-QUESTION-01 证据关联问题生成
+
+- 新增 `nca/question_generation.py`：当表面候选至少具有两个精确上下文组时，生成有限类型 `CROSS_SOURCE_CONTEXT_REPLICATION` 问题，询问该上下文差异能否在新增独立来源材料中重复出现。问题关联上下文 ID、文章 ID 和来源 ID，状态保持 `UNANSWERED` / `OBSERVATION_ONLY`。
+- 新增追加式 `ResearchQuestionLedger`：确定性 ID、重复提交幂等、ID 冲突拒绝、JSON 兼容快照与确定性恢复。
+- 新增 6 项专项测试、受控运行器和 `experiments/ARTICLE-QUESTION-01/` 档案。初次 CI 失败 `47344277237` 已保存在 `CI-FAILURE-01.md`，原因是快照元组与 JSON 列表格式不一致；修复单独提交，失败记录保留。
+- 该能力只是根据结构差异选择有限问题模板，不是开放式好奇心、语义理解、答案生成、假设归纳或自主实验执行。最终 HEAD CI 状态待验证。
