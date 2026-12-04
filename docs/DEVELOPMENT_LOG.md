@@ -744,3 +744,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 实现追加式 ID 语义、幂等重试、冲突 ID 拒绝、候选状态约束、严格 snapshot/restore。
 - 新增 8 项单元测试和专用 GitHub Actions workflow。
 - 明确边界：不生成假设、不打分、不选赢家、不验证真伪、不主动选择测试。下一阶段才进入受控环境中的区分性实验选择。
+
+
+## 2026-12-04 — FOUNDATION-03 区分性检验排序原语
+
+- 新增 `nca/active_testing.py`：对候选检验计算假设两两预测不同的比例，按 separation ratio、不同结果数量和 test_id 稳定排序。
+- 测试方案必须覆盖同一 question_id 下全部候选假设；可排除已执行的 test_id；完全相同的预测不作为有效区分检验。
+- 新增 6 项测试并接入 FOUNDATION-03 workflow。
+- 能力边界：预测和检验方案是外部输入，不是 NCA 自主生成；不判断预测正确性，不执行检验，不做概率估计或后验更新。
