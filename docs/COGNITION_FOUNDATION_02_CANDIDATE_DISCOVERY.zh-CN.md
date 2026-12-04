@@ -140,3 +140,12 @@ FOUNDATION-01 修复后的全仓库 CI 已在提交 `bd225a4`（run `47290981710
 首轮专用 workflow run `47292144728` 成功执行，但候选质量不合格：训练集 precision 约 0.2995，held-out precision 约 0.3441，两个集合 recall 均为 1.0；打乱字符负控制仍产生 51 个候选、107 次出现。详见 `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。
 
 第二轮增加“至少出现在 N 条不同 observation 中”的支持约束，并在 train/held-out/负控制上扫描 N=2..6。它是独立观察复现约束，不是语义上下文理解。结果以新 CI 实验为准。
+
+
+## 12. 独立观察支持阈值扫描结果
+
+专用 workflow run `47292589470`（提交 `9937a74f4f2051e83ef258d56e537a92e4496c31`）通过。阈值 2..6 的完整 train/held-out/负控制数据见 `experiments/COGNITION-FOUNDATION-02/SUPPORT-SWEEP-RESULT-01.md`。
+
+阈值 5 时 held-out precision=0.8421、recall=1.0，但 train precision 只有 0.4764；阈值 6 时 held-out precision=0.9368、recall=0.9271，train precision=0.6194。负控制候选数随阈值提高而下降至 0。
+
+该结果表明跨观察支持数能过滤部分偶然重复，但训练/测试分布表现不对称，且合成数据分布刻意重复 motif。不得据此宣称开放域泛化，也不选择通用默认阈值。下一轮必须测试模板重复、来源依赖和分布漂移。
