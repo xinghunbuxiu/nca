@@ -185,3 +185,14 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 首次进程门禁 run 47372834462：17 项测试中 15 项通过、2 项失败。
 - 一项为异常文本连字符预期不一致；另一项把合法指标名称中的 target_span 子串误判为隐藏标签字段。
 - 只修正测试断言；不改 worker、pipe 协议或评估指标。详细原始分类见 PROCESS-CI-FAILURE-01.md。
+
+
+### PROCESS-GATE-RESULT-01 — 独立评估进程验证
+
+- 修复后的测试代码提交：130f40ab2cc466d4951b94fb97963a37f40eacec。
+- 专项 workflow run：47373066224，SUCCESS；17/17 项测试通过，确定性数据门禁运行器成功。
+- worker 由独立 Python 子进程执行；gold 通过继承的专用 pipe 传递，预测通过 stdin 输入，stdout 只返回 segmentation / grounding 聚合指标。
+- 测试覆盖：进程评分、空预测、非法 ID 拒绝、argv/env 不携带 gold、超时参数验证。
+- 日志确认：训练/留出上下文族交集 0；留出 12 条；两类 evaluator 均 gold_labels_disclosed=0；runner all_passed=true。
+- 首次进程测试失败保留在 PROCESS-CI-FAILURE-01.md；修复只改正两个测试断言。
+- 结论：可信 harness 与 evaluator worker 的进程/管道协议门禁 PASS。仍不是 OS sandbox：同 UID 恶意代码的系统级隔离未实现。当前没有 learner process，也未验证自主学习能力。
