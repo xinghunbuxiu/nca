@@ -735,5 +735,49 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         self.assertNotEqual(positive["evidence_id"], negative["evidence_id"])
 
 
+    def test_correction_preserves_historical_answer_and_rebinds_new_answer(self):
+        cycle = LifecycleCognitiveCycle()
+        original = cycle.observe("树属于动物。", "source-A")
+        historical = cycle.ask("树属于动物吗？")
+        self.assertEqual(historical["status"], "DIRECT")
+        self.assertEqual(
+            historical["proofs"][0]["facts"][0]["evidence_ids"],
+            [original["evidence_id"]],
+        )
+
+        correction = cycle.correct(
+            original["evidence_id"],
+            "树属于植物。",
+            "source-B",
+            "taxonomy correction",
+        )
+        self.assertEqual(cycle.ask("树属于动物吗？")["status"], "UNKNOWN")
+        current = cycle.ask("树属于植物吗？")
+        self.assertEqual(current["status"], "DIRECT")
+        self.assertEqual(
+            current["proofs"][0]["facts"][0]["evidence_ids"],
+            [correction["new_evidence_id"]],
+        )
+        self.assertNotEqual(original["evidence_id"], correction["new_evidence_id"])
+
+        snapshot = cycle.snapshot()
+        restored = LifecycleCognitiveCycle.restore(snapshot)
+        self.assertEqual(restored.snapshot(), snapshot)
+        self.assertEqual(
+            [event["result"]["status"] for event in restored.interactions],
+            ["DIRECT", "UNKNOWN", "DIRECT"],
+        )
+        historical_after_restore = restored.interactions[0]
+        self.assertEqual(
+            historical_after_restore["result"]["proofs"][0]["facts"][0]["evidence_ids"],
+            [original["evidence_id"]],
+        )
+        corrected_after_restore = restored.interactions[2]
+        self.assertEqual(
+            corrected_after_restore["result"]["proofs"][0]["facts"][0]["evidence_ids"],
+            [correction["new_evidence_id"]],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
