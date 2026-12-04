@@ -208,3 +208,10 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 - 保存来源、句子、左右上下文和内容哈希；候选始终保持 CANDIDATE。
 
 本实验不使用词典、外部模型、语义标签或预置答案。它只发现可追溯的重复字符结构，不代表分词、语法理解、语义理解或事实判断。句子切分规则对缩写、数字、小标题和特殊标点仍可能失败。详见 `experiments/ARTICLE-LEARNING-01/README.md`。
+
+
+### ARTICLE-CONTEXT-01 — 上下文变化观察
+
+新增 `nca/article_context.py`，将重复表面候选按精确左、右局部字符上下文分组，并比较同一候选在新增文章前后的上下文变化。新增材料只追加新的上下文组，旧组不会被删除。
+
+该模块只识别字符上下文差异，明确不把上下文组解释为词义、概念、语义角色或事实。输出状态保持 `CONTEXT_VARIATION_ONLY` / `UNDETERMINED`。实验详见 `experiments/ARTICLE-CONTEXT-01/README.md`。
