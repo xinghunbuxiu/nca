@@ -31,8 +31,8 @@ def main():
     assert restored.ledger.snapshot() == session.ledger.snapshot()
     assert any(item.status == "SUPPORTS" for item in first + second)
     assert any(item.status == "CHALLENGES" for item in first + second)
-    assert any(item.status == "CONFLICTED"
-               for item in (restored.ledger.current(cid).status for cid in old_ids))
+    assert any(restored.ledger.current(cid).status == "CONFLICTED"
+               for cid in old_ids)
     print({
         "initial_materials": len(initial),
         "new_materials": len(restored.materials),
