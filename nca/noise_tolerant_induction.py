@@ -81,11 +81,15 @@ def induce_noise_tolerant_rules(
         ))
 
     candidates: dict[str, NoiseTolerantRule] = {}
+    enumerated_mappings = 0
     for family, parameters, buckets in feature_specs:
         bucket_outputs: dict[int, set[str]] = {}
         for bucket, row in zip(buckets, rows):
             bucket_outputs.setdefault(bucket, set()).add(row.output_value)
         for mapping in _candidate_mappings(bucket_outputs):
+            enumerated_mappings += 1
+            if enumerated_mappings > max_candidates:
+                raise ValueError("candidate enumeration limit exceeded; increase max_candidates explicitly")
             mapping_dict = dict(mapping)
             mismatches = tuple(
                 index for index, (bucket, row) in enumerate(zip(buckets, rows))
@@ -109,8 +113,6 @@ def induce_noise_tolerant_rules(
                 training_example_count=len(rows),
                 mismatch_indices=mismatches,
             )
-            if len(candidates) > max_candidates:
-                raise ValueError("candidate limit exceeded; increase max_candidates explicitly")
     return tuple(sorted(
         candidates.values(),
         key=lambda rule: (rule.mismatch_count, rule.rule_id),
