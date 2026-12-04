@@ -735,3 +735,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 结果归档：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md`。
 - 研究决策：精确/近重复、模板/来源家族、语义等价假设、来源认证必须分开建模。不能通过调一个字符相似度阈值来宣称独立来源。
 - 测试成功的含义是成功复现失败，不是算法能力成功。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-03 竞争性假设与证据模型
+
+- 新增 `nca/hypotheses.py`，保留多个同属一个 question_id 的候选解释；每个解释保存主张、预测和范围。
+- 新增 SUPPORTS / CHALLENGES / LIMITS 三类证据关系，证据只能引用已登记的假设和观察。
+- 实现追加式 ID 语义、幂等重试、冲突 ID 拒绝、候选状态约束、严格 snapshot/restore。
+- 新增 8 项单元测试和专用 GitHub Actions workflow。
+- 明确边界：不生成假设、不打分、不选赢家、不验证真伪、不主动选择测试。下一阶段才进入受控环境中的区分性实验选择。
