@@ -22,6 +22,8 @@ class GeneratedHypothesis:
     evidence_context_ids: tuple[str, ...]
     observed_pair_count: int
     interpretation: str = "STRUCTURAL_RELATION_ONLY"
+    anchor_context: str = ""
+    outcome_context: str = ""
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,8 @@ class StructuralHypothesisSet:
     grammar_version: str = "CONTEXT-RELATION-GRAMMAR-01"
     automation_boundary: str = "GENERATED_FROM_OBSERVED_CONTEXT_PAIRS"
     interpretation: str = "STRUCTURAL_RELATION_ONLY"
+    candidate_value: str = ""
+    source_ids: tuple[str, ...] = ()
 
 
 def _hypothesis_id(question_id: str, rule_kind: str, anchor: str, outcome: str) -> str:
@@ -74,6 +78,8 @@ def generate_structural_hypotheses(
         return StructuralHypothesisSet(
             question.question_id, question.candidate_id, (), (), "UNKNOWN",
             "INSUFFICIENT_CONTEXT_SIGNATURES",
+            candidate_value=question.candidate_value,
+            source_ids=question.source_ids,
         )
 
     proposals: list[GeneratedHypothesis] = []
@@ -137,6 +143,8 @@ def generate_structural_hypotheses(
                 rule_kind=rule_kind,
                 evidence_context_ids=context_ids,
                 observed_pair_count=len(rows),
+                anchor_context=anchor,
+                outcome_context=outcome,
             ))
 
     proposals.sort(key=lambda item: (
@@ -152,4 +160,6 @@ def generate_structural_hypotheses(
         rejected_patterns=tuple(rejected),
         status="CANDIDATES_GENERATED" if proposals else "UNKNOWN",
         unknown_reason="" if proposals else "NO_SUPPORTED_LOCAL_REGULARITY",
+        candidate_value=question.candidate_value,
+        source_ids=question.source_ids,
     )
