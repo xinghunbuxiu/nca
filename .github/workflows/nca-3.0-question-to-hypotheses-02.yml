@@ -1,0 +1,40 @@
+name: NCA 3.0 question to hypotheses 02
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+    paths:
+      - "nca/structural_hypothesis_generation.py"
+      - "nca/question_generation.py"
+      - "nca/hypotheses.py"
+      - "tests/test_structural_hypothesis_generation.py"
+      - "experiments/run_question_to_hypotheses_02.py"
+      - "experiments/QUESTION-TO-HYPOTHESES-02/**"
+      - ".github/workflows/nca-3.0-question-to-hypotheses-02.yml"
+  pull_request:
+    branches:
+      - research/nca-2-0z-evidence-lifecycle-revision
+    paths:
+      - "nca/structural_hypothesis_generation.py"
+      - "nca/question_generation.py"
+      - "nca/hypotheses.py"
+      - "tests/test_structural_hypothesis_generation.py"
+      - "experiments/run_question_to_hypotheses_02.py"
+      - "experiments/QUESTION-TO-HYPOTHESES-02/**"
+      - ".github/workflows/nca-3.0-question-to-hypotheses-02.yml"
+
+jobs:
+  structural-hypothesis-generation:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Focused tests
+        run: python -m unittest tests.test_structural_hypothesis_generation -v
+      - name: Controlled experiment
+        run: python experiments/run_question_to_hypotheses_02.py
