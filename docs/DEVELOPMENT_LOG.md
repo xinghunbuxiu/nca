@@ -727,3 +727,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 测试预期不是证明算法有效，而是确认这些失败模式真实存在并被长期记录。隐藏的相关/不相关标签仅由 evaluator 使用，不输入发现器。
 - 研究结论：单一字符相似度阈值无法同时解决模板来源、语义改写和来源独立性。下一阶段需要把表面重复、模板/来源家族、语义等价假设和来源认证拆成不同证据类型。
 - 协议：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md`；CI 待完成。
+
+
+## 2026-12-04 — FOUNDATION-02 内容家族反例实验结果
+
+- 专用 workflow run `47294469507` 成功复现共享模板误合并、低重叠改写漏检、连通分量传递链式过度合并三类失败。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md`。
+- 研究决策：精确/近重复、模板/来源家族、语义等价假设、来源认证必须分开建模。不能通过调一个字符相似度阈值来宣称独立来源。
+- 测试成功的含义是成功复现失败，不是算法能力成功。
