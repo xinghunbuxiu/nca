@@ -18,14 +18,14 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
 
     def test_overlapping_occurrences_are_retained(self):
         candidates = discover_candidates(
-            [self.obs("a", "aaaa")], CandidateDiscoveryConfig(2, 2, 2, 0)
+            [self.obs("a", "aaaa")], CandidateDiscoveryConfig(2, 2, 2, 0, 1)
         )
         aa = next(item for item in candidates if item.value == "aa")
         self.assertEqual([(x.start, x.end) for x in aa.occurrences], [(0, 2), (1, 3), (2, 4)])
 
     def test_overlapping_candidate_values_are_not_forced_into_one_segmentation(self):
         candidates = discover_candidates(
-            [self.obs("a", "abcabc")], CandidateDiscoveryConfig(2, 3, 2, 0)
+            [self.obs("a", "abcabc")], CandidateDiscoveryConfig(2, 3, 2, 0, 1)
         )
         values = {item.value for item in candidates}
         self.assertTrue({"ab", "abc", "bc"}.issubset(values))
@@ -40,7 +40,7 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
 
     def test_unicode_offsets_match_exact_original_substring(self):
         source = self.obs("a", "é猫é猫")
-        candidates = discover_candidates([source], CandidateDiscoveryConfig(2, 2, 2, 1))
+        candidates = discover_candidates([source], CandidateDiscoveryConfig(2, 2, 2, 1, 1))
         candidate = next(item for item in candidates if item.value == "é猫")
         for occurrence in candidate.occurrences:
             self.assertEqual(source.content[occurrence.start:occurrence.end], candidate.value)
@@ -55,6 +55,13 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
         self.assertEqual(cat.distinct_right_contexts, 2)
         self.assertEqual({x.left_context for x in cat.occurrences}, {"x-", "z-"})
 
+    def test_repetition_inside_one_observation_does_not_meet_independent_support(self):
+        result = discover_candidates(
+            [self.obs("a", "cat-cat-cat")],
+            CandidateDiscoveryConfig(3, 3, 2, 1, 2),
+        )
+        self.assertEqual(result, ())
+
     def test_single_occurrence_is_not_proposed(self):
         result = discover_candidates(
             [self.obs("a", "once"), self.obs("b", "else")],
@@ -68,6 +75,7 @@ class NCA3RawCandidateDiscoveryTests(unittest.TestCase):
             CandidateDiscoveryConfig(3, 2, 2, 0),
             CandidateDiscoveryConfig(1, 2, 1, 0),
             CandidateDiscoveryConfig(1, 2, 2, -1),
+            CandidateDiscoveryConfig(1, 2, 2, 0, 0),
             CandidateDiscoveryConfig(1.0, 2, 2, 0),
         ]
         for config in configs:
