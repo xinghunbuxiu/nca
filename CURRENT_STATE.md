@@ -499,3 +499,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 首轮质量结果不理想：训练 precision 0.2995 / recall 1.0 / F1 0.4610；held-out precision 0.3441 / recall 1.0 / F1 0.5120；打乱字符负控制仍出现 51 个候选、107 次出现。详见 `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。
 - 新增独立观察支持阈值 `min_distinct_observations`，要求候选至少在 N 条不同 observation 中出现；新增阈值 2..6 的 train/held-out/negative-control sweep。
 - 该过滤只证明跨观察复现，不是语义理解。新一轮 CI 结果待完成。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察阈值扫描与第二次 CI 失败
+
+- 已加入 `min_distinct_observations`，按候选出现于多少条不同 observation 进行过滤；实验扫描阈值 2、3、4、5、6。
+- 这不是语义上下文理解，而是跨观察复现约束。
+- 新增永久失败档案 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`：测试仍导入已删除的 `CONFIG` 常量，因 evaluator 改为动态阈值配置导致 ImportError。已在提交 `9937a74f4f2051e83ef258d56e537a92e4496c31` 更新测试导入和阈值断言。
+- 修复后专用 workflow 正在运行；最新全仓库 CI 状态仍需核验。
