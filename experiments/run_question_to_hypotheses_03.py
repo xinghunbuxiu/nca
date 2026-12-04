@@ -2,6 +2,7 @@
 import json
 
 from nca.article_learning import ArticleLearningSession
+from nca.article_context import analyze_article_contexts
 from nca.cognition import Observation
 from nca.question_generation import generate_research_questions
 from nca.structural_hypothesis_generation import generate_structural_hypotheses
@@ -9,23 +10,21 @@ from nca.heldout_hypothesis_evaluation import (
     evaluate_structural_hypotheses_on_heldout, heldout_evaluation_to_dict,
 )
 
-# Split is explicit. Held-out texts are not passed to article analysis,
-# question generation, or hypothesis generation.
+# Only these articles enter analysis and generation.
 training = ArticleLearningSession()
 training.add_article(Observation("train-a", "甲苹果乙。甲苹果乙。", "train-source-a"))
 training.add_article(Observation("train-b", "丙苹果丁。丙苹果丁。", "train-source-b"))
 training_analysis = training.analyze()
-candidate = next(item for item in training_analysis.candidates if item.value == "苹果")
-question = next(
-    item for item in generate_research_questions(candidate, training_analysis)
-    if item.question_kind == "CROSS_SOURCE_CONTEXT_REPLICATION"
-)
+variations = analyze_article_contexts(training_analysis)
+questions = generate_research_questions(variations)
+question = next(item for item in questions if item.candidate_value == "苹果")
 hypothesis_set = generate_structural_hypotheses(question)
 
+# These records are introduced only after the hypothesis set is frozen.
 heldout = (
     Observation("heldout-match", "甲苹果乙。", "heldout-source-c"),
     Observation("heldout-challenge", "甲苹果戊。", "heldout-source-d"),
-    Observation("heldout-unknown", "没有苹果以外的目标。", "heldout-source-e"),
+    Observation("heldout-unknown", "没有相关目标。", "heldout-source-e"),
 )
 result = evaluate_structural_hypotheses_on_heldout(hypothesis_set, heldout)
 payload = {
