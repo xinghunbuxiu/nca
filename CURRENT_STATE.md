@@ -562,3 +562,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新实验 runner：`experiments/run_cognition_foundation_02_near_duplicate.py`；协议 `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-01.md`。
 - 已纳入专用 workflow，结果待 CI。
 - 风险：共享模板误合并、低字面重叠改写漏检、连通分量传递链式合并。此方法不是语义去重或来源认证。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族实验结果
+
+- 专用 workflow run `47294165078` 在提交 `7af00015a06907a2b6844b4a721ebcb876a23c92` 上通过：原始候选发现测试、来源/哈希压力测试、近重复评估器和近重复实验均成功。
+- 近重复攻击：不启用内容家族约束时产生 17 个候选；启用约束后为 0；目标片段 common 从被发现变为被过滤。
+- 独立控制：低相似度的 alpha-common-111 / omega-common-999 保留 common 候选。
+- 结果档案：`experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md`。
+- 该结果只支持两个受控 fixture，不代表语义改写检测、来源认证或真实性判断。共享模板误合并、低相似度改写漏检、传递链式合并仍需压力测试。
+- 最新全仓库 NCA CI run `47294165110` 仍在运行；查询时 4/84 steps 完成，未见失败。
