@@ -526,3 +526,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 专项 workflow 已纳入来源多样性测试和实验。
 - 协议文件：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`。所有 source 分区仍由一个生成器产生，不能称为独立现实来源。
 - CI 状态待本轮 workflow 完成。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性实验结果
+
+- 专用 workflow run `47293081738` 成功：raw candidate tests、evaluator tests、source diversity tests 及两个受控实验全部通过。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md`。
+- 来源阈值 5 在该合成 seed 下 train P/R/F1=0.7164/1.0/0.8348，held-out=1.0/1.0/1.0；阈值 6 held-out recall 降至 0.8958；阈值 7/8 明显过度过滤。
+- 这 8 个 source_id 是同一生成器产生的合成分区，不是独立现实来源。该结果不支持普适阈值或事实独立佐证结论。
+- 下一步测试必须包含复制模板、同源伪装、多生成器/生成机制、held-out motif family 与来源分布漂移。
