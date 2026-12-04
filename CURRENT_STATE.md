@@ -661,3 +661,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Permanent result: `experiments/COGNITION-FOUNDATION-06/RESULT-01.md`.
 - Initial wrong-branch integration failure retained in `experiments/COGNITION-FOUNDATION-06/CI-FAILURE-01.md`; evaluator copied to research branch in commit `6aa1caa620e115e651ef620356e0d523ea3cbed3`.
 - This is diagnostic evidence only; no robustness algorithm was added. Latest documentation HEAD CI must be rechecked after archive updates.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-07 — mismatch-budgeted candidate induction
+
+- Added `nca/noise_tolerant_induction.py`: enumerate rule mappings with an explicit maximum mismatch budget; preserve each candidate's exact mismatch observation indices.
+- Unlike FOUNDATION-05 exact-fit induction, contradictory labels do not automatically erase every candidate if the explicit mismatch budget permits alternatives.
+- Duplicate input values with conflicting labels are retained as distinct observations. Unobserved feature buckets remain UNKNOWN.
+- Added tests, experiment runner, archive and dedicated workflow.
+- No noise probability is inferred, no observation is deleted or relabeled, and no candidate is selected as winner. The tolerance budget is externally supplied. Exact-head CI pending.
