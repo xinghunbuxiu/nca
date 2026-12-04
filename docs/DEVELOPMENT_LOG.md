@@ -449,3 +449,17 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 精确代码/测试提交 `d686981db14367623880fc9e106054ab80992d79`：Push CI #47137772727 与 PR CI #47137792878 均成功，85/85 steps。
 - 永久档案：`experiments/NCA-2.0z-HISTORICAL-BOUNDARY-16/README.md`。
 - 结论：当前候选在该确定性对抗案例中能够检测历史答案与伪造证据边界之间的不一致。该结果不代表防篡改存储、可信时间或来源真实性；未改变推理规则及旧版 CognitiveCycle。
+
+
+
+## 2026-12-04 — NCA-2.0z-HISTORICAL-BOUNDARY-16 测试发现修正与精确验证
+
+### 保留的缺陷历史
+- 原始测试提交 `d686981db14367623880fc9e106054ab80992d79` 将新增测试放在 main guard 之后且置于测试类之外，标准 unittest discovery 未执行该断言。因此 Push #47137772727、PR #47137792878 的成功不能证明该实验断言通过。
+- 中间修正提交 `7b1317f7a7cc7f1c970664ae759ced8e257c5e6c` 未完整恢复方法声明；最终修正提交为 `eee10032b188996bfc98140a82e40e17a0a61807`。以上历史均不覆盖、不删除。
+
+### 修正结果
+- 测试 `test_restore_rejects_historical_boundary_shift_across_later_conflict` 已位于 `LifecycleCognitiveCycleTests` 类内，并处于模块 main guard 之前。
+- 精确 SHA `eee10032b188996bfc98140a82e40e17a0a61807` 的 Push CI #47248996278 与 PR CI #47249001618 均成功。
+- 分类：原问题是测试放置/发现缺陷，不是已证实的推理实现缺陷。修正后的断言验证 restore 在历史边界被移动到后续冲突之后时拒绝该快照。
+- 结论仅限这一种确定性边界篡改案例；不证明防篡改存储、可信时间、来源真实性或一般认知能力。永久档案已追加 Amendment 2。
