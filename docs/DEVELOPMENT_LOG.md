@@ -1028,3 +1028,11 @@ A post-run audit found that the initial majority baseline was calculated from he
 - 训练/留出 payload SHA-256 分别为 3787c3d4328a05f07913ac23dfcca6c39b8c5fd7fd0e16242557111144fbe7b3 与 fa07c5d798f733cf1ec708cf268d28748fc39964d3949aa5e1a85bf9361af953。
 - 空预测 F1=0 是接口 smoke 的预期值，不是模型性能。当前只验证 fixture/evaluator 边界；没有实现学习器，没有学习能力结论。
 - 首次失败 47363222451 已永久归档；后续修正的测试代码通过。
+
+
+## LEXICON-02 — evaluator process isolation prototype
+
+- Added dedicated evaluator worker and trusted harness. Gold records travel through a dedicated inherited pipe; predictions travel through stdin; only aggregate metrics return over stdout.
+- Added process-boundary tests and switched the deterministic data gate to the worker process.
+- This is not an OS sandbox; same-UID malicious code is not contained. No learner process is implemented.
+- Exact-head CI pending. Do not begin segmentation learner until this gate is verified and the learner process contract is separately tested.
