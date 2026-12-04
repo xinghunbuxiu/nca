@@ -818,3 +818,14 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 
 ### 边界
 这是失败诊断，不是噪声鲁棒算法。没有概率建模、软约束、复杂度选择、开放规则语言或自然语言学习。测试通过表示诊断器正确揭示预期局限，不表示局限已被解决。
+
+
+## 2026-12-04 — FOUNDATION-06 对抗评估结果与集成失败留档
+
+- 首轮 Push run `47310453595` 在测试收集阶段失败：评估器文件被误提交到默认分支而不是 NCA-3.0 研发分支。永久记录于 `experiments/COGNITION-FOUNDATION-06/CI-FAILURE-01.md`；评估器源文件复制到研发分支的提交为 `6aa1caa620e115e651ef620356e0d523ea3cbed3`。
+- 修复后 exact HEAD `50b11e29fde45a4a72b2a0043a64429fdcfc4e3f` 的 Push run `47310551742` 成功：5/5 诊断器测试通过，端到端压力脚本通过。
+- 分布漂移：2 个候选对 4 个 held-out 输入共产生 8 项预测，正确 5 项；覆盖率 1.0，已覆盖准确率 0.625。
+- 语法外输出 C：2 个候选均覆盖但均预测错误，覆盖率 1.0、准确率 0.0。
+- 未观察分区：覆盖率 0.0，保持 UNKNOWN。
+- 一条矛盾标签使 max_modulus=2 的 exact-fit 候选数由 2 降为 0。
+- 结果归档：`experiments/COGNITION-FOUNDATION-06/RESULT-01.md`。结论是明确揭示失败，不是修复噪声鲁棒性。
