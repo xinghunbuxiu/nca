@@ -1044,3 +1044,11 @@ A post-run audit found that the initial majority baseline was calculated from he
 - Independent Python evaluator worker receives gold only over a dedicated inherited pipe; predictions enter via stdin; aggregate-only metrics return via stdout.
 - Initial process-test failures are retained in PROCESS-CI-FAILURE-01.md; only assertions were corrected.
 - This proves the trusted harness/worker protocol, not OS-level hostile-code isolation. No learner process or learning capability is tested.
+
+
+## LEXICON-02 — LEARNER-PROCESS-GATE-RESULT-01
+
+- Exact tested commit 5b556b86ab157e7cf6aba4a854a5d1e9aa8af587; workflow #47373456286 SUCCESS, 21/21 tests passed, runner all_passed=true.
+- Learner protocol probe receives only raw train and unlabeled held-out observations; public schema passed and no extra inherited file descriptors were detected.
+- Probe is explicitly a no-learning stub returning empty predictions. No autonomous learning capability has been tested.
+- Evaluator process starts only after probe exit and receives gold over its own pipe. This is process/API separation, not same-UID OS sandboxing.
