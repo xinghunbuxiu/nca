@@ -888,3 +888,15 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Hidden evaluator returns aggregate exact-span and pairwise concept-clustering metrics only. Canary, schema, split-integrity, deterministic-seed, invalid-ID, malformed-prediction, and oracle-mutation tests added.
 - Important limitation: evaluator separation is an in-process Python API boundary, not a sandbox against hostile code. Independent-process isolation remains a required later gate.
 - No segmentation learner or grounding learner is implemented. No autonomous language learning, semantic understanding, or transfer result is claimed. Exact-head CI pending.
+
+
+## NCA-3.0-LEXICON-02 — DATA-GATE-RESULT-01
+
+- Tested code commit: 8095f3acee53a3a7586f81f02ee871375021dfac.
+- Dedicated Push workflow #47363392322 succeeded; 12/12 focused tests passed and deterministic runner completed.
+- Fixture: 16 training / 12 held-out observations; 4 train context families / 3 held-out families; observation overlap 0; context-family overlap 0.
+- Learner payload allowlist passed; canary hits 0; hidden fields exposed false.
+- Training payload SHA-256: 3787c3d4328a05f07913ac23dfcca6c39b8c5fd7fd0e16242557111144fbe7b3. Held-out payload SHA-256: fa07c5d798f733cf1ec708cf268d28748fc39964d3949aa5e1a85bf9361af953.
+- Empty-prediction smoke yielded segmentation F1=0 and grounding pairwise F1=0 by design; this validates evaluator behavior only, not learning.
+- Initial test expectation failure is preserved in experiments/NCA-3.0-LEXICON-02/CI-FAILURE-01.md.
+- Bounded conclusion: fixture/evaluator protocol gate PASS at the exact tested code commit; learning capability NOT TESTED. In-process Python separation is not a hostile-code security sandbox.
