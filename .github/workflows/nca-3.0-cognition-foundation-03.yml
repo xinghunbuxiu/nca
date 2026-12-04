@@ -20,3 +20,5 @@ jobs:
           python-version: "3.11"
       - name: Test competing hypothesis and evidence records
         run: python -m unittest discover -s tests -p 'test_hypotheses.py' -v
+      - name: Test discriminating test ranking
+        run: python -m unittest discover -s tests -p 'test_active_testing.py' -v
