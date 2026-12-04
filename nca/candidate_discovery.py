@@ -20,9 +20,10 @@ class CandidateDiscoveryConfig:
     min_occurrences: int = 2
     context_window: int = 2
     min_distinct_observations: int = 2
+    min_distinct_sources: int = 1
 
     def validate(self) -> None:
-        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations"):
+        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations", "min_distinct_sources"):
             value = getattr(self, name)
             if type(value) is not int:
                 raise ValueError(f"{name} must be an integer")
@@ -36,6 +37,8 @@ class CandidateDiscoveryConfig:
             raise ValueError("context_window must be non-negative")
         if self.min_distinct_observations < 1:
             raise ValueError("min_distinct_observations must be positive")
+        if self.min_distinct_sources < 1:
+            raise ValueError("min_distinct_sources must be positive")
 
 
 @dataclass(frozen=True)
@@ -109,9 +112,11 @@ def discover_candidates(
     candidates: list[PatternCandidate] = []
     for value, occurrences in grouped.items():
         distinct_observation_count = len({item.observation_id for item in occurrences})
+        distinct_source_count = len({item.source_id for item in occurrences})
         if (
             len(occurrences) < config.min_occurrences
             or distinct_observation_count < config.min_distinct_observations
+            or distinct_source_count < config.min_distinct_sources
         ):
             continue
         occurrences.sort(key=lambda item: (item.observation_id, item.start, item.end))
