@@ -37,3 +37,10 @@ The generator deliberately repeats synthetic motifs. Even a perfect score only d
 The first integrated full-suite attempt on `4ca343df6a6aff35a57cbf1804c62dc242a62137` failed one test because the context fixture requested a one-character window while asserting two-character strings. The failure is permanently preserved in [CI-FAILURE-01.md](CI-FAILURE-01.md). The test was corrected in a new commit; fresh CI and experiment results are pending.
 
 No success claim is made until the focused workflow and full repository CI finish on the corrected HEAD.
+
+
+## Baseline result and second hypothesis
+
+The first dedicated workflow passed on `580e2df5dcd8f2583a1b769850d020260f8d52ff` (workflow run `47292144728`), but the result was a quality failure: train precision 0.2995 / F1 0.4610; held-out precision 0.3441 / F1 0.5120; recall 1.0 on both; shuffled-character negative control produced 51 candidates / 107 occurrences. Full evidence is preserved in [BASELINE-RESULT-01.md](BASELINE-RESULT-01.md).
+
+The next implementation adds a minimum number of distinct observation IDs as a replication filter. It is not semantic context understanding. The evaluator now sweeps support thresholds 2–6 on both train and held-out and the negative control. New results are pending CI.
