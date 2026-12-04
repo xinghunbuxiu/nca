@@ -21,9 +21,10 @@ class CandidateDiscoveryConfig:
     context_window: int = 2
     min_distinct_observations: int = 2
     min_distinct_sources: int = 1
+    min_distinct_content_hashes: int = 1
 
     def validate(self) -> None:
-        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations", "min_distinct_sources"):
+        for name in ("min_length", "max_length", "min_occurrences", "context_window", "min_distinct_observations", "min_distinct_sources", "min_distinct_content_hashes"):
             value = getattr(self, name)
             if type(value) is not int:
                 raise ValueError(f"{name} must be an integer")
@@ -39,12 +40,15 @@ class CandidateDiscoveryConfig:
             raise ValueError("min_distinct_observations must be positive")
         if self.min_distinct_sources < 1:
             raise ValueError("min_distinct_sources must be positive")
+        if self.min_distinct_content_hashes < 1:
+            raise ValueError("min_distinct_content_hashes must be positive")
 
 
 @dataclass(frozen=True)
 class CandidateOccurrence:
     observation_id: str
     source_id: str
+    content_sha256: str
     start: int
     end: int
     left_context: str
@@ -102,6 +106,7 @@ def discover_candidates(
                 occurrence = CandidateOccurrence(
                     observation_id=observation.observation_id,
                     source_id=observation.source_id,
+                    content_sha256=observation.content_sha256,
                     start=start,
                     end=end,
                     left_context=content[left_start:start],
@@ -113,10 +118,12 @@ def discover_candidates(
     for value, occurrences in grouped.items():
         distinct_observation_count = len({item.observation_id for item in occurrences})
         distinct_source_count = len({item.source_id for item in occurrences})
+        distinct_content_count = len({item.content_sha256 for item in occurrences})
         if (
             len(occurrences) < config.min_occurrences
             or distinct_observation_count < config.min_distinct_observations
             or distinct_source_count < config.min_distinct_sources
+            or distinct_content_count < config.min_distinct_content_hashes
         ):
             continue
         occurrences.sort(key=lambda item: (item.observation_id, item.start, item.end))
