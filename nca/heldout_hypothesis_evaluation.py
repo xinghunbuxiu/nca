@@ -97,8 +97,6 @@ def evaluate_structural_hypotheses_on_heldout(
     candidate = hypothesis_set.candidate_value
     pairs = _collect_pairs(items, candidate, context_window)
     results: list[HypothesisHoldoutResult] = []
-    baseline_rows: dict[str, list[str]] = {"LEFT_TO_RIGHT": [], "RIGHT_TO_LEFT": []}
-    baseline_predictions: dict[str, list[str]] = {"LEFT_TO_RIGHT": [], "RIGHT_TO_LEFT": []}
 
     for generated in hypothesis_set.proposals:
         kind = generated.rule_kind
@@ -108,10 +106,8 @@ def evaluate_structural_hypotheses_on_heldout(
         expected = generated.outcome_context
         if kind == "LEFT_TO_RIGHT":
             observed = [(right, oid) for left, right, oid in pairs if left == anchor]
-            baseline_rows[kind].extend(right for _, right, _ in pairs)
         elif kind == "RIGHT_TO_LEFT":
             observed = [(left, oid) for left, right, oid in pairs if right == anchor]
-            baseline_rows[kind].extend(left for left, _, _ in pairs)
         else:
             raise ValueError("unsupported generated rule kind")
 
@@ -138,40 +134,33 @@ def evaluate_structural_hypotheses_on_heldout(
             evidence_observation_ids=tuple(sorted({oid for _, oid in observed})),
         ))
 
+    # Baselines are fixed from training signatures before held-out data is read.
+    baseline_map = dict(hypothesis_set.training_majority_outcomes)
+    baselines: list[BaselineResult] = []
     for kind in ("LEFT_TO_RIGHT", "RIGHT_TO_LEFT"):
-        values = baseline_rows[kind]
-        if not values:
+        majority = baseline_map.get(kind)
+        if majority is None:
             continue
-        counts = {value: values.count(value) for value in set(values)}
-        majority = sorted(counts, key=lambda value: (-counts[value], value))[0]
         if kind == "LEFT_TO_RIGHT":
             rows = [right for _, right, _ in pairs]
         else:
             rows = [left for left, _, _ in pairs]
+        if not rows:
+            continue
         correct = sum(value == majority for value in rows)
-        baseline_predictions[kind] = rows
-        baseline_results = BaselineResult(
+        baselines.append(BaselineResult(
             rule_kind=kind, majority_outcome=majority,
             evaluated_count=len(rows), correct_count=correct,
-            accuracy=correct / len(rows) if rows else 0.0,
-        )
-        # appended below after loop
-        if kind == "LEFT_TO_RIGHT":
-            left_baseline = baseline_results
-        else:
-            right_baseline = baseline_results
+            accuracy=correct / len(rows),
+        ))
 
-    baselines = tuple(
-        item for item in (locals().get("left_baseline"), locals().get("right_baseline"))
-        if item is not None
-    )
     return HeldoutEvaluation(
         question_id=hypothesis_set.question_id,
         candidate_id=candidate,
         heldout_observation_ids=tuple(sorted(ids)),
         heldout_source_ids=tuple(sorted({item.source_id for item in items})),
         hypothesis_results=tuple(results),
-        baselines=baselines,
+        baselines=tuple(baselines),
     )
 
 
