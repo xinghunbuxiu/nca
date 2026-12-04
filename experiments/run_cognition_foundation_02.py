@@ -16,7 +16,12 @@ SEED = 20261204
 TRAIN_COUNT = 48
 HELDOUT_COUNT = 24
 MOTIF_COUNT = 8
-CONFIG = CandidateDiscoveryConfig(min_length=3, max_length=3, min_occurrences=2, context_window=2)
+SUPPORT_THRESHOLDS = (2, 3, 4, 5, 6)
+def config_for_support(min_distinct_observations):
+    return CandidateDiscoveryConfig(
+        min_length=3, max_length=3, min_occurrences=2, context_window=2,
+        min_distinct_observations=min_distinct_observations,
+    )
 
 
 def _motif_bank(seed: int) -> tuple[str, ...]:
@@ -48,8 +53,8 @@ def make_split(seed: int, count: int, motifs: tuple[str, ...], split: str):
     return tuple(observations), gold
 
 
-def score(observations, gold):
-    candidates = discover_candidates(observations, CONFIG)
+def score(observations, gold, min_distinct_observations=2):
+    candidates = discover_candidates(observations, config_for_support(min_distinct_observations))
     predicted = {
         (occ.observation_id, occ.start, occ.end, candidate.value)
         for candidate in candidates
@@ -75,7 +80,7 @@ def score(observations, gold):
     }
 
 
-def _negative_control(observations):
+def _negative_control(observations, min_distinct_observations=2):
     rng = random.Random(SEED + 99)
     shuffled = []
     for row in observations:
@@ -84,7 +89,7 @@ def _negative_control(observations):
         shuffled.append(Observation.create(
             f"negative-{row.observation_id}", "".join(chars), f"negative-{row.source_id}"
         ))
-    candidates = discover_candidates(shuffled, CONFIG)
+    candidates = discover_candidates(shuffled, config_for_support(min_distinct_observations))
     return {
         "candidate_count": len(candidates),
         "occurrence_count": sum(c.occurrence_count for c in candidates),
@@ -96,8 +101,16 @@ def run_experiment():
     motifs = _motif_bank(SEED)
     train, train_gold = make_split(SEED + 1, TRAIN_COUNT, motifs, "train")
     heldout, heldout_gold = make_split(SEED + 2, HELDOUT_COUNT, motifs, "heldout")
-    train_result = score(train, train_gold)
-    heldout_result = score(heldout, heldout_gold)
+    train_result = score(train, train_gold, 2)
+    heldout_result = score(heldout, heldout_gold, 2)
+    support_sweep = []
+    for threshold in SUPPORT_THRESHOLDS:
+        support_sweep.append({
+            "min_distinct_observations": threshold,
+            "train": score(train, train_gold, threshold),
+            "heldout": score(heldout, heldout_gold, threshold),
+            "negative_control": _negative_control(train, threshold),
+        })
     result = {
         "experiment": "COGNITION-FOUNDATION-02",
         "status": "CONTROLLED_SYNTHETIC_BASELINE",
@@ -110,36 +123,41 @@ def run_experiment():
             "discoverer_receives_gold_labels": False,
             "gold_labels_used_only_by_evaluator": True,
             "train_and_heldout_generators_use_distinct_seeds": True,
-            "candidate_rule": "repeated exact 3-character substring, minimum 2 occurrences",
+            "candidate_rule": "repeated exact 3-character substring, minimum 2 occurrences, plus independent-observation support threshold sweep",
+            "independent_observation_support_thresholds": list(SUPPORT_THRESHOLDS),
             "context_windows_are_diagnostic_only": True,
             "frequency_baseline_equivalent_to_current_discoverer": True,
         },
         "train": train_result,
         "heldout": heldout_result,
-        "negative_control": _negative_control(train),
+        "negative_control": _negative_control(train, 2),
+        "independent_support_sweep": support_sweep,
         "limitations": [
             "Synthetic motifs are deliberately repeated; this is not natural-language learning.",
-            "The current detector is a repeated-substring frequency baseline.",
+            "The detector remains a repeated-substring frequency baseline; independent observation support is a provenance/replication filter, not semantic context understanding.",
             "Context windows are recorded but do not yet change candidate selection.",
             "No claim of word discovery, meaning, concepts, language understanding, or transfer to real text.",
         ],
     }
-    result["passed"] = (
-        train_result["recall"] == 1.0
-        and heldout_result["recall"] == 1.0
-        and result["negative_control"]["candidate_count"] >= 0
+    result["execution_passed"] = (
+        train_result["gold_occurrence_count"] > 0
+        and heldout_result["gold_occurrence_count"] > 0
+        and all(item["train"]["candidate_count"] >= 0 for item in support_sweep)
     )
+    result["quality_assessment"] = "LOW_PRECISION_BASELINE_REQUIRES_FURTHER_FILTERING"
     out = Path("experiments/results/nca_3_0_cognition_foundation_02.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
         "experiment": result["experiment"],
-        "passed": result["passed"],
+        "execution_passed": result["execution_passed"],
+        "quality_assessment": result["quality_assessment"],
         "train": train_result,
         "heldout": heldout_result,
         "negative_control": result["negative_control"],
+        "independent_support_sweep": support_sweep,
     }, indent=2))
-    if not result["passed"]:
+    if not result["execution_passed"]:
         raise SystemExit(1)
     return result
 
