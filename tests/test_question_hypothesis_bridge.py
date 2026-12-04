@@ -48,7 +48,8 @@ class QuestionHypothesisBridgeTests(unittest.TestCase):
             build_question_hypothesis_plan(self.question, self.hypotheses[:1], ())
 
     def test_missing_prediction_is_rejected(self):
-        proposal = TestProposal("incomplete", self.question.question_id, (("h-seen", "OBSERVED"),))
+        proposal = TestProposal("incomplete", self.question.question_id, (
+            ("h-seen", "OBSERVED"), ("h-unknown", "NOT_OBSERVED")))
         with self.assertRaisesRegex(ValueError, "every hypothesis"):
             build_question_hypothesis_plan(self.question, self.hypotheses, (proposal,))
 
