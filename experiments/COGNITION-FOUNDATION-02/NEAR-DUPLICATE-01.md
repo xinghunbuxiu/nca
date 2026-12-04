@@ -43,3 +43,8 @@ The control checks that the configured similarity threshold does not merge every
 - Claimed source IDs remain unauthenticated.
 
 No universal threshold is selected. No semantic or open-domain learning claim is made.
+
+
+## Result
+
+Dedicated workflow run `47294165078` passed on commit `7af00015a06907a2b6844b4a721ebcb876a23c92`. The near-duplicate attack produced 17 candidates without the family guard and zero with it; the unrelated control retained the target candidate. Full metrics and limitations: [NEAR-DUPLICATE-RESULT-01.md](NEAR-DUPLICATE-RESULT-01.md).
