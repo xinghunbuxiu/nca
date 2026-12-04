@@ -339,3 +339,9 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - Separates the learning protocol (how to learn), user task (what to learn), and materials/experience (from where to learn). A system instruction is a process scaffold, not proof that the capability exists.
 - Status: architecture/protocol baseline only. No general learning cycle implementation or open-domain capability is claimed.
 \n\n## NCA-3.0-COGNITION-FOUNDATION-01 — Raw observations and candidate representations\n\n- [Experiment archive](experiments/COGNITION-FOUNDATION-01/README.md)\n- Implementation: `nca/cognition.py`; focused tests: `tests/test_cognition.py`.\n- Preserves raw input separately from caller-supplied candidate spans; validates source references, exact Unicode code-point spans, content hashes, and strict snapshot restoration.\n- This is a data-integrity scaffold only. It does not discover semantic representations or demonstrate autonomous cognition.\n
+
+### COGNITION-FOUNDATION-01 — CI correction
+
+- Permanent failure record: `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
+- Fix: append-only representation identity is checked before validating a reused ID's changed payload. New IDs still require complete source-span/status validation.
+- The fix is awaiting CI on the latest branch head; the prior failure remains archived.
