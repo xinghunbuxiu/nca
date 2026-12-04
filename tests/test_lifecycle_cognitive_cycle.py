@@ -779,5 +779,106 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
         )
 
 
+    def test_two_consecutive_corrections_preserve_full_evidence_lineage(self):
+        cycle = LifecycleCognitiveCycle()
+        first = cycle.observe("树属于动物。", "source-A")
+        answer_a = cycle.ask("树属于动物吗？")
+        self.assertEqual(answer_a["status"], "DIRECT")
+        self.assertEqual(
+            answer_a["proofs"][0]["facts"][0]["evidence_ids"],
+            [first["evidence_id"]],
+        )
+
+        correction_ab = cycle.correct(
+            first["evidence_id"], "树属于植物。", "source-B",
+            "first correction",
+        )
+        answer_a_after_ab = cycle.ask("树属于动物吗？")
+        answer_b = cycle.ask("树属于植物吗？")
+        self.assertEqual(answer_a_after_ab["status"], "UNKNOWN")
+        self.assertEqual(answer_b["status"], "DIRECT")
+        self.assertEqual(
+            answer_b["proofs"][0]["facts"][0]["evidence_ids"],
+            [correction_ab["new_evidence_id"]],
+        )
+
+        correction_bc = cycle.correct(
+            correction_ab["new_evidence_id"], "树属于真菌。", "source-C",
+            "second correction",
+        )
+        answer_a_after_bc = cycle.ask("树属于动物吗？")
+        answer_b_after_bc = cycle.ask("树属于植物吗？")
+        answer_c = cycle.ask("树属于真菌吗？")
+        self.assertEqual(answer_a_after_bc["status"], "UNKNOWN")
+        self.assertEqual(answer_b_after_bc["status"], "UNKNOWN")
+        self.assertEqual(answer_c["status"], "DIRECT")
+        self.assertEqual(
+            answer_c["proofs"][0]["facts"][0]["evidence_ids"],
+            [correction_bc["new_evidence_id"]],
+        )
+
+        lifecycle = cycle.lifecycle
+        records = {record.evidence_id: record for record in lifecycle.records}
+        self.assertEqual(records[first["evidence_id"]].state, "SUPERSEDED")
+        self.assertEqual(
+            records[first["evidence_id"]].superseded_by,
+            correction_ab["new_evidence_id"],
+        )
+        self.assertEqual(
+            records[correction_ab["new_evidence_id"]].state, "SUPERSEDED"
+        )
+        self.assertEqual(
+            records[correction_ab["new_evidence_id"]].superseded_by,
+            correction_bc["new_evidence_id"],
+        )
+        self.assertEqual(
+            records[correction_bc["new_evidence_id"]].state, "ACTIVE"
+        )
+        self.assertEqual(
+            [event["type"] for event in lifecycle.events],
+            ["OBSERVED", "CORRECTED", "CORRECTED"],
+        )
+
+        snapshot = cycle.snapshot()
+        restored = LifecycleCognitiveCycle.restore(snapshot)
+        self.assertEqual(restored.snapshot(), snapshot)
+        history = restored.interactions
+        self.assertEqual(
+            [event["result"]["status"] for event in history],
+            ["DIRECT", "UNKNOWN", "DIRECT", "UNKNOWN", "UNKNOWN", "DIRECT"],
+        )
+        expected_ids = [
+            [first["evidence_id"]],
+            [],
+            [correction_ab["new_evidence_id"]],
+            [],
+            [],
+            [correction_bc["new_evidence_id"]],
+        ]
+        actual_ids = [
+            sorted({
+                evidence_id
+                for proof in event["result"]["proofs"]
+                for fact in proof["facts"]
+                for evidence_id in fact["evidence_ids"]
+            })
+            for event in history
+        ]
+        self.assertEqual(actual_ids, expected_ids)
+        self.assertEqual(
+            restored.ask("树属于真菌吗？")["proofs"][0]["facts"][0]["evidence_ids"],
+            [correction_bc["new_evidence_id"]],
+        )
+
+        tampered = copy.deepcopy(snapshot)
+        # Break the first edge while leaving the event ledger unchanged.
+        # Restore must reject the mismatch instead of accepting a shortened or
+        # silently redirected correction chain.
+        tampered_records = tampered["lifecycle"]["records"]
+        tampered_records[0]["superseded_by"] = correction_bc["new_evidence_id"]
+        with self.assertRaisesRegex(ValueError, "correction event does not match"):
+            LifecycleCognitiveCycle.restore(tampered)
+
+
 if __name__ == "__main__":
     unittest.main()
