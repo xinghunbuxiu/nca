@@ -15,7 +15,7 @@ class IncrementalLearningCycleTests(unittest.TestCase):
         )
         self.config = LearningCycleConfig(
             task_id="incremental-parity", scope="integer inputs",
-            max_modulus=3, test_budget=2, probe_min=0, probe_max=8,
+            max_modulus=4, test_budget=2, probe_min=0, probe_max=8,
         )
         self.session = IncrementalLearningCycle(
             initial_observations=self.initial, config=self.config,
@@ -82,9 +82,9 @@ class IncrementalLearningCycleTests(unittest.TestCase):
         old_ids = {r.rule_id for r in self.session.rules.values()}
         self.add("new-6", "6\tA")
         self.assertTrue(old_ids.issubset(self.session.rules))
-        self.assertTrue(old_ids.issubset(
-            {row["candidate_id"] for row in self.session.ledger.snapshot()["candidates"]}
-        ))
+        candidate_ids = {row["candidate_id"] for row in self.session.ledger.snapshot()["candidates"]}
+        self.assertTrue(old_ids.issubset(candidate_ids))
+        self.assertGreater(len(candidate_ids), len(old_ids))
 
 
 if __name__ == "__main__":
