@@ -35,3 +35,14 @@ Run the focused test module `tests/test_lifecycle_cognitive_cycle.py` and the re
 ## Research record policy
 
 This successful result is retained as a permanent experiment. Any later counterexample or limitation must be added as a linked amendment/new experiment; do not rewrite this record.
+
+
+## Amendment 1 — test-discovery defect and validation correction
+
+- The original test commit `d686981db14367623880fc9e106054ab80992d79` placed the test function after the module's `if __name__ == "__main__": unittest.main()` guard and outside the test class.
+- Consequently, standard unittest discovery did not execute the purported new test. Push #47137772727 and PR #47137792878 passed the repository suite, but those runs do **not** validate this experiment's new assertion.
+- Classification: test placement/discovery defect. No inference implementation defect is established by this finding.
+- The original commit and CI records remain unchanged as historical evidence; the earlier “successful experiment” conclusion is superseded pending a corrected exact-head run.
+- Test was moved into `LifecycleCognitiveCycleTests` before the module main guard. Corrective commits: `7b1317f7a7cc7f1c970664ae759ced8e257c5e6c` (incomplete edit) and `eee10032b188996bfc98140a82e40e17a0a61807` (method declaration restored).
+- Correct test name: `test_restore_rejects_historical_boundary_shift_across_later_conflict`.
+- Validation status: pending. Do not mark HISTORICAL-BOUNDARY-16 passed until Push and PR CI for the exact corrected HEAD both pass and the focused test is confirmed discovered.
