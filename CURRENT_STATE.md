@@ -599,3 +599,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 新增 `tests/test_hypotheses.py` 与专用 workflow `.github/workflows/nca-3.0-cognition-foundation-03.yml`。
 - 协议：`experiments/COGNITION-FOUNDATION-03/README.md`。
 - 当前实现是证据记录基础设施，不是自主提出假设、主动实验选择或真伪判断能力；CI 待验证。
+
+
+## 2026-12-04 — FOUNDATION-03 区分性检验排序
+
+- 新增 `nca/active_testing.py`：基于候选假设对不同预测结果的数量，排序调用者预先提供的 TestProposal；排除已执行 test_id，要求每个假设都有且只有一个预测。
+- 新增 `tests/test_active_testing.py`，覆盖强/弱/无区分力检验排序、已执行检验排除、缺失预测和错误问题引用。
+- 专用 workflow `nca-3.0-cognition-foundation-03.yml` 已增加该测试。
+- 严格边界：检验方案和预测均由调用者提供；算法不生成检验、不验证预测、不执行实验、不观察结果、不更新假设证据。只是一种可复现的区分性排序原语。
