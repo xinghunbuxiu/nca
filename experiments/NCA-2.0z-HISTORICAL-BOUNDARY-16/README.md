@@ -46,3 +46,14 @@ This successful result is retained as a permanent experiment. Any later countere
 - Test was moved into `LifecycleCognitiveCycleTests` before the module main guard. Corrective commits: `7b1317f7a7cc7f1c970664ae759ced8e257c5e6c` (incomplete edit) and `eee10032b188996bfc98140a82e40e17a0a61807` (method declaration restored).
 - Correct test name: `test_restore_rejects_historical_boundary_shift_across_later_conflict`.
 - Validation status: pending. Do not mark HISTORICAL-BOUNDARY-16 passed until Push and PR CI for the exact corrected HEAD both pass and the focused test is confirmed discovered.
+
+
+
+## Amendment 2 — corrected exact-head validation
+
+- Corrected test commit: `eee10032b188996bfc98140a82e40e17a0a61807`.
+- The test method is now inside `LifecycleCognitiveCycleTests` and before the module main guard; the corrected method name is `test_restore_rejects_historical_boundary_shift_across_later_conflict`.
+- Push CI #47248996278: success on the exact corrected SHA.
+- PR CI #47249001618: success on the exact corrected SHA.
+- Both workflows completed successfully. The test-discovery defect is corrected; the original failed-to-discover history and intermediate incomplete edit remain preserved above.
+- Final bounded conclusion: the corrected deterministic test now executes under normal test discovery and verifies that restore rejects this forged historical boundary when recomputation observes the later conflict. This remains one tested tampering case in an isolated symbolic lifecycle candidate, not tamper-proof storage or general cognition.
