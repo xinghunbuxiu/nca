@@ -1,0 +1,24 @@
+name: NCA 3.0 cognition foundation 08
+
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate-revision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test append-only candidate revision lifecycle
+        run: python -m unittest discover -s tests -p 'test_candidate_revision.py' -v
+      - name: Run FOUNDATION-08 experiment
+        run: PYTHONPATH=. python experiments/run_cognition_foundation_08.py
