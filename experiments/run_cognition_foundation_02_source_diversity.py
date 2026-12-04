@@ -129,6 +129,7 @@ def run_experiment():
             "heldout": score(heldout, heldout_gold, threshold),
             "negative_control": negative_control(train, threshold),
         })
+    copy_attack = copied_source_attack()
     result = {
         "experiment": "COGNITION-FOUNDATION-02-SOURCE-DIVERSITY",
         "seed": SEED,
@@ -146,7 +147,7 @@ def run_experiment():
             "source_support_thresholds": list(SOURCE_SUPPORT_THRESHOLDS),
         },
         "sweep": sweep,
-        "copied_source_attack": copied_source_attack(),
+        "copied_source_attack": copy_attack,
         "limitations": [
             "Source IDs are synthetic partitions from one generator, not independent real-world authorities.",
             "The generator deliberately repeats motifs; this is not natural-language learning.",
@@ -167,6 +168,7 @@ def run_experiment():
         "experiment": result["experiment"],
         "execution_passed": result["execution_passed"],
         "sweep": sweep,
+        "copied_source_attack": copy_attack,
     }, indent=2))
     if not result["execution_passed"]:
         raise SystemExit(1)
