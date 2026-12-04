@@ -764,3 +764,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Appending a third article adds new context groups while retaining all previous groups. The module explicitly reports `CONTEXT_VARIATION_ONLY` and `UNDETERMINED`; it does not infer word senses, semantic roles, syntax, truth, or semantic difference.
 - Added 6 focused tests, controlled runner and archive under `experiments/ARTICLE-CONTEXT-01/`. On implementation HEAD `d7eaa6da458512d036ed60c14aad98b2ff6f6e29`, dedicated Push run `47342947516` passed: 6/6 tests and runner completed. Final docs HEAD PR/full NCA checks pending.
 - Fixture: “苹果” appears 4 times in 4 exact context groups; after a new article it appears 6 times in 6 groups, with 2 new groups and 0 removed groups. This is surface-context variation only, not evidence of sense disambiguation.
+
+
+## NCA-3.0 ARTICLE-QUESTION-01 — evidence-linked research questions
+
+- Added `nca/question_generation.py`: generates a bounded `CROSS_SOURCE_CONTEXT_REPLICATION` question when a surface candidate has at least two exact context groups. Question records link context IDs, article IDs and source IDs; generated questions stay `UNANSWERED` and `OBSERVATION_ONLY`.
+- Added append-only `ResearchQuestionLedger`: deterministic IDs, idempotent retries, conflicting-ID rejection, JSON-compatible snapshot and deterministic restore.
+- Added 6 focused tests, controlled runner and `experiments/ARTICLE-QUESTION-01/` archive. Initial CI failure `47344277237` is preserved in `CI-FAILURE-01.md`; it exposed tuple/list serialization mismatch and was fixed separately.
+- This is deterministic template selection from structural variation, not open-ended curiosity, semantic understanding, answer generation, hypothesis induction or autonomous experiment execution. Final-head CI status is pending.
