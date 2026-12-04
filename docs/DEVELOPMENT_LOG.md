@@ -650,3 +650,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 结果永久保存：`experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。结论：单纯 substring frequency 的误报过高，不能作为可用的候选认知机制。
 - 第二轮实现 `min_distinct_observations`，过滤只在少量独立 observation 中复现的片段；实验脚本扫描阈值 2..6，并在训练集、held-out、随机打乱负控制上同时报告指标。
 - 该约束是独立观察复现/来源分布约束，不等于语义理解。第二轮实验等待 CI。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察支持阈值扫描与 evaluator 测试修复
+
+- 首轮重复子串基线 precision 过低，故增加 `min_distinct_observations` 参数，过滤只在少量独立 observation 中出现的模式。该过滤只提供复现证据，不表示语义理解。
+- evaluator 现在对阈值 2..6 分别计算 train、held-out 和打乱字符负控制指标。
+- 第二次 CI 失败档案：`experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`。根因是测试导入了已被动态阈值函数替代的旧 `CONFIG` 常量；提交 `9937a74f4f2051e83ef258d56e537a92e4496c31` 修复导入并验证阈值序列。
+- 新 CI 结果待核验；旧失败记录保留。
