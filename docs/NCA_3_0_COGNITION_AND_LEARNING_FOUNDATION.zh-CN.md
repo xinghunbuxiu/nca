@@ -138,3 +138,12 @@ NCA 的基础不是预装领域知识，而是两类可复用的基础能力：
 本轮实验使用 1→B、2→A、4→A 三条训练观察；在 max_modulus=2 的规则语言中，学习器产生 modulo-2 与 threshold-1 两个候选，并从两者对输入 3 的不同预测自动生成测试。评估端隐藏 parity 或 threshold 规则，通过受控环境返回观察结果，检验支持/挑战证据是否随隐藏世界反转。
 
 **严格边界：**规则语法是研究者预先定义的归纳偏置；只覆盖整数输入、离散字符串输出、模数映射和单阈值映射。未观察到的类别不猜测；若某候选无法预测探针，该探针不进入方案。单个受控探针不是泛化证明，更不是中文、文章或开放域自主学习。代码、测试与实验边界见 `nca/induction.py`、`tests/test_induction.py` 和 `experiments/COGNITION-FOUNDATION-05/README.md`。
+
+
+## 15. COGNITION-FOUNDATION-06：受限归纳器的对抗性评估
+
+新增 `nca/induction_evaluation.py`，只读评估候选规则，不改变学习器状态。它将**预测覆盖率**与**已覆盖预测的准确率**分开统计，并逐项保留 UNKNOWN。这样可以识别“看似覆盖完整、实际上全部预测错误”的封闭语法问题。
+
+FOUNDATION-06 对 FOUNDATION-05 做四类压力测试：更远输入上的分布漂移；隐藏输出类别超出规则语法；训练样本没有覆盖的输入分区；单条标签噪声破坏 exact-fit 候选集合。结果脚本和测试分别位于 `experiments/run_cognition_foundation_06.py`、`tests/test_induction_evaluation.py`。
+
+**严格边界：**本轮是对失败的测量，不是噪声鲁棒学习器。UNKNOWN 不算正确；高覆盖不代表正确；规则语法之外的目标可能导致所有候选错误。测试通过只说明诊断器按预期揭示失败，不代表模型已解决这些失败。
