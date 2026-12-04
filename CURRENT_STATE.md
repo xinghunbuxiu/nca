@@ -507,3 +507,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 这不是语义上下文理解，而是跨观察复现约束。
 - 新增永久失败档案 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`：测试仍导入已删除的 `CONFIG` 常量，因 evaluator 改为动态阈值配置导致 ImportError。已在提交 `9937a74f4f2051e83ef258d56e537a92e4496c31` 更新测试导入和阈值断言。
 - 修复后专用 workflow 正在运行；最新全仓库 CI 状态仍需核验。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察阈值扫描结果
+
+- 专用 workflow run `47292589470`（提交 `9937a74f4f2051e83ef258d56e537a92e4496c31`）成功：候选发现测试、评估器隔离测试和受控合成实验均通过。
+- 阈值扫描结果永久归档：`experiments/COGNITION-FOUNDATION-02/SUPPORT-SWEEP-RESULT-01.md`。
+- 阈值 5：train P/R/F1=0.4764/1.0/0.6454；held-out=0.8421/1.0/0.9143；负控制候选 0。
+- 阈值 6：train=0.6194/1.0/0.7649；held-out=0.9368/0.9271/0.9319；负控制候选 0。
+- 训练精度明显低于 held-out，说明数据生成分布和阈值敏感性仍是风险。暂不设定通用默认阈值；下一轮检验来源依赖、模板重复和分布漂移。
+- 最新全仓库 CI 仍在运行，等待最终 HEAD 的完整状态。
