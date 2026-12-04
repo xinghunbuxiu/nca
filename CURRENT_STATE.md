@@ -670,3 +670,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Duplicate input values with conflicting labels are retained as distinct observations. Unobserved feature buckets remain UNKNOWN.
 - Added tests, experiment runner, archive and dedicated workflow.
 - No noise probability is inferred, no observation is deleted or relabeled, and no candidate is selected as winner. The tolerance budget is externally supplied. Exact-head CI pending.
+
+
+### FOUNDATION-07 exact experiment result
+
+- Push run `47311134715` on exact tested HEAD `6a5e23754381f367f0a877bdd0f77ff7dc838035`: success; 7/7 focused tests and experiment runner passed.
+- On training 1→B, 2→A, 4→B, strict mismatch budget 0 yields 0 candidates; explicit budget 1 preserves 6 competing candidates, each with exactly one mismatch.
+- Result archive: `experiments/COGNITION-FOUNDATION-07/RESULT-01.md`.
+- No winner selected; no observation deleted or relabeled; noise budget remains externally specified.
+- PR workflow and full NCA CI on the newest archive HEAD remain pending verification.
