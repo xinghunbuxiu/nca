@@ -22,3 +22,8 @@ This follows the observation-support sweep. Distinct observation IDs are not nec
 A synthetic source ID is a bookkeeping partition, not an independent real-world authority. All sources are still produced by one generator. Source diversity is provenance diversity, not semantic agreement, truth, or independent corroboration.
 
 The detector remains a repeated-substring baseline. No context-based semantic interpretation is introduced.
+
+
+## Observed result
+
+Dedicated workflow run `47293081738` passed on `d1d92c0ae83e3560e05e7b184c60a4ab3993809d`. The full threshold sweep and interpretation are preserved in [SOURCE-DIVERSITY-RESULT-01.md](SOURCE-DIVERSITY-RESULT-01.md). Threshold 5 yielded train P/R/F1 0.7164/1.0/0.8348 and held-out 1.0/1.0/1.0 for this seed; threshold 6 reduced held-out recall to 0.8958. At thresholds 7–8, recall collapsed. These results are strictly synthetic and do not establish real-world source independence.
