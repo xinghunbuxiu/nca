@@ -910,3 +910,13 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Workflow now includes process-boundary tests.
 - Security limitation: this is process/API separation, not an OS sandbox. Same-UID hostile code may still inspect or interfere with processes through OS facilities. No hostile-code isolation claim is made.
 - No learner process has been implemented or integrated. Exact-head CI is pending; segmentation learner remains blocked.
+
+
+## NCA-3.0-LEXICON-02 — PROCESS-GATE-RESULT-01
+
+- Tested commit: 130f40ab2cc466d4951b94fb97963a37f40eacec.
+- Dedicated workflow #47373066224 succeeded; 17/17 tests passed and deterministic data gate runner completed with all_passed=true.
+- Evaluator runs in a separate Python worker process. Gold is delivered via a dedicated inherited pipe; frozen predictions arrive via stdin; only aggregate metrics return via stdout.
+- Held-out count 12; train/held-out context-family overlap 0; both evaluator responses disclose zero gold labels.
+- Initial process test failure is preserved in experiments/NCA-3.0-LEXICON-02/PROCESS-CI-FAILURE-01.md.
+- Scope: trusted harness/worker protocol PASS only. This is not an OS sandbox against hostile same-UID code. No learner process or autonomous learning capability has been implemented/tested.
