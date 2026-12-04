@@ -34,6 +34,7 @@ class BoundedEpisodeTests(unittest.TestCase):
             "h-even": "SUPPORTS", "h-odd": "CHALLENGES"
         })
         self.assertEqual(len(record.evidence), 2)
+        self.assertEqual(report.observations[-1].content, "observed A")
         self.assertEqual(report.unresolved_hypothesis_ids, ("h-even", "h-odd"))
 
     def test_no_discriminating_test_preserves_uncertainty_without_execution(self):
