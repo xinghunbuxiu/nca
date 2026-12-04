@@ -658,3 +658,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - evaluator 现在对阈值 2..6 分别计算 train、held-out 和打乱字符负控制指标。
 - 第二次 CI 失败档案：`experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`。根因是测试导入了已被动态阈值函数替代的旧 `CONFIG` 常量；提交 `9937a74f4f2051e83ef258d56e537a92e4496c31` 修复导入并验证阈值序列。
 - 新 CI 结果待核验；旧失败记录保留。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察支持阈值实验结果
+
+- 专用 workflow run `47292589470` 成功执行候选发现、评估器隔离和合成实验。
+- 结果档案：`experiments/COGNITION-FOUNDATION-02/SUPPORT-SWEEP-RESULT-01.md`。
+- threshold=5：train precision 0.4764 / recall 1.0 / F1 0.6454；held-out precision 0.8421 / recall 1.0 / F1 0.9143；negative-control candidates 0。
+- threshold=6：train precision 0.6194 / recall 1.0 / F1 0.7649；held-out precision 0.9368 / recall 0.9271 / F1 0.9319；negative-control candidates 0。
+- 结论只限于受控重复 motif 合成材料。train 与 held-out 的精度不对称，不能选择一个阈值宣称普遍有效。下一步应攻击来源独立性假设、模板复制和分布漂移。
