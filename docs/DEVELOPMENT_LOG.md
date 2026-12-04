@@ -948,3 +948,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新增追加式 `ResearchQuestionLedger`：确定性 ID、重复提交幂等、ID 冲突拒绝、JSON 兼容快照与确定性恢复。
 - 新增 6 项专项测试、受控运行器和 `experiments/ARTICLE-QUESTION-01/` 档案。初次 CI 失败 `47344277237` 已保存在 `CI-FAILURE-01.md`，原因是快照元组与 JSON 列表格式不一致；修复单独提交，失败记录保留。
 - 该能力只是根据结构差异选择有限问题模板，不是开放式好奇心、语义理解、答案生成、假设归纳或自主实验执行。最终 HEAD CI 状态待验证。
+
+
+## 2026-12-04 — ARTICLE-QUESTION-VALIDATION-01 新材料验证
+
+- 研究问题现保留精确左右上下文签名，以及上下文 ID、文章和来源溯源信息。
+- 新增 `nca/question_validation.py`：用调用方提供的新原始文章检查上下文签名。原问题未出现过的来源中精确匹配记为 `REPLICATED_IN_NEW_SOURCE`；只在原来源中匹配记为 `SAME_SOURCE_ONLY`；未观察到记为 `NOT_OBSERVED`。新上下文另行保留。
+- **未观察到绝不等于证伪或反面证据。** 模块不推断词义或事实真假。来源 ID 由调用方提供，并未经过独立身份认证。
+- 新增 6 项专项测试和受控运行器，档案位于 `experiments/ARTICLE-QUESTION-VALIDATION-01/`。专项 Push run `47345165612` 通过，12/12 测试及运行器完成：4 个原始上下文组中，1 个在新来源复现，3 个未观察到，另发现 1 个新上下文；没有把缺失当作证伪。最终 PR/全量 NCA CI 待确认。
+- CI 失败 `47345070328` 已保存为 `CI-FAILURE-01.md`：测试对上下文长度的预期错误，配置窗口为 2 个字符，测试夹具已另行修正。
