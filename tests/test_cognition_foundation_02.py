@@ -1,7 +1,7 @@
 import unittest
 
 from experiments.run_cognition_foundation_02 import (
-    CONFIG, SEED, _motif_bank, make_split, score,
+    SEED, SUPPORT_THRESHOLDS, _motif_bank, make_split, score,
 )
 
 
@@ -22,6 +22,9 @@ class CognitionFoundation02EvaluatorTests(unittest.TestCase):
         result = score(rows, gold)
         self.assertEqual(result["recall"], 1.0)
         self.assertGreater(result["true_positive_occurrence_count"], 0)
+
+    def test_support_threshold_sweep_is_explicit(self):
+        self.assertEqual(SUPPORT_THRESHOLDS, (2, 3, 4, 5, 6))
 
     def test_heldout_uses_distinct_observation_ids_and_seed(self):
         motifs = _motif_bank(SEED)
