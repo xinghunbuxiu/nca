@@ -997,3 +997,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 ### QUESTION-TO-HYPOTHESES-03 — baseline methodology audit
 
 A post-run audit found that the initial majority baseline was calculated from held-out outcomes, making it retrospective rather than a valid predictive baseline. The original RESULT-02 remains unchanged as historical evidence, but its majority figures are explicitly disqualified as a fair train/test comparison. The corrected implementation freezes majority outcomes from training context signatures and evaluates those fixed predictions on held-out observations. A regression test verifies that changing held-out material cannot change the baseline prediction. See RESULT-03.
+
+
+### QUESTION-TO-HYPOTHESES-04 — 跨表达形式稳健性诊断
+
+新增独立诊断，训练假设先冻结，再对完全相同表达、标点插入、空格插入和邻接修饰语四种留出表达进行评估。该实验只测量当前精确字符上下文语法的表面敏感性；当锚点变化而无法匹配时，必须返回 UNKNOWN，不得将其解释成语义挑战或语义迁移。测试与运行器位于 `tests/test_question_to_hypotheses_04.py` 和 `experiments/run_question_to_hypotheses_04.py`。
+
+### QUESTION-TO-HYPOTHESES-03 — 训练期多数基线审计修正
+
+后续审计发现早期 RESULT-02 的多数统计直接使用留出结果，属于事后描述而非训练期预测基线。历史结果不覆盖，新增 RESULT-03 并修正实现：多数输出从训练上下文签名计算并冻结，留出评估只能读取该值。回归测试保证替换留出材料不会改变基线预测。专项 Push `47359122223` 和 PR `47359130265` 成功；全量 NCA CI `47359130046` 仍在运行。
