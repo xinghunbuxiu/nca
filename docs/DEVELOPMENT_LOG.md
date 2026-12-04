@@ -1006,3 +1006,8 @@ A post-run audit found that the initial majority baseline was calculated from he
 ### QUESTION-TO-HYPOTHESES-03 — 训练期多数基线审计修正
 
 后续审计发现早期 RESULT-02 的多数统计直接使用留出结果，属于事后描述而非训练期预测基线。历史结果不覆盖，新增 RESULT-03 并修正实现：多数输出从训练上下文签名计算并冻结，留出评估只能读取该值。回归测试保证替换留出材料不会改变基线预测。专项 Push `47359122223` 和 PR `47359130265` 成功；全量 NCA CI `47359130046` 仍在运行。
+
+
+### QUESTION-TO-HYPOTHESES-04 — RESULT-01
+
+跨表达稳健性诊断结果已归档。4 个冻结结构假设在原样表达上产生 2 SUPPORTS、2 UNKNOWN；标点变化和空格变化均为 4 UNKNOWN；增加修饰语后为 1 CHALLENGES、3 UNKNOWN。初始过严测试预期以 CI-FAILURE-01 保存。修正后的专项 Push `47359912523` 与 PR `47359919968` 成功，5/5 测试及诊断运行器通过。全量 NCA CI `47359919917` 当时仍运行中。该结果明确显示精确字符锚点的表面敏感性，不构成语义迁移证据。
