@@ -880,5 +880,31 @@ class LifecycleCognitiveCycleTests(unittest.TestCase):
             LifecycleCognitiveCycle.restore(tampered)
 
 
+    def test_current_lifecycle_rejects_competing_correction_from_superseded_root(self):
+        cycle = LifecycleCognitiveCycle()
+        root = cycle.observe("树属于动物。", "source-A")
+        first_branch = cycle.correct(
+            root["evidence_id"], "树属于植物。", "source-B",
+            "first proposed correction",
+        )
+        before_competing_attempt = cycle.snapshot()
+
+        # The current linear lifecycle permits correction only from ACTIVE
+        # evidence. A second proposal from the same root is therefore rejected.
+        with self.assertRaisesRegex(ValueError, "only active evidence can be changed"):
+            cycle.correct(
+                root["evidence_id"], "树属于真菌。", "source-C",
+                "competing proposed correction",
+            )
+
+        self.assertEqual(cycle.snapshot(), before_competing_attempt)
+        records = {record.evidence_id: record for record in cycle.lifecycle.records}
+        self.assertEqual(
+            records[root["evidence_id"]].superseded_by,
+            first_branch["new_evidence_id"],
+        )
+        self.assertEqual(records[first_branch["new_evidence_id"]].state, "ACTIVE")
+
+
 if __name__ == "__main__":
     unittest.main()
