@@ -591,3 +591,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - LEXICON-01 仍只是显式词条记忆/检索对照，不升级为自主学习成果。
 - PR #42 与 PR #41 均保持开放且未合并。
 \n\n## 2026-12-04 — COGNITION-FOUNDATION-01 原始观察与候选表示边界\n\n### 研究问题与实现\n\n- 将认知基础的第一个可验证边界限定为：原始输入与解释分离，候选表示必须可回溯到原文，候选不得自动升级为事实。\n- 新增 `nca/cognition.py`：Observation 保存原文、来源标识、模态和 SHA-256；Representation 保存候选类型、值、原始观察引用和精确字符区间；CognitiveRecord 提供追加式记录与严格快照恢复。\n- 表示区间使用 Python Unicode code-point 左闭右开索引；不等同于 UTF-8 字节偏移或 UI grapheme cluster。\n- 相同内容的不同观察记录不会被合并；内容哈希不能证明来源独立。\n- 新增 14 项 focused tests，覆盖原文保留、哈希篡改、ID 冲突、跨来源重复内容、span、候选状态、快照和 schema。\n- 永久实验档案：`experiments/COGNITION-FOUNDATION-01/README.md`。\n\n### 结论边界\n\n该实现只建立数据完整性和可追溯性支架。Representation 仍由调用者提供，系统没有自动识别实体、概念或语义；不得宣称已实现自主认知或语言学习。CI 结果须以最新精确 HEAD 的实际运行记录为准。\n
+
+## 2026-12-04 — COGNITION-FOUNDATION-01 CI failure and append-only identity correction
+
+- Exact failing run: full repository PR CI #47285306367 on `282c876ede4f1cbf8031e18457019e059df4a474`; 527 tests executed, one failed: `test_duplicate_representation_is_idempotent_but_conflict_rejected`.
+- Root cause: `add_representation` validated a conflicting reused-ID payload's source span before checking the append-only identity constraint. The observed exception therefore masked the intended ID conflict.
+- Permanent failure evidence: `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
+- Correction commit: `ef3560414bc29afb55f5378b9df8333bc6ffd271`. After verifying the referenced observation exists, check whether the representation ID already exists. Exact payload retries are idempotent; different payloads with the same ID fail as identity conflicts; only unseen IDs proceed to full validation.
+- The failed run and its evidence are retained; the fix is a new commit, not a rewrite of history. Fresh CI must determine whether the correction is complete.
