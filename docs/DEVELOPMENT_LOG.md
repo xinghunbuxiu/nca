@@ -829,3 +829,13 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 未观察分区：覆盖率 0.0，保持 UNKNOWN。
 - 一条矛盾标签使 max_modulus=2 的 exact-fit 候选数由 2 降为 0。
 - 结果归档：`experiments/COGNITION-FOUNDATION-06/RESULT-01.md`。结论是明确揭示失败，不是修复噪声鲁棒性。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-07：显式不匹配预算的候选归纳
+
+- 针对 FOUNDATION-06 的 exact-fit 脆弱性，新增 `nca/noise_tolerant_induction.py`。
+- 在模数余数桶和单阈值桶中，枚举训练中出现过的输出映射；逐条计算 mismatch observation indices，仅保留不匹配数不超过显式预算的候选。
+- 允许相同输入出现相互矛盾的多条观察，保留每条观察，不进行静默去重或自动纠错。
+- 新增候选枚举总量上限 `max_candidates`，超限 fail closed；未观察桶继续返回 UNKNOWN。
+- 新增 `tests/test_noise_tolerant_induction.py`、`experiments/run_cognition_foundation_07.py`、实验档案和专用 CI。
+- 关键边界：噪声预算由外部指定；不估计噪声概率、不判定哪条样本错误、不选择赢家。当前为候选保留机制，不是抗噪学习能力结论。
