@@ -465,3 +465,4 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Proposed first gates: COGNITION-FOUNDATION-01 → LEARNING-PROTOCOL-01 → LEARNING-CYCLE-01 → LEXICON-02 → ARTICLE-01/02 → TRANSFER-01.
 - This is a design baseline only. No general cognition/learning cycle has been implemented; no autonomous language learning or large-scale training is claimed.
 - NCA-3.0 PR #42 remains Draft/open/unmerged. NCA-2.0z PR #41 remains open/unmerged. No merge performed.
+\n\n## NCA-3.0-COGNITION-FOUNDATION-01 — 原始观察与候选表示边界\n\n- 首个原型已提交：`nca/cognition.py`，包含 Observation、Representation、CognitiveRecord。\n- 原始内容独立保存；SHA-256 用于检测内容篡改；候选表示必须引用原始观察和精确 Unicode code-point 字符区间；状态固定为 CANDIDATE。\n- 相同内容来自不同 observation/source 时分别保留；内容哈希相同不代表来源独立。\n- 快照恢复严格校验 schema、字段、引用与哈希。\n- 测试文件：`tests/test_cognition.py`；实验档案：`experiments/COGNITION-FOUNDATION-01/README.md`。\n- 本原型不负责自动抽取实体/概念，不证明语言理解、事实判断或自主学习。测试和 CI 尚待本轮最新 HEAD 验证。\n
