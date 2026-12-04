@@ -28,3 +28,8 @@ This is a bounded character-context grammar and a controlled fixture. It does
 not infer word meaning, syntax, causality, or truth. Synthetic articles and
 caller-supplied source IDs do not establish real-world source independence.
 A passing test validates implementation behavior, not language mastery.
+
+
+## Baseline audit correction
+
+The original RESULT-02 majority values were computed from held-out outcomes and are therefore retrospective descriptive statistics, not a fair predictive baseline. RESULT-03 corrects this: the majority outcome is now frozen from training context signatures in the generated hypothesis set, and then evaluated on held-out observations. A regression test asserts that changing held-out material cannot change the baseline prediction. Keep RESULT-02 unchanged as historical evidence; do not cite its majority figures as a valid train/test comparison.
