@@ -894,3 +894,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - Added focused tests and a dedicated workflow. CI is pending at the initial implementation HEAD; do not claim tests pass until exact-head Push and PR runs complete.
 - Known limitations: the grammar/parser/probe interval are fixed by design; environment results are not independently verified; no winner is selected; no neural weights or open-domain language ability; persistent cycle pause/resume is not yet integrated.
 - No failed result is erased. Any CI or experiment failure will be archived separately before a correction.
+
+
+## 2026-12-04 — NCA-3.0 LEARNING-CYCLE-02
+
+- Implemented resumable bounded learning execution with explicit ACTIVE/PAUSED/COMPLETED states.
+- Checkpoints preserve task config, execution-provider label, original observations, candidate revision ledger, consumed test IDs, and status. Restore revalidates schema, observation hashes, candidate set, test identities, event counts, and event/test correspondence.
+- Environment callbacks are not serialized; callers must explicitly re-inject them on restore.
+- Added pause/checkpoint/restore/resume equivalence tests and a controlled parity experiment against an uninterrupted control.
+- Validation is pending on the final exact HEAD. This does not establish distributed persistence, tamper resistance, semantic language learning, or autonomous open-domain learning.
