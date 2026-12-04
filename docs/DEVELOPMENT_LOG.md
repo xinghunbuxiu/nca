@@ -642,3 +642,11 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 新提交 `fbfcf32e190e59d59e395f678439c599fd9a3579` 将测试窗口修正为 2。修复后的 CI 和实验结果待核验。
 
 失败证据不覆盖；后续若再次失败，继续新增档案记录。
+
+
+## 2026-12-04 — FOUNDATION-02 首轮质量失败与跨观察复现过滤
+
+- 专用 workflow run `47292144728` 执行成功，但 baseline quality 不合格：train precision 0.299532 / recall 1.0 / F1 0.460984；held-out precision 0.344086 / recall 1.0 / F1 0.512000；negative control 51 candidates / 107 occurrences。
+- 结果永久保存：`experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。结论：单纯 substring frequency 的误报过高，不能作为可用的候选认知机制。
+- 第二轮实现 `min_distinct_observations`，过滤只在少量独立 observation 中复现的片段；实验脚本扫描阈值 2..6，并在训练集、held-out、随机打乱负控制上同时报告指标。
+- 该约束是独立观察复现/来源分布约束，不等于语义理解。第二轮实验等待 CI。
