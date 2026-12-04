@@ -781,3 +781,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - **Absence is never treated as falsification or counterevidence.** The checker does not infer meanings or truth. Source IDs are caller-provided labels, not independently authenticated source identities.
 - Added 6 focused tests and a controlled runner/archive under `experiments/ARTICLE-QUESTION-VALIDATION-01/`. Focused Push run `47345165612` passed 12/12 tests and runner: 1 of 4 baseline context groups replicated in new source, 3 not observed, 1 novel context, no absence-based falsification. Final PR/full NCA checks pending.
 - CI failure `47345070328` preserved as `CI-FAILURE-01.md`: a test expected a one-character context but the configured window correctly produced two characters; fixture corrected separately.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-01 — evidence-linked question bridge
+
+- Added `nca/question_hypothesis_bridge.py`: validates that caller-supplied hypotheses belong to one article-derived ResearchQuestion, preserves question/candidate/context/source provenance, validates complete prediction coverage through the existing active-testing ranker, and returns a planning-only ranked proposal set.
+- The bridge does not generate hypotheses, claims, predictions, test proposals or answers; it does not execute tests, verify truth, or promote hypotheses. All hypotheses remain CANDIDATE.
+- Controlled fixture uses two explicitly bounded operational alternatives for whether one exact context signature occurs in one supplied finite batch. NOT_OBSERVED in that batch is not global falsification and says nothing about semantic meaning.
+- Added 5 focused tests, controlled runner, dedicated workflow, and permanent archive under `experiments/QUESTION-TO-HYPOTHESES-01/`.
+- Implementation commits: `9e606e7` bridge, `046c125` tests, `0a84d3c` runner, `6a4b7aa` README, `1600cda` initial result, `1ad2eaa` workflow. Documentation update and exact-head validation pending.
+- Prior ARTICLE-QUESTION-VALIDATION-01 exact HEAD `344f8d2c170475627a91787087608eba249b307f` passed full NCA PR CI run `47345360972`; the dedicated question validation/generation and other scoped PR workflows on that SHA also completed successfully. This does not validate the new bridge commits.
+- PR #42 remains Draft/open/unmerged. No merge performed.
