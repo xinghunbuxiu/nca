@@ -643,3 +643,12 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Result archive: `experiments/COGNITION-FOUNDATION-05/RESULT-01.md`.
 - First runner import failure preserved: `experiments/COGNITION-FOUNDATION-05/CI-FAILURE-01.md`; fixed by setting `PYTHONPATH=.`.
 - This result is restricted to researcher-defined modulo-2 / one-cut threshold grammar and one controlled held-out probe. Full NCA CI and PR CI on the latest documentation HEAD must still be checked separately.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-06 — adversarial diagnostics
+
+- Added `nca/induction_evaluation.py` to report candidate count, prediction coverage, accuracy among covered predictions, and per-rule/per-case outputs without mutating learner state.
+- Added `tests/test_induction_evaluation.py`, `experiments/run_cognition_foundation_06.py`, archive `experiments/COGNITION-FOUNDATION-06/README.md`, and dedicated workflow `.github/workflows/nca-3.0-cognition-foundation-06.yml`.
+- Adversarial cases: shifted held-out inputs; hidden output outside the hypothesis grammar; unobserved residue/partial prediction coverage; one contradictory training label that empties the exact-fit candidate set.
+- The evaluation explicitly separates coverage from correctness; UNKNOWN is not counted as correct.
+- This round diagnoses FOUNDATION-05 limitations; it does not fix noise robustness or open-world induction. CI must be checked on exact latest HEAD.
