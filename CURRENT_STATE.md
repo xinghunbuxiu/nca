@@ -748,3 +748,11 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Checkpoint restore deterministically replays the full material sequence and compares the reconstructed snapshot exactly.
 - Added 7 focused tests, controlled runner, dedicated workflow and permanent archive. Exact implementation HEAD `07dc1bf3829f3d22b3cc255e6a89fa48b86f39f1`: dedicated Push `47339523790` and PR `47339534103` passed; full NCA CI PR `47339534091` was pending at the time of this entry.
 - Three earlier failures and their corrections are preserved as `CI-FAILURE-01.md` through `CI-FAILURE-04.md`; no failure was overwritten. Scope is finite numeric rules with externally supplied labels, not natural-language understanding or truth verification.
+
+
+## NCA-3.0 ARTICLE-LEARNING-01 — raw article observation
+
+- Added `nca/article_learning.py`: preserve full raw article Observations; split with an explicitly limited punctuation/line-break heuristic; preserve exact Unicode offsets; discover repeated surface substrings across sentence units; map every occurrence back to original article spans with source, sentence, local context and sentence hash.
+- Candidate status remains CANDIDATE and evidence kind remains REPEATED_SURFACE_PATTERN. No dictionary, labels, tokenizer, external LLM or semantic parser is used.
+- Added tests, controlled Chinese article runner, dedicated workflow and archive under `experiments/ARTICLE-LEARNING-01/`.
+- Limits: repeated character strings are not necessarily words or concepts; sentence splitting is heuristic; no syntax/semantics/fact extraction/truth verification is claimed. Exact-head validation pending. PR #42 remains Draft/open/unmerged.
