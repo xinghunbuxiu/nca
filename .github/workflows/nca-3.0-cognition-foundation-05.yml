@@ -1,0 +1,24 @@
+name: NCA 3.0 cognition foundation 05
+
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-induction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test observation-driven candidate induction
+        run: python -m unittest discover -s tests -p 'test_induction.py' -v
+      - name: Run end-to-end learner-generated hypothesis experiment
+        run: python experiments/run_cognition_foundation_05.py
