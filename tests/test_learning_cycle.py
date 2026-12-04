@@ -9,9 +9,9 @@ from nca.learning_cycle import (
 class LearningCycleTests(unittest.TestCase):
     def setUp(self):
         self.training = (
-            Observation.create("train-1", "1\\tB", "training-set"),
-            Observation.create("train-2", "2\\tA", "training-set"),
-            Observation.create("train-4", "4\\tA", "training-set"),
+            Observation.create("train-1", "1\tB", "training-set"),
+            Observation.create("train-2", "2\tA", "training-set"),
+            Observation.create("train-4", "4\tA", "training-set"),
         )
         self.config = LearningCycleConfig(
             task_id="parity-task", scope="integer inputs 0..8",
@@ -72,7 +72,7 @@ class LearningCycleTests(unittest.TestCase):
 
     def test_duplicate_training_input_rejected(self):
         rows = self.training + (
-            Observation.create("train-1b", "1\\tA", "second-source"),
+            Observation.create("train-1b", "1\tA", "second-source"),
         )
         with self.assertRaisesRegex(ValueError, "unique"):
             run_learning_cycle(
