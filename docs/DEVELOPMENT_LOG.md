@@ -676,3 +676,12 @@ The tested float, bool, and string schema-version impostors are rejected by the 
 - 发现器仍只接收原始观察与来源 ID，隐藏 motif span 只在 evaluator 中使用。
 - 重要限制：source partitions 是一个合成生成器内的分组，不代表现实世界独立权威。此实验检验 provenance filtering，不证明语义一致或事实真实性。
 - 专项 workflow 纳入新测试和实验；结果等待 CI。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性结果与下一轮反例方向
+
+- 专用 workflow run `47293081738` 成功执行 source-diversity tests 与 sweep。
+- 结果档案：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md`。
+- 阈值 5 在本次合成分区下 train P/R/F1=0.7164/1.0/0.8348，held-out=1.0/1.0/1.0；阈值 6 held-out recall=0.8958；阈值 7/8 过度过滤。
+- 不能将同一生成器的 source partitions 称为现实独立来源。来源数量是 provenance 信号，不是独立事实证明。
+- 后续反例：复制/模板来源、同源伪装、多生成器机制、motif family held-out、来源分布漂移。所有既有结果保留，不把 threshold 5 固化成通用规则。
