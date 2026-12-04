@@ -816,3 +816,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 当前最新代码 HEAD：`9e2694a09fa1ec99e2561c62b70a6a10eee40586`；专属 Push run `47355885610` 排队中，PR / 全量 NCA CI 需在该 HEAD 完成后确认。
 - 解释边界：这仍是有限字符上下文规则的留出预测测试，不等于词义理解、开放域泛化或真实来源独立性证明。
 - PR #42 仍保持 Draft/Open/Unmerged；不得自行合并。
+
+
+## QUESTION-TO-HYPOTHESES-03 — RESULT-02 已归档
+
+- 实验结果：`experiments/QUESTION-TO-HYPOTHESES-03/RESULT-02.md`。
+- 控制数据：2 篇训练文章 / 2 个训练来源；3 篇留出文章 / 3 个留出来源；留出材料没有进入生成阶段。
+- 生成 4 个结构假设；留出评估得到 1 SUPPORTS、1 MIXED_SUPPORT_AND_CHALLENGE、2 UNKNOWN。
+- 多数基线：LEFT_TO_RIGHT 0.50，RIGHT_TO_LEFT 1.00。该小样本显示基线在一个方向表现更好，不能宣称 NCA 假设生成优于基线。
+- 专属 Push run `47356151596` 和 PR run `47356159980` 均成功。Full NCA PR run `47356159988` 在该结果归档时仍运行中，需单独确认。
+- 两次失败 `CI-FAILURE-01.md`、`CI-FAILURE-02.md` 均保留。
+- 最新分支 HEAD：`7aa9ddec1cc669291e02a29a2744995aad0e1357`；PR #42 仍 Draft/Open/Unmerged。
