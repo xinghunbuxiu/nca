@@ -94,6 +94,29 @@ def negative_control(observations, min_distinct_sources):
     }
 
 
+def copied_source_attack():
+    clones = tuple(
+        Observation.create(f"clone-{i}", "qzx-qzx", f"claimed-source-{i}")
+        for i in range(SOURCE_COUNT)
+    )
+    base = CandidateDiscoveryConfig(
+        min_length=3, max_length=3, min_occurrences=2, context_window=0,
+        min_distinct_observations=2, min_distinct_sources=5,
+        min_distinct_content_hashes=1,
+    )
+    guarded = CandidateDiscoveryConfig(
+        min_length=3, max_length=3, min_occurrences=2, context_window=0,
+        min_distinct_observations=2, min_distinct_sources=5,
+        min_distinct_content_hashes=2,
+    )
+    return {
+        "claimed_source_count": len({row.source_id for row in clones}),
+        "distinct_content_hash_count": len({row.content_sha256 for row in clones}),
+        "candidate_count_without_content_diversity_guard": len(discover_candidates(clones, base)),
+        "candidate_count_with_content_diversity_guard": len(discover_candidates(clones, guarded)),
+    }
+
+
 def run_experiment():
     motifs = _motif_bank(SEED)
     train, train_gold = make_split(SEED + 1, TRAIN_COUNT, motifs, "train")
@@ -123,10 +146,12 @@ def run_experiment():
             "source_support_thresholds": list(SOURCE_SUPPORT_THRESHOLDS),
         },
         "sweep": sweep,
+        "copied_source_attack": copied_source_attack(),
         "limitations": [
             "Source IDs are synthetic partitions from one generator, not independent real-world authorities.",
             "The generator deliberately repeats motifs; this is not natural-language learning.",
             "Source diversity is provenance diversity, not semantic agreement or truth.",
+            "Exact content hashes detect byte-identical copied observations only; they do not detect paraphrase or shared templates.",
             "No claim of word discovery, concept formation, language understanding, or open-domain transfer.",
         ],
         "execution_passed": len(sweep) == SOURCE_COUNT and all(
