@@ -345,3 +345,10 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - Permanent failure record: `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
 - Fix: append-only representation identity is checked before validating a reused ID's changed payload. New IDs still require complete source-span/status validation.
 - The fix is awaiting CI on the latest branch head; the prior failure remains archived.
+
+
+### COGNITION-FOUNDATION-02 — Candidate structure discovery
+
+- [实验协议](docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md)
+- Studies domain-neutral repeated-substring and context-pattern candidates from raw observations, with source spans, overlapping alternatives, negative controls, hidden evaluator labels, and held-out compositions.
+- Protocol only: no algorithm or result is claimed. Implementation is gated on FOUNDATION-01 full-suite CI verification.
