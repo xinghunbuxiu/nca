@@ -28,6 +28,16 @@ class ArticleLearningTests(unittest.TestCase):
                 self.article.content[unit.start:unit.end], unit.content
             )
 
+    def test_basic_latin_periods_split_sentences(self):
+        article = Observation.create(
+            "english-article", "Models learn from examples. Models learn from feedback.",
+            "source-en",
+        )
+        units = split_article(article)
+        self.assertEqual([unit.content for unit in units], [
+            "Models learn from examples.", "Models learn from feedback."
+        ])
+
     def test_repeated_surface_candidates_keep_article_offsets_and_context(self):
         session = ArticleLearningSession(self.config)
         session.add_article(self.article)
