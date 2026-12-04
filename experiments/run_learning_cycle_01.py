@@ -5,9 +5,9 @@ from nca.learning_cycle import LearningCycleConfig, run_learning_cycle
 
 def main():
     training = (
-        Observation.create("train-1", "1\\tB", "synthetic-training"),
-        Observation.create("train-2", "2\\tA", "synthetic-training"),
-        Observation.create("train-4", "4\\tA", "synthetic-training"),
+        Observation.create("train-1", "1\tB", "synthetic-training"),
+        Observation.create("train-2", "2\tA", "synthetic-training"),
+        Observation.create("train-4", "4\tA", "synthetic-training"),
     )
     calls = []
     def controlled_environment(value):
@@ -36,7 +36,7 @@ def main():
     print("ENVIRONMENT_CALLS", len(calls))
     print("CANDIDATE_STATUS")
     for row in report.candidate_statuses:
-        print(*row, sep="\\t")
+        print(*row, sep="\t")
     print("REVISION_EVENTS", len(ledger.events))
     print("WINNER_SELECTED false")
     print("TRUTH_VERIFIED false")
