@@ -215,3 +215,10 @@ The bounded numeric learning loop now has an explicit pause/checkpoint/restore/r
 新增 `nca/article_context.py`，将重复表面候选按精确左、右局部字符上下文分组，并比较同一候选在新增文章前后的上下文变化。新增材料只追加新的上下文组，旧组不会被删除。
 
 该模块只识别字符上下文差异，明确不把上下文组解释为词义、概念、语义角色或事实。输出状态保持 `CONTEXT_VARIATION_ONLY` / `UNDETERMINED`。实验详见 `experiments/ARTICLE-CONTEXT-01/README.md`。
+
+
+### ARTICLE-QUESTION-01 — 从结构观察生成可追溯问题
+
+新增 `nca/question_generation.py`。当候选具有多个精确上下文组时，系统生成一个有限类型的后续研究问题，并关联原始上下文、文章和来源。问题保持未回答状态，不会自动生成语义答案或宣称事实成立。问题记录采用追加式账本，支持幂等写入和 JSON 快照恢复。
+
+该能力仍是受限模板机制，不是开放式自主提问。实验与失败记录见 `experiments/ARTICLE-QUESTION-01/`。
