@@ -454,3 +454,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - 明确“学习中文”是长期任务，不是一次导入词典；文章摘要不等于学会文章中的语言规律；分词/句法/语义工具输出不得冒充 NCA 自主学习。
 - 研发顺序：LEXICON-02 上下文概念归纳 → ARTICLE-01 文章结构与证据抽取 → ARTICLE-02 词义/句义假设与新句验证 → ARTICLE-03 篇章理解 → LANGUAGE-01 持续课程 → SOLUTION-01 学以致用。
 - 本提交只冻结用户目标和研究约束，未实现文章学习器，未宣称 NCA 已能自主学习中文。
+
+
+## NCA-3.0 — Cognition and Learning foundations (new baseline)
+
+- Exact design commit: fc4275120778544966bb08d9ffcf4a3f79465149.
+- New document: `docs/NCA_3_0_COGNITION_AND_LEARNING_FOUNDATION.zh-CN.md`.
+- Core decision: Cognition and Learning are the two domain-general foundations. Domain tasks (Chinese, English, mathematics, article reading, practical problem solving) supply goals and materials; they must not be hard-coded as separate knowledge-filled systems.
+- Separation: learning protocol = how to learn; task = what the user wants learned; materials/experience = where evidence comes from. System-level learning instructions establish process discipline, not actual capability.
+- Proposed first gates: COGNITION-FOUNDATION-01 → LEARNING-PROTOCOL-01 → LEARNING-CYCLE-01 → LEXICON-02 → ARTICLE-01/02 → TRANSFER-01.
+- This is a design baseline only. No general cognition/learning cycle has been implemented; no autonomous language learning or large-scale training is claimed.
+- NCA-3.0 PR #42 remains Draft/open/unmerged. NCA-2.0z PR #41 remains open/unmerged. No merge performed.
