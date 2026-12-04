@@ -24,3 +24,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_active_testing.py' -v
       - name: Test bounded hypothesis testing episode
         run: python -m unittest discover -s tests -p 'test_learning_episode.py' -v
+      - name: Test evaluator-held hidden rule environment
+        run: python -m unittest discover -s tests -p 'test_controlled_environment.py' -v
