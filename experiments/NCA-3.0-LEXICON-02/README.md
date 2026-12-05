@@ -470,3 +470,12 @@ Build a separate validation fixture with complete and incomplete candidate inven
 - Push [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011), job `145638018961`: SUCCESS, **131/131 tests passed**. PR [47508464005](https://github.com/xinghunbuxiu/nca/actions/runs/47508464005), job `145638028168`: SUCCESS. All 18 experiment steps completed.
 - The five new focused metric tests passed. The synthetic sanity run confirmed answer capacity (S1-style 1 bit, S2-style 2 bits) is reported separately from the same 1-bit posterior uncertainty reduction.
 - This gate validates metric implementation only; no real S0/S1/S2 performance result or autonomous learning result. Report: `SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`.
+
+
+## SEGMENTATION-04 validation fixture — initial gate passed; fixture correction rerun pending
+
+- Added five validation-only synthetic cases: multiple acceptable segmentations, same surface with context-dependent boundaries, a unique segmentation, and an incomplete candidate inventory. Public payload includes only opaque IDs, raw text, candidate occurrences, and evidence IDs; hidden labels are absent.
+- Initial fixture gate [47511777989](https://github.com/xinghunbuxiu/nca/actions/runs/47511777989): SUCCESS, 137/137 tests. Added separate evaluator worker and inherited gold pipe; isolated-process gate [47511894219](https://github.com/xinghunbuxiu/nca/actions/runs/47511894219): SUCCESS, 138/138 tests. Only aggregate metrics return; this is process separation, not an OS sandbox.
+- Review then found the initial incomplete-inventory case accidentally included a full-span candidate, invalidating its intended gap. This design defect is preserved in `SEGMENTATION-04-FIXTURE-REVIEW-CORRECTION-01.md`; the full-span candidate was removed and a test now asserts character index 2 is uncovered.
+- Corrected exact-HEAD rerun [47511965900](https://github.com/xinghunbuxiu/nca/actions/runs/47511965900) was queued at this note. Do not treat the corrected incomplete-inventory case as verified until that run passes.
+- The all-abstain baseline on the intended fixture scores 1/5 correct (0.20): it correctly abstains on the one incomplete case but also abstains on all four complete cases (coverage 0.0). No S0/S1/S2 comparison or learner result yet. Final-heldout remains sealed.
