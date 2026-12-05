@@ -6,6 +6,7 @@ candidate hypothesis store and its public occurrence-scoped evidence.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from collections.abc import Sequence, Mapping
 from nca.segmentation03_hypotheses import CandidateHypothesisStore
 from nca.segmentation03_interaction import Inquiry
 
@@ -22,12 +23,29 @@ _DECISIVE = {"SUPPORTED_HERE", "REJECTED_HERE"}
 
 
 def select_maximum_overlap_inquiry(
-    store: CandidateHypothesisStore, inquiry_id: str
+    store: CandidateHypothesisStore, inquiry_id: str,
+    prior_inquiries: Sequence[Mapping] = (),
 ) -> InquirySelection:
     if not isinstance(store, CandidateHypothesisStore):
         raise ValueError("store must be CandidateHypothesisStore")
     if not isinstance(inquiry_id, str) or not inquiry_id.strip():
         raise ValueError("inquiry_id must be non-empty")
+
+    if isinstance(prior_inquiries, (str, bytes)) or not isinstance(prior_inquiries, Sequence):
+        raise ValueError("prior_inquiries must be a sequence of inquiry records")
+    asked_occurrences = set()
+    for record in prior_inquiries:
+        if not isinstance(record, Mapping):
+            raise ValueError("prior inquiry records must be mappings")
+        required = {"candidate_id", "observation_id", "start", "end"}
+        if not required.issubset(record):
+            raise ValueError("prior inquiry record is missing occurrence binding")
+        key = (record["candidate_id"], record["observation_id"],
+               record["start"], record["end"])
+        if (not isinstance(key[0], str) or not isinstance(key[1], str)
+                or type(key[2]) is not int or type(key[3]) is not int):
+            raise ValueError("prior inquiry occurrence binding is invalid")
+        asked_occurrences.add(key)
 
     occurrences = store.occurrences()
     if not occurrences:
@@ -39,6 +57,11 @@ def select_maximum_overlap_inquiry(
             row.candidate_id, row.observation_id, row.start, row.end
         )
         if status["status"] in _DECISIVE:
+            continue
+        occurrence_key = (
+            row.candidate_id, row.observation_id, row.start, row.end
+        )
+        if occurrence_key in asked_occurrences:
             continue
         overlapping = [
             other for other in occurrences
@@ -68,6 +91,10 @@ def select_maximum_overlap_inquiry(
         ]
         if not unresolved:
             reason = "ALL_CANDIDATE_OCCURRENCES_HAVE_DECISIVE_EVIDENCE"
+        elif all((
+            row.candidate_id, row.observation_id, row.start, row.end
+        ) in asked_occurrences for row in unresolved):
+            reason = "ALL_UNRESOLVED_OCCURRENCES_ALREADY_ASKED"
         elif not any(
             other.observation_id == row.observation_id
             and other.start < row.end and row.start < other.end
