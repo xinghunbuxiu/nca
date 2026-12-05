@@ -380,3 +380,15 @@ See [SEGMENTATION-03-RAW-PROPOSER-GATE-01.md](SEGMENTATION-03-RAW-PROPOSER-GATE-
 
 ### Next
 Freeze this proposer as the first executable baseline. Next design and test an occurrence-level evidence/feedback revision cycle that can distinguish the same surface in different contexts, retain overlap and conflict, and preserve every revision. Do not tune against final-heldout.
+
+
+## SEGMENTATION-03 occurrence-scoped revision cycle — gate passed (2026-12-05)
+
+- Permanent report: `SEGMENTATION-03-REVISION-CYCLE-GATE-01.md`.
+- Added `CandidateRevisionJournal`: each occurrence feedback transition records before/after status, candidate ID, source event, previous revision digest, resulting store digest, and a hash-chained revision digest. Restore replays the append-only event sequence and rejects tampering.
+- Exact workflow: [47493302109](https://github.com/xinghunbuxiu/nca/actions/runs/47493302109), job 145590686825, tested commit `1984e6d42d2df9fb79c211ebcea57fb7e22c2253`; 79/79 tests passed and the revision-cycle experiment runner completed.
+- Controlled synthetic feedback: same surface `山海风` is SUPPORTED_HERE in one occurrence and REJECTED_HERE in another, producing CONTEXT_DEPENDENT; contradictory feedback on one occurrence produces CONFLICT without deleting prior events/evidence. Snapshot replay is identical.
+- This validates evidence bookkeeping and replay only. Feedback is explicitly supplied, not autonomously inferred. No segmentation accuracy or semantic learning claim. Final-heldout remains sealed.
+
+### Current focus
+Specify and test the occurrence decision layer over overlapping hypotheses: multiple candidates, locally supported unit, conflict, and UNKNOWN must remain distinguishable. Do not globally promote a surface based on one occurrence. Do not open final-heldout yet.
