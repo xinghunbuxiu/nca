@@ -10,6 +10,7 @@ from nca.segmentation01_fixture_v2 import Segmentation01Fixture
 def _training_substring_statistics(
     fixture: Segmentation01Fixture, min_length: int = 1, max_length: int = 5,
 ) -> tuple[Counter[str], dict[str, set[str]]]:
+    """Count every raw substring, including context fragments and cross-boundary noise."""
     counts: Counter[str] = Counter()
     observers: dict[str, set[str]] = defaultdict(set)
     for row in fixture.training.observations:
