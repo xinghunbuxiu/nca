@@ -1,7 +1,7 @@
 # SEGMENTATION-06 Source Reliability Calibration Gate 01
 
 Date: 2026-12-05
-Status: IMPLEMENTED — CI verification pending
+Status: PASS — calibration-estimator behavior only
 
 ## Research question
 
@@ -21,6 +21,13 @@ Added `nca/segmentation06_source_calibration.py`, eight tests, and a determinist
 ## Synthetic sanity case
 
 With Beta(1,1) prior, source-A has two correct and one incorrect calibration responses, producing Beta(3,2), posterior mean 0.6. Source-B has one correct response, producing Beta(2,1). Both are assigned to one correlation group and therefore cannot silently be multiplied as independent likelihoods.
+
+## Exact-head CI
+
+Exact code/test HEAD: `f371ed2edf15fc19925698d5ccc11cdc233e609d`.
+
+- Push workflow [47525359636](https://github.com/xinghunbuxiu/nca/actions/runs/47525359636), job `145690620458`: SUCCESS; SEGMENTATION-06 tests and runner completed.
+- PR workflow [47525363687](https://github.com/xinghunbuxiu/nca/actions/runs/47525363687), job `145690632060`: SUCCESS, **166/166 tests passed**; all 22 workflow steps completed.
 
 ## Critical limitations
 
