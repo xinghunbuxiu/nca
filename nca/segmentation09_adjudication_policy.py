@@ -31,6 +31,54 @@ def _validate_estimates(estimates: Mapping) -> None:
             raise ValueError("invalid calibration_status")
 
 
+def select_from_target_worker_output(
+    public_target_observations: Sequence[Mapping],
+    target_worker_result: Mapping,
+    source_estimates: Mapping,
+    *,
+    budget: int,
+    already_adjudicated: Sequence[str] = (),
+    pending_ids: Sequence[str] = (),
+    max_per_context: int = 1,
+) -> dict:
+    """Join raw public text to SEGMENTATION-07 worker response patterns by ID."""
+    if not isinstance(target_worker_result, Mapping) or not isinstance(target_worker_result.get("observations"), list):
+        raise ValueError("invalid SEGMENTATION-07 target worker result")
+    raw_by_id = {}
+    for row in public_target_observations:
+        if not isinstance(row, Mapping) or set(row) != {"target_id", "context_id", "raw_text"}:
+            raise ValueError("invalid public target observation")
+        target_id = row["target_id"]
+        if not isinstance(target_id, str) or not target_id or target_id in raw_by_id:
+            raise ValueError("invalid or duplicate public target ID")
+        raw_by_id[target_id] = row
+    worker_by_id = {}
+    for row in target_worker_result["observations"]:
+        if not isinstance(row, Mapping) or set(row) != {"target_id", "context_id", "response_pattern", "status"}:
+            raise ValueError("invalid target worker observation")
+        target_id = row["target_id"]
+        if not isinstance(target_id, str) or not target_id or target_id in worker_by_id:
+            raise ValueError("invalid or duplicate target worker ID")
+        worker_by_id[target_id] = row
+    if set(raw_by_id) != set(worker_by_id):
+        raise ValueError("public target and target worker IDs do not match")
+    joined = []
+    for target_id in sorted(raw_by_id):
+        raw, worker = raw_by_id[target_id], worker_by_id[target_id]
+        if raw["context_id"] != worker["context_id"]:
+            raise ValueError("target context mismatch")
+        joined.append({
+            "target_id": target_id,
+            "context_id": raw["context_id"],
+            "raw_text": raw["raw_text"],
+            "response_pattern": worker["response_pattern"],
+        })
+    return select_adjudication_queries(
+        joined, source_estimates, budget=budget,
+        already_adjudicated=already_adjudicated, pending_ids=pending_ids,
+        max_per_context=max_per_context,
+    )
+
 def select_adjudication_queries(
     target_observations: Sequence[Mapping],
     source_estimates: Mapping,
