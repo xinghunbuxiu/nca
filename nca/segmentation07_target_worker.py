@@ -6,8 +6,7 @@ import sys
 ALLOWED_RESPONSES = {"UNIT", "NOT_UNIT", "UNSURE"}
 
 
-def main():
-    payload = json.load(sys.stdin)
+def validate_target_payload(payload):
     if not isinstance(payload, dict) or set(payload) != {
         "schema_version", "target_observations", "source_reliability"
     } or payload["schema_version"] != 1:
@@ -39,8 +38,7 @@ def main():
         for response in row["responses"]:
             if not isinstance(response, dict) or set(response) != {"source_id", "response"}:
                 raise ValueError("invalid target response schema")
-            source = response["source_id"]
-            answer = response["response"]
+            source, answer = response["source_id"], response["response"]
             if source not in estimates or answer not in ALLOWED_RESPONSES:
                 raise ValueError("unknown source or invalid target response")
             observed.append({"source_id": source, "response": answer,
@@ -53,11 +51,15 @@ def main():
         output.append({"target_id": row["target_id"], "context_id": row["context_id"],
                        "response_pattern": observed, "status": status})
     digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
-    json.dump({"schema_version": 1, "target_digest": digest,
-               "target_count": len(output), "observations": output,
-               "calibration_labels_received": False, "target_labels_received": False,
-               "majority_vote_used": False, "posterior_target_decision_made": False},
-              sys.stdout, sort_keys=True)
+    return {"schema_version": 1, "target_digest": digest,
+            "target_count": len(output), "observations": output,
+            "calibration_labels_received": False, "target_labels_received": False,
+            "majority_vote_used": False, "posterior_target_decision_made": False}
+
+
+def main():
+    payload = json.load(sys.stdin)
+    json.dump(validate_target_payload(payload), sys.stdout, sort_keys=True)
     return 0
 
 
