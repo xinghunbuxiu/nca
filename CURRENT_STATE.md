@@ -1119,3 +1119,13 @@ Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It e
 - Results: 14 candidate types; 165 occurrence/evidence records; validation inventory 8 TP / 6 FP / 0 FN; P=0.571, R=1.000, F1=0.727. This ties the frozen candidate-discovery-01 baseline and does not improve it.
 - The result validates the proposer process path and proposal schema only. It does not establish occurrence segmentation or semantic learning. Final-heldout remains sealed.
 - Next: occurrence-level feedback and evidence revision, preserving same-surface context dependence, overlapping hypotheses, conflicts, and append-only history.
+
+
+## SEGMENTATION-03 revision journal — CI passed (2026-12-05)
+
+- Added `nca/segmentation03_revision.py`: append-only, hash-chained occurrence feedback revisions with before/after status, source feedback, prior revision digest, hypothesis-store digest, and replay verification.
+- Added seven tests and a controlled revision-cycle runner using raw synthetic observations and explicit feedback.
+- Exact workflow [47493302109](https://github.com/xinghunbuxiu/nca/actions/runs/47493302109), job 145590686825, tested commit `1984e6d42d2df9fb79c211ebcea57fb7e22c2253`: 79/79 tests passed; all gate steps completed.
+- Same surface can be supported in one context and rejected in another (CONTEXT_DEPENDENT); contradictory feedback on the same occurrence becomes CONFLICT. Snapshot replay is identical. All events remain recorded.
+- This is a feedback evidence/replay protocol, not autonomous learning. No gold labels or final-heldout used; no semantic or segmentation claim.
+- Next: a distinct occurrence decision layer that preserves multiple hypotheses and returns supported/conflict/UNKNOWN without globalizing one occurrence's feedback.
