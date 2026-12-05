@@ -1217,3 +1217,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - All five new metric tests passed. Synthetic check: two-option answer capacity 1 bit, four-option capacity 2 bits, while both synthetic posterior updates reduce uncertainty by 1 bit. Answer capacity and measured posterior information gain remain distinct.
 - This is a metric implementation gate only, not a real strategy comparison or learning result. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`.
 - Next: validation-only fixture must distinguish complete inventories, registered-but-untilable inventories, ambiguity, and same-surface context dependence; compare S0/S1/S2 without exposing evaluator labels. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 validation fixture — corrected fixture CI pending
+
+- Five synthetic validation cases cover multiple valid segmentations, context-dependent same-surface boundaries, unique segmentation, and incomplete inventory. Public learner payload contains only opaque IDs, raw text, candidate spans/surfaces, and local evidence IDs.
+- Initial fixture CI [47511777989](https://github.com/xinghunbuxiu/nca/actions/runs/47511777989): 137/137 passed. Process-isolated evaluator CI [47511894219](https://github.com/xinghunbuxiu/nca/actions/runs/47511894219): 138/138 passed; private gold arrives over a dedicated inherited pipe, predictions over stdin, and only aggregate metrics are returned. Not an OS sandbox.
+- A later design review found the first incomplete-inventory case accidentally contained a full-span candidate. The original test result is retained, and the correction is documented in `SEGMENTATION-04-FIXTURE-REVIEW-CORRECTION-01.md`. Removed that candidate and added an explicit uncovered-character assertion.
+- Corrected rerun [47511965900](https://github.com/xinghunbuxiu/nca/actions/runs/47511965900) was queued at this update. Await exact run completion before marking the corrected fixture passed.
+- All-abstain baseline: 1/5 correct; incomplete inventory correctly abstained 1/1, but complete-case coverage 0.0. This demonstrates caution, not problem-solving. S0/S1/S2 comparison is not yet run. Final-heldout remains sealed.
