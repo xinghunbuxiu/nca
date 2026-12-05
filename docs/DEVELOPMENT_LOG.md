@@ -1360,3 +1360,10 @@ Added a distinct evaluator subprocess to compare calibration estimates with retr
 Seven tests and a synthetic runner cover stable, degraded, and improved source profiles, small-sample caution, aggregate-only output, target-gold isolation, calibration posterior immutability, correlation warnings, and disjoint calibration/target IDs and contexts. CI wiring is updated; exact-head verification pending.
 
 Scientific limit: target correctness drift is not identifiable from unlabelled response distributions alone. A changed response distribution can reflect task/context mix or ambiguity rather than source reliability. The retrospective evaluator can see discrepancy only because it receives independently adjudicated target gold. This is not unsupervised drift detection, online source trust adaptation, or autonomous language learning. Process/API separation is not an OS sandbox; final-heldout remains sealed. Report: SEGMENTATION-08-CALIBRATION-TRANSFER-DRIFT-AUDIT-01.md.
+
+
+### 2026-12-05 — SEGMENTATION-08 adapter correction and exact-head verification
+
+The first CI run failed 8/183 tests because the coordinator passed the complete target-worker observation object into the evaluator, whose strict allowlist accepted only target_id and response_pattern. Archived the failure in SEGMENTATION-08-CI-FAILURE-01.md and corrected the adapter to project only those two fields. Corrected PR workflow [47537437214](https://github.com/xinghunbuxiu/nca/actions/runs/47537437214), job 145727908122, passed **183/183 tests** and all 24 workflow steps.
+
+The six-case synthetic runner reports stable source calibration mean 0.833 vs target accuracy 1.000 (gap +0.167); degraded 0.917 vs 0.500 (gap -0.417); improved 0.250 vs 1.000 (gap +0.750). These are descriptive results from six target cases per source, not statistically conclusive estimates. The low-sample test correctly warns at three answers. Target gold remained evaluator-only and aggregate output omitted per-example correctness. No final-heldout data was accessed. No unsupervised drift detection or autonomous learning claim is made.
