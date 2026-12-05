@@ -1,7 +1,7 @@
 # SEGMENTATION-03 Information-Aware Inquiry Metrics — Gate 01
 
 Date: 2026-12-05
-Status: CI PENDING
+Status: PASS (metric implementation and synthetic sanity only)
 
 ## Scope
 
@@ -35,6 +35,9 @@ This checks bookkeeping only. The answer-capacity values are interface upper bou
 
 ## CI
 
-The exact-HEAD Push workflow was triggered by commit `97d2e02e436b94afdef4d4e4be28b8c642f720b6`; run [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011). Status at report creation: queued. Do not claim a pass until the run is inspected.
+- Push workflow [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011), job `145638018961`: SUCCESS, **131/131 tests passed**.
+- PR workflow [47508464005](https://github.com/xinghunbuxiu/nca/actions/runs/47508464005), job `145638028168`: SUCCESS.
+- All 18 experiment steps completed, including the new metric sanity runner.
+- The five new focused tests all passed: entropy/capacity, S2-vs-S1 bookkeeping, abstention, false certainty, and invalid input rejection.
 
 Final-heldout remains sealed.
