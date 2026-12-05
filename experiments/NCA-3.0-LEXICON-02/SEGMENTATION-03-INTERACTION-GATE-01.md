@@ -1,7 +1,7 @@
 # SEGMENTATION-03 Interaction Protocol Gate 01
 
 Date: 2026-12-05  
-Status: IMPLEMENTED; CI RESULT PENDING
+Status: PASS — exact workflow verified
 
 ## Research question
 
@@ -22,7 +22,7 @@ Can an inquiry be committed before a teacher response is available, and can that
 
 ## Controlled tests
 
-The test suite covers commit-before-answer, exact-occurrence updates, same-surface context isolation, conflict preservation, UNSURE, duplicate IDs, invalid spans, evidence scope, malformed response references, sequence checks, and snapshot tamper detection.
+The exact workflow [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`; all steps succeeded. The test suite ran 97/97 tests, including commit-before-answer, exact-occurrence updates, same-surface context isolation, conflict preservation, UNSURE, duplicate IDs, invalid spans, evidence scope, malformed response references, sequence checks, and snapshot tamper detection.
 
 The synthetic runner demonstrates one inquiry followed by a controlled public teacher response. It verifies that only the addressed occurrence changes and that checkpoint replay is identical.
 
