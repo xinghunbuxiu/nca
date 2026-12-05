@@ -1376,3 +1376,10 @@ Implemented a deterministic query-triage baseline for choosing which target obse
 The independent adjudicator receives only the raw expression, target ID, and neutral task prompt; source identities, responses, reliability estimates, ranking scores, and reason codes are withheld. Nine tests cover priority behavior, correlation-group deduplication, blind packet contents, budget/context diversity, repeat suppression, deterministic ties, and invalid inputs. CI wiring includes the tests and synthetic runner; exact-head verification pending.
 
 Scientific limit: this is an explicit heuristic, not an expected-information-gain calculation, probability of error, learned query policy, or proof that selected samples maximize calibration improvement. This stage does not ingest adjudication answers or update source reliability. Final-heldout remains sealed. Report: SEGMENTATION-09-BUDGETED-BLIND-ADJUDICATION-POLICY-01.md.
+
+
+### 2026-12-05 — SEGMENTATION-09 exact-head CI verification
+
+The SEGMENTATION-09 policy and synthetic runner passed exact-head Push [47539294987](https://github.com/xinghunbuxiu/nca/actions/runs/47539294987) and PR [47539300946](https://github.com/xinghunbuxiu/nca/actions/runs/47539300946), both **192/192 tests**. Budget-2 runner selected obs-02 and obs-03 based on disagreement, UNSURE responses, calibration uncertainty, and uncalibrated-source presence. Adjudicator packets contained raw text, target ID, and neutral prompt only.
+
+The first workflow wiring edit duplicated the YAML body and generated a failed no-job run. It is archived in SEGMENTATION-09-CI-FAILURE-01.md; the workflow was reconstructed and corrected runs passed. No human adjudication or posterior update has occurred. The gate establishes a deterministic query-selection baseline only, not optimal information gain or learned source trust. Final-heldout remains sealed.
