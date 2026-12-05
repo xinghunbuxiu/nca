@@ -100,7 +100,6 @@ class HiddenSegmentation02Evaluator:
         uf1 = 2*up*ur/(up+ur) if up+ur else 0.0
         unknown_fp_spans = sum(1 for oid, _ in predicted if oid in unknown_ids)
         known_coverage = sum(1 for oid in known_ids if not abstentions.get(oid, False))
-        canary_leak = 0
         return {
             "metric": "segmentation02_three_way_v1",
             "split": split,
@@ -116,9 +115,9 @@ class HiddenSegmentation02Evaluator:
             "unknown_tp": unknown_tp, "unknown_fp": unknown_fp, "unknown_fn": unknown_fn,
             "unknown_precision": up, "unknown_recall": ur, "unknown_f1": uf1,
             "known_case_count": len(known_ids), "known_case_coverage": known_coverage,
-            "known_false_abstentions": unknown_fp,
+            "false_abstention_count": unknown_fp,
             "unknown_expression_false_positive_spans": unknown_fp_spans,
-            "gold_labels_disclosed": 0, "canary_hits": canary_leak,
+            "gold_labels_disclosed": 0,
         }
 
 
