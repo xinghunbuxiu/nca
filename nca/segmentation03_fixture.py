@@ -132,8 +132,8 @@ def audit_segmentation03_fixture(fixture:Segmentation03Fixture)->dict:
     if id_overlap or family_overlap: raise ValueError("split overlap")
     # Confirm same raw substring has distinct hidden roles in validation.
     validation_gold=[r for r in records if r.split=="validation"]
-    single=next(r for r in validation_gold if r.family_id.endswith("ambiguous-single"))
-    cross=next(r for r in validation_gold if r.family_id.endswith("ambiguous-cross"))
+    single=next(r for r in validation_gold if r.family_id.endswith("-single"))
+    cross=next(r for r in validation_gold if r.family_id.endswith("-cross"))
     single_text=next(o.text for o in fixture.validation.observations if o.observation_id==single.observation_id)
     cross_text=next(o.text for o in fixture.validation.observations if o.observation_id==cross.observation_id)
     single_surface=single_text[single.target_spans[0][0]:single.target_spans[0][1]]
