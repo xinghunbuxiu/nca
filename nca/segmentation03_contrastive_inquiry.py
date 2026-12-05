@@ -87,8 +87,10 @@ class ContrastiveInquiryProtocol:
                 or inquiry.region_end <= inquiry.region_start
                 or inquiry.region_end > len(text)):
             raise ValueError("inquiry region must be a valid in-range span")
-        if not isinstance(inquiry.alternatives, tuple) or len(inquiry.alternatives) < 2:
-            raise ValueError("at least two explicit alternatives are required")
+        if (not isinstance(inquiry.alternatives, tuple)
+                or len(inquiry.alternatives) < 2
+                or any(not isinstance(x, SegmentationAlternative) for x in inquiry.alternatives)):
+            raise ValueError("at least two typed explicit alternatives are required")
 
         alternative_ids = [x.alternative_id for x in inquiry.alternatives]
         if (any(not isinstance(x, str) or not x.strip() for x in alternative_ids)
@@ -106,8 +108,9 @@ class ContrastiveInquiryProtocol:
         referenced = set()
         normalized_alternatives = []
         for alternative in inquiry.alternatives:
-            if not isinstance(alternative.spans, tuple) or not alternative.spans:
-                raise ValueError("each segmentation alternative must contain spans")
+            if (not isinstance(alternative.spans, tuple) or not alternative.spans
+                    or any(not isinstance(x, ContrastiveSpan) for x in alternative.spans)):
+                raise ValueError("each segmentation alternative must contain typed spans")
             spans = sorted(alternative.spans, key=lambda x: (x.start, x.end, x.candidate_id))
             cursor = inquiry.region_start
             normalized_spans = []
@@ -120,7 +123,9 @@ class ContrastiveInquiryProtocol:
                     raise ValueError("alternative contains an unregistered or out-of-region span")
                 if span.start != cursor:
                     raise ValueError("each alternative must tile the region without gaps or overlap")
-                if not span.evidence_ids or len(set(span.evidence_ids)) != len(span.evidence_ids):
+                if (not isinstance(span.evidence_ids, tuple) or not span.evidence_ids
+                        or any(not isinstance(x, str) or not x.strip() for x in span.evidence_ids)
+                        or len(set(span.evidence_ids)) != len(span.evidence_ids)):
                     raise ValueError("each proposed span requires unique evidence IDs")
                 available = set(row.discovery_evidence_ids)
                 available.update(store.occurrence_status(
@@ -172,6 +177,9 @@ class ContrastiveInquiryProtocol:
                         if x["inquiry_id"] == response.inquiry_id), None)
         if inquiry is None:
             raise ValueError("response requires a previously committed inquiry")
+        if (not isinstance(response.selected_alternative_id, str)
+                or not response.selected_alternative_id):
+            raise ValueError("selected_alternative_id must be a non-empty string")
         if not response.source_id:
             raise ValueError("response source_id must be non-empty")
         if (type(response.sequence) is not int
