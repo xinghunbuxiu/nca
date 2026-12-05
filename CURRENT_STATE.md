@@ -1273,12 +1273,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Next: design a calibration/target separation experiment for source reliability, with calibration labels isolated from target inference and correlated-source assumptions made explicit. Final-heldout remains sealed.
 
 
-## SEGMENTATION-06 source reliability calibration — implementation added, CI pending
+## SEGMENTATION-06 source reliability calibration — verified (2026-12-05)
 
 - Added `nca/segmentation06_source_calibration.py`, eight tests, and `experiments/run_segmentation06_source_calibration.py`.
-- Calibration-only Beta-Binomial estimator uses an explicit positive Beta prior and independently adjudicated per-source outcomes. Zero-sample sources retain the prior and are marked UNCALIBRATED.
+- Calibration-only Beta-Binomial estimator uses an explicit positive Beta prior and adjudicated per-source outcomes. Zero-sample sources retain the prior and are marked UNCALIBRATED.
 - Reports posterior alpha/beta, mean, variance, and a clipped normal-approximation 95% band (not an exact credible interval).
-- Explicit correlation groups prevent silent independence assumptions: shared groups are marked and warned against likelihood multiplication; unique group IDs are not proof of independence.
+- Shared correlation groups are explicitly marked; likelihood multiplication across members is warned against. Unique group IDs are not proof of independence.
 - Rejects duplicate calibration IDs, unknown sources, invalid priors, and non-CalibrationRecord inputs. Target evidence is not accepted by this estimator API.
+- Exact code/test HEAD `f371ed2edf15fc19925698d5ccc11cdc233e609d`: Push [47525359636](https://github.com/xinghunbuxiu/nca/actions/runs/47525359636), job 145690620458, SUCCESS; PR [47525363687](https://github.com/xinghunbuxiu/nca/actions/runs/47525363687), job 145690632060, SUCCESS, **166/166 tests passed**. All 22 workflow steps completed.
 - This is not yet a secure calibration/target process boundary, target posterior aggregator, source drift model, or linguistic decision policy. Python type checks are not a security boundary. No final-heldout data was accessed.
-- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`. Exact-head CI pending.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`.
