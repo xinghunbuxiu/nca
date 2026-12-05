@@ -929,3 +929,14 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Learner protocol probe runs as a separate process and receives only raw training observations plus unlabeled held-out observations. Public schema allowlist passed; extra inherited file descriptors: none.
 - Probe emits empty predictions and explicitly reports learning_implemented=false. This validates the process input contract, not learning.
 - Evaluator is started after learner probe exits; gold pipe is never passed to learner process. Both are separate processes, but same-UID OS-level hostile-code isolation is not provided.
+
+
+## NCA-3.0-LEXICON-02 / SEGMENTATION-01 — design opened (2026-12-05)
+
+- Design record: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-01-DESIGN.md`.
+- Audit baseline HEAD: `9f699f8c9d2713e666b791bd0a6ba6117d837bed`; learner public-input protocol gate remains 21/21 tests at code commit `5b556b86ab157e7cf6aba4a854a5d1e9aa8af587`.
+- Fixture v1 audit: four hidden surface forms, each exactly two characters; each appears four times in training and three times in held-out. This validates a narrow repeated-fragment projection setup, not open-vocabulary segmentation, variable-length boundary induction, or natural Chinese segmentation.
+- Decision: preserve v1 unchanged as the protocol baseline. Design fixture v2 with variable-length units, high-frequency cross-boundary distractors, overlapping prefixes/suffixes, unseen units, group-isolated contexts, and held-out recombinations. Score exact spans, character boundaries, candidate ranking, coverage, and UNKNOWN behavior against frequency/fixed-length/longest-match baselines.
+- Design document commit: `d1e7dcd20cda73638136dc338ccd9bbc96d86574`.
+- No learner or fixture-v2 implementation yet. No learning-capability result claimed. PR #42 remains open, draft, and unmerged.
+- Exact-commit Actions result for the design-only commit was not available at the time of this record; do not claim CI pass for this commit.
