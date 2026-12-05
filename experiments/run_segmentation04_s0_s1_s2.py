@@ -1,6 +1,7 @@
 """Run controlled S0/S1/S2 comparison on the five validation cases only."""
 from __future__ import annotations
 from collections import Counter
+from math import log2
 from nca.segmentation04_fixture import generate_segmentation04_validation_fixture, public_payload
 from nca.segmentation04_oracle_process import query_segmentation04_oracle
 from nca.segmentation04_process import evaluate_segmentation04_predictions
@@ -43,7 +44,7 @@ def main():
             "inquiry_count": len(inquiries),
             "remaining_inquiries": len(remaining),
             "response_option_capacity_bits": sum(
-                1.0 if x["question"] == "IS_THIS_EXACT_OCCURRENCE_A_UNIT"
+                log2(3) if x["question"] == "IS_THIS_EXACT_OCCURRENCE_A_UNIT"
                 else x["answer_capacity_bits"] for x in inquiries
             ),
         }
