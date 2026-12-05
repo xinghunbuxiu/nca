@@ -1,7 +1,7 @@
 # SEGMENTATION-10 Append-only Independent Adjudication Ledger 01
 
 Date: 2026-12-05
-Status: IMPLEMENTED — exact-head CI pending
+Status: PASS — synthetic append-only evidence ledger gate only
 
 ## Research question
 
@@ -23,3 +23,14 @@ This stage does not convert adjudicator responses into trusted calibration label
 ## Validation
 
 Synthetic tests cover inquiry digest binding, unknown inquiry/invalid answer rejection, duplicate adjudicator rejection, conflict retention, UNSURE, non-promotion of agreement, hash-chain tampering, manifest tampering, and duplicate event IDs. No real human feedback or final-heldout data is used.
+
+
+## Exact-head CI verification
+
+Corrected code/test/workflow head: 916b1c295b560fdfdba21ee0358302f3c93c8fea.
+
+- Push workflow [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811): SUCCESS, **202/202 tests passed**.
+- PR workflow [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825): SUCCESS, **202/202 tests passed**.
+- Synthetic runner appended three events. Two independent reviewers disagreed on one inquiry, which remained CONFLICT; a separate UNSURE answer remained UNKNOWN. The hash chain validated.
+- No response was promoted to trusted gold, and SEGMENTATION-06 calibration was not updated.
+- Final-heldout remains sealed. This gate validates protocol mechanics, not adjudicator competence or truth.
