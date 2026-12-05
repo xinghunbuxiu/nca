@@ -1367,3 +1367,12 @@ Scientific limit: target correctness drift is not identifiable from unlabelled r
 The first CI run failed 8/183 tests because the coordinator passed the complete target-worker observation object into the evaluator, whose strict allowlist accepted only target_id and response_pattern. Archived the failure in SEGMENTATION-08-CI-FAILURE-01.md and corrected the adapter to project only those two fields. Corrected PR workflow [47537437214](https://github.com/xinghunbuxiu/nca/actions/runs/47537437214), job 145727908122, passed **183/183 tests** and all 24 workflow steps.
 
 The six-case synthetic runner reports stable source calibration mean 0.833 vs target accuracy 1.000 (gap +0.167); degraded 0.917 vs 0.500 (gap -0.417); improved 0.250 vs 1.000 (gap +0.750). These are descriptive results from six target cases per source, not statistically conclusive estimates. The low-sample test correctly warns at three answers. Target gold remained evaluator-only and aggregate output omitted per-example correctness. No final-heldout data was accessed. No unsupervised drift detection or autonomous learning claim is made.
+
+
+### 2026-12-05 — SEGMENTATION-09 budgeted blind adjudication policy
+
+Implemented a deterministic query-triage baseline for choosing which target observations should receive scarce independent adjudication. The score sums four bounded, equal-weight components: determinate-source disagreement, UNSURE fraction, mean posterior standard deviation across distinct correlation groups, and uncalibrated-source fraction. It enforces a query budget, one query per context by default, skips already-adjudicated/pending observations, and uses stable ID tie-breaking.
+
+The independent adjudicator receives only the raw expression, target ID, and neutral task prompt; source identities, responses, reliability estimates, ranking scores, and reason codes are withheld. Nine tests cover priority behavior, correlation-group deduplication, blind packet contents, budget/context diversity, repeat suppression, deterministic ties, and invalid inputs. CI wiring includes the tests and synthetic runner; exact-head verification pending.
+
+Scientific limit: this is an explicit heuristic, not an expected-information-gain calculation, probability of error, learned query policy, or proof that selected samples maximize calibration improvement. This stage does not ingest adjudication answers or update source reliability. Final-heldout remains sealed. Report: SEGMENTATION-09-BUDGETED-BLIND-ADJUDICATION-POLICY-01.md.
