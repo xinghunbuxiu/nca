@@ -154,7 +154,7 @@ class Segmentation03ContrastiveInquiryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unregistered"):
             protocol.commit(bad)
 
-    def test_rejects_uncovered_registered_candidate_and_invalid_tiling(self):
+    def test_rejects_unregistered_span_before_tiling(self):
         protocol = make_protocol()
         bad_alt = SegmentationAlternative("two-units", (
             ContrastiveSpan("left", 0, 2, ("ev-left",)),
@@ -165,8 +165,18 @@ class Segmentation03ContrastiveInquiryTests(unittest.TestCase):
             bad.inquiry_id, bad.observation_id, 0, 4, bad.question,
             (bad.alternatives[0], bad_alt), bad.uncertainty_reason,
         )
-        with self.assertRaisesRegex(ValueError, "tile the region"):
+        with self.assertRaisesRegex(ValueError, "unregistered"):
             protocol.commit(bad)
+
+    def test_rejects_registered_candidate_omitted_from_all_alternatives(self):
+        store = CandidateHypothesisStore(OBSERVATIONS)
+        store.add_occurrence("whole", "opaque-region-01", 0, 4, ["ev-whole"])
+        store.add_occurrence("left", "opaque-region-01", 0, 2, ["ev-left"])
+        store.add_occurrence("right", "opaque-region-01", 2, 4, ["ev-right"])
+        store.add_occurrence("crossing-fragment", "opaque-region-01", 1, 3, ["ev-cross"])
+        protocol = ContrastiveInquiryProtocol(store)
+        with self.assertRaisesRegex(ValueError, "do not account for every"):
+            protocol.commit(make_inquiry())
 
     def test_rejects_evidence_from_another_occurrence(self):
         protocol = make_protocol()
