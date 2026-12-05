@@ -7,6 +7,7 @@ from nca.segmentation01_fixture_v2 import (
     audit_segmentation01_fixture,
     generate_segmentation01_fixture,
 )
+from nca.segmentation01_process_v2 import evaluate_segmentation01_in_isolated_process
 
 
 def main() -> None:
@@ -15,7 +16,7 @@ def main() -> None:
     empty_predictions = {
         row.observation_id: [] for row in fixture.heldout.observations
     }
-    baseline = fixture.evaluator.evaluate(empty_predictions)
+    baseline = evaluate_segmentation01_in_isolated_process(fixture, empty_predictions)
     report = {
         "experiment": "NCA-3.0-SEGMENTATION-01-FIXTURE-V2-DATA-GATE",
         "classification": "synthetic_fixture_and_aggregate_evaluator_gate; no learner",
@@ -45,7 +46,7 @@ def main() -> None:
             "Synthetic controlled materials only; not natural Chinese segmentation.",
             "No segmentation learner or lexical grounding learner is implemented.",
             "The data gate does not establish learning, understanding, or transfer.",
-            "This evaluator is an in-process fixture test; a separate evaluator worker protocol is still required.",
+            "The trusted harness transfers gold only to a separate evaluator worker; this is process separation, not an OS sandbox.",
         ],
     }
     report["all_passed"] = all(report["checks"].values())
