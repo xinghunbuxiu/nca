@@ -1307,3 +1307,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Fundamental limit: an unlabelled learner cannot identify correctness drift from response distribution alone. The evaluator's retrospective finding is possible only because it receives independently adjudicated target gold. This is not unsupervised drift detection or adaptive trust learning.
 - Process/API separation only, not an OS sandbox. The trusted coordinator handles target gold. Final-heldout remains sealed.
 - Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-08-CALIBRATION-TRANSFER-DRIFT-AUDIT-01.md.
+
+
+### SEGMENTATION-08 exact-head verification — passed (2026-12-05)
+
+- Initial failure preserved in SEGMENTATION-08-CI-FAILURE-01.md: evaluator schema rejected coordinator's extra target-worker fields; 8/183 tests failed. Coordinator adapter corrected to send only target_id/response_pattern.
+- Corrected PR workflow [47537437214](https://github.com/xinghunbuxiu/nca/actions/runs/47537437214), job 145727908122: SUCCESS, **183/183 tests passed**; all 24 steps completed, including SEGMENTATION-08.
+- Synthetic profiles: stable calibration mean 0.833 / target accuracy 1.000 / gap +0.167; degraded 0.917 / 0.500 / -0.417; improved 0.250 / 1.000 / +0.750. Six synthetic target cases per source; descriptive threshold only, not statistically conclusive.
+- Three-target-answer test returns INSUFFICIENT_TARGET_SAMPLE. Target gold is evaluator-only; no per-example correctness is returned. Calibration posterior remains unchanged by target stream.
+- PR #42 remains Draft/Open/Unmerged. Final-heldout remains sealed. This is retrospective synthetic validation, not unsupervised drift detection or autonomous learning.
