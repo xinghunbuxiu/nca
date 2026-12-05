@@ -1146,3 +1146,11 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INTERACTION-GATE-01.md`.
 
 - Exact workflow [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`: 97/97 tests passed; inquiry runner completed with exact-occurrence update, cross-context isolation, digest binding, and identical checkpoint replay. Final-heldout was not accessed.
+
+
+## SEGMENTATION-03 maximum-overlap inquiry policy — CI pending
+
+- Added `nca/segmentation03_inquiry_policy.py`, tests, and a controlled runner.
+- Policy deterministically selects the unresolved occurrence with the largest count of overlapping candidate hypotheses, requires local evidence, and abstains when no useful inquiry can be grounded. Tie-breaking is stable and independent of insertion order.
+- It emits a question proposal only; it does not generate teacher answers or inspect hidden labels. CI run must be checked before claiming a pass.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-POLICY-BASELINE-01.md`.
