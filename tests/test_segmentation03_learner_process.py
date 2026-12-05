@@ -33,6 +33,21 @@ class Segmentation03LearnerProcessTests(unittest.TestCase):
         self.assertTrue(result["validated_proposal"]["is_empty_proposal"])
         self.assertEqual(result["validated_proposal"]["candidate_count"], 0)
 
+
+    def test_raw_text_proposer_runs_through_process_contract(self):
+        observations = {
+            "a": "山海风来到海边",
+            "b": "山海风吹过山谷",
+            "c": "山海风记录远方",
+        }
+        result = run_proposal_learner(
+            observations,
+            [sys.executable, "-m", "nca.segmentation03_candidate_proposer_worker"],
+        )
+        surfaces = {row["surface"] for row in result["validated_proposal"]["candidates"]}
+        self.assertIn("山海风", surfaces)
+        self.assertGreater(result["validated_proposal"]["occurrence_count"], 0)
+
     def test_invalid_output_is_rejected(self):
         command = [
             sys.executable, "-c",
