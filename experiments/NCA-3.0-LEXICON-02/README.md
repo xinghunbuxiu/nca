@@ -442,3 +442,16 @@ Verify the exact CI run and all adversarial cases. Then freeze the deterministic
 ### Next experiment frozen
 
 - Design: `SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md` (commit `da66049a920503ad70652d3fb3ebf8e6811aa5c0`). Compare no inquiry, the existing candidate-local binary question, and a contrastive question over explicitly registered alternative segmentations. The new strategy must ground every alternative in local candidate evidence, abstain if alternatives are incomplete, and preserve UNSURE/conflict. Use validation only; final-heldout remains sealed. Do not change the existing candidate proposer or evidence lifecycle for this experiment.
+
+
+## SEGMENTATION-03 contrastive inquiry protocol — gate 01 passed
+
+- Added `nca/segmentation03_contrastive_inquiry.py`, focused tests, and a controlled runner. Contrastive alternatives must be made only from registered candidate occurrences, bind evidence IDs to exact spans, tile the queried region without gaps/overlap, and collectively account for every registered candidate occurrence in that region. If coverage cannot be established, the protocol rejects the inquiry rather than inventing a segmentation.
+- Responses select a listed alternative, `NONE_OF_THE_ABOVE`, or `UNSURE`; resulting judgments are appended occurrence-by-occurrence through the existing hash-chained revision journal. Contradictions remain CONFLICT, and feedback does not transfer to other contexts.
+- Push CI [47505695137](https://github.com/xinghunbuxiu/nca/actions/runs/47505695137), job `145629339847`, and PR CI [47505698723](https://github.com/xinghunbuxiu/nca/actions/runs/47505698723), job `145629351696`, both passed 126/126 tests; all 17 experiment steps succeeded. Report: `SEGMENTATION-03-CONTRASTIVE-INQUIRY-GATE-01.md`.
+- First failed CI [47505525296](https://github.com/xinghunbuxiu/nca/actions/runs/47505525296) remains archived in `SEGMENTATION-03-CONTRASTIVE-INQUIRY-CI-FAILURE-01.md`; it exposed a mismatched test expectation (the implementation correctly rejected an unregistered span first). The test was corrected without weakening validation.
+- Controlled runner: two alternatives, three grounded spans; UNKNOWN before response; SUPPORTED_LOCAL after one controlled synthetic selection; 1 candidate supported and 2 rejected; inquiry digest bound and checkpoint replay identical. The teacher answer was synthetic. This does not prove S2 is better than S1: a contrastive answer carries more information than a binary answer, so interaction counts are not information-equivalent. Natural question quality and autonomous learning remain NOT TESTED. Final-heldout remains sealed.
+
+### Next research step
+
+Build a separate validation fixture with complete and incomplete candidate inventories. Compare S0 no inquiry, S1 binary candidate-local inquiry, and S2 contrastive inquiry using information-aware metrics; S2 must abstain when its alternatives cannot be grounded or when the candidate inventory cannot form valid complete segmentations. Do not unseal final-heldout.
