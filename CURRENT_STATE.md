@@ -1100,3 +1100,8 @@ Define a learner-facing proposal contract: input is public raw training observat
 ### Next
 
 Build the SEGMENTATION-03 learner process adapter: send only public training observations; receive one JSON proposal; validate it against the exact input digest; then ingest it into the hypothesis store. First use a no-learning probe to test the boundary and confirm an empty proposal is handled as abstention. Do not call the probe a learner. Actual candidate generation follows as a separate implementation and must be compared with frozen validation baselines before final-heldout is opened.
+
+
+## 2026-12-05 — SEGMENTATION-03 learner process boundary
+
+Implemented `nca/segmentation03_learner_process.py`, a subprocess runner that passes only public observation IDs/raw text and an input digest, then validates the returned proposal. Added an empty-proposal protocol probe and process tests. This is not an OS sandbox and does not implement learning. The workflow test registration is updated, but the corresponding GitHub Actions result has not yet been verified; do not mark this gate PASS. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md`.
