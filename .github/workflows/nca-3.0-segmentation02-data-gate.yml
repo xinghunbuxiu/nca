@@ -187,3 +187,5 @@ jobs:
         run: python experiments/run_segmentation04_s0_s1_s2.py
       - name: Run SEGMENTATION-05 source-noise and disagreement stress gate
         run: python experiments/run_segmentation05_source_noise_stress.py
+      - name: Run SEGMENTATION-06 source calibration sanity experiment
+        run: python experiments/run_segmentation06_source_calibration.py
