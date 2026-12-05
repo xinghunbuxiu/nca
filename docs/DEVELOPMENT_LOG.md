@@ -1090,3 +1090,15 @@ A post-run audit found that the initial majority baseline was calculated from he
 - Longest-match is currently the strongest simple baseline. It still emits 24 false-positive spans overall and 6 on the two unseen-expression cases. A future candidate learner must be compared against this baseline, not merely against empty/fixed-length baselines.
 - These are controlled synthetic results only. No NCA learner has been implemented; no autonomous learning, natural Chinese segmentation, lexical meaning, or semantic understanding is established.
 - Code/test commit: `766b4aa208b49cfdd36154e2295a01422ccd5bc1`; workflow run: `47472564614`; workflow passed.
+
+
+## SEGMENTATION-01 candidate discovery 01 — first measured result (2026-12-05)
+
+- Added `nca/segmentation01_candidate_discovery.py`: raw substring enumeration (1–5 code points), repeated-observation evidence, left/right context diversity and entropy ranking. It receives only public raw training/held-out observations; no target spans, hidden labels, dictionary, tokenizer, pretrained model, or online LLM.
+- Candidate evidence is append-free/statistical in this first prototype; it is not a semantic model. Output candidates may overlap and are not final tokenization.
+- Candidate set (13): `风`, `海`, `山`, `山海`, `海风`, `山海风`, `记录`, `远方星河岸`, `风铃`, `青石桥`, `云杉林间`, `观察`, `查`. The context fragments (`记录`, `观察`, `查`) and subfragments (`风`, `海`) expose false candidate discovery.
+- Final gate: workflow run `47473064518`, commit `d4ed3b54bb11428e3d5d5d64b75b5e017e8f31f6`, 29/29 tests passed; fixture/evaluator gate `all_passed=true`.
+- Candidate discovery metrics on the fixed 10-case held-out split (16 gold spans): exact-span precision 0.381, recall 1.000, F1 0.552; boundary precision 0.571, recall 1.000, F1 0.727; 42 predicted spans, 26 false positives; 2 false-positive spans on the 2 unseen-expression cases. It did not abstain on any held-out case (`unknown_case_count=0`).
+- Strongest simple baseline remains longest-match: exact-span precision 0.400, recall 1.000, F1 0.571; boundary F1 0.571; 40 predicted spans, 24 false positives; 6 unseen-expression false positives.
+- Interpretation: candidate discovery improved boundary F1 and reduced unseen-expression false positives versus longest-match, but did not beat it on exact-span F1 and still overproduced context fragments. This is a useful partial result, not a pass for segmentation learning. The learner must improve candidate rejection/ambiguity handling and be retested without held-out tuning.
+- No semantic grounding or NCA core integration. Synthetic corpus only; no natural Chinese segmentation or understanding claim.
