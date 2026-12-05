@@ -362,3 +362,8 @@ Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger
 ## SEGMENTATION-03 learner process boundary
 
 See [SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md](SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md). The subprocess runner exposes only public observation IDs/raw text plus a digest and validates learner JSON output against the frozen proposal contract. Protocol probe emits an empty proposal only. CI status remains pending/unverified; no autonomous learning claim is made.
+
+
+## SEGMENTATION-03 first raw-text proposer
+
+See [SEGMENTATION-03-RAW-PROPOSER-GATE-01.md](SEGMENTATION-03-RAW-PROPOSER-GATE-01.md). A subprocess proposer now enumerates recurrent raw substrings with context-diversity thresholds, preserves overlaps, emits evidence IDs, and binds output to the public-input digest. It is a statistical substring candidate generator, not semantic learning. The train-only proposer / validation-inventory runner is registered in CI, but the matching Actions run has not been verified; no PASS or test count is claimed. Final-heldout remains sealed.
