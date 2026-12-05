@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from nca.segmentation01_baselines import (
     empty_baseline, fixed_length_baseline, frequency_baseline,
@@ -50,6 +51,22 @@ class Segmentation01BaselinesTests(unittest.TestCase):
         self.assertEqual(
             longest_match_baseline(self.fixture),
             longest_match_baseline(self.fixture),
+        )
+
+
+    def test_frequency_and_longest_match_ignore_training_order(self):
+        reordered = replace(
+            self.fixture,
+            training=replace(
+                self.fixture.training,
+                observations=tuple(reversed(self.fixture.training.observations)),
+            ),
+        )
+        self.assertEqual(
+            frequency_baseline(self.fixture), frequency_baseline(reordered)
+        )
+        self.assertEqual(
+            longest_match_baseline(self.fixture), longest_match_baseline(reordered)
         )
 
     def test_invalid_fixed_length_is_rejected(self):
