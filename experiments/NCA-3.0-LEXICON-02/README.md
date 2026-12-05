@@ -392,3 +392,16 @@ Freeze this proposer as the first executable baseline. Next design and test an o
 
 ### Current focus
 Specify and test the occurrence decision layer over overlapping hypotheses: multiple candidates, locally supported unit, conflict, and UNKNOWN must remain distinguishable. Do not globally promote a surface based on one occurrence. Do not open final-heldout yet.
+
+
+## SEGMENTATION-03 occurrence decision protocol — gate passed (2026-12-05)
+
+- Report: `SEGMENTATION-03-OCCURRENCE-DECISION-GATE-01.md`.
+- Added `OccurrenceDecisionEngine` to summarize overlapping candidate hypotheses for one exact region in one observation, preserving each candidate's local status and all overlaps.
+- Outcomes distinguish UNKNOWN, SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES, SUPPORTED_LOCAL, MULTIPLE_SUPPORTED, CONFLICT, and NO_SUPPORTED_CANDIDATE. No result globally promotes or rejects a surface.
+- CI: [47493687713](https://github.com/xinghunbuxiu/nca/actions/runs/47493687713), job 145591879042, tested commit `c4dea12598a39d85343ba41d2d1c45b370bd7285`; workflow succeeded and decision runner completed.
+- Controlled cases: UNKNOWN with no feedback; supported but alternatives unresolved; local support only after alternatives rejected; explicit conflict; same surface in another context remains UNKNOWN; multiple overlapping supported candidates remain multiple.
+- This validates deterministic decision semantics over supplied feedback, not autonomous cognition or semantic learning. Final-heldout remains sealed.
+
+### Next research boundary
+Do not keep expanding status enums. The next meaningful question is whether the system can obtain evidence through a minimal interaction/learning task: observe contrasts, generate a question or prediction, receive a response, and preserve the resulting evidence without preloading the answer.
