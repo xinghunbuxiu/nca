@@ -228,3 +228,15 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - Design document commit: `d1e7dcd20cda73638136dc338ccd9bbc96d86574`.
 - No learner or fixture-v2 implementation yet. No learning-capability result claimed. PR #42 remains open, draft, and unmerged.
 - Exact-commit Actions result for the design-only commit was not available at the time of this record; do not claim CI pass for this commit.
+
+
+## SEGMENTATION-01 fixture v2 — implemented and gated (2026-12-05)
+
+- New isolated implementation: `nca/segmentation01_fixture_v2.py`; v1 fixture remains unchanged.
+- New evaluator process boundary: `nca/segmentation01_process_v2.py` and private worker `nca/segmentation01_evaluator_worker_v2.py`. Gold records travel through a dedicated inherited pipe to the evaluator worker; predictions travel over stdin; only aggregate metrics return. This is process separation, not an OS sandbox against hostile same-UID code.
+- Dataset: 24 training observations, 10 held-out observations; known target-unit lengths cover 1–5 Unicode code points; held-out includes recombinations and 2 entirely unseen-expression cases. Training/held-out observation ID overlap = 0; context-family overlap = 0; public payload fields are allowlisted to opaque ID + raw text.
+- Metrics: exact target-span precision/recall/F1; character-boundary precision/recall/F1; false-positive count on unseen-expression cases. Out-of-range spans are rejected.
+- First fixture-only gate: commit `6b9b77af91c0eb4d7086058777cef605d4d702a7`, workflow run `47472002468`, 11/11 tests passed; empty baseline F1=0; all checks passed.
+- Isolated-worker hardening gate: commit `d097eec4efa36d7711dec400d094a73fe1e5ccbb`, workflow run `47472209550`, 15/15 tests passed; evaluator worker aggregate-only checks passed; empty baseline F1=0; unseen-expression false positives=0 for empty predictions; `all_passed=true`.
+- This is fixture/evaluator protocol validation only. No segmentation learner, baseline comparison, semantic grounding, or learning-capability result exists yet. Do not describe it as autonomous segmentation success.
+- Current branch HEAD at archive time: `d097eec4efa36d7711dec400d094a73fe1e5ccbb`.
