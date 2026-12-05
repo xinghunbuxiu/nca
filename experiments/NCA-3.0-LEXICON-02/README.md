@@ -367,3 +367,16 @@ See [SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md](SEGMENTATION-03-LEARNER-PROCESS
 ## SEGMENTATION-03 first raw-text proposer
 
 See [SEGMENTATION-03-RAW-PROPOSER-GATE-01.md](SEGMENTATION-03-RAW-PROPOSER-GATE-01.md). A subprocess proposer now enumerates recurrent raw substrings with context-diversity thresholds, preserves overlaps, emits evidence IDs, and binds output to the public-input digest. It is a statistical substring candidate generator, not semantic learning. The train-only proposer / validation-inventory runner is registered in CI, but the matching Actions run has not been verified; no PASS or test count is claimed. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 first raw-text proposer — validation gate passed (2026-12-05)
+
+- Permanent report: `SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
+- First CI attempt failed on a test-fixture context-diversity mismatch; 71/72 tests passed. Failure preserved in `SEGMENTATION-03-RAW-PROPOSER-CI-FAILURE-01.md`, run [47489650352](https://github.com/xinghunbuxiu/nca/actions/runs/47489650352), job 145579220201, commit `ab16db5dfa3ace0266b44736ff0d224e3190f420`.
+- Correction changed only test observations to provide three distinct left contexts; no algorithm threshold changed. Corrected run [47489653765](https://github.com/xinghunbuxiu/nca/actions/runs/47489653765), job 145579230733, commit `02741f7569c7bd8e1ebcaaadd2187d89b429ca8f`; 72/72 tests passed and the validation runner completed.
+- Train-only proposer emitted 14 candidate surface types, 165 occurrence records, 165 evidence records. Validation inventory: 8 TP, 6 FP, 0 FN; precision 0.571, recall 1.000, F1 0.727. This ties the frozen candidate-discovery-01 inventory baseline; it is not an improvement.
+- Scope is executable statistical substring proposal through the process contract. Inventory score is not occurrence segmentation. Short fragments and context fragments remain; no meaning, syntax, semantic transfer, or autonomous cognitive learning is established.
+- Final-heldout remains `SEALED_NOT_EVALUATED`.
+
+### Next
+Freeze this proposer as the first executable baseline. Next design and test an occurrence-level evidence/feedback revision cycle that can distinguish the same surface in different contexts, retain overlap and conflict, and preserve every revision. Do not tune against final-heldout.
