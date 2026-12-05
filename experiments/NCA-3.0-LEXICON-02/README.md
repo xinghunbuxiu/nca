@@ -418,3 +418,5 @@ Do not keep expanding status enums. The next meaningful question is whether the 
 
 ### Next
 Verify the exact CI run and all adversarial cases. Then freeze the deterministic maximum-overlap inquiry-selection baseline and measure ambiguity reduction per answer. Do not build an adaptive policy before this baseline is measured.
+
+- Exact CI: [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`; 97/97 tests passed and all runner steps succeeded.
