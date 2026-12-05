@@ -1154,3 +1154,10 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Policy deterministically selects the unresolved occurrence with the largest count of overlapping candidate hypotheses, requires local evidence, and abstains when no useful inquiry can be grounded. Tie-breaking is stable and independent of insertion order.
 - It emits a question proposal only; it does not generate teacher answers or inspect hidden labels. CI run must be checked before claiming a pass.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-POLICY-BASELINE-01.md`.
+
+## SEGMENTATION-03 inquiry effect comparison — verified
+
+- Workflow [47502983469](https://github.com/xinghunbuxiu/nca/actions/runs/47502983469), job `145620943932`, triggered by commit `4c1264980e782bf4271b44d5f3fbb4c53b25bae0`: SUCCESS, 109/109 tests.
+- Controlled fixture: no-inquiry burden 3→3; one inquiry plus synthetic `UNIT_HERE` answer 3→2 (one occurrence decisive, 33.33% reduction); `UNSURE` 3→3; contradictory feedback 3→3 with CONFLICT preserved.
+- Even after one answer, the full region remained `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES`; two overlapping alternatives remained unresolved. The result is evidence-ledger throughput, not semantic learning or proof that the question was useful in natural language.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-EFFECT-01.md`. Final-heldout remains sealed.
