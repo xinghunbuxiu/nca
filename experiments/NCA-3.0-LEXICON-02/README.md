@@ -333,3 +333,14 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 - New frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DESIGN.md`. It separates candidate inventory discovery, occurrence segmentation, ambiguity retention/resolution, and UNKNOWN decisions. Candidate hypotheses and overlap relations must be preserved rather than greedily collapsed.
 - The next learner should emit evidence-backed candidate hypotheses and competing interpretations. Explicit contextual feedback is a scoped evidence event, not an infallible global dictionary entry. Keep event history and conflicting evidence.
 - No candidate inventory learner or semantic learning capability has yet been implemented. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 candidate inventory gate 01 — validation result (2026-12-05)
+
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-CANDIDATE-INVENTORY-GATE-01.md`.
+- Added a three-way fixture with 26 train / 12 validation / 12 final-heldout observations. It includes an explicit ambiguity: the surface 山海风 is a target expression in one occurrence and a cross-boundary substring in another (山海 + 风铃).
+- Initial failure is permanently preserved: run `47477295964`, 30/31 tests passed; fixture audit used the wrong family suffix. See `SEGMENTATION-03-FIXTURE-CI-FAILURE-01.md`.
+- Corrected exact-head run `47477349830`, job `145539859086`, commit `b7dbbf84cb1fbeb02f8e8f92df8604ca92c22bec`; 31/31 tests passed, all workflow steps succeeded.
+- Frozen candidate discovery 01 on validation inventory: 8 gold expression types; 14 proposed candidate surfaces; 8 TP, 6 FP, 0 FN; candidate type precision 0.571, recall 1.000, F1 0.727. Empty inventory baseline F1 0.
+- This measures candidate type coverage only. It does not establish occurrence segmentation: 山海风 is a valid candidate type in one occurrence but crosses the target boundary in another. Final-heldout remains SEALED_NOT_EVALUATED.
+- Decision: preserve overlapping candidate hypotheses and evidence. Do not force a unique segmentation or integrate into NCA core. Continue to candidate inventory precision, occurrence grounding, ambiguity resolution, and scoped feedback as separate questions.
