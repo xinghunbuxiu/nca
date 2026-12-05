@@ -92,3 +92,15 @@ Do not select a winning strategy from this five-case fixture. Use it to verify p
 - demonstrates non-zero complete-case coverage with exact accepted-alternative correctness.
 
 Even if a strategy passes, no final-heldout evaluation is authorized until the learner and protocol are frozen and the evaluation plan is independently reviewed.
+
+
+## Implementation and validation record (2026-12-05)
+
+The frozen protocol was implemented and run against the five validation cases using a process-isolated deterministic synthetic oracle and the separate aggregate-only evaluator. The design above remains unchanged.
+
+- Corrected exact-head Push [47514952713](https://github.com/xinghunbuxiu/nca/actions/runs/47514952713) and PR [47514956619](https://github.com/xinghunbuxiu/nca/actions/runs/47514956619) both passed 151/151 tests.
+- S0: 1/5 correct; S1: 4/5; S2: 4/5. Both inquiry strategies had zero false certainty and correctly abstained on the incomplete inventory; both retained the multiple-valid-segmentation ambiguity.
+- S1 used 15 candidate-local inquiries; S2 used 4 contrastive inquiries. Answer-option capacity was 23.774 bits and 7.585 bits respectively. Realized posterior information gain remains unavailable; it is not inferred from capacity.
+- The first oracle run had a semantic span-normalization defect; it is preserved in SEGMENTATION-04-SYNTHETIC-ORACLE-FAILURE-01.md, and the corrected run has a regression test.
+- No strategy winner is declared. This fixture is too small and the oracle too idealized to support that decision. No natural teacher or autonomous learner was evaluated. Final-heldout remains sealed.
+- Detailed results: SEGMENTATION-04-S0-S1-S2-SYNTHETIC-ORACLE-GATE-01.md.
