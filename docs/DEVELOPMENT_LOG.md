@@ -1204,3 +1204,16 @@ Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger
 - Exact workflow: run `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed. Existing three-way fixture, frozen baselines, candidate diagnostics, and candidate inventory gate also passed.
 - Scope: protocol integration only. No autonomous learner, natural-language segmentation, lexical grounding, semantic transfer, or cognitive-core integration is demonstrated. Final-heldout remains sealed.
 - Next: specify a learner-facing proposal contract with public raw observations as input and evidence-backed, overlap-preserving candidate occurrence hypotheses as output. Validate/replay only on train/validation before freezing the contract.
+
+
+## SEGMENTATION-03 Learner Proposal Contract v1 — Gate 01 (2026-12-05)
+
+- Added `nca/segmentation03_proposal.py` and `tests/test_segmentation03_proposal.py`.
+- Proposal input binding uses canonical SHA-256 over sorted public observation ID/raw-text rows. The learner output includes schema version, learner/run IDs, input digest, candidates, and evidence.
+- Candidate occurrences carry exact source spans and evidence IDs. Evidence records carry bounded kind plus exact public source spans. Overlapping/nested hypotheses are preserved; empty candidates/evidence are a legal abstention.
+- The validator rejects unrecognized top-level/record fields, stale digest, unknown observation IDs, invalid spans, source/surface mismatch, duplicate candidate/evidence/occurrence IDs, unsupported evidence kinds, and missing/duplicate evidence references.
+- Validated proposals can be ingested into the hypothesis store. This is a protocol layer; it does not decide candidate correctness.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-PROPOSAL-CONTRACT-GATE-01.md`.
+- Exact workflow: run `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed, and existing fixture/baseline/diagnostic/inventory steps succeeded.
+- Limits: no actual learner is connected, and a structurally valid proposal can still be linguistically wrong. No autonomous discovery, segmentation, lexical grounding, or semantic transfer is demonstrated. Final-heldout remains sealed.
+- Next: implement a process adapter with public training-only input, one JSON proposal output, digest validation, and hypothesis-store ingestion. Test it first with an explicit no-learning probe. The probe is a boundary test, not a learner.
