@@ -80,7 +80,7 @@ def generate_segmentation04_validation_fixture(seed: int = 20261205) -> Segmenta
               [[(0, 2), (2, 4)]], True, "CONTEXT_DEPENDENT_SURFACE"),
         # The registered candidates leave [2,3) uncovered. No valid tiling exists.
         _case(seed, "incomplete-inventory-gap", "c4", "甲乙丙丁戊",
-              [(0, 2), (3, 5), (0, 5)],
+              [(0, 2), (3, 5)],
               [], False, "INCOMPLETE_CANDIDATE_INVENTORY"),
         # Candidate inventory supports a unique full segmentation.
         _case(seed, "unique-complete", "c5", "春夏秋冬",
