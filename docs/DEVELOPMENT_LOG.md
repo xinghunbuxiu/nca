@@ -1260,3 +1260,7 @@ CI verification: workflow 47494281646 / job 145593771618 / tested commit `bd25a6
 ## 2026-12-05 — SEGMENTATION-03 deterministic inquiry selection baseline
 
 Added a maximum-overlap policy that chooses an unresolved occurrence with the greatest number of overlapping candidate hypotheses, requires local evidence, and abstains when no useful question can be grounded. Ties are deterministic by opaque observation ID and span, independent of insertion order. Added adversarial tests and a controlled ASK/ABSTAIN runner. CI is pending exact workflow inspection. This policy selects where to ask; it does not establish question usefulness or semantic learning. Final-heldout remains sealed.
+
+## 2026-12-05 — SEGMENTATION-03 inquiry effect comparison
+
+Added a controlled comparison of no-inquiry versus one maximum-overlap inquiry followed by one synthetic teacher answer. CI [47502983469](https://github.com/xinghunbuxiu/nca/actions/runs/47502983469), job `145620943932`, succeeded with 109/109 tests. No-inquiry uncertainty burden remained 3→3; one inquiry plus `UNIT_HERE` feedback reduced non-decisive candidate occurrences 3→2 (33.33% on this tiny fixture). `UNSURE` did not reduce uncertainty; contradictory feedback remained conflict and was not counted as resolution. The larger region still had two unresolved alternatives. This only demonstrates local evidence ingestion, not question semantic quality or autonomous learning. Final-heldout was not accessed.
