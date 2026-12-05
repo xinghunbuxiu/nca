@@ -1129,3 +1129,8 @@ Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It e
 - Same surface can be supported in one context and rejected in another (CONTEXT_DEPENDENT); contradictory feedback on the same occurrence becomes CONFLICT. Snapshot replay is identical. All events remain recorded.
 - This is a feedback evidence/replay protocol, not autonomous learning. No gold labels or final-heldout used; no semantic or segmentation claim.
 - Next: a distinct occurrence decision layer that preserves multiple hypotheses and returns supported/conflict/UNKNOWN without globalizing one occurrence's feedback.
+
+
+## SEGMENTATION-03 occurrence decision protocol — CI passed (2026-12-05)
+
+Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, supported-with-unresolved-alternatives, local support, multiple supported candidates, conflict, and same-surface cross-context isolation. Workflow [47493687713](https://github.com/xinghunbuxiu/nca/actions/runs/47493687713), job 145591879042, tested commit `c4dea12598a39d85343ba41d2d1c45b370bd7285`, succeeded. The controlled runner confirmed that unresolved alternatives prevent a forced winner, conflicting feedback remains visible, and feedback in one observation does not affect the same surface in another. This is evidence-scoped decision logic, not autonomous learning. Final-heldout remains sealed.
