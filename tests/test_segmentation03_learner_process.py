@@ -36,9 +36,9 @@ class Segmentation03LearnerProcessTests(unittest.TestCase):
 
     def test_raw_text_proposer_runs_through_process_contract(self):
         observations = {
-            "a": "山海风来到海边",
-            "b": "山海风吹过山谷",
-            "c": "山海风记录远方",
+            "a": "我看山海风来到海边",
+            "b": "听说山海风吹过山谷",
+            "c": "远处山海风记录远方",
         }
         result = run_proposal_learner(
             observations,
