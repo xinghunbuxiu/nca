@@ -17,6 +17,15 @@ class Segmentation04OracleTests(unittest.TestCase):
         self.assertEqual(len(answers), sum(len(x["candidates"]) for x in self.payload["cases"]))
         incomplete_id = next(x["case_id"] for x in self.payload["cases"] if x["text"] == "甲乙丙丁戊")
         self.assertEqual({x["answer"] for x in answers if x["case_id"] == incomplete_id}, {"UNSURE"})
+        self.assertIn("YES", {x["answer"] for x in answers})
+        self.assertIn("NO", {x["answer"] for x in answers})
+        unique_case = self.payload["cases"][-1]
+        accepted_spans = {(0, 2), (2, 4)}
+        accepted_ids = {x["candidate_id"] for x in unique_case["candidates"]
+                        if (x["start"], x["end"]) in accepted_spans}
+        unique_answers = {x["candidate_id"]: x["answer"] for x in answers
+                          if x["case_id"] == unique_case["case_id"]}
+        self.assertTrue(all(unique_answers[x] == "YES" for x in accepted_ids))
 
     def test_oracle_does_not_expose_hidden_fields(self):
         _, inquiries = s1_binary_inquiry(self.payload, {})
