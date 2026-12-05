@@ -28,10 +28,22 @@ on:
       - research/nca-2-0z-evidence-lifecycle-revision
     paths:
       - "nca/segmentation02_fixture.py"
+      - "nca/segmentation03_fixture.py"
+      - "nca/segmentation03_evaluator_worker.py"
+      - "nca/segmentation03_process.py"
       - "nca/segmentation02_evaluator_worker.py"
       - "nca/segmentation02_process.py"
+      - "nca/segmentation02_baselines.py"
+      - "nca/segmentation02_candidate_discovery.py"
       - "tests/test_segmentation02_fixture.py"
+      - "tests/test_segmentation02_baselines.py"
+      - "tests/test_segmentation02_candidate_discovery.py"
+      - "tests/test_segmentation03_inventory.py"
       - "experiments/run_segmentation02_data_gate.py"
+      - "experiments/run_segmentation02_validation_baselines.py"
+      - "experiments/run_segmentation02_candidate_discovery.py"
+      - "experiments/run_segmentation02_candidate_diagnostics.py"
+      - "experiments/run_segmentation03_inventory_gate.py"
       - ".github/workflows/nca-3.0-segmentation02-data-gate.yml"
 
 permissions:
