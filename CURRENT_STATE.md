@@ -1283,3 +1283,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact code/test HEAD `f371ed2edf15fc19925698d5ccc11cdc233e609d`: Push [47525359636](https://github.com/xinghunbuxiu/nca/actions/runs/47525359636), job 145690620458, SUCCESS; PR [47525363687](https://github.com/xinghunbuxiu/nca/actions/runs/47525363687), job 145690632060, SUCCESS, **166/166 tests passed**. All 22 workflow steps completed.
 - This is not yet a secure calibration/target process boundary, target posterior aggregator, source drift model, or linguistic decision policy. Python type checks are not a security boundary. No final-heldout data was accessed.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`.
+
+
+## SEGMENTATION-07 calibration / target process isolation — implementation added, CI pending
+
+- Added calibration worker, target worker, trusted orchestration harness, eight tests, and a deterministic synthetic runner.
+- Adjudicated calibration records are sent only to the calibration subprocess. The target subprocess receives only unlabelled target observations plus a reduced, label-free source reliability summary.
+- Strict target payload allowlists reject hidden labels and metadata. Calibration/target IDs and context-family IDs must be disjoint.
+- Target disagreements remain CONFLICT; UNSURE remains UNKNOWN. No majority vote, target posterior, or target-driven source-reliability update is implemented.
+- Process/API boundary only, not an OS sandbox. The orchestrator remains trusted; no protection against same-UID process inspection or host compromise is claimed.
+- No final-heldout data accessed. Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md. Exact-head CI pending.
