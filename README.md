@@ -403,3 +403,12 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - The learner enumerates fitting modulo-residue and one-cut threshold rules from integer input/output observations, then derives probes from candidate prediction disagreement.
 - End-to-end controlled experiment: `experiments/run_cognition_foundation_05.py`; archive: `experiments/COGNITION-FOUNDATION-05/README.md`.
 - Explicit limit: the hypothesis grammar is researcher-defined and narrow. This is not open-domain or natural-language autonomous learning.
+
+
+### SEGMENTATION-03 — hypothesis-preserving candidate store
+
+- Integration: `nca/segmentation03_hypotheses.py` joins candidate occurrences with occurrence-scoped feedback without collapsing overlaps or deleting discovery evidence.
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-HYPOTHESIS-STORE-GATE-01.md`.
+- Exact workflow: `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed.
+- Same-surface cross-context judgments remain CONTEXT_DEPENDENT; same-occurrence disagreement remains CONFLICT; UNSURE remains UNKNOWN. Snapshot/restore retains candidates, overlap, discovery evidence, and feedback history.
+- This is protocol integration only. Autonomous candidate discovery, segmentation learning, lexical grounding, and semantic transfer remain unproven. Final-heldout remains sealed.
