@@ -8,8 +8,11 @@ on:
       - "nca/segmentation01_fixture_v2.py"
       - "nca/segmentation01_evaluator_worker_v2.py"
       - "nca/segmentation01_process_v2.py"
+      - "nca/segmentation01_baselines.py"
       - "tests/test_segmentation01_fixture_v2.py"
       - "tests/test_segmentation01_process_v2.py"
+      - "tests/test_segmentation01_baselines.py"
+      - "experiments/run_segmentation01_baselines.py"
       - "experiments/run_segmentation01_fixture_v2.py"
       - ".github/workflows/nca-3.0-segmentation01-fixture-v2.yml"
   pull_request:
@@ -35,6 +38,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run fixture and evaluator tests
-        run: python -m unittest tests.test_segmentation01_fixture_v2 tests.test_segmentation01_process_v2 -v
+        run: python -m unittest tests.test_segmentation01_fixture_v2 tests.test_segmentation01_process_v2 tests.test_segmentation01_baselines -v
       - name: Run fixture v2 data gate
         run: python experiments/run_segmentation01_fixture_v2.py
+      - name: Run frozen heuristic baselines
+        run: python experiments/run_segmentation01_baselines.py
