@@ -357,3 +357,8 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 
 ### Next
 Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger without collapsing candidate overlaps. Test that feedback updates only the referenced occurrence, conflicting feedback remains visible, and the same surface can remain context-dependent. Do not evaluate final-heldout until this interaction protocol and learner are frozen.
+
+
+## SEGMENTATION-03 learner process boundary
+
+See [SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md](SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md). The subprocess runner exposes only public observation IDs/raw text plus a digest and validates learner JSON output against the frozen proposal contract. Protocol probe emits an empty proposal only. CI status remains pending/unverified; no autonomous learning claim is made.
