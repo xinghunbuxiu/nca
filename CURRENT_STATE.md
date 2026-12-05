@@ -1261,3 +1261,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Same five validation cases: S0 1/5 correct (20%, coverage 0/4); S1 4/5 (80%, complete-case coverage 3/4), S2 4/5 (80%, coverage 3/4). S1: 15 inquiries, 23.774 response-capacity bits. S2: 4 inquiries, 7.585 response-capacity bits. Both inquiry strategies: zero false certainty; one ambiguous complete case remains UNKNOWN; incomplete inventory correctly abstained.
 - Do not declare a winner: five cases, deterministic idealized oracle, and no realized posterior information gain. No natural teacher or autonomous learner evaluated. Final-heldout remains sealed.
 - Full report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-SYNTHETIC-ORACLE-GATE-01.md.
+
+
+## SEGMENTATION-05 source-noise and disagreement stress — passed (2026-12-05)
+
+- Added nca/segmentation05_source_consensus.py, a source-aware exact-occurrence audit. Repeated events from one source do not count as independent corroboration; multi-source agreement is not promoted to truth; cross-source support/rejection is CONFLICT; UNSURE remains UNKNOWN; context remains local.
+- Added seven tests and runner experiments/run_segmentation05_source_noise_stress.py covering single-source answer, same-source repetition, independent agreement, contradiction, UNSURE, context locality, and invalid input.
+- Exact code/test HEAD b91e9473d96c0ae5598daf9dfffb9098f5acc921: Push [47522394878](https://github.com/xinghunbuxiu/nca/actions/runs/47522394878), job 145681416751, and PR [47522398893](https://github.com/xinghunbuxiu/nca/actions/runs/47522398893), job 145681429946: both SUCCESS, **158/158 tests passed**; stress runner completed.
+- Important limitation: one confidently wrong source cannot be detected without independent calibration evidence. Source IDs do not prove statistical independence; agreement is not truth. No source reliability learning, Bayesian posterior, majority vote, or autonomous learning claim.
+- Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-05-SOURCE-NOISE-STRESS-GATE-01.md.
+- Next: design a calibration/target separation experiment for source reliability, with calibration labels isolated from target inference and correlated-source assumptions made explicit. Final-heldout remains sealed.
