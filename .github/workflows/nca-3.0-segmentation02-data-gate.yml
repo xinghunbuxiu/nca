@@ -1,0 +1,41 @@
+name: NCA 3.0 SEGMENTATION-02 three-way data gate
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+    paths:
+      - "nca/segmentation02_fixture.py"
+      - "nca/segmentation02_evaluator_worker.py"
+      - "nca/segmentation02_process.py"
+      - "tests/test_segmentation02_fixture.py"
+      - "experiments/run_segmentation02_data_gate.py"
+      - ".github/workflows/nca-3.0-segmentation02-data-gate.yml"
+  pull_request:
+    branches:
+      - research/nca-2-0z-evidence-lifecycle-revision
+    paths:
+      - "nca/segmentation02_fixture.py"
+      - "nca/segmentation02_evaluator_worker.py"
+      - "nca/segmentation02_process.py"
+      - "tests/test_segmentation02_fixture.py"
+      - "experiments/run_segmentation02_data_gate.py"
+      - ".github/workflows/nca-3.0-segmentation02-data-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  segmentation02-data-gate:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run SEGMENTATION-02 fixture and process tests
+        run: python -m unittest tests.test_segmentation02_fixture -v
+      - name: Run three-way data gate (validation only)
+        run: python experiments/run_segmentation02_data_gate.py
