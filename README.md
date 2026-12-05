@@ -412,3 +412,13 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - Exact workflow: `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed.
 - Same-surface cross-context judgments remain CONTEXT_DEPENDENT; same-occurrence disagreement remains CONFLICT; UNSURE remains UNKNOWN. Snapshot/restore retains candidates, overlap, discovery evidence, and feedback history.
 - This is protocol integration only. Autonomous candidate discovery, segmentation learning, lexical grounding, and semantic transfer remain unproven. Final-heldout remains sealed.
+
+
+### SEGMENTATION-03 — learner proposal contract v1
+
+- Contract: `nca/segmentation03_proposal.py`; tests: `tests/test_segmentation03_proposal.py`.
+- Proposals are bound to the exact public raw-observation corpus by canonical SHA-256 digest. They contain candidate surfaces, exact occurrence spans, and evidence references into public source spans. Overlapping/nested hypotheses remain legal; empty proposal is a legal abstention.
+- Validator rejects hidden/extra fields, digest mismatch, unknown IDs, invalid spans, source/surface mismatch, duplicate candidate/evidence/occurrence IDs, unsupported evidence kinds, and missing evidence references.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-PROPOSAL-CONTRACT-GATE-01.md`.
+- Exact workflow: `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed and the existing validation-only gates completed.
+- Protocol validation only. No actual learner is connected yet; no autonomous discovery, segmentation, lexical grounding, or semantic transfer claim. Final-heldout remains sealed.
