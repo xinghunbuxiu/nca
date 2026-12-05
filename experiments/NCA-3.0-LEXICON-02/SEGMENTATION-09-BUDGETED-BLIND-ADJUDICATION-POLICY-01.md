@@ -1,7 +1,7 @@
 # SEGMENTATION-09 Budgeted Blind Adjudication Policy 01
 
 Date: 2026-12-05
-Status: IMPLEMENTED — exact-head CI pending
+Status: PASS — synthetic validation and blind-packet policy gate only
 
 ## Research question
 
@@ -31,3 +31,14 @@ This gate selects questions only. It does not ingest answers, modify source cali
 Validation-only synthetic cases test disagreement priority, uncalibrated-source priority, correlation-group deduplication, blind packet contents, budget/context diversity, repeat suppression, deterministic ties, and malformed inputs.
 
 No target gold is supplied to the policy. No final-heldout data is accessed. This does not demonstrate that the selected samples maximize information gain or improve real source reliability estimates.
+
+
+## Exact-head CI verification
+
+Corrected code/test/workflow head: 7923b26d2127369b450febbf0f767013cf0410d0.
+
+- Push workflow [47539294987](https://github.com/xinghunbuxiu/nca/actions/runs/47539294987): SUCCESS, **192/192 tests passed**.
+- PR workflow [47539300946](https://github.com/xinghunbuxiu/nca/actions/runs/47539300946): SUCCESS, **192/192 tests passed**.
+- Both completed the SEGMENTATION-09 synthetic runner. With budget 2, the policy selected obs-02 and obs-03 because they exhibited disagreement, UNSURE responses, calibration uncertainty, and uncalibrated sources. Adjudicator packets contained only raw expression, target ID, and neutral prompt.
+- The first workflow update accidentally duplicated the YAML workflow body and produced a failed no-job run. This infrastructure failure is preserved in SEGMENTATION-09-CI-FAILURE-01.md. The workflow was reconstructed and both corrected runs passed.
+- Final-heldout remains sealed. No adjudication answers were ingested; no source posterior was changed.
