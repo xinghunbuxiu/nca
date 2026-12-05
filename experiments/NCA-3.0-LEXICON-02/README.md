@@ -294,3 +294,21 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 
 ### Next
 Implement candidate discovery 02 against train and validation only. Record all parameter trials and failed hypotheses. Do not invoke the final-heldout evaluator until the learner and parameters are frozen in a new exact commit.
+
+
+## SEGMENTATION-02 validation baselines 01 — historical methods measured (2026-12-05)
+
+- Added frozen baseline module `nca/segmentation02_baselines.py`, tests, and `experiments/run_segmentation02_validation_baselines.py`. This runner scores Validation only; final-heldout remains sealed.
+- Exact validation workflow: `47476191228`, job `145536120170`, exact tested commit `870ace49c107caedd824adfca4b68cdf8018a39c`; 18/18 tests passed, three-way data gate `all_passed=true`, baseline runner completed.
+- Validation contains 16 gold spans and 24 gold boundaries across 8 known cases; 2 UNKNOWN cases.
+- Frozen baseline results:
+  - Empty: exact-span F1 0.000; boundary F1 0.000; UNKNOWN F1 0.000.
+  - Frequency (min 4 occurrences, 2 observations): exact-span F1 0.209; boundary F1 0.369; 137 predicted spans; 11 false-positive spans on UNKNOWN cases.
+  - Fixed length 2: exact-span F1 0.087; boundary F1 0.289; 122 predicted spans; 22 UNKNOWN false-positive spans.
+  - Longest match (min 3 occurrences, 2 observations): exact-span F1 0.561; boundary F1 0.516; 41 predicted spans; 5 UNKNOWN false-positive spans.
+  - Frozen SEGMENTATION-01 candidate discovery 01 parameters: exact-span F1 0.561; boundary F1 0.738; 41 predicted spans; 3 UNKNOWN false-positive spans.
+- Candidate discovery 01 tied longest-match on exact-span F1 and improved boundary F1 / UNKNOWN false-positive spans on this validation split, but it still did not abstain on either UNKNOWN case (UNKNOWN F1 0). It also selected context fragments such as `复核`, `记`, and `材料`. These are validation diagnostics only; they do not prove semantic learning.
+- No parameter tuning against final-heldout. Final partition status remains `SEALED_NOT_EVALUATED`.
+
+### Next research task
+Candidate discovery 02 must separately test (a) rejecting overlapping subfragments/context fragments and (b) per-observation UNKNOWN abstention. Do not combine them into one success score. Parameter selection is allowed on Validation only; final-heldout remains locked.
