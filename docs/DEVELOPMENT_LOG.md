@@ -1179,3 +1179,16 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 - Frozen candidate discovery 01 on validation inventory: 8 gold expression types; 14 proposed candidate surfaces; 8 TP, 6 FP, 0 FN; candidate type precision 0.571, recall 1.000, F1 0.727. Empty inventory baseline F1 0.
 - This measures candidate type coverage only. It does not establish occurrence segmentation: 山海风 is a valid candidate type in one occurrence but crosses the target boundary in another. Final-heldout remains SEALED_NOT_EVALUATED.
 - Decision: preserve overlapping candidate hypotheses and evidence. Do not force a unique segmentation or integrate into NCA core. Continue to candidate inventory precision, occurrence grounding, ambiguity resolution, and scoped feedback as separate questions.
+
+
+## SEGMENTATION-03 occurrence-scoped feedback ledger — protocol gate passed (2026-12-05)
+
+- Added `nca/segmentation03_feedback.py`: append-only feedback events are scoped to one observation ID and exact character span. Judgments are UNIT_HERE, NOT_UNIT_HERE, or UNSURE. Repeated surface forms in different contexts are not globally merged.
+- Same surface can be SUPPORTED_HERE in one occurrence and REJECTED_HERE in another; aggregate surface status becomes CONTEXT_DEPENDENT. Opposing feedback on the same occurrence becomes CONFLICT while retaining both event IDs. UNSURE remains UNKNOWN. Event sequence, source, reason, and full snapshot history are retained.
+- Added tests for occurrence scoping, context-dependent surface status, conflict retention, UNKNOWN, duplicate IDs, invalid spans, contiguous event sequence, and snapshot/restore.
+- Final exact workflow: run `47477569989`, job `145540573494`, tested commit `38dd5e93b227689124f75394ce30726a8473aa0f`; 41/41 tests passed, and all fixture/baseline/diagnostic/inventory steps succeeded.
+- This is a feedback evidence protocol, not an autonomous learner. No feedback is generalized into a global dictionary, and no semantic learning or cognitive-core integration is claimed.
+- Earlier SEGMENTATION-03 fixture audit failure remains preserved at `SEGMENTATION-03-FIXTURE-CI-FAILURE-01.md`; corrected suffix-only commit is the passing run above.
+
+### Next
+Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger without collapsing candidate overlaps. Test that feedback updates only the referenced occurrence, conflicting feedback remains visible, and the same surface can remain context-dependent. Do not evaluate final-heldout until this interaction protocol and learner are frozen.
