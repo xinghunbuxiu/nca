@@ -1217,3 +1217,8 @@ Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger
 - Exact workflow: run `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed, and existing fixture/baseline/diagnostic/inventory steps succeeded.
 - Limits: no actual learner is connected, and a structurally valid proposal can still be linguistically wrong. No autonomous discovery, segmentation, lexical grounding, or semantic transfer is demonstrated. Final-heldout remains sealed.
 - Next: implement a process adapter with public training-only input, one JSON proposal output, digest validation, and hypothesis-store ingestion. Test it first with an explicit no-learning probe. The probe is a boundary test, not a learner.
+
+
+## 2026-12-05 — SEGMENTATION-03 learner process boundary
+
+Added a separate-process proposal runner, public-input allowlist payload, input digest binding, JSON/proposal validation, timeout and process-failure handling, and an empty-proposal protocol probe. Added six process-boundary tests and registered them in the SEGMENTATION-02/03 workflow. This establishes an execution boundary only; it is not an OS sandbox and is not an autonomous learner. CI result is pending/unverified and must not be reported as passing. Details: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md`.
