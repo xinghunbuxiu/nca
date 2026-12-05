@@ -1105,3 +1105,8 @@ Build the SEGMENTATION-03 learner process adapter: send only public training obs
 ## 2026-12-05 — SEGMENTATION-03 learner process boundary
 
 Implemented `nca/segmentation03_learner_process.py`, a subprocess runner that passes only public observation IDs/raw text and an input digest, then validates the returned proposal. Added an empty-proposal protocol probe and process tests. This is not an OS sandbox and does not implement learning. The workflow test registration is updated, but the corresponding GitHub Actions result has not yet been verified; do not mark this gate PASS. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md`.
+
+
+## 2026-12-05 — First SEGMENTATION-03 raw-text proposer
+
+Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It enumerates recurrent raw substrings (default 1–5 code points), ranks by occurrence/context diversity, retains overlapping hypotheses, and emits occurrence evidence bound to the exact public input digest. Added proposer unit tests, process-contract integration coverage, and a train-input/validation-inventory experiment runner. This is a statistical substring proposer, not semantic understanding or autonomous cognitive learning. Workflow registration is updated, but the matching GitHub Actions run is unverified; do not claim PASS. Final-heldout remains `SEALED_NOT_EVALUATED`. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
