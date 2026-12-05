@@ -1134,3 +1134,13 @@ Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It e
 ## SEGMENTATION-03 occurrence decision protocol — CI passed (2026-12-05)
 
 Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, supported-with-unresolved-alternatives, local support, multiple supported candidates, conflict, and same-surface cross-context isolation. Workflow [47493687713](https://github.com/xinghunbuxiu/nca/actions/runs/47493687713), job 145591879042, tested commit `c4dea12598a39d85343ba41d2d1c45b370bd7285`, succeeded. The controlled runner confirmed that unresolved alternatives prevent a forced winner, conflicting feedback remains visible, and feedback in one observation does not affect the same surface in another. This is evidence-scoped decision logic, not autonomous learning. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 inquiry/teacher-response protocol — implementation pending CI
+
+- Added `nca/segmentation03_interaction.py` with append-only inquiry records and teacher responses.
+- Inquiry commitment is required before response acceptance. Evidence IDs are validated against the exact candidate occurrence. Teacher responses inherit the inquiry's exact observation/span and are converted into the existing feedback event, then appended through the hash-chained revision journal.
+- Response and inquiry IDs are unique; sequences and SHA-256 digests are retained. Snapshot restore checks the interaction records against the revision journal.
+- Added `tests/test_segmentation03_interaction.py` and `experiments/run_segmentation03_interaction.py`. Workflow registration is in place; CI must be inspected before claiming a pass.
+- The controlled experiment uses synthetic teacher feedback only. This is not an adaptive question generator, autonomous semantic learning, or lexical grounding. Final-heldout remains SEALED_NOT_EVALUATED.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INTERACTION-GATE-01.md`.
