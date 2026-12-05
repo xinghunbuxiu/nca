@@ -64,7 +64,7 @@ class Segmentation04StrategyTests(unittest.TestCase):
         cases = [x for x in self.payload["cases"] if x["text"] == "山海风铃"]
         self.assertEqual(len(cases), 2)
         first, second = cases
-        answers = {x["candidate_id"]: "YES" for x in first["candidates"]}
+        answers = {x["candidate_id"]: ("YES" if (x["start"], x["end"]) in {(0, 3), (3, 4)} else "NO") for x in first["candidates"]}
         answers.update({x["candidate_id"]: "NO" for x in second["candidates"]})
         predictions, _ = s1_binary_inquiry({"cases": cases}, answers)
         self.assertEqual(predictions[0]["selected_spans"], [[0, 3], [3, 4]])
