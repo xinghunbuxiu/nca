@@ -12,6 +12,8 @@ on:
       - "nca/segmentation03_feedback.py"
       - "nca/segmentation03_hypotheses.py"
       - "nca/segmentation03_proposal.py"
+      - "nca/segmentation03_learner_process.py"
+      - "nca/segmentation03_learner_probe.py"
       - "nca/segmentation02_evaluator_worker.py"
       - "nca/segmentation02_process.py"
       - "nca/segmentation02_baselines.py"
@@ -21,6 +23,7 @@ on:
       - "tests/test_segmentation03_feedback.py"
       - "tests/test_segmentation03_hypotheses.py"
       - "tests/test_segmentation03_proposal.py"
+      - "tests/test_segmentation03_learner_process.py"
       - "tests/test_segmentation02_baselines.py"
       - "tests/test_segmentation02_candidate_discovery.py"
       - "experiments/run_segmentation02_data_gate.py"
@@ -72,7 +75,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run SEGMENTATION-02 fixture and process tests
-        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal -v
+        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal tests.test_segmentation03_learner_process -v
       - name: Run three-way data gate (validation only)
         run: python experiments/run_segmentation02_data_gate.py
       - name: Run frozen validation baselines
