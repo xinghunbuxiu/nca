@@ -103,6 +103,10 @@ class Segmentation02FixtureTests(unittest.TestCase):
         for private in ("target_spans","family_id","canary","unknown_case"):
             self.assertNotIn(private, result)
 
+    def test_worker_refuses_to_score_final_heldout_at_this_stage(self):
+        with self.assertRaisesRegex(ValueError, "final held-out remains sealed"):
+            evaluate_segmentation02_in_isolated_process(self.fixture, "final_heldout", {})
+
     def test_worker_rejects_final_heldout_ids_when_scoring_validation(self):
         final_id = self.fixture.final_heldout.observations[0].observation_id
         with self.assertRaisesRegex(RuntimeError, "unknown or non-target-split"):
