@@ -217,3 +217,14 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - 探针只返回空预测，learning_implemented=false；这不是学习器，也没有任何学习能力结论。
 - 与独立 evaluator worker 顺序集成：learner probe 先结束并输出预测，随后 evaluator worker 单独接收 gold pipe 并评分。两进程不共享 gold FD。
 - 安全边界仍为同 UID 进程/API 隔离，不是 OS sandbox；无法防御恶意代码通过系统调试、/proc 或进程注入等手段攻击。
+
+
+## NCA-3.0-LEXICON-02 / SEGMENTATION-01 — design opened (2026-12-05)
+
+- Design record: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-01-DESIGN.md`.
+- Audit baseline HEAD: `9f699f8c9d2713e666b791bd0a6ba6117d837bed`; learner public-input protocol gate remains 21/21 tests at code commit `5b556b86ab157e7cf6aba4a854a5d1e9aa8af587`.
+- Fixture v1 audit: four hidden surface forms, each exactly two characters; each appears four times in training and three times in held-out. This validates a narrow repeated-fragment projection setup, not open-vocabulary segmentation, variable-length boundary induction, or natural Chinese segmentation.
+- Decision: preserve v1 unchanged as the protocol baseline. Design fixture v2 with variable-length units, high-frequency cross-boundary distractors, overlapping prefixes/suffixes, unseen units, group-isolated contexts, and held-out recombinations. Score exact spans, character boundaries, candidate ranking, coverage, and UNKNOWN behavior against frequency/fixed-length/longest-match baselines.
+- Design document commit: `d1e7dcd20cda73638136dc338ccd9bbc96d86574`.
+- No learner or fixture-v2 implementation yet. No learning-capability result claimed. PR #42 remains open, draft, and unmerged.
+- Exact-commit Actions result for the design-only commit was not available at the time of this record; do not claim CI pass for this commit.
