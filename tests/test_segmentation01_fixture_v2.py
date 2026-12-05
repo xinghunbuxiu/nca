@@ -94,9 +94,9 @@ class Segmentation01FixtureV2Tests(unittest.TestCase):
 
     def test_invalid_spans_are_rejected(self):
         row = self.fixture.heldout.observations[0]
-        for invalid in ([(2, 2)], [(-1, 2)], [(0, "1")], [(0, 1, 2)]):
+        for invalid in ([(2, 2)], [(-1, 2)], [(0, "1")], [(0, 1, 2)], [(0, 999)]):
             with self.subTest(invalid=invalid):
-                with self.assertRaisesRegex(ValueError, "valid integer pair"):
+                with self.assertRaisesRegex(ValueError, "valid in-range integer pair"):
                     self.fixture.evaluator.evaluate({row.observation_id: invalid})
 
 
