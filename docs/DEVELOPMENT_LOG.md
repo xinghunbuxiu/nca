@@ -1158,3 +1158,13 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 - Abstention threshold 1: identified both UNKNOWN cases (recall 1.0, F1 0.571) but falsely rejected 3 of 8 known cases (known coverage 5/8; UNKNOWN precision 0.4). Threshold 2 falsely rejected 7 known cases; thresholds 3 and 4 rejected all 8 known cases. The count heuristic is not useful.
 - Negative conclusion: non-overlap suppression loses legitimate nested/overlapping units; raw candidate count is not calibrated uncertainty. Preserve this result and do not integrate the selector into NCA core.
 - Next: retain overlapping candidate evidence, test boundary support without forced single segmentation, and study UNKNOWN as a separate evidence-based decision. No final-heldout evaluation, semantic learning, lexical grounding, or natural-language understanding claim.
+
+
+## Candidate evidence diagnostics and SEGMENTATION-03 design (2026-12-05)
+
+- Permanent diagnostic: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-02-CANDIDATE-DIAGNOSTICS-01.md`. The diagnostic inspected only public train/validation text and candidate statistics; it did not access hidden gold labels.
+- Diagnostic workflow: run `47476682234`, job `145537688690`, commit `90b25a38f26229292091dd0489484054f51965ff`; all workflow steps completed successfully.
+- Candidate score ordering exposed a key defect: single-character fragments 风/海/山 scored 103.27 / 96.93 / 91.39, above longer expressions such as 山海风 (49.46), 远方星河岸 (37.35), 青石桥 (31.27), and 云杉林间 (31.19). Context fragments 复核/记/材料 also passed candidate filters. The score measures repetition and context diversity, not lexical confidence.
+- New frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DESIGN.md`. It separates candidate inventory discovery, occurrence segmentation, ambiguity retention/resolution, and UNKNOWN decisions. Candidate hypotheses and overlap relations must be preserved rather than greedily collapsed.
+- The next learner should emit evidence-backed candidate hypotheses and competing interpretations. Explicit contextual feedback is a scoped evidence event, not an infallible global dictionary entry. Keep event history and conflicting evidence.
+- No candidate inventory learner or semantic learning capability has yet been implemented. Final-heldout remains sealed.
