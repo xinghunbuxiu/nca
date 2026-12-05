@@ -1,0 +1,36 @@
+name: NCA 3.0 article learning 01
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+    paths:
+      - "nca/article_learning.py"
+      - "tests/test_article_learning.py"
+      - "experiments/run_article_learning_01.py"
+      - "experiments/ARTICLE-LEARNING-01/**"
+      - ".github/workflows/nca-3.0-article-learning-01.yml"
+  pull_request:
+    branches:
+      - research/nca-2-0z-evidence-lifecycle-revision
+    paths:
+      - "nca/article_learning.py"
+      - "tests/test_article_learning.py"
+      - "experiments/run_article_learning_01.py"
+      - "experiments/ARTICLE-LEARNING-01/**"
+      - ".github/workflows/nca-3.0-article-learning-01.yml"
+
+jobs:
+  article-learning:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run focused tests
+        run: python -m unittest tests.test_article_learning -v
+      - name: Run controlled article experiment
+        run: python experiments/run_article_learning_01.py

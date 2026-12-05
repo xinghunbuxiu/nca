@@ -32,6 +32,7 @@ The project preserves its research decomposition, decisions, experiments, failur
 
 - [Current state and session handoff](CURRENT_STATE.md)
 
+- [NCA-3.0 从学习到解决问题的认知方法模型（研究基线提案，尚未实现）](docs/NCA_3_0_LEARNING_TO_SOLUTION_MODEL.zh-CN.md)
 - [认知循环与证据生命周期集成设计审查（中文，尚未实现）](docs/NCA_COGNITIVE_LIFECYCLE_INTEGRATION_DESIGN_01.zh-CN.md)
 - [NCA-2.0z evidence lifecycle (English)](docs/NCA_20Z_EVIDENCE_LIFECYCLE.md)
 - [NCA-2.0z 证据生命周期与显式修订（中文）](docs/NCA_20Z_EVIDENCE_LIFECYCLE.zh-CN.md)
@@ -314,3 +315,110 @@ NCA-2.0x connects a bounded explicit Chinese observation-to-memory-to-inference 
 - [NCA-2.0x cognitive cycle (English)](docs/NCA_20X_COGNITIVE_CYCLE.md) / [中文](docs/NCA_20X_COGNITIVE_CYCLE.zh-CN.md)
 - [NCA-2.0y held-out composition and provenance (English)](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.md) / [中文](docs/NCA_20Y_HELDOUT_COMPOSITION_PROVENANCE.zh-CN.md)
 - NCA-2.0y evaluator: python -m experiments.evaluate_heldout_composition_provenance
+
+
+## NCA-3.0-LEXICON-01 — Bilingual lexical memory baseline
+
+- [Experiment archive](experiments/NCA-3.0-LEXICON-01/README.md)
+- Starter data: `data/lexicon/starter_zh_en.json` (NCA-authored CC0 seed; not a full dictionary)
+- Offline CLI: `python -m nca.lexical_learning --data data/lexicon/starter_zh_en.json`
+- Scope: bilingual term lookup, explicit Chinese character-to-word indexing, English spelling, and UNKNOWN for missing terms. This is a lexical memory baseline, not autonomous language learning.
+
+
+## NCA-3.0 — User-directed language learning
+
+- [中文研究设计：从“学习中文”任务到文章中的字、词、句、篇章学习](docs/NCA_3_0_USER_DIRECTED_LANGUAGE_LEARNING.zh-CN.md)
+- Defines the deployed interaction goal: users issue learning tasks in natural language; NCA ingests articles, preserves source spans, forms lexical/syntactic/discourse hypotheses, tests them on held-out material, and reports verified/uncertain/unknown outcomes.
+- This is a research target and staged plan, not an implemented capability claim.
+
+
+## NCA-3.0 — Cognition and Learning foundations
+
+- [认知与学习基础研究基线](docs/NCA_3_0_COGNITION_AND_LEARNING_FOUNDATION.zh-CN.md)
+- Core decision: cognition and learning are domain-general foundations; language, mathematics, article reading, and problem solving are tasks built on them, not hard-coded domain modules.
+- Separates the learning protocol (how to learn), user task (what to learn), and materials/experience (from where to learn). A system instruction is a process scaffold, not proof that the capability exists.
+- Status: architecture/protocol baseline only. No general learning cycle implementation or open-domain capability is claimed.
+\n\n## NCA-3.0-COGNITION-FOUNDATION-01 — Raw observations and candidate representations\n\n- [Experiment archive](experiments/COGNITION-FOUNDATION-01/README.md)\n- Implementation: `nca/cognition.py`; focused tests: `tests/test_cognition.py`.\n- Preserves raw input separately from caller-supplied candidate spans; validates source references, exact Unicode code-point spans, content hashes, and strict snapshot restoration.\n- This is a data-integrity scaffold only. It does not discover semantic representations or demonstrate autonomous cognition.\n
+
+### COGNITION-FOUNDATION-01 — CI correction
+
+- Permanent failure record: `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
+- Fix: append-only representation identity is checked before validating a reused ID's changed payload. New IDs still require complete source-span/status validation.
+- The fix is awaiting CI on the latest branch head; the prior failure remains archived.
+
+
+### COGNITION-FOUNDATION-02 — Candidate structure discovery
+
+- [实验协议](docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md)
+- Studies domain-neutral repeated-substring and context-pattern candidates from raw observations, with source spans, overlapping alternatives, negative controls, hidden evaluator labels, and held-out compositions.
+- Protocol only: no algorithm or result is claimed. Implementation is gated on FOUNDATION-01 full-suite CI verification.
+
+
+### COGNITION-FOUNDATION-02 — Raw candidate discovery implementation
+
+- [Experiment archive](experiments/COGNITION-FOUNDATION-02/README.md)
+- [Permanent CI failure record](experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md)
+- Implementation: `nca/candidate_discovery.py`; tests: `tests/test_nca3_candidate_discovery.py` and `tests/test_cognition_foundation_02.py`.
+- First implementation is a repeated-substring frequency baseline with exact spans and context diagnostics only. Synthetic evaluator keeps hidden motif spans separate from discoverer input. CI status pending after fixture correction.
+
+
+- FOUNDATION-02 baseline outcome: `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md` (high recall, low precision; quality failure).
+- Subsequent independent-observation support-threshold sweep is under CI; evaluator API test import failure is archived in `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`.
+
+
+### FOUNDATION-02 source-diversity stress
+
+- Protocol: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`.
+- Adds `min_distinct_sources` to candidate filtering and sweeps source support from 1 to 8. Synthetic sources are partitions from one generator, not independent authorities. CI is running.
+
+
+- Source-diversity sweep result: `experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md` (synthetic source partitions; threshold-sensitive, no real-world independence claim).
+
+
+- Exact-copy source spoofing result: `experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md` (byte-identical clones rejected by content-hash diversity; no paraphrase detection claim).
+
+
+- Near-duplicate content-family experiment: `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-01.md` (character-shingle Jaccard; surface heuristic only; CI pending).
+
+
+- Near-duplicate content-family result: `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md` (controlled attack rejected; unrelated control retained; no semantic deduplication claim).
+
+
+- Content-family adversarial failure experiment: `experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md` (shared-template false merge, low-overlap paraphrase miss, and transitive-chain risk; CI pending).
+
+
+- Content-family adversarial result: `experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md` (three failure modes reproduced; confirms surface-similarity limits).
+
+
+- COGNITION-FOUNDATION-03 competing hypotheses and evidence records: `experiments/COGNITION-FOUNDATION-03/README.md` (append-only candidate hypotheses; no autonomous inference claim).
+
+
+- COGNITION-FOUNDATION-03 discriminating test ranking: `nca/active_testing.py` (ranks caller-provided proposals by prediction disagreement; not autonomous test generation).
+
+
+
+### COGNITION-FOUNDATION-05 — Bounded learner-generated hypotheses
+
+- Implementation: `nca/induction.py`; tests: `tests/test_induction.py`.
+- The learner enumerates fitting modulo-residue and one-cut threshold rules from integer input/output observations, then derives probes from candidate prediction disagreement.
+- End-to-end controlled experiment: `experiments/run_cognition_foundation_05.py`; archive: `experiments/COGNITION-FOUNDATION-05/README.md`.
+- Explicit limit: the hypothesis grammar is researcher-defined and narrow. This is not open-domain or natural-language autonomous learning.
+
+
+### SEGMENTATION-03 — hypothesis-preserving candidate store
+
+- Integration: `nca/segmentation03_hypotheses.py` joins candidate occurrences with occurrence-scoped feedback without collapsing overlaps or deleting discovery evidence.
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-HYPOTHESIS-STORE-GATE-01.md`.
+- Exact workflow: `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed.
+- Same-surface cross-context judgments remain CONTEXT_DEPENDENT; same-occurrence disagreement remains CONFLICT; UNSURE remains UNKNOWN. Snapshot/restore retains candidates, overlap, discovery evidence, and feedback history.
+- This is protocol integration only. Autonomous candidate discovery, segmentation learning, lexical grounding, and semantic transfer remain unproven. Final-heldout remains sealed.
+
+
+### SEGMENTATION-03 — learner proposal contract v1
+
+- Contract: `nca/segmentation03_proposal.py`; tests: `tests/test_segmentation03_proposal.py`.
+- Proposals are bound to the exact public raw-observation corpus by canonical SHA-256 digest. They contain candidate surfaces, exact occurrence spans, and evidence references into public source spans. Overlapping/nested hypotheses remain legal; empty proposal is a legal abstention.
+- Validator rejects hidden/extra fields, digest mismatch, unknown IDs, invalid spans, source/surface mismatch, duplicate candidate/evidence/occurrence IDs, unsupported evidence kinds, and missing evidence references.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-PROPOSAL-CONTRACT-GATE-01.md`.
+- Exact workflow: `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed and the existing validation-only gates completed.
+- Protocol validation only. No actual learner is connected yet; no autonomous discovery, segmentation, lexical grounding, or semantic transfer claim. Final-heldout remains sealed.

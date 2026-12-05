@@ -415,3 +415,937 @@ Recent NCA-2.0z work spent several consecutive experiments on signed ledgers, ke
 - Push CI #47258513800 与 PR CI #47258521253 均 success，且针对同一精确 SHA。
 - 永久档案：`experiments/NCA-2.0z-CONTINUOUS-CORRECTION-18/README.md`。
 - 结论仅覆盖当前隔离符号候选中的线性、显式、连续两次纠错；不证明自主事实发现、现实真伪判断、并发分支一致性、一般语言学习、神经基础模型或大规模训练能力。PR #41 仍开放且未合并。
+
+
+## 2026-12-04 — NCA-3.0 从学习到解决问题的认知方法模型（研究方向基线）
+
+- 新建独立研究分支 `research/nca-3-0-learning-to-solution-model`，起点为 NCA-2.0z PR #41 当前 HEAD `4eaf754d4632156ecf53c2c0a0acb02b9b94dd5c`；不修改、不合并 PR #41。
+- 新增设计提案 `docs/NCA_3_0_LEARNING_TO_SOLUTION_MODEL.zh-CN.md`，定义 NCA 的目标为完整的“经验学习→概念形成→知识建模→推理→规划→行动→验证纠错→能力沉淀与迁移”方法模型。
+- 明确区分现有基础：2.0x/2.0y 有限符号推理；2.0z 证据生命周期与显式纠错；既有数值概念学习实验。它们均不等同于完整的自主学习与问题求解能力。
+- 提出 H1-H5 可证伪研究假设，并设计第一项实验 NCA-3.0-LEARNING-01：普通 CPU 节点从不含目标规则的有限观察中形成可解释概念，处理反例与未知样本，将概念包迁移到干净节点，并在 held-out 新组合上测试。
+- 研究协议要求设置记忆、固定规则和通用学习器基线，检查数据泄漏，报告泛化、未知拒绝、迁移保持率、时间、内存、存储与通信成本。
+- 当前仅完成方向与协议提案；没有实现学习器，没有运行学习实验，没有证明核心假设。下一步先冻结数据生成器、泄漏检查和评估协议，再实现最小学习器。
+- 所有失败实验继续按永久实验档案规则保留；PR #41 仍开放且未合并。
+
+
+## 2026-12-04 — NCA-3.0-LEXICON-01 双语词汇记忆最小基线
+
+- 新增离线模块 `nca/lexical_learning.py`，读取结构化中英词条，支持中文/英文词条双向映射、按单个汉字列出已收录组词、英文拼写拆分，以及未知词 UNKNOWN。
+- 新增 NCA 自行编写的 CC0 起步数据 `data/lexicon/starter_zh_en.json`；它是小型教学词表，不是完整汉语/英语词典，也没有复制商业词典内容。
+- 新增 8 项单元测试、确定性 smoke evaluator、独立实验档案和专用 GitHub Actions workflow。
+- 当前定位是词汇记忆/检索基线，不是自主语言学习；它不能证明语义理解、自然语言解析、发音、语法归纳或开放词汇泛化。
+- 下一阶段需扩大合法授权的词典数据，并将词义/例句中的部分信息留作 held-out，测试系统是否能从上下文学习而非直接查表。
+- 当前尚未确认 GitHub Actions 结果；未向用户宣称可部署验收。分支保持独立，未合并到 PR #41 或主分支。
+
+
+## 2026-12-04 — NCA-3.0-LEXICON-01 本机验证与 CI 结果补记
+
+- 用户在普通电脑实际运行词汇 CLI，加载结果为 54 条（中文 29、英文 25）；先前记录中的 53 条为计数记录错误，现以词表文件实际解析结果及用户终端输出为准。
+- 用户验证中文单字/词语查询、按显式组成列出组词、英文到中文映射、英文拼写拆分和未知词 UNKNOWN，均符合当前实现预期。
+- 用户直接输入裸汉字“火”时 CLI 提示“请输入内容”；当前交互仍要求 `zh 火` 命令。此为待评估的易用性改进，不是查询引擎故障。
+- 精确 HEAD `183acfe050021c56a595c66b40279e5927f73f92` 的 NCA 全仓库 PR CI #47277925084 最终 success，85/85 steps；此前专用词汇 Push CI #47277919720 与 PR CI #47277925020 均 success。
+- 人工验证记录追加至 `experiments/NCA-3.0-LEXICON-01/README.md`。这些结果只验证词表加载/检索与当前 CLI 行为，不代表系统自主学会词义或理解汉英语言。
+
+
+## 2026-12-04 — 用户主导的语言学习任务目标明确
+
+- 用户明确 NCA 部署后的核心交互：用户可以直接说“学习中文”，也可以给系统一篇文章，让系统自行处理文章内容，逐层学习字、词、句，并逐步理解篇章内容。
+- 新增研究设计 `docs/NCA_3_0_USER_DIRECTED_LANGUAGE_LEARNING.zh-CN.md`：定义自然语言学习任务入口、长期课程任务、文章摄取、字符/分词/词义/句法/篇章候选、原文证据定位、反例与 held-out 测试、学习报告及能力版本管理。
+- 明确“学习中文”是长期任务，不是一次导入词典；文章摘要不等于学会文章中的语言规律；分词/句法/语义工具输出不得冒充 NCA 自主学习。
+- 研发顺序：LEXICON-02 上下文概念归纳 → ARTICLE-01 文章结构与证据抽取 → ARTICLE-02 词义/句义假设与新句验证 → ARTICLE-03 篇章理解 → LANGUAGE-01 持续课程 → SOLUTION-01 学以致用。
+- 本提交只冻结用户目标和研究约束，未实现文章学习器，未宣称 NCA 已能自主学习中文。
+
+
+## NCA-3.0 — Cognition and Learning foundations (new baseline)
+
+- Exact design commit: fc4275120778544966bb08d9ffcf4a3f79465149.
+- New document: `docs/NCA_3_0_COGNITION_AND_LEARNING_FOUNDATION.zh-CN.md`.
+- Core decision: Cognition and Learning are the two domain-general foundations. Domain tasks (Chinese, English, mathematics, article reading, practical problem solving) supply goals and materials; they must not be hard-coded as separate knowledge-filled systems.
+- Separation: learning protocol = how to learn; task = what the user wants learned; materials/experience = where evidence comes from. System-level learning instructions establish process discipline, not actual capability.
+- Proposed first gates: COGNITION-FOUNDATION-01 → LEARNING-PROTOCOL-01 → LEARNING-CYCLE-01 → LEXICON-02 → ARTICLE-01/02 → TRANSFER-01.
+- This is a design baseline only. No general cognition/learning cycle has been implemented; no autonomous language learning or large-scale training is claimed.
+- NCA-3.0 PR #42 remains Draft/open/unmerged. NCA-2.0z PR #41 remains open/unmerged. No merge performed.
+\n\n## NCA-3.0-COGNITION-FOUNDATION-01 — 原始观察与候选表示边界\n\n- 首个原型已提交：`nca/cognition.py`，包含 Observation、Representation、CognitiveRecord。\n- 原始内容独立保存；SHA-256 用于检测内容篡改；候选表示必须引用原始观察和精确 Unicode code-point 字符区间；状态固定为 CANDIDATE。\n- 相同内容来自不同 observation/source 时分别保留；内容哈希相同不代表来源独立。\n- 快照恢复严格校验 schema、字段、引用与哈希。\n- 测试文件：`tests/test_cognition.py`；实验档案：`experiments/COGNITION-FOUNDATION-01/README.md`。\n- 本原型不负责自动抽取实体/概念，不证明语言理解、事实判断或自主学习。测试和 CI 尚待本轮最新 HEAD 验证。\n
+
+## 2026-12-04 — COGNITION-FOUNDATION-01 CI failure archived and corrected
+
+- Full-repository PR CI run #47285306367 failed on exact HEAD `282c876ede4f1cbf8031e18457019e059df4a474`: 527 tests ran, one failure in duplicate representation ID conflict handling. Dedicated lexical Push/PR workflows passed.
+- Failure preserved permanently in `experiments/COGNITION-FOUNDATION-01/CI-FAILURE-01.md`.
+- Fix commit `ef3560414bc29afb55f5378b9df8333bc6ffd271`: check an existing representation ID before validating a changed payload; identical retries remain idempotent, conflicting reuse is rejected, unseen IDs still undergo full validation.
+- Latest CI status is pending verification; no claim of full-suite success is made yet. PR #42 remains Draft/open/unmerged; PR #41 remains open/unmerged.
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 候选结构发现协议
+
+- 新增 `docs/COGNITION_FOUNDATION_02_CANDIDATE_DISCOVERY.zh-CN.md`，冻结从原始观察自动提出重复片段/上下文结构候选的首轮实验协议。
+- 发现器只读取原始观察和通用参数；隐藏生成标签仅供隔离 evaluator 使用。输出保留原文 span、竞争/重叠候选并保持 CANDIDATE。
+- 设计频率基线、上下文候选发现器、负控制、歧义控制、held-out 新组合和资源成本指标。
+- 该文件是协议，不是算法实现或实验结果。按协议要求，FOUNDATION-01 全仓库 CI 通过前不进入 FOUNDATION-02 算法实现。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-02 首轮实现与测试修正
+
+- 新增 `nca/candidate_discovery.py`：对原始 Observation 枚举连续子串，发现达到重复阈值的表面模式，保留全部重叠位置、source/observation provenance、精确 span、左右字符上下文统计，输出始终为 CANDIDATE。
+- 新增 `tests/test_nca3_candidate_discovery.py`、`experiments/run_cognition_foundation_02.py`、`tests/test_cognition_foundation_02.py` 和专用 workflow `.github/workflows/nca-3.0-cognition-foundation-02.yml`。
+- 新增实验档案 `experiments/COGNITION-FOUNDATION-02/README.md`。
+- 重要边界：当前算法就是重复子串频率基线；上下文仅作为诊断字段，尚未参与候选筛选，也没有证明上下文带来收益。
+- 首轮测试失败（run #47291824068，538 项中 1 项）：测试配置 context_window=1 却断言两字符上下文。永久记录在 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-01.md`，修正为窗口 2 的新提交 `fbfcf32e190e59d59e395f678439c599fd9a3579`。
+- 修正后的 CI/实验待完成；不宣称算法测试通过。PR #42 保持 Draft/open/unmerged。
+
+
+## 2026-12-04 — FOUNDATION-02 基线结果与独立观察支持约束
+
+- 首轮专用 workflow run `47292144728` 成功，11 项候选测试 + 3 项 evaluator 隔离测试通过，实验脚本完成。
+- 首轮质量结果不理想：训练 precision 0.2995 / recall 1.0 / F1 0.4610；held-out precision 0.3441 / recall 1.0 / F1 0.5120；打乱字符负控制仍出现 51 个候选、107 次出现。详见 `experiments/COGNITION-FOUNDATION-02/BASELINE-RESULT-01.md`。
+- 新增独立观察支持阈值 `min_distinct_observations`，要求候选至少在 N 条不同 observation 中出现；新增阈值 2..6 的 train/held-out/negative-control sweep。
+- 该过滤只证明跨观察复现，不是语义理解。新一轮 CI 结果待完成。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察阈值扫描与第二次 CI 失败
+
+- 已加入 `min_distinct_observations`，按候选出现于多少条不同 observation 进行过滤；实验扫描阈值 2、3、4、5、6。
+- 这不是语义上下文理解，而是跨观察复现约束。
+- 新增永久失败档案 `experiments/COGNITION-FOUNDATION-02/CI-FAILURE-02.md`：测试仍导入已删除的 `CONFIG` 常量，因 evaluator 改为动态阈值配置导致 ImportError。已在提交 `9937a74f4f2051e83ef258d56e537a92e4496c31` 更新测试导入和阈值断言。
+- 修复后专用 workflow 正在运行；最新全仓库 CI 状态仍需核验。
+
+
+## 2026-12-04 — FOUNDATION-02 独立观察阈值扫描结果
+
+- 专用 workflow run `47292589470`（提交 `9937a74f4f2051e83ef258d56e537a92e4496c31`）成功：候选发现测试、评估器隔离测试和受控合成实验均通过。
+- 阈值扫描结果永久归档：`experiments/COGNITION-FOUNDATION-02/SUPPORT-SWEEP-RESULT-01.md`。
+- 阈值 5：train P/R/F1=0.4764/1.0/0.6454；held-out=0.8421/1.0/0.9143；负控制候选 0。
+- 阈值 6：train=0.6194/1.0/0.7649；held-out=0.9368/0.9271/0.9319；负控制候选 0。
+- 训练精度明显低于 held-out，说明数据生成分布和阈值敏感性仍是风险。暂不设定通用默认阈值；下一轮检验来源依赖、模板重复和分布漂移。
+- 最新全仓库 CI 仍在运行，等待最终 HEAD 的完整状态。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性压力实验
+
+- `nca/candidate_discovery.py` 新增 `min_distinct_sources` 过滤维度，候选必须满足最少不同 source_id 数量。
+- 新增 `experiments/run_cognition_foundation_02_source_diversity.py` 和 `tests/test_cognition_foundation_02_source_diversity.py`，在 8 个合成 source 分区、训练/held-out、打乱负控制上扫描来源阈值 1..8。
+- 专项 workflow 已纳入来源多样性测试和实验。
+- 协议文件：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-01.md`。所有 source 分区仍由一个生成器产生，不能称为独立现实来源。
+- CI 状态待本轮 workflow 完成。
+
+
+## 2026-12-04 — FOUNDATION-02 来源多样性实验结果
+
+- 专用 workflow run `47293081738` 成功：raw candidate tests、evaluator tests、source diversity tests 及两个受控实验全部通过。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/SOURCE-DIVERSITY-RESULT-01.md`。
+- 来源阈值 5 在该合成 seed 下 train P/R/F1=0.7164/1.0/0.8348，held-out=1.0/1.0/1.0；阈值 6 held-out recall 降至 0.8958；阈值 7/8 明显过度过滤。
+- 这 8 个 source_id 是同一生成器产生的合成分区，不是独立现实来源。该结果不支持普适阈值或事实独立佐证结论。
+- 下一步测试必须包含复制模板、同源伪装、多生成器/生成机制、held-out motif family 与来源分布漂移。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装控制
+
+- CandidateOccurrence 新增 `content_sha256`，CandidateDiscoveryConfig 新增 `min_distinct_content_hashes`。
+- 目的：防止同一份字节级相同内容通过更换 observation_id/source_id 伪装成多来源支持。
+- 新增测试：5 个不同 claimed source ID 但内容完全相同的副本，在 content hash diversity=2 时必须被拒绝。
+- 此机制不识别改写、近重复、模板复制、共同作者或协同生成。它只是精确复制防护，不代表真正来源独立。
+- 新代码及专用 workflow 正在验证。
+
+
+## 2026-12-04 — FOUNDATION-02 完全复制来源伪装实验结果
+
+- 专用 workflow run `47293475381` 成功：8 个不同 observation_id/source_id、相同文本内容的副本，在 content-hash 支持阈值 2 下被拒绝；未启用哈希多样性约束时可产生候选。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/COPY-ATTACK-RESULT-01.md`。
+- 结论仅限字节级完全复制防护，不识别改写、近重复、共同模板、共享作者或协同生成。内容哈希不是来源认证。
+- 下一轮要测近重复/模板复制与来源家族，而不是仅增加 source_id 数量。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族实验
+
+- `nca/candidate_discovery.py` 新增字符 shingle Jaccard 近重复分组：完整 Observation 被映射到 content family（连通分量），候选可要求至少跨越 N 个内容家族。
+- 配置新增 `min_distinct_content_families`、`near_duplicate_jaccard_threshold`、`near_duplicate_shingle_size`。
+- 新增测试覆盖：近重复副本不能伪造内容家族多样性；字面差异较大的独立控制材料仍能保留共同候选。
+- 新实验 runner：`experiments/run_cognition_foundation_02_near_duplicate.py`；协议 `experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-01.md`。
+- 已纳入专用 workflow，结果待 CI。
+- 风险：共享模板误合并、低字面重叠改写漏检、连通分量传递链式合并。此方法不是语义去重或来源认证。
+
+
+## 2026-12-04 — FOUNDATION-02 近重复内容家族实验结果
+
+- 专用 workflow run `47294165078` 在提交 `7af00015a06907a2b6844b4a721ebcb876a23c92` 上通过：原始候选发现测试、来源/哈希压力测试、近重复评估器和近重复实验均成功。
+- 近重复攻击：不启用内容家族约束时产生 17 个候选；启用约束后为 0；目标片段 common 从被发现变为被过滤。
+- 独立控制：低相似度的 alpha-common-111 / omega-common-999 保留 common 候选。
+- 结果档案：`experiments/COGNITION-FOUNDATION-02/NEAR-DUPLICATE-RESULT-01.md`。
+- 该结果只支持两个受控 fixture，不代表语义改写检测、来源认证或真实性判断。共享模板误合并、低相似度改写漏检、传递链式合并仍需压力测试。
+- 最新全仓库 NCA CI run `47294165110` 仍在运行；查询时 4/84 steps 完成，未见失败。
+
+
+## 2026-12-04 — FOUNDATION-02 内容家族反例实验
+
+- 新增 `experiments/run_cognition_foundation_02_content_family_adversarial.py` 与对应测试，覆盖三种已知失败：共享模板导致不相关文档误合并；低字面重叠改写无法聚为同一族；A-B、B-C 相似但 A-C 不相似时，连通分量仍会链式合并。
+- 这些是预期复现的失败案例，不是模型能力成功。评估器持有隐藏关系说明，发现器只看到原文与 source_id。
+- 协议：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-01.md`。
+- 已纳入专用 workflow，等待 CI。
+
+
+## 2026-12-04 — FOUNDATION-02 内容家族反例实验结果
+
+- 专用 workflow run `47294469507` 在提交 `1ff2510a0ccded24224faa29690e11c4bdb50d88` 上成功，三类反例全部按预期复现。
+- 共享模板：不相关文档被合并为 1 个家族，导致共同候选被过滤。
+- 低重叠改写：评估器认为相关的两段文本仍被分成 2 个家族。
+- 传递链：A-B、B-C 相似导致 A/B/C 合并，远端端点也被错误归并。
+- 结果归档：`experiments/COGNITION-FOUNDATION-02/CONTENT-FAMILY-ADVERSARIAL-RESULT-01.md`。
+- 这些测试“通过”表示失败模式被成功复现并留档，不表示算法解决了这些问题。
+
+
+## 2026-12-04 — COGNITION-FOUNDATION-03 竞争性假设记录
+
+- 新增 `nca/hypotheses.py`：Hypothesis 保存 question_id、claim、prediction、scope，状态强制 CANDIDATE；HypothesisEvidence 关联已知 observation，区分 SUPPORTS、CHALLENGES、LIMITS；HypothesisRecord 支持追加式存储、同 ID 幂等、冲突拒绝、引用校验和严格快照恢复。
+- 同一 question_id 允许多个候选假设并存；支持证据与挑战证据可以同时存在，不计算置信度、不自动选赢家。
+- 新增 `tests/test_hypotheses.py` 与专用 workflow `.github/workflows/nca-3.0-cognition-foundation-03.yml`。
+- 协议：`experiments/COGNITION-FOUNDATION-03/README.md`。
+- 当前实现是证据记录基础设施，不是自主提出假设、主动实验选择或真伪判断能力；CI 待验证。
+
+
+## 2026-12-04 — FOUNDATION-03 区分性检验排序
+
+- 新增 `nca/active_testing.py`：基于候选假设对不同预测结果的数量，排序调用者预先提供的 TestProposal；排除已执行 test_id，要求每个假设都有且只有一个预测。
+- 新增 `tests/test_active_testing.py`，覆盖强/弱/无区分力检验排序、已执行检验排除、缺失预测和错误问题引用。
+- 专用 workflow `nca-3.0-cognition-foundation-03.yml` 已增加该测试。
+- 严格边界：检验方案和预测均由调用者提供；算法不生成检验、不验证预测、不执行实验、不观察结果、不更新假设证据。只是一种可复现的区分性排序原语。
+
+
+## NCA-3.0 COGNITION-FOUNDATION-04（进行中）
+
+- 已新增 `nca/learning_episode.py`：将竞争假设、区分性测试排序、外部环境回调和追加式证据记录组成有预算上限的 episode。
+- 已新增 `tests/test_learning_episode.py`：覆盖证据极性、无区分测试时保留未知、预算上限和环境 test_id 校验。
+- 已更新 FOUNDATION-03 workflow 纳入 episode 测试；实验协议归档于 `experiments/COGNITION-FOUNDATION-04/README.md`。
+- 当前仍是调用者提供假设/预测/测试的受控闭环原语，不是自主假设生成或开放域自主学习。CI 状态以当前 HEAD 对应的最新 run 为准。
+
+
+### COGNITION-FOUNDATION-04 第二阶段（隐藏规则环境）
+
+- 新增 `nca/controlled_environment.py`：评估端持有隐藏规则，学习端通过 test_id 执行受控探针，只收到原始 Observation 和 outcome。
+- 新增 `tests/test_controlled_environment.py`：分别验证 parity / constant 两种隐藏规则导致的证据极性反转，以及未知/重复测试和非法输出拒绝。
+- `EpisodeReport` 现在保留完整原始 Observation；同 observation_id 不允许映射到不同内容，避免证据引用与原始材料脱节。
+- 该隔离仅是实验 API 边界，不是同进程 Python 安全沙箱。假设与预测仍由夹具提供；尚未实现自主假设生成。
+
+
+## NCA-3.0 COGNITION-FOUNDATION-05 — bounded learner-generated hypotheses
+
+- Branch: `research/nca-3-0-learning-to-solution-model`; implementation started from HEAD `6f01d4aaed036682a584b78b290d70dd7b3106a1`.
+- Added `nca/induction.py`: from raw numeric input/output examples, enumerate fitting modulo-residue maps and one-cut threshold maps; derive discriminating proposals from rule prediction differences.
+- Added `tests/test_induction.py`, `experiments/run_cognition_foundation_05.py`, experiment archive `experiments/COGNITION-FOUNDATION-05/README.md`, and dedicated workflow `.github/workflows/nca-3.0-cognition-foundation-05.yml`.
+- Controlled training observations: 1→B, 2→A, 4→A. Learner grammar (max_modulus=2) derives modulo-2 and threshold-1 candidates; probe 3 separates their predictions.
+- Evaluator keeps parity or threshold rule hidden from learner; two worlds should reverse SUPPORTS/CHALLENGES evidence.
+- Critical limit: rule grammar is researcher-defined and narrow; input is integer/output is discrete string; no open-domain or natural-language induction claim. One probe is a controlled demonstration only.
+- CI is triggered by the commits and must be checked on the exact latest HEAD before reporting validation. All PRs remain unmerged.
+
+
+### FOUNDATION-05 exact experiment result
+
+- Exact tested implementation commit: `6fcd2b6b51f7ce1bd86e239cfe778aa040c29bd4`.
+- Push workflow run `47297760143`: completed success; focused tests 7/7 and end-to-end learner-generated hypothesis experiment passed.
+- Result archive: `experiments/COGNITION-FOUNDATION-05/RESULT-01.md`.
+- First runner import failure preserved: `experiments/COGNITION-FOUNDATION-05/CI-FAILURE-01.md`; fixed by setting `PYTHONPATH=.`.
+- This result is restricted to researcher-defined modulo-2 / one-cut threshold grammar and one controlled held-out probe. Full NCA CI and PR CI on the latest documentation HEAD must still be checked separately.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-06 — adversarial diagnostics
+
+- Added `nca/induction_evaluation.py` to report candidate count, prediction coverage, accuracy among covered predictions, and per-rule/per-case outputs without mutating learner state.
+- Added `tests/test_induction_evaluation.py`, `experiments/run_cognition_foundation_06.py`, archive `experiments/COGNITION-FOUNDATION-06/README.md`, and dedicated workflow `.github/workflows/nca-3.0-cognition-foundation-06.yml`.
+- Adversarial cases: shifted held-out inputs; hidden output outside the hypothesis grammar; unobserved residue/partial prediction coverage; one contradictory training label that empties the exact-fit candidate set.
+- The evaluation explicitly separates coverage from correctness; UNKNOWN is not counted as correct.
+- This round diagnoses FOUNDATION-05 limitations; it does not fix noise robustness or open-world induction. CI must be checked on exact latest HEAD.
+
+
+### FOUNDATION-06 exact result and failure archive
+
+- Exact tested HEAD: `50b11e29fde45a4a72b2a0043a64429fdcfc4e3f`; Push run `47310551742` completed all focused tests (5/5) and adversarial runner successfully.
+- Results: shifted parity inputs accuracy 5/8 (0.625) at 100% coverage; out-of-grammar output C had 0/2 correct at 100% coverage; unobserved partition had 0% coverage and preserved UNKNOWN; one contradictory label reduced exact-fit candidates from 2 to 0.
+- Permanent result: `experiments/COGNITION-FOUNDATION-06/RESULT-01.md`.
+- Initial wrong-branch integration failure retained in `experiments/COGNITION-FOUNDATION-06/CI-FAILURE-01.md`; evaluator copied to research branch in commit `6aa1caa620e115e651ef620356e0d523ea3cbed3`.
+- This is diagnostic evidence only; no robustness algorithm was added. Latest documentation HEAD CI must be rechecked after archive updates.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-07 — mismatch-budgeted candidate induction
+
+- Added `nca/noise_tolerant_induction.py`: enumerate rule mappings with an explicit maximum mismatch budget; preserve each candidate's exact mismatch observation indices.
+- Unlike FOUNDATION-05 exact-fit induction, contradictory labels do not automatically erase every candidate if the explicit mismatch budget permits alternatives.
+- Duplicate input values with conflicting labels are retained as distinct observations. Unobserved feature buckets remain UNKNOWN.
+- Added tests, experiment runner, archive and dedicated workflow.
+- No noise probability is inferred, no observation is deleted or relabeled, and no candidate is selected as winner. The tolerance budget is externally supplied. Exact-head CI pending.
+
+
+### FOUNDATION-07 exact experiment result
+
+- Push run `47311134715` on exact tested HEAD `6a5e23754381f367f0a877bdd0f77ff7dc838035`: success; 7/7 focused tests and experiment runner passed.
+- On training 1→B, 2→A, 4→B, strict mismatch budget 0 yields 0 candidates; explicit budget 1 preserves 6 competing candidates, each with exactly one mismatch.
+- Result archive: `experiments/COGNITION-FOUNDATION-07/RESULT-01.md`.
+- No winner selected; no observation deleted or relabeled; noise budget remains externally specified.
+- PR workflow and full NCA CI on the newest archive HEAD remain pending verification.
+
+
+## NCA-3.0 COGNITION-FOUNDATION-08 — evidence-driven candidate revision
+
+- Added `nca/candidate_revision.py`: immutable candidate identity/model version/scope, append-only evidence events, and deterministic per-candidate revision chains.
+- Prediction matches append SUPPORTS; mismatches append CHALLENGES; mixed evidence yields CONFLICTED. Prior revisions and raw observations remain intact.
+- Exact event retries are idempotent; conflicting event-ID reuse and unknown candidate references are rejected. Snapshot restore replays the event log.
+- Added focused tests, controlled evaluator, archive, and dedicated workflow `nca-3.0-cognition-foundation-08.yml`.
+- This is a bounded event-lifecycle prototype. Statuses describe prediction agreement within recorded tests, not truth or VERIFIED. In-memory only; no distributed persistence or tamper resistance.
+- Exact-head CI must be checked after all documentation updates. PR #42 remains open/unmerged; no merge performed.
+
+
+### FOUNDATION-08 exact implementation and experiment result
+
+- Exact result HEAD before this state-log amendment: `5c951757eecb6c2afeb62ca046b6dd332e42e75f`.
+- Dedicated Push run `47314939262` and PR run `47314947323` both completed successfully; each ran all 8 focused tests and the end-to-end experiment.
+- Two induced candidates (modulo-2 and threshold-1) each received one SUPPORTS and one CHALLENGES event; both ended CONFLICTED with 3 revisions apiece. Four raw-observation-linked evidence events were retained; snapshot replay was identical; no winner selected.
+- Result: `experiments/COGNITION-FOUNDATION-08/RESULT-01.md`.
+- Full NCA CI PR run `47314947225` was in progress at the time of result recording (4/84 steps complete, no failures observed). Do not claim full-suite success until a completed result is checked on the final HEAD.
+
+
+
+## NCA-3.0 LEARNING-PROTOCOL-01 — generic learning task protocol
+
+- Added `nca/learning_protocol.py`: separates immutable protocol/version/stages, user task objective/scope, and source Observations.
+- Append-only task events support material attachment, caller-recorded stages, pause/resume, block/unblock, and close. Evidence references must point to attached observations. Resume restores the previous OPEN/ACTIVE state.
+- Added 11 lifecycle tests, a controlled protocol experiment, dedicated workflow, and research archive.
+- Strict boundary: this is orchestration/event bookkeeping only. It does not parse natural-language intents, understand material, generate hypotheses/tests, or establish mastery. CLOSED means task process closed, not learned.
+- Next proposed milestone: LEARNING-CYCLE-01, integrating existing cognition/hypothesis/testing/revision primitives into a bounded resumable loop.
+
+- Dedicated PR workflow run `47316356802` passed on implementation HEAD `7951ff03466eb98511052a9067fe12bfa52b02e1`; result archived at `experiments/LEARNING-PROTOCOL-01/RESULT-01.md`. At result-recording time Push run `47316350440` was queued and full NCA CI PR run `47316356621` was in progress; check final documentation HEAD before claiming full validation.
+
+
+## NCA-3.0 — LEARNING-CYCLE-01 (implementation opened)
+
+- Added nca/learning_cycle.py: raw Observation ingestion, explicit tabular task adapter, bounded finite-grammar induction, discriminating probe ranking, injected environment execution, and append-only candidate revision evidence.
+- Added focused tests, controlled parity experiment, and dedicated CI workflow.
+- This is a bounded numeric end-to-end integration, not semantic language learning. The grammar/parser/probe bounds are designer-specified; the environment is external and not truth-verified.
+- One-shot cycle only; persistent pause/resume/checkpoint composition is not yet implemented.
+- Validation must be reported against the exact final HEAD after Push and PR workflows complete. PR #42 remains open/unmerged.
+
+
+## NCA-3.0 — LEARNING-CYCLE-02 (resumable execution)
+
+- Added `nca/resumable_learning_cycle.py`: ACTIVE/PAUSED/COMPLETED lifecycle, JSON-compatible checkpoint, strict restore validation, explicit environment reinjection, and deterministic continuation.
+- Added tests for pause/restore/resume equivalence, terminal idempotence, invalid checkpoint rejection, observation hash tampering, and state transitions.
+- Added LEARNING-CYCLE-02 controlled parity experiment and dedicated CI.
+- This is checkpoint/replay in memory/serialized data only, not durable storage, distributed consensus, or cryptographic tamper-proofing. The numeric grammar and external environment boundaries remain unchanged.
+- Exact-head Push, PR, and full NCA CI results must be checked before declaring this milestone validated. PR #42 remains unmerged.
+
+
+## NCA-3.0 LEARNING-CYCLE-03 — incremental material ingestion
+
+- Added `nca/incremental_learning_cycle.py`: new labelled observations append without mutating initial material; existing candidates receive SUPPORTS/CHALLENGES events when they predict; uncovered feature buckets are separately recorded as UNKNOWN.
+- Newly induced candidate identities are added to the ledger; old candidates are never removed. Duplicate identical observation IDs are idempotent; conflicting ID reuse is rejected.
+- Snapshot stores initial and incremental raw observations, rule definitions, ledger and assessments. Restore rebuilds by deterministic replay and requires exact snapshot equality.
+- Added focused tests, a controlled runner, dedicated CI and experiment archive under `experiments/LEARNING-CYCLE-03/`.
+- Scope remains a designer-bounded numeric grammar with externally supplied labels. No natural-language understanding, truth verification, winner selection, neural training or distributed persistence is claimed.
+- Exact-head validation pending; PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 LEARNING-CYCLE-03 — incremental material ingestion
+
+- Added `nca/incremental_learning_cycle.py`: accepts new labelled observations after initial induction; preserves initial and incremental raw materials.
+- Each existing candidate is assessed against each new observation. Covered predictions append SUPPORTS/CHALLENGES; uncovered feature buckets are recorded separately as UNKNOWN.
+- Newly discovered mapping variants receive distinct candidate identities; old candidates and histories are retained. Duplicate identical observation retry is idempotent; conflicting ID reuse is rejected.
+- Checkpoint restore deterministically replays the full material sequence and compares the reconstructed snapshot exactly.
+- Added 7 focused tests, controlled runner, dedicated workflow and permanent archive. Exact implementation HEAD `07dc1bf3829f3d22b3cc255e6a89fa48b86f39f1`: dedicated Push `47339523790` and PR `47339534103` passed; full NCA CI PR `47339534091` was pending at the time of this entry.
+- Three earlier failures and their corrections are preserved as `CI-FAILURE-01.md` through `CI-FAILURE-04.md`; no failure was overwritten. Scope is finite numeric rules with externally supplied labels, not natural-language understanding or truth verification.
+
+
+## NCA-3.0 ARTICLE-LEARNING-01 — raw article observation
+
+- Added `nca/article_learning.py`: preserve full raw article Observations; split with an explicitly limited punctuation/line-break heuristic; preserve exact Unicode offsets; discover repeated surface substrings across sentence units; map every occurrence back to original article spans with source, sentence, local context and sentence hash.
+- Candidate status remains CANDIDATE and evidence kind remains REPEATED_SURFACE_PATTERN. No dictionary, labels, tokenizer, external LLM or semantic parser is used.
+- Added tests, controlled Chinese article runner, dedicated workflow and archive under `experiments/ARTICLE-LEARNING-01/`.
+- Limits: repeated character strings are not necessarily words or concepts; sentence splitting is heuristic; no syntax/semantics/fact extraction/truth verification is claimed. Exact-head validation pending. PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 ARTICLE-CONTEXT-01 — exact context variation
+
+- Added `nca/article_context.py`: groups each repeated surface candidate's occurrences by exact local left/right character context; context IDs are deterministic; same-candidate analyses can be compared to identify added/removed context groups and occurrence deltas.
+- Appending a third article adds new context groups while retaining all previous groups. The module explicitly reports `CONTEXT_VARIATION_ONLY` and `UNDETERMINED`; it does not infer word senses, semantic roles, syntax, truth, or semantic difference.
+- Added 6 focused tests, controlled runner and archive under `experiments/ARTICLE-CONTEXT-01/`. On implementation HEAD `d7eaa6da458512d036ed60c14aad98b2ff6f6e29`, dedicated Push run `47342947516` passed: 6/6 tests and runner completed. Final docs HEAD PR/full NCA checks pending.
+- Fixture: “苹果” appears 4 times in 4 exact context groups; after a new article it appears 6 times in 6 groups, with 2 new groups and 0 removed groups. This is surface-context variation only, not evidence of sense disambiguation.
+
+
+## NCA-3.0 ARTICLE-QUESTION-01 — evidence-linked research questions
+
+- Added `nca/question_generation.py`: generates a bounded `CROSS_SOURCE_CONTEXT_REPLICATION` question when a surface candidate has at least two exact context groups. Question records link context IDs, article IDs and source IDs; generated questions stay `UNANSWERED` and `OBSERVATION_ONLY`.
+- Added append-only `ResearchQuestionLedger`: deterministic IDs, idempotent retries, conflicting-ID rejection, JSON-compatible snapshot and deterministic restore.
+- Added 6 focused tests, controlled runner and `experiments/ARTICLE-QUESTION-01/` archive. Initial CI failure `47344277237` is preserved in `CI-FAILURE-01.md`; it exposed tuple/list serialization mismatch and was fixed separately.
+- This is deterministic template selection from structural variation, not open-ended curiosity, semantic understanding, answer generation, hypothesis induction or autonomous experiment execution. Final-head CI status is pending.
+
+
+## NCA-3.0 ARTICLE-QUESTION-VALIDATION-01 — conservative new-material checks
+
+- Research questions now retain exact left/right context signatures as well as context IDs and source/article provenance.
+- Added `nca/question_validation.py`: checks those signatures against caller-supplied new raw articles. Exact matches from sources absent in the original question are `REPLICATED_IN_NEW_SOURCE`; matches only from original sources are `SAME_SOURCE_ONLY`; missing matches are `NOT_OBSERVED`. New signatures are preserved separately.
+- **Absence is never treated as falsification or counterevidence.** The checker does not infer meanings or truth. Source IDs are caller-provided labels, not independently authenticated source identities.
+- Added 6 focused tests and a controlled runner/archive under `experiments/ARTICLE-QUESTION-VALIDATION-01/`. Focused Push run `47345165612` passed 12/12 tests and runner: 1 of 4 baseline context groups replicated in new source, 3 not observed, 1 novel context, no absence-based falsification. Final PR/full NCA checks pending.
+- CI failure `47345070328` preserved as `CI-FAILURE-01.md`: a test expected a one-character context but the configured window correctly produced two characters; fixture corrected separately.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-01 — evidence-linked question bridge
+
+- Added `nca/question_hypothesis_bridge.py`: validates that caller-supplied hypotheses belong to one article-derived ResearchQuestion, preserves question/candidate/context/source provenance, validates complete prediction coverage through the existing active-testing ranker, and returns a planning-only ranked proposal set.
+- The bridge does not generate hypotheses, claims, predictions, test proposals or answers; it does not execute tests, verify truth, or promote hypotheses. All hypotheses remain CANDIDATE.
+- Controlled fixture uses two explicitly bounded operational alternatives for whether one exact context signature occurs in one supplied finite batch. NOT_OBSERVED in that batch is not global falsification and says nothing about semantic meaning.
+- Added 5 focused tests, controlled runner, dedicated workflow, and permanent archive under `experiments/QUESTION-TO-HYPOTHESES-01/`.
+- Implementation commits: `9e606e7` bridge, `046c125` tests, `0a84d3c` runner, `6a4b7aa` README, `1600cda` initial result, `1ad2eaa` workflow. Initial test-fixture failure run `47350742325` is preserved in `CI-FAILURE-01.md`; corrected fixture commit `166711a` reached the intended missing-ID validation branch. Exact-head dedicated Push run `47350973132` and PR run `47350979079` both passed (6/6 focused tests plus controlled runner). Full NCA PR CI run `47350979125` was still running at the time of this update.
+- Prior ARTICLE-QUESTION-VALIDATION-01 exact HEAD `344f8d2c170475627a91787087608eba249b307f` passed full NCA PR CI run `47345360972`; the dedicated question validation/generation and other scoped PR workflows on that SHA also completed successfully. This does not validate the new bridge commits.
+- PR #42 remains Draft/open/unmerged. No merge performed.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-02 — bounded structural hypothesis generation
+
+- Added `nca/structural_hypothesis_generation.py`: generates candidate local character-context regularities from the exact context signatures already attached to an article-derived ResearchQuestion.
+- Finite grammar v1 contains LEFT_TO_RIGHT and RIGHT_TO_LEFT relations. Each generated hypothesis includes deterministic ID, exact context-ID provenance, explicit scope, and a future-occurrence prediction. It does not infer word meaning, syntax, causality, truth, or open-domain explanations.
+- If an anchor maps to multiple observed outcomes, the corresponding functional rule is rejected and retained with the conflicting context IDs. If no rule is supported, output UNKNOWN; absence of future anchor occurrences is also UNKNOWN, not falsification.
+- Controlled fixture: 4 context signatures for “苹果”; generated 4 structural candidate hypotheses, rejected 2 anchor patterns with observed counterexamples; all generated hypotheses remain CANDIDATE; no semantic inference, truth verification, or new-material test.
+- Added 6 focused tests, controlled runner, dedicated workflow, and permanent experiment archive under `experiments/QUESTION-TO-HYPOTHESES-02/`.
+- Exact implementation HEAD `7aec8429a11ea2c9c08220f3a1288b56b73ff85c`: dedicated Push run `47353986257` and PR run `47353990847` passed; logs show 6/6 tests and runner successful. Full NCA PR CI run `47353991098` was still running when this entry was prepared; do not infer its outcome.
+- This is a bounded, designer-defined relation grammar whose instances are generated from evidence. It is not unrestricted autonomous theory formation. PR #42 remains Draft/open/unmerged.
+
+
+## NCA-3.0 QUESTION-TO-HYPOTHESES-03 — 留出预测与挑战（实现与CI验证中）
+
+- 新增 `nca/heldout_hypothesis_evaluation.py`：冻结训练假设后，使用独立传入的留出文章，按精确字符上下文锚点计算 SUPPORTS / CHALLENGES / MIXED_SUPPORT_AND_CHALLENGE / UNKNOWN，并保留证据 Observation ID。
+- 训练来源 ID 随 StructuralHypothesisSet 保存；评估器拒绝训练来源与留出来源重叠，避免把同源材料伪装成留出集。
+- 单独报告多数结果基线；基线仅作描述性比较，不在留出集上调参。
+- 新增 7 项聚焦测试：匹配支持、冲突挑战、锚点缺失 UNKNOWN、留出源泄漏拒绝、重复 ID 拒绝、训练假设不受留出材料变更影响、基线报告。
+- 新增 `experiments/QUESTION-TO-HYPOTHESES-03/` 和专属 workflow。
+- 首次失败已保留：`CI-FAILURE-01.md`，原因是测试夹具直接构造 Observation 时缺少内容哈希；修复为统一使用 Observation.create，不覆盖原失败。
+- 当前最新代码 HEAD：`9e2694a09fa1ec99e2561c62b70a6a10eee40586`；专属 Push run `47355885610` 排队中，PR / 全量 NCA CI 需在该 HEAD 完成后确认。
+- 解释边界：这仍是有限字符上下文规则的留出预测测试，不等于词义理解、开放域泛化或真实来源独立性证明。
+- PR #42 仍保持 Draft/Open/Unmerged；不得自行合并。
+
+
+## QUESTION-TO-HYPOTHESES-03 — RESULT-02 已归档
+
+- 实验结果：`experiments/QUESTION-TO-HYPOTHESES-03/RESULT-02.md`。
+- 控制数据：2 篇训练文章 / 2 个训练来源；3 篇留出文章 / 3 个留出来源；留出材料没有进入生成阶段。
+- 生成 4 个结构假设；留出评估得到 1 SUPPORTS、1 MIXED_SUPPORT_AND_CHALLENGE、2 UNKNOWN。
+- 多数基线：LEFT_TO_RIGHT 0.50，RIGHT_TO_LEFT 1.00。该小样本显示基线在一个方向表现更好，不能宣称 NCA 假设生成优于基线。
+- 专属 Push run `47356151596` 和 PR run `47356159980` 均成功。Full NCA PR run `47356159988` 在该结果归档时仍运行中，需单独确认。
+- 两次失败 `CI-FAILURE-01.md`、`CI-FAILURE-02.md` 均保留。
+- 最新分支 HEAD：`7aa9ddec1cc669291e02a29a2744995aad0e1357`；PR #42 仍 Draft/Open/Unmerged。
+
+
+## QUESTION-TO-HYPOTHESES-03 — 基线方法学审计修正
+
+- 复核发现 RESULT-02 的多数基线是从留出结果本身计算的，属于回顾性描述统计，不是公平的训练期预测基线。
+- 未覆盖原记录；新增 RESULT-03 说明该问题与修正。
+- `StructuralHypothesisSet` 现在在训练阶段冻结各方向多数结果；评估器只读取训练基线并在留出材料上评分。
+- 新增回归测试：更换留出材料不得改变基线预测。
+- 当前修正代码 CI 待确认；RESULT-02 的旧基线数值不得再作为训练/测试比较证据。
+
+
+## QUESTION-TO-HYPOTHESES-04 — 跨表达形式稳健性诊断（CI 中）
+
+- 新增 `tests/test_question_to_hypotheses_04.py`、`experiments/run_question_to_hypotheses_04.py`、专属 workflow 与实验目录。
+- 冻结训练假设后，分别测试完全相同表达、标点变化、空格变化、邻接修饰语变化。
+- 研究目标不是声称语义迁移，而是检查当前精确字符锚点机制在变化后是否诚实返回 UNKNOWN。
+- 修正训练多数基线的实现已经完成：训练期冻结多数输出，留出集只用于评分。QUESTION-TO-HYPOTHESES-03 专项 Push `47359122223`、PR `47359130265` 成功（8/8 tests）；全量 NCA CI `47359130046` 已成功（683 tests）。
+- QUESTION-TO-HYPOTHESES-04 PR run `47359694982` 排队中；全量 CI 最新 run `47359694782` 排队中。
+- 最新代码 HEAD：`b7b7f5b8931d7e2bbcc87e4200cf3f50f15712ed`。PR #42 保持未合并。
+
+
+## QUESTION-TO-HYPOTHESES-04 — RESULT-01 已归档
+
+- 结果：`experiments/QUESTION-TO-HYPOTHESES-04/RESULT-01.md`。
+- 4 个冻结假设；4 种留出表达：原样表达 2 SUPPORTS / 2 UNKNOWN；标点变化 4 UNKNOWN；空格变化 4 UNKNOWN；添加修饰语 1 CHALLENGES / 3 UNKNOWN。
+- 专项 Push `47359912523` 成功（5/5 tests + runner）；专项 PR `47359919968` 成功。
+- 首次失败 `CI-FAILURE-01.md` 保留：修饰语实验的原测试预期过严，修正后按单侧锚点仍可观测的实际结果断言。
+- Full NCA CI `47359919917` 在归档时仍运行中；该 run 覆盖修正后的 04 代码。
+- 结论：当前系统是精确字符上下文假设机制；标点/空格改变后无法迁移，不能宣称语义迁移。
+- 最新实验代码 HEAD：`398532bdab7639e2919afb344b58a27dc3734e28`；PR #42 仍未合并。
+
+
+## 最新验证补记
+
+- QUESTION-TO-HYPOTHESES-03 基线修正的全量 NCA CI：`47359130046` 已成功，683 tests。
+- QUESTION-TO-HYPOTHESES-04 初始失败的完整记录已补入同一 `CI-FAILURE-01.md`：全量 CI `47359694782` 在旧测试预期上失败；不是新缺陷。
+- 修正后的 04 专项 Push `47359912523`、PR `47359919968` 均成功；全量 CI `47359919917` 仍在运行。
+- 当前最新提交：`b90e2373796901ccc753512a6c187d90d83203e1`；PR #42 Draft/Open/Unmerged。
+
+
+## NCA-3.0-LEXICON-02 — context-driven lexical/concept learning experiment design
+
+- Design-only protocol added at `experiments/NCA-3.0-LEXICON-02/README.md`.
+- Research question: can NCA form testable lexical-unit and lexical-to-concept candidates from raw expressions plus permitted context/interaction observations without receiving target dictionaries, segmentation labels, glosses, concept names, or held-out answers?
+- The experiment explicitly separates (A) segmentation hypotheses from (B) lexical grounding hypotheses; each has separate metrics and cannot mask the other's failure.
+- First implementation gate is the hidden evaluator/data generator and leakage probes only. The learner is not to be implemented until evaluator isolation is demonstrated.
+- Required comparisons: lookup, frequency-only, fixed-rule, and NCA learner on identical train/held-out partitions; baseline tuning is training-only.
+- Required outcomes include ambiguity/conflict retention, UNKNOWN rejection, provenance, replay consistency, adversarial leakage checks, and permanent failure archives.
+- Exact documentation commit: `db9557f2f2fc9cbcba9e660f463e6f5ad6f9bb04`. The file was fetched back successfully from that exact commit.
+- Push workflows observed for that commit were still in progress at the time of this amendment; no CI pass is claimed. No learner implementation or production-core change was made.
+
+
+## NCA-3.0-LEXICON-02 — data generator and hidden evaluator gate opened
+
+- Branch: research/nca-3-0-learning-to-solution-model.
+- Added nca/lexicon02_fixture.py, tests/test_lexicon02_fixture.py, experiments/run_lexicon02_data_gate.py, and dedicated workflow .github/workflows/nca-3.0-lexicon02-data-gate.yml.
+- Controlled synthetic fixture: 16 training observations and 12 held-out observations; training/held-out context-template families and opaque observation IDs are disjoint.
+- Learner-facing payload allowlist contains only observation_id and raw text. Gold spans, hidden concept IDs, family IDs, and split labels remain evaluator-side and are not serialized.
+- Hidden evaluator returns aggregate exact-span and pairwise concept-clustering metrics only. Canary, schema, split-integrity, deterministic-seed, invalid-ID, malformed-prediction, and oracle-mutation tests added.
+- Important limitation: evaluator separation is an in-process Python API boundary, not a sandbox against hostile code. Independent-process isolation remains a required later gate.
+- No segmentation learner or grounding learner is implemented. No autonomous language learning, semantic understanding, or transfer result is claimed. Exact-head CI pending.
+
+
+## NCA-3.0-LEXICON-02 — DATA-GATE-RESULT-01
+
+- Tested code commit: 8095f3acee53a3a7586f81f02ee871375021dfac.
+- Dedicated Push workflow #47363392322 succeeded; 12/12 focused tests passed and deterministic runner completed.
+- Fixture: 16 training / 12 held-out observations; 4 train context families / 3 held-out families; observation overlap 0; context-family overlap 0.
+- Learner payload allowlist passed; canary hits 0; hidden fields exposed false.
+- Training payload SHA-256: 3787c3d4328a05f07913ac23dfcca6c39b8c5fd7fd0e16242557111144fbe7b3. Held-out payload SHA-256: fa07c5d798f733cf1ec708cf268d28748fc39964d3949aa5e1a85bf9361af953.
+- Empty-prediction smoke yielded segmentation F1=0 and grounding pairwise F1=0 by design; this validates evaluator behavior only, not learning.
+- Initial test expectation failure is preserved in experiments/NCA-3.0-LEXICON-02/CI-FAILURE-01.md.
+- Bounded conclusion: fixture/evaluator protocol gate PASS at the exact tested code commit; learning capability NOT TESTED. In-process Python separation is not a hostile-code security sandbox.
+
+
+## NCA-3.0-LEXICON-02 — evaluator process isolation prototype
+
+- Added nca/lexicon02_evaluator_worker.py and nca/lexicon02_process.py.
+- Trusted harness passes evaluator gold records through a dedicated inherited pipe; frozen predictions enter worker stdin; only aggregate metrics return on stdout. Gold records are not placed in worker argv/env or learner payload.
+- Added tests/test_lexicon02_process.py and changed the deterministic data-gate runner to call the evaluator worker process.
+- Workflow now includes process-boundary tests.
+- Security limitation: this is process/API separation, not an OS sandbox. Same-UID hostile code may still inspect or interfere with processes through OS facilities. No hostile-code isolation claim is made.
+- No learner process has been implemented or integrated. Exact-head CI is pending; segmentation learner remains blocked.
+
+
+## NCA-3.0-LEXICON-02 — PROCESS-GATE-RESULT-01
+
+- Tested commit: 130f40ab2cc466d4951b94fb97963a37f40eacec.
+- Dedicated workflow #47373066224 succeeded; 17/17 tests passed and deterministic data gate runner completed with all_passed=true.
+- Evaluator runs in a separate Python worker process. Gold is delivered via a dedicated inherited pipe; frozen predictions arrive via stdin; only aggregate metrics return via stdout.
+- Held-out count 12; train/held-out context-family overlap 0; both evaluator responses disclose zero gold labels.
+- Initial process test failure is preserved in experiments/NCA-3.0-LEXICON-02/PROCESS-CI-FAILURE-01.md.
+- Scope: trusted harness/worker protocol PASS only. This is not an OS sandbox against hostile same-UID code. No learner process or autonomous learning capability has been implemented/tested.
+
+
+## NCA-3.0-LEXICON-02 — LEARNER-PROCESS-GATE-RESULT-01
+
+- Tested commit: 5b556b86ab157e7cf6aba4a854a5d1e9aa8af587.
+- Dedicated workflow #47373456286 succeeded; 21/21 tests passed; deterministic runner all_passed=true.
+- Learner protocol probe runs as a separate process and receives only raw training observations plus unlabeled held-out observations. Public schema allowlist passed; extra inherited file descriptors: none.
+- Probe emits empty predictions and explicitly reports learning_implemented=false. This validates the process input contract, not learning.
+- Evaluator is started after learner probe exits; gold pipe is never passed to learner process. Both are separate processes, but same-UID OS-level hostile-code isolation is not provided.
+
+
+## NCA-3.0-LEXICON-02 / SEGMENTATION-01 — design opened (2026-12-05)
+
+- Design record: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-01-DESIGN.md`.
+- Audit baseline HEAD: `9f699f8c9d2713e666b791bd0a6ba6117d837bed`; learner public-input protocol gate remains 21/21 tests at code commit `5b556b86ab157e7cf6aba4a854a5d1e9aa8af587`.
+- Fixture v1 audit: four hidden surface forms, each exactly two characters; each appears four times in training and three times in held-out. This validates a narrow repeated-fragment projection setup, not open-vocabulary segmentation, variable-length boundary induction, or natural Chinese segmentation.
+- Decision: preserve v1 unchanged as the protocol baseline. Design fixture v2 with variable-length units, high-frequency cross-boundary distractors, overlapping prefixes/suffixes, unseen units, group-isolated contexts, and held-out recombinations. Score exact spans, character boundaries, candidate ranking, coverage, and UNKNOWN behavior against frequency/fixed-length/longest-match baselines.
+- Design document commit: `d1e7dcd20cda73638136dc338ccd9bbc96d86574`.
+- No learner or fixture-v2 implementation yet. No learning-capability result claimed. PR #42 remains open, draft, and unmerged.
+- Exact-commit Actions result for the design-only commit was not available at the time of this record; do not claim CI pass for this commit.
+
+
+## SEGMENTATION-01 fixture v2 — implemented and gated (2026-12-05)
+
+- New isolated implementation: `nca/segmentation01_fixture_v2.py`; v1 fixture remains unchanged.
+- New evaluator process boundary: `nca/segmentation01_process_v2.py` and private worker `nca/segmentation01_evaluator_worker_v2.py`. Gold records travel through a dedicated inherited pipe to the evaluator worker; predictions travel over stdin; only aggregate metrics return. This is process separation, not an OS sandbox against hostile same-UID code.
+- Dataset: 24 training observations, 10 held-out observations; known target-unit lengths cover 1–5 Unicode code points; held-out includes recombinations and 2 entirely unseen-expression cases. Training/held-out observation ID overlap = 0; context-family overlap = 0; public payload fields are allowlisted to opaque ID + raw text.
+- Metrics: exact target-span precision/recall/F1; character-boundary precision/recall/F1; false-positive count on unseen-expression cases. Out-of-range spans are rejected.
+- First fixture-only gate: commit `6b9b77af91c0eb4d7086058777cef605d4d702a7`, workflow run `47472002468`, 11/11 tests passed; empty baseline F1=0; all checks passed.
+- Isolated-worker hardening gate: commit `d097eec4efa36d7711dec400d094a73fe1e5ccbb`, workflow run `47472209550`, 15/15 tests passed; evaluator worker aggregate-only checks passed; empty baseline F1=0; unseen-expression false positives=0 for empty predictions; `all_passed=true`.
+- This is fixture/evaluator protocol validation only. No segmentation learner, baseline comparison, semantic grounding, or learning-capability result exists yet. Do not describe it as autonomous segmentation success.
+- Current branch HEAD at archive time: `d097eec4efa36d7711dec400d094a73fe1e5ccbb`.
+
+
+## SEGMENTATION-01 v2 heuristic baselines — measured (2026-12-05)
+
+- Baselines added: empty, frequency-substring (min 4 total occurrences and 2 distinct observations), fixed 2-code-point windows, and greedy longest-match (min 3 occurrences and 2 distinct observations). Parameters are frozen in `experiments/run_segmentation01_baselines.py`; no held-out tuning.
+- Test suite: 22/22 passed in workflow run `47472564614` on code/test commit `766b4aa208b49cfdd36154e2295a01422ccd5bc1`. Fixture data gate also reported `all_passed=true`.
+- Held-out gold: 16 target spans, 24 boundaries, 10 cases (including 2 unseen-expression cases).
+- Exact-span results:
+  - Empty: F1 0.000, no predictions.
+  - Frequency: precision 0.111, recall 1.000, F1 0.200; 144 predicted spans; 12 false-positive spans on unseen-expression cases.
+  - Fixed length 2: precision 0.047, recall 0.375, F1 0.084; 127 predicted spans; 23 unseen-expression false positives.
+  - Longest match: precision 0.400, recall 1.000, F1 0.571; 40 predicted spans; 6 unseen-expression false positives.
+- Longest-match is currently the strongest simple baseline. It still emits 24 false-positive spans overall and 6 on the two unseen-expression cases. A future candidate learner must be compared against this baseline, not merely against empty/fixed-length baselines.
+- These are controlled synthetic results only. No NCA learner has been implemented; no autonomous learning, natural Chinese segmentation, lexical meaning, or semantic understanding is established.
+- Code/test commit: `766b4aa208b49cfdd36154e2295a01422ccd5bc1`; workflow run: `47472564614`; workflow passed.
+
+
+## SEGMENTATION-01 candidate discovery 01 — first measured result (2026-12-05)
+
+- Added `nca/segmentation01_candidate_discovery.py`: raw substring enumeration (1–5 code points), repeated-observation evidence, left/right context diversity and entropy ranking. It receives only public raw training/held-out observations; no target spans, hidden labels, dictionary, tokenizer, pretrained model, or online LLM.
+- Candidate evidence is append-free/statistical in this first prototype; it is not a semantic model. Output candidates may overlap and are not final tokenization.
+- Candidate set (13): `风`, `海`, `山`, `山海`, `海风`, `山海风`, `记录`, `远方星河岸`, `风铃`, `青石桥`, `云杉林间`, `观察`, `查`. The context fragments (`记录`, `观察`, `查`) and subfragments (`风`, `海`) expose false candidate discovery.
+- Final gate: workflow run `47473064518`, commit `d4ed3b54bb11428e3d5d5d64b75b5e017e8f31f6`, 29/29 tests passed; fixture/evaluator gate `all_passed=true`.
+- Candidate discovery metrics on the fixed 10-case held-out split (16 gold spans): exact-span precision 0.381, recall 1.000, F1 0.552; boundary precision 0.571, recall 1.000, F1 0.727; 42 predicted spans, 26 false positives; 2 false-positive spans on the 2 unseen-expression cases. It did not abstain on any held-out case (`unknown_case_count=0`).
+- Strongest simple baseline remains longest-match: exact-span precision 0.400, recall 1.000, F1 0.571; boundary F1 0.571; 40 predicted spans, 24 false positives; 6 unseen-expression false positives.
+- Interpretation: candidate discovery improved boundary F1 and reduced unseen-expression false positives versus longest-match, but did not beat it on exact-span F1 and still overproduced context fragments. This is a useful partial result, not a pass for segmentation learning. The learner must improve candidate rejection/ambiguity handling and be retested without held-out tuning.
+- No semantic grounding or NCA core integration. Synthetic corpus only; no natural Chinese segmentation or understanding claim.
+
+
+## SEGMENTATION-02 — three-way validation and abstention design frozen (2026-12-05)
+
+- Preregistered design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-02-DESIGN.md`.
+- SEGMENTATION-01 v2 and candidate discovery 01 are frozen. Their held-out labels/metrics are diagnostic history only and MUST NOT tune the next method.
+- Next fixture must use disjoint train / validation / final-heldout generation families and opaque IDs. Validation may guide candidate and threshold selection; final-heldout is sealed and evaluated once after source/parameters are frozen.
+- The new protocol separately measures exact spans, character boundaries, unseen-expression false positives, known-case coverage, false abstention, and UNKNOWN precision/recall/F1. Segmentation and abstention must not be collapsed into one score.
+- Required stress cases include cross-boundary distractors, context fragments, overlapping candidates, known units in new contexts, unseen expressions, and candidate substrings shared by known/unknown cases.
+- Baselines include empty, frequency, fixed-length, longest-match, frozen SEGMENTATION-01 candidate discovery 01, and the new method. Tunable parameters are selected on validation only.
+- This is a preregistration only. No SEGMENTATION-02 fixture, learner, or capability result is claimed yet.
+
+
+## SEGMENTATION-02 three-way fixture and validation evaluator — data gate passed (2026-12-05)
+
+- Added `nca/segmentation02_fixture.py`, `nca/segmentation02_evaluator_worker.py`, `nca/segmentation02_process.py`, `tests/test_segmentation02_fixture.py`, `experiments/run_segmentation02_data_gate.py`, and workflow `.github/workflows/nca-3.0-segmentation02-data-gate.yml`.
+- Fixture seed: `20261206`. Public partitions: train 24, validation 10, final held-out 10. Generation/context-family counts are 24 / 10 / 10; observation ID overlap = 0; context-family overlap = 0. Target-unit lengths cover 1–5 Unicode code points.
+- Public learner-facing rows contain only opaque observation ID and raw text. Evaluator-only gold records include target spans, family/split metadata, known-vs-unknown state, and a private canary. Canary is absent from all three public payloads.
+- Validation includes 8 known and 2 UNKNOWN challenge cases. The validation empty baseline correctly returns exact-span F1 0, boundary F1 0, UNKNOWN recall 0; this is a protocol baseline, not a learner result.
+- The evaluator runs in a separate process; gold is transferred only through an inherited private pipe and aggregate metrics return on stdout. This is process separation, not an OS sandbox.
+- The current harness now explicitly refuses to score `final_heldout`; final partition status remains `SEALED_NOT_EVALUATED`. A misleading constant `canary_hits=0` metric was removed rather than presenting a hard-coded zero as a probe result. False abstentions are separately reported.
+- First data-gate run `47475883392` passed; its result was superseded by hardening that seals final held-out. Final hardened run: `47475969550`, job `145535376437`, exact tested commit `68dad7171905d857137d61b46565b2e9098ca58f`; 13/13 tests passed and the validation-only runner reported `all_passed=true`.
+- Implementation commits: fixture `c43383c`; worker `bba02cf`; process harness `329ce39`; tests `d0b4c66`; runner `b66f7b1`; workflow `683aaa7`; hardening commits `127499d`, `ae83da0`, `68dad71`.
+- Scope: synthetic fixture, split integrity, public payload allowlist, aggregate evaluator protocol, and final-heldout lock only. No segmentation candidate learner, no natural-language learning, no semantic grounding, and no cognitive-core integration have been implemented or validated.
+
+### Next
+Implement candidate discovery 02 against train and validation only. Record all parameter trials and failed hypotheses. Do not invoke the final-heldout evaluator until the learner and parameters are frozen in a new exact commit.
+
+
+## SEGMENTATION-02 validation baselines 01 — historical methods measured (2026-12-05)
+
+- Added frozen baseline module `nca/segmentation02_baselines.py`, tests, and `experiments/run_segmentation02_validation_baselines.py`. This runner scores Validation only; final-heldout remains sealed.
+- Exact validation workflow: `47476191228`, job `145536120170`, exact tested commit `870ace49c107caedd824adfca4b68cdf8018a39c`; 18/18 tests passed, three-way data gate `all_passed=true`, baseline runner completed.
+- Validation contains 16 gold spans and 24 gold boundaries across 8 known cases; 2 UNKNOWN cases.
+- Frozen baseline results:
+  - Empty: exact-span F1 0.000; boundary F1 0.000; UNKNOWN F1 0.000.
+  - Frequency (min 4 occurrences, 2 observations): exact-span F1 0.209; boundary F1 0.369; 137 predicted spans; 11 false-positive spans on UNKNOWN cases.
+  - Fixed length 2: exact-span F1 0.087; boundary F1 0.289; 122 predicted spans; 22 UNKNOWN false-positive spans.
+  - Longest match (min 3 occurrences, 2 observations): exact-span F1 0.561; boundary F1 0.516; 41 predicted spans; 5 UNKNOWN false-positive spans.
+  - Frozen SEGMENTATION-01 candidate discovery 01 parameters: exact-span F1 0.561; boundary F1 0.738; 41 predicted spans; 3 UNKNOWN false-positive spans.
+- Candidate discovery 01 tied longest-match on exact-span F1 and improved boundary F1 / UNKNOWN false-positive spans on this validation split, but it still did not abstain on either UNKNOWN case (UNKNOWN F1 0). It also selected context fragments such as `复核`, `记`, and `材料`. These are validation diagnostics only; they do not prove semantic learning.
+- No parameter tuning against final-heldout. Final partition status remains `SEALED_NOT_EVALUATED`.
+
+### Next research task
+Candidate discovery 02 must separately test (a) rejecting overlapping subfragments/context fragments and (b) per-observation UNKNOWN abstention. Do not combine them into one success score. Parameter selection is allowed on Validation only; final-heldout remains locked.
+
+
+## SEGMENTATION-02 Candidate Discovery 01 — negative validation result (2026-12-05)
+
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-02-CANDIDATE-DISCOVERY-01.md`.
+- Added overlap-aware weighted interval projection and a separate abstention threshold sweep. Candidate induction reused frozen SEGMENTATION-01 candidate discovery 01 parameters; only Validation was scored.
+- Exact CI: run `47476495820`, job `145537072971`, tested commit `0fef3a96813ba328b9130164a37829cf9b09506c`; 25/25 tests passed and the validation-only runner completed. Final-heldout remained sealed.
+- Weighted non-overlap projection: 13 candidates, 28 predicted spans, exact F1 0.364 (8 TP / 20 FP; precision 0.286, recall 0.500), boundary F1 0.719 (23/24 boundaries recalled), 2 false-positive spans on UNKNOWN cases. It underperformed frozen candidate discovery 01 on exact F1 (0.561) and boundary F1 (0.738), despite fewer predictions.
+- Abstention threshold 1: identified both UNKNOWN cases (recall 1.0, F1 0.571) but falsely rejected 3 of 8 known cases (known coverage 5/8; UNKNOWN precision 0.4). Threshold 2 falsely rejected 7 known cases; thresholds 3 and 4 rejected all 8 known cases. The count heuristic is not useful.
+- Negative conclusion: non-overlap suppression loses legitimate nested/overlapping units; raw candidate count is not calibrated uncertainty. Preserve this result and do not integrate the selector into NCA core.
+- Next: retain overlapping candidate evidence, test boundary support without forced single segmentation, and study UNKNOWN as a separate evidence-based decision. No final-heldout evaluation, semantic learning, lexical grounding, or natural-language understanding claim.
+
+
+## Candidate evidence diagnostics and SEGMENTATION-03 design (2026-12-05)
+
+- Permanent diagnostic: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-02-CANDIDATE-DIAGNOSTICS-01.md`. The diagnostic inspected only public train/validation text and candidate statistics; it did not access hidden gold labels.
+- Diagnostic workflow: run `47476682234`, job `145537688690`, commit `90b25a38f26229292091dd0489484054f51965ff`; all workflow steps completed successfully.
+- Candidate score ordering exposed a key defect: single-character fragments 风/海/山 scored 103.27 / 96.93 / 91.39, above longer expressions such as 山海风 (49.46), 远方星河岸 (37.35), 青石桥 (31.27), and 云杉林间 (31.19). Context fragments 复核/记/材料 also passed candidate filters. The score measures repetition and context diversity, not lexical confidence.
+- New frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DESIGN.md`. It separates candidate inventory discovery, occurrence segmentation, ambiguity retention/resolution, and UNKNOWN decisions. Candidate hypotheses and overlap relations must be preserved rather than greedily collapsed.
+- The next learner should emit evidence-backed candidate hypotheses and competing interpretations. Explicit contextual feedback is a scoped evidence event, not an infallible global dictionary entry. Keep event history and conflicting evidence.
+- No candidate inventory learner or semantic learning capability has yet been implemented. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 candidate inventory gate 01 — validation result (2026-12-05)
+
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-CANDIDATE-INVENTORY-GATE-01.md`.
+- Added a three-way fixture with 26 train / 12 validation / 12 final-heldout observations. It includes an explicit ambiguity: the surface 山海风 is a target expression in one occurrence and a cross-boundary substring in another (山海 + 风铃).
+- Initial failure is permanently preserved: run `47477295964`, 30/31 tests passed; fixture audit used the wrong family suffix. See `SEGMENTATION-03-FIXTURE-CI-FAILURE-01.md`.
+- Corrected exact-head run `47477349830`, job `145539859086`, commit `b7dbbf84cb1fbeb02f8e8f92df8604ca92c22bec`; 31/31 tests passed, all workflow steps succeeded.
+- Frozen candidate discovery 01 on validation inventory: 8 gold expression types; 14 proposed candidate surfaces; 8 TP, 6 FP, 0 FN; candidate type precision 0.571, recall 1.000, F1 0.727. Empty inventory baseline F1 0.
+- This measures candidate type coverage only. It does not establish occurrence segmentation: 山海风 is a valid candidate type in one occurrence but crosses the target boundary in another. Final-heldout remains SEALED_NOT_EVALUATED.
+- Decision: preserve overlapping candidate hypotheses and evidence. Do not force a unique segmentation or integrate into NCA core. Continue to candidate inventory precision, occurrence grounding, ambiguity resolution, and scoped feedback as separate questions.
+
+
+## SEGMENTATION-03 occurrence-scoped feedback ledger — protocol gate passed (2026-12-05)
+
+- Added `nca/segmentation03_feedback.py`: append-only feedback events are scoped to one observation ID and exact character span. Judgments are UNIT_HERE, NOT_UNIT_HERE, or UNSURE. Repeated surface forms in different contexts are not globally merged.
+- Same surface can be SUPPORTED_HERE in one occurrence and REJECTED_HERE in another; aggregate surface status becomes CONTEXT_DEPENDENT. Opposing feedback on the same occurrence becomes CONFLICT while retaining both event IDs. UNSURE remains UNKNOWN. Event sequence, source, reason, and full snapshot history are retained.
+- Added tests for occurrence scoping, context-dependent surface status, conflict retention, UNKNOWN, duplicate IDs, invalid spans, contiguous event sequence, and snapshot/restore.
+- Final exact workflow: run `47477569989`, job `145540573494`, tested commit `38dd5e93b227689124f75394ce30726a8473aa0f`; 41/41 tests passed, and all fixture/baseline/diagnostic/inventory steps succeeded.
+- This is a feedback evidence protocol, not an autonomous learner. No feedback is generalized into a global dictionary, and no semantic learning or cognitive-core integration is claimed.
+- Earlier SEGMENTATION-03 fixture audit failure remains preserved at `SEGMENTATION-03-FIXTURE-CI-FAILURE-01.md`; corrected suffix-only commit is the passing run above.
+
+### Next
+Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger without collapsing candidate overlaps. Test that feedback updates only the referenced occurrence, conflicting feedback remains visible, and the same surface can remain context-dependent. Do not evaluate final-heldout until this interaction protocol and learner are frozen.
+
+
+## SEGMENTATION-03 candidate hypothesis store integration (2026-12-05)
+
+- Added `nca/segmentation03_hypotheses.py`: candidate occurrences are retained as hypotheses with raw surface, observation/span, and discovery evidence IDs. Overlapping/nested candidates are not collapsed.
+- Feedback can target only a registered candidate occurrence. Feedback at one occurrence does not modify another occurrence of the same surface. Rejection does not delete the candidate or its discovery evidence.
+- Candidate-level aggregation distinguishes CONTEXT_DEPENDENT, CONFLICTING_OCCURRENCE_EVIDENCE, HAS_SUPPORTED_OCCURRENCE, HAS_REJECTED_OCCURRENCE, UNRESOLVED, and UNREVIEWED.
+- Snapshot/restore preserves candidate occurrences and append-only feedback history; tampered feedback targeting an unregistered span is rejected.
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-HYPOTHESIS-STORE-GATE-01.md`.
+- Exact workflow: run `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed. Existing fixture, baselines, diagnostics, and inventory gate also passed.
+- This is protocol integration only, not an autonomous learner. No natural-language segmentation, lexical meaning, semantic transfer, or cognitive-core integration claim. Final-heldout remains `SEALED_NOT_EVALUATED`.
+
+### Next
+
+Define a learner-facing proposal contract: input is public raw training observations; output is a set of candidate IDs and exact occurrence spans with provenance/evidence references. The contract must preserve overlapping candidates and permit no proposal / UNKNOWN. Test proposal validation and replay on train/validation only. Do not open final-heldout until this proposal contract and feedback protocol are frozen.
+
+
+## SEGMENTATION-03 Proposal Contract v1 (2026-12-05)
+
+- Added `nca/segmentation03_proposal.py` and `tests/test_segmentation03_proposal.py`.
+- Public observations are bound by a canonical SHA-256 digest; proposals cannot silently be reused against changed input.
+- Candidate proposals carry candidate ID/surface, exact occurrence spans, and references to bounded evidence records pointing into public source text. Overlapping/nested hypotheses are allowed; empty proposals are valid abstentions.
+- Strict validation rejects unknown fields, digest mismatch, unknown observation IDs, invalid source spans, surface/source mismatch, duplicate candidate/evidence/occurrence IDs, unsupported evidence kinds, and missing evidence references.
+- Validated proposals can be ingested into `CandidateHypothesisStore`; this preserves overlap and occurrence-scoped feedback.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-PROPOSAL-CONTRACT-GATE-01.md`.
+- Exact workflow: run `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed. Existing fixture, frozen validation baselines, candidate diagnostics, and candidate inventory gate passed.
+- This is a protocol validator, not a learner. A valid proposal can still be linguistically wrong. No autonomous candidate discovery, segmentation learning, lexical grounding, or semantic transfer is demonstrated. Final-heldout remains `SEALED_NOT_EVALUATED`.
+
+### Next
+
+Build the SEGMENTATION-03 learner process adapter: send only public training observations; receive one JSON proposal; validate it against the exact input digest; then ingest it into the hypothesis store. First use a no-learning probe to test the boundary and confirm an empty proposal is handled as abstention. Do not call the probe a learner. Actual candidate generation follows as a separate implementation and must be compared with frozen validation baselines before final-heldout is opened.
+
+
+## 2026-12-05 — SEGMENTATION-03 learner process boundary
+
+Implemented `nca/segmentation03_learner_process.py`, a subprocess runner that passes only public observation IDs/raw text and an input digest, then validates the returned proposal. Added an empty-proposal protocol probe and process tests. This is not an OS sandbox and does not implement learning. The workflow test registration is updated, but the corresponding GitHub Actions result has not yet been verified; do not mark this gate PASS. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md`.
+
+
+## 2026-12-05 — First SEGMENTATION-03 raw-text proposer
+
+Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It enumerates recurrent raw substrings (default 1–5 code points), ranks by occurrence/context diversity, retains overlapping hypotheses, and emits occurrence evidence bound to the exact public input digest. Added proposer unit tests, process-contract integration coverage, and a train-input/validation-inventory experiment runner. This is a statistical substring proposer, not semantic understanding or autonomous cognitive learning. Workflow registration is updated, but the matching GitHub Actions run is unverified; do not claim PASS. Final-heldout remains `SEALED_NOT_EVALUATED`. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
+
+
+## SEGMENTATION-03 first raw-text proposer — validation CI passed (2026-12-05)
+
+- First run [47489650352](https://github.com/xinghunbuxiu/nca/actions/runs/47489650352), job 145579220201, commit `ab16db5dfa3ace0266b44736ff0d224e3190f420`: 71/72 tests passed. The failed integration fixture provided only one left context, so the expected `山海风` candidate did not meet the declared diversity threshold. Permanent failure record: `SEGMENTATION-03-RAW-PROPOSER-CI-FAILURE-01.md`.
+- Corrected test fixture only (three distinct left contexts), no algorithm change. Corrected run [47489653765](https://github.com/xinghunbuxiu/nca/actions/runs/47489653765), job 145579230733, commit `02741f7569c7bd8e1ebcaaadd2187d89b429ca8f`: 72/72 tests passed; proposer validation runner completed.
+- Results: 14 candidate types; 165 occurrence/evidence records; validation inventory 8 TP / 6 FP / 0 FN; P=0.571, R=1.000, F1=0.727. This ties the frozen candidate-discovery-01 baseline and does not improve it.
+- The result validates the proposer process path and proposal schema only. It does not establish occurrence segmentation or semantic learning. Final-heldout remains sealed.
+- Next: occurrence-level feedback and evidence revision, preserving same-surface context dependence, overlapping hypotheses, conflicts, and append-only history.
+
+
+## SEGMENTATION-03 revision journal — CI passed (2026-12-05)
+
+- Added `nca/segmentation03_revision.py`: append-only, hash-chained occurrence feedback revisions with before/after status, source feedback, prior revision digest, hypothesis-store digest, and replay verification.
+- Added seven tests and a controlled revision-cycle runner using raw synthetic observations and explicit feedback.
+- Exact workflow [47493302109](https://github.com/xinghunbuxiu/nca/actions/runs/47493302109), job 145590686825, tested commit `1984e6d42d2df9fb79c211ebcea57fb7e22c2253`: 79/79 tests passed; all gate steps completed.
+- Same surface can be supported in one context and rejected in another (CONTEXT_DEPENDENT); contradictory feedback on the same occurrence becomes CONFLICT. Snapshot replay is identical. All events remain recorded.
+- This is a feedback evidence/replay protocol, not autonomous learning. No gold labels or final-heldout used; no semantic or segmentation claim.
+- Next: a distinct occurrence decision layer that preserves multiple hypotheses and returns supported/conflict/UNKNOWN without globalizing one occurrence's feedback.
+
+
+## SEGMENTATION-03 occurrence decision protocol — CI passed (2026-12-05)
+
+Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, supported-with-unresolved-alternatives, local support, multiple supported candidates, conflict, and same-surface cross-context isolation. Workflow [47493687713](https://github.com/xinghunbuxiu/nca/actions/runs/47493687713), job 145591879042, tested commit `c4dea12598a39d85343ba41d2d1c45b370bd7285`, succeeded. The controlled runner confirmed that unresolved alternatives prevent a forced winner, conflicting feedback remains visible, and feedback in one observation does not affect the same surface in another. This is evidence-scoped decision logic, not autonomous learning. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 inquiry/teacher-response protocol — implementation pending CI
+
+- Added `nca/segmentation03_interaction.py` with append-only inquiry records and teacher responses.
+- Inquiry commitment is required before response acceptance. Evidence IDs are validated against the exact candidate occurrence. Teacher responses inherit the inquiry's exact observation/span and are converted into the existing feedback event, then appended through the hash-chained revision journal.
+- Response and inquiry IDs are unique; sequences and SHA-256 digests are retained. Snapshot restore checks the interaction records against the revision journal.
+- Added `tests/test_segmentation03_interaction.py` and `experiments/run_segmentation03_interaction.py`. Workflow registration is in place; CI must be inspected before claiming a pass.
+- The controlled experiment uses synthetic teacher feedback only. This is not an adaptive question generator, autonomous semantic learning, or lexical grounding. Final-heldout remains SEALED_NOT_EVALUATED.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INTERACTION-GATE-01.md`.
+
+- Exact workflow [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`: 97/97 tests passed; inquiry runner completed with exact-occurrence update, cross-context isolation, digest binding, and identical checkpoint replay. Final-heldout was not accessed.
+
+
+## SEGMENTATION-03 maximum-overlap inquiry policy — CI pending
+
+- Added `nca/segmentation03_inquiry_policy.py`, tests, and a controlled runner.
+- Policy deterministically selects the unresolved occurrence with the largest count of overlapping candidate hypotheses, requires local evidence, and abstains when no useful inquiry can be grounded. Tie-breaking is stable and independent of insertion order.
+- It emits a question proposal only; it does not generate teacher answers or inspect hidden labels. CI run must be checked before claiming a pass.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-POLICY-BASELINE-01.md`.
+
+## SEGMENTATION-03 inquiry effect comparison — verified
+
+- Workflow [47502983469](https://github.com/xinghunbuxiu/nca/actions/runs/47502983469), job `145620943932`, triggered by commit `4c1264980e782bf4271b44d5f3fbb4c53b25bae0`: SUCCESS, 109/109 tests.
+- Controlled fixture: no-inquiry burden 3→3; one inquiry plus synthetic `UNIT_HERE` answer 3→2 (one occurrence decisive, 33.33% reduction); `UNSURE` 3→3; contradictory feedback 3→3 with CONFLICT preserved.
+- Even after one answer, the full region remained `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES`; two overlapping alternatives remained unresolved. The result is evidence-ledger throughput, not semantic learning or proof that the question was useful in natural language.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-EFFECT-01.md`. Final-heldout remains sealed.
+
+## SEGMENTATION-03 multi-turn inquiry — verified
+
+- Workflow [47503170989](https://github.com/xinghunbuxiu/nca/actions/runs/47503170989), job `145621527255`, PR head `8de65929b512aaf8a0edcbf696cab16015916d6b`: SUCCESS, 112/112 tests.
+- Three-candidate controlled fixture: selector asked `candidate-shf`, `candidate-sh`, `candidate-fl` in order. After synthetic answers, local decision advanced from `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES` to `SUPPORTED_LOCAL`; burden 3→0 after three answers. No-inquiry baseline remained 3→3. Once all candidates were decisive, policy abstained.
+- This proves the deterministic evidence-update loop operates on the synthetic fixture only. Teacher answer mapping is in the same runner process (not a security boundary); no autonomous semantic learning, natural question quality, or cross-context transfer is established. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-MULTI-TURN-INQUIRY-GATE-01.md`.
+
+## Inquiry repeat guard — initial interim status (superseded by verified result below)
+
+- Negative test run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three `TypeError` errors because the selector did not accept inquiry history. The failure is preserved in `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-CI-FAILURE-01.md`.
+- At this historical point the correction had been implemented but its CI had not yet been inspected. The subsequent verified result is recorded in the section below; this interim note is retained to preserve chronology.
+
+
+## SEGMENTATION-03 inquiry repeat guard — verified (2026-12-05)
+
+- Corrected PR workflow [47503551878](https://github.com/xinghunbuxiu/nca/actions/runs/47503551878), job `145622691436`, and Push workflow [47503548242](https://github.com/xinghunbuxiu/nca/actions/runs/47503548242) both succeeded. Focused suite: 115 tests, all passed.
+- Repeat guard passes for prior UNSURE, pending duplicate, and all-unresolved-already-asked abstention. The original failed run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) remains archived.
+- This is deterministic inquiry-history correctness only; no question quality or semantic learning is established. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-GATE-01.md`.
+
+## Initial contrastive inquiry design status (superseded by protocol gate below)
+
+- Frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md`.
+- Compare S0 no inquiry, S1 candidate-local binary inquiry, and S2 contrastive inquiry over explicit registered segmentation alternatives. Every alternative must be grounded in local evidence; incomplete alternatives require abstention. Measure discrimination, interaction cost, uncertainty reduction, unnecessary inquiry, abstention, cross-context contamination, and false certainty after UNSURE/conflict.
+- At design-freeze time this was design only. The protocol implementation and its validation gate are now recorded in the later contrastive inquiry section below. The strategy comparison itself remains untested; final-heldout remains sealed.
+
+
+## SEGMENTATION-03 contrastive inquiry protocol — verified (2026-12-05)
+
+- Added `nca/segmentation03_contrastive_inquiry.py`, `tests/test_segmentation03_contrastive_inquiry.py`, and `experiments/run_segmentation03_contrastive_inquiry.py`. The protocol commits alternatives before response; every alternative must be an exact contiguous tiling of the queried region using registered candidate occurrences and occurrence-local evidence. Every registered overlapping candidate must be represented by at least one alternative. Unsupported, incomplete, invented, or stale spans are rejected.
+- Response options are a listed segmentation alternative, `NONE_OF_THE_ABOVE`, or `UNSURE`. The selected alternative marks its exact occurrences supported and competing registered occurrences rejected; NONE rejects the current local inventory; UNSURE preserves UNKNOWN. Contradictory responses preserve CONFLICT. Hash-chained revisions, inquiry digest binding, and checkpoint replay are verified. No cross-context promotion.
+- Push [47505695137](https://github.com/xinghunbuxiu/nca/actions/runs/47505695137) / job `145629339847` and PR [47505698723](https://github.com/xinghunbuxiu/nca/actions/runs/47505698723) / job `145629351696`: both SUCCESS, 126/126 tests, all 17 workflow steps completed. The earlier failed test run [47505525296](https://github.com/xinghunbuxiu/nca/actions/runs/47505525296) remains preserved; it was a test expectation mismatch and was corrected.
+- Controlled synthetic runner result: 2 registered alternatives / 3 grounded spans; UNKNOWN → SUPPORTED_LOCAL after one synthetic teacher choice; one supported and two rejected occurrences; inquiry digest binding and checkpoint replay passed. This is protocol validation only. S2 has not been shown superior to S1 because the answer contains more information than a binary response. No natural question quality or autonomous language learning claim. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-CONTRASTIVE-INQUIRY-GATE-01.md`.
+
+## Next
+
+Create a validation-only complete/incomplete candidate-inventory fixture and compare S0/S1/S2 with information-aware scoring. Incomplete candidate sets must cause abstention. Keep final-heldout sealed.
+
+
+## SEGMENTATION-03 information-aware inquiry metrics — CI pending
+
+- Added `nca/segmentation03_inquiry_metrics.py`, `tests/test_segmentation03_inquiry_metrics.py`, and `experiments/run_segmentation03_inquiry_metrics_sanity.py`.
+- The metric layer separately reports prior/posterior entropy and uncertainty reduction in bits, answer-option capacity, accuracy, coverage, selective accuracy, abstention, false certainty, and inquiry count. This prevents treating a multi-option S2 answer as information-equivalent to a binary S1 answer.
+- Synthetic sanity case: two-option answer capacity = 1 bit; four-option capacity = 2 bits; both produce the same synthetic posterior uncertainty reduction = 1 bit and accuracy = 1.0. This validates metric bookkeeping only, not actual S0/S1/S2 performance or natural teacher information.
+- Push workflow [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011) on commit `97d2e02e436b94afdef4d4e4be28b8c642f720b6` was queued at the time of this record. Do not mark PASS until exact run completion is verified.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 information-aware inquiry metrics — verified
+
+- Push [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011), job `145638018961`: SUCCESS, **131/131 tests passed**. PR [47508464005](https://github.com/xinghunbuxiu/nca/actions/runs/47508464005), job `145638028168`: SUCCESS. All 18 experiment steps completed.
+- All five new metric tests passed. Synthetic check: two-option answer capacity 1 bit, four-option capacity 2 bits, while both synthetic posterior updates reduce uncertainty by 1 bit. Answer capacity and measured posterior information gain remain distinct.
+- This is a metric implementation gate only, not a real strategy comparison or learning result. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`.
+- Next: validation-only fixture must distinguish complete inventories, registered-but-untilable inventories, ambiguity, and same-surface context dependence; compare S0/S1/S2 without exposing evaluator labels. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 validation fixture — corrected fixture CI pending
+
+- Five synthetic validation cases cover multiple valid segmentations, context-dependent same-surface boundaries, unique segmentation, and incomplete inventory. Public learner payload contains only opaque IDs, raw text, candidate spans/surfaces, and local evidence IDs.
+- Initial fixture CI [47511777989](https://github.com/xinghunbuxiu/nca/actions/runs/47511777989): 137/137 passed. Process-isolated evaluator CI [47511894219](https://github.com/xinghunbuxiu/nca/actions/runs/47511894219): 138/138 passed; private gold arrives over a dedicated inherited pipe, predictions over stdin, and only aggregate metrics are returned. Not an OS sandbox.
+- A later design review found the first incomplete-inventory case accidentally contained a full-span candidate. The original test result is retained, and the correction is documented in `SEGMENTATION-04-FIXTURE-REVIEW-CORRECTION-01.md`. Removed that candidate and added an explicit uncovered-character assertion.
+- Corrected rerun [47511965900](https://github.com/xinghunbuxiu/nca/actions/runs/47511965900), job `145649078829`: SUCCESS, **138/138 tests**, all 19 steps passed. The corrected gap is explicitly asserted; aggregate evaluator correctly scores the incomplete-inventory abstention.
+- All-abstain baseline: 1/5 correct; incomplete inventory correctly abstained 1/1, but complete-case coverage 0.0. This demonstrates caution, not problem-solving. S0/S1/S2 comparison is not yet run. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 S0/S1/S2 comparison protocol — design frozen (2026-12-05)
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-COMPARISON-DESIGN-01.md` (commit `b26b67466cd6b71467ed3582b4c3135ed110705b`).
+- Frozen definitions: S0 abstains without inquiry; S1 asks occurrence-local binary questions; S2 asks an evidence-grounded contrastive segmentation question. First implementation will use a deterministic synthetic response oracle isolated from strategy processes; this is protocol simulation, not natural teacher behavior.
+- Fairness rules separate inquiry count, answer-option capacity, and realized posterior uncertainty reduction. The evaluator must not manufacture a strategy posterior. Multi-valid segmentation remains ambiguous; incomplete inventory must cause abstention; UNSURE/CONFLICT and context locality are mandatory.
+- This five-case fixture is a protocol gate only, not a basis for selecting a winning strategy. Final-heldout remains sealed. Implementation and CI are pending.
+
+
+## SEGMENTATION-04 S0/S1/S2 strategy decision layer — CI pending
+
+- Added `nca/segmentation04_strategies.py` and `tests/test_segmentation04_strategies.py`. S0 abstains; S1 consumes exact-occurrence YES/NO/UNSURE and only commits a unique fully-supported tiling; S2 enumerates registered-evidence complete tilings and accepts only a listed alternative. A missing complete tiling forces abstention.
+- Tests cover gap detection, unique-vs-ambiguous outcomes, UNSURE preservation, S2 listed-option validation, incomplete-inventory abstention, same-surface context isolation, and surface/span validation.
+- Strategy code consumes public payload and externally supplied responses only; it does not access hidden evaluator records or synthesize teacher answers. This is a decision-layer gate, not a performance comparison.
+- Workflow path and test list updated. PR run `47513007634` was queued at last inspection; CI conclusion pending. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 S0/S1/S2 strategy decision layer — verified (2026-12-05)
+
+- Added public-input-only `nca/segmentation04_strategies.py` and `tests/test_segmentation04_strategies.py`. S0 abstains; S1 consumes exact-occurrence YES/NO/UNSURE and commits only a unique fully-YES grounded tiling; S2 enumerates only complete tilings from registered candidate occurrences and accepts only an explicitly listed alternative. No complete tiling means abstention.
+- Nine new tests cover S0, gap detection, S1 unique/ambiguous/UNSURE handling, S2 listed-option validation and incomplete-inventory abstention, context locality, and surface/span integrity.
+- PR workflow [47513007634](https://github.com/xinghunbuxiu/nca/actions/runs/47513007634), job `145652324022`: SUCCESS, **147/147 tests passed**. All workflow steps completed.
+- This is a decision-layer correctness gate using externally injected response fixtures. No isolated synthetic oracle or fair strategy-performance comparison has run; no winner is declared. Final-heldout remains sealed. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`.
+
+
+## SEGMENTATION-04 S0/S1/S2 isolated-oracle comparison — corrected validation gate passed (2026-12-05)
+
+- Added process-isolated synthetic response oracle: nca/segmentation04_oracle_worker.py, nca/segmentation04_oracle_process.py; coordinator experiments/run_segmentation04_s0_s1_s2.py; tests tests/test_segmentation04_oracle.py.
+- Strategies receive only public observations and response messages. Oracle receives inquiries plus private fixture labels over a dedicated pipe. Evaluator receives predictions and private labels separately and returns aggregate metrics only. Process isolation is not an OS sandbox.
+- First run defect preserved in experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-SYNTHETIC-ORACLE-FAILURE-01.md: list/tuple span mismatch caused S1 false NO answers. Corrected span normalization and added regression assertions for YES/NO.
+- Exact corrected HEAD 8a7f1bba6fc0d3014a35f4b978bf2981b75f6a6d: Push [47514952713](https://github.com/xinghunbuxiu/nca/actions/runs/47514952713), job 145658305459, and PR [47514956619](https://github.com/xinghunbuxiu/nca/actions/runs/47514956619), job 145658317328: both SUCCESS, **151/151 tests passed**.
+- Same five validation cases: S0 1/5 correct (20%, coverage 0/4); S1 4/5 (80%, complete-case coverage 3/4), S2 4/5 (80%, coverage 3/4). S1: 15 inquiries, 23.774 response-capacity bits. S2: 4 inquiries, 7.585 response-capacity bits. Both inquiry strategies: zero false certainty; one ambiguous complete case remains UNKNOWN; incomplete inventory correctly abstained.
+- Do not declare a winner: five cases, deterministic idealized oracle, and no realized posterior information gain. No natural teacher or autonomous learner evaluated. Final-heldout remains sealed.
+- Full report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-SYNTHETIC-ORACLE-GATE-01.md.
+
+
+## SEGMENTATION-05 source-noise and disagreement stress — passed (2026-12-05)
+
+- Added nca/segmentation05_source_consensus.py, a source-aware exact-occurrence audit. Repeated events from one source do not count as independent corroboration; multi-source agreement is not promoted to truth; cross-source support/rejection is CONFLICT; UNSURE remains UNKNOWN; context remains local.
+- Added seven tests and runner experiments/run_segmentation05_source_noise_stress.py covering single-source answer, same-source repetition, independent agreement, contradiction, UNSURE, context locality, and invalid input.
+- Exact code/test HEAD b91e9473d96c0ae5598daf9dfffb9098f5acc921: Push [47522394878](https://github.com/xinghunbuxiu/nca/actions/runs/47522394878), job 145681416751, and PR [47522398893](https://github.com/xinghunbuxiu/nca/actions/runs/47522398893), job 145681429946: both SUCCESS, **158/158 tests passed**; stress runner completed.
+- Important limitation: one confidently wrong source cannot be detected without independent calibration evidence. Source IDs do not prove statistical independence; agreement is not truth. No source reliability learning, Bayesian posterior, majority vote, or autonomous learning claim.
+- Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-05-SOURCE-NOISE-STRESS-GATE-01.md.
+- Next: design a calibration/target separation experiment for source reliability, with calibration labels isolated from target inference and correlated-source assumptions made explicit. Final-heldout remains sealed.
+
+
+## SEGMENTATION-06 source reliability calibration — verified (2026-12-05)
+
+- Added `nca/segmentation06_source_calibration.py`, eight tests, and `experiments/run_segmentation06_source_calibration.py`.
+- Calibration-only Beta-Binomial estimator uses an explicit positive Beta prior and adjudicated per-source outcomes. Zero-sample sources retain the prior and are marked UNCALIBRATED.
+- Reports posterior alpha/beta, mean, variance, and a clipped normal-approximation 95% band (not an exact credible interval).
+- Shared correlation groups are explicitly marked; likelihood multiplication across members is warned against. Unique group IDs are not proof of independence.
+- Rejects duplicate calibration IDs, unknown sources, invalid priors, and non-CalibrationRecord inputs. Target evidence is not accepted by this estimator API.
+- Exact code/test HEAD `f371ed2edf15fc19925698d5ccc11cdc233e609d`: Push [47525359636](https://github.com/xinghunbuxiu/nca/actions/runs/47525359636), job 145690620458, SUCCESS; PR [47525363687](https://github.com/xinghunbuxiu/nca/actions/runs/47525363687), job 145690632060, SUCCESS, **166/166 tests passed**. All 22 workflow steps completed.
+- This is not yet a secure calibration/target process boundary, target posterior aggregator, source drift model, or linguistic decision policy. Python type checks are not a security boundary. No final-heldout data was accessed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`.
+
+
+## SEGMENTATION-07 calibration / target process isolation — verified (2026-12-05)
+
+- Added calibration worker, target worker, trusted orchestration harness, nine tests, and a deterministic synthetic runner.
+- Adjudicated calibration records are sent only to the calibration subprocess. The target subprocess receives only unlabelled target observations plus a reduced, label-free source reliability summary.
+- Strict target payload allowlists reject hidden labels and metadata. Calibration/target IDs and context-family IDs must be disjoint.
+- Target disagreement remains CONFLICT; UNSURE remains UNKNOWN. No majority vote, target posterior, or target-driven source-reliability update is implemented.
+- Exact code/test HEAD `ab60bac2e1b22c318d2c213d953607db1e13cc75`: Push [47535411566](https://github.com/xinghunbuxiu/nca/actions/runs/47535411566), job 145721600010, SUCCESS, **175/175 tests passed**; PR [47535415955](https://github.com/xinghunbuxiu/nca/actions/runs/47535415955), job 145721614307, SUCCESS, **175/175 tests passed**. Both completed all 23 workflow steps.
+- Boundary audit: calibration IDs disjoint=true; context families disjoint=true; calibration labels in target payload=false; target labels in target payload=false. Synthetic target outputs retained one CONFLICT and one UNKNOWN.
+- Process/API boundary only, not an OS sandbox. The orchestrator remains trusted; no protection against same-UID process inspection or host compromise is claimed.
+- No final-heldout data accessed. Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md.
+
+
+## SEGMENTATION-08 calibration transfer and source drift audit — implementation submitted (2026-12-05)
+
+- Added a separate evaluator subprocess that alone receives private target gold; calibration and target workers retain their SEGMENTATION-07 allowlisted inputs.
+- Added nca/segmentation08_drift_audit.py, nca/segmentation08_drift_evaluator_worker.py, seven tests, and a deterministic synthetic runner.
+- Evaluator compares each source's calibration posterior mean with its retrospective target empirical accuracy. It reports a descriptive gap; fewer than five answered target responses are marked INSUFFICIENT_TARGET_SAMPLE. The 0.20 gap threshold is diagnostic, not a significance test.
+- Synthetic tests cover stable, degraded, and improved profiles; low sample warning; aggregate-only evaluator output; no target-gold leakage to target worker; immutable calibration posterior; correlation-group warning; and disjoint IDs/context families.
+- CI workflow updated to include SEGMENTATION-08 tests and runner. Exact-head Push/PR verification pending.
+- Fundamental limit: an unlabelled learner cannot identify correctness drift from response distribution alone. The evaluator's retrospective finding is possible only because it receives independently adjudicated target gold. This is not unsupervised drift detection or adaptive trust learning.
+- Process/API separation only, not an OS sandbox. The trusted coordinator handles target gold. Final-heldout remains sealed.
+- Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-08-CALIBRATION-TRANSFER-DRIFT-AUDIT-01.md.
+
+
+### SEGMENTATION-08 exact-head verification — passed (2026-12-05)
+
+- Initial failure preserved in SEGMENTATION-08-CI-FAILURE-01.md: evaluator schema rejected coordinator's extra target-worker fields; 8/183 tests failed. Coordinator adapter corrected to send only target_id/response_pattern.
+- Corrected PR workflow [47537437214](https://github.com/xinghunbuxiu/nca/actions/runs/47537437214), job 145727908122: SUCCESS, **183/183 tests passed**; all 24 steps completed, including SEGMENTATION-08.
+- Synthetic profiles: stable calibration mean 0.833 / target accuracy 1.000 / gap +0.167; degraded 0.917 / 0.500 / -0.417; improved 0.250 / 1.000 / +0.750. Six synthetic target cases per source; descriptive threshold only, not statistically conclusive.
+- Three-target-answer test returns INSUFFICIENT_TARGET_SAMPLE. Target gold is evaluator-only; no per-example correctness is returned. Calibration posterior remains unchanged by target stream.
+- PR #42 remains Draft/Open/Unmerged. Final-heldout remains sealed. This is retrospective synthetic validation, not unsupervised drift detection or autonomous learning.
+
+
+## SEGMENTATION-09 budgeted blind adjudication policy — implementation submitted (2026-12-05)
+
+- Added `nca/segmentation09_adjudication_policy.py`, nine tests, deterministic synthetic runner, and report `SEGMENTATION-09-BUDGETED-BLIND-ADJUDICATION-POLICY-01.md`.
+- Policy selects a limited number of target observations for independent adjudication using four transparent signals: source disagreement, UNSURE rate, source calibration posterior uncertainty (deduplicated by correlation group), and uncalibrated-source fraction.
+- Equal-weight sum is a heuristic baseline, not probability of error, expected information gain, or learned optimal policy. One sample per context by default; prior adjudicated/pending IDs are skipped; ties are deterministic.
+- Adjudicator packet contains only target ID, raw text, and neutral task prompt; it excludes source identities, responses, reliability estimates, scores, and reason codes.
+- This stage only selects inquiries. It does not ingest answers, alter calibration posterior, or promote target labels. A later protocol must bind an independent answer to a committed inquiry digest and append immutable feedback before calibration reuse.
+- Workflow updated for SEGMENTATION-09 tests and synthetic runner; exact-head CI pending. Final-heldout remains sealed.
+
+
+### SEGMENTATION-09 exact-head verification — passed (2026-12-05)
+
+- Corrected code/test/workflow head: 7923b26d2127369b450febbf0f767013cf0410d0.
+- Push workflow [47539294987](https://github.com/xinghunbuxiu/nca/actions/runs/47539294987): SUCCESS, **192/192 tests passed**.
+- PR workflow [47539300946](https://github.com/xinghunbuxiu/nca/actions/runs/47539300946): SUCCESS, **192/192 tests passed**.
+- Budget-2 synthetic runner selected obs-02 and obs-03, which showed disagreement, UNSURE responses, reliability uncertainty, and uncalibrated sources. Blind packets excluded source identities, responses, scores, and reasons.
+- Initial workflow YAML duplication failure preserved in SEGMENTATION-09-CI-FAILURE-01.md; corrected workflow passed both events.
+- This validates deterministic query triage and packet separation only. No human adjudication was performed; no source posterior updated; no final-heldout data accessed. PR #42 remains Draft/Open/Unmerged.
+
+
+- Follow-up integration audit aligned SEGMENTATION-09 with the actual SEGMENTATION-07 target-worker response schema, including validated `calibration_status`, and added an end-to-end join by target/context IDs. Integration-hardened PR workflow [47539547859](https://github.com/xinghunbuxiu/nca/actions/runs/47539547859): SUCCESS, **193/193 tests passed**. Push workflow [47539543268](https://github.com/xinghunbuxiu/nca/actions/runs/47539543268) also completed test and runner steps successfully. No adjudication answers were used.
+
+
+## SEGMENTATION-10 append-only adjudication ledger — passed (2026-12-05)
+
+- Added `nca/segmentation10_adjudication_ledger.py`, nine tests, synthetic runner, and report `SEGMENTATION-10-APPEND-ONLY-ADJUDICATION-LEDGER-01.md`.
+- Blind inquiry packets are reduced to a canonical SHA-256 manifest binding inquiry ID, target ID, raw-text digest, and question.
+- Each independent answer is an append-only hash-chained event bound to the manifest digest and inquiry/target IDs. Duplicate adjudicator answers and duplicate event IDs are rejected.
+- Different adjudicators disagreeing remain CONFLICT; UNSURE remains UNKNOWN; agreement is not promoted to truth; single adjudication is not verified gold.
+- Push [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811): SUCCESS, **202/202 tests passed**. PR [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825): SUCCESS, **202/202 tests passed**.
+- Synthetic runner validated a conflict and an UNSURE event; ledger hash chain valid. No source calibration update occurred, no real human feedback was used, and final-heldout remains sealed.

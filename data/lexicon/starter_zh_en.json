@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "title": "NCA bilingual starter lexicon",
+  "language_scope": [
+    "zh",
+    "en"
+  ],
+  "license": "CC0-1.0",
+  "curation_note": "Small NCA-authored teaching seed for pipeline validation. Not a full dictionary and not copied from a commercial dictionary.",
+  "entries": [
+    {
+      "id": "lex-001",
+      "language": "zh",
+      "term": "人",
+      "translation": "person",
+      "gloss_zh": "人类中的一个个体",
+      "gloss_en": "a human being",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-002",
+      "language": "zh",
+      "term": "水",
+      "translation": "water",
+      "gloss_zh": "无色、无味的常见液体",
+      "gloss_en": "a clear liquid essential to life",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-003",
+      "language": "zh",
+      "term": "火",
+      "translation": "fire",
+      "gloss_zh": "燃烧时产生光和热的现象",
+      "gloss_en": "heat and light produced by combustion",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-004",
+      "language": "zh",
+      "term": "山",
+      "translation": "mountain",
+      "gloss_zh": "地面上高耸的自然地形",
+      "gloss_en": "a large natural elevation of the earth",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-005",
+      "language": "zh",
+      "term": "木",
+      "translation": "wood",
+      "gloss_zh": "树木及其木质材料",
+      "gloss_en": "the hard material forming trees",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-006",
+      "language": "zh",
+      "term": "日",
+      "translation": "sun",
+      "gloss_zh": "太阳；也可表示一天",
+      "gloss_en": "the sun; also a day",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-007",
+      "language": "zh",
+      "term": "月",
+      "translation": "moon",
+      "gloss_zh": "月亮；也可表示月份",
+      "gloss_en": "the moon; also a month",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-008",
+      "language": "zh",
+      "term": "花",
+      "translation": "flower",
+      "gloss_zh": "植物有繁殖作用的部分",
+      "gloss_en": "the reproductive part of a plant",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-009",
+      "language": "zh",
+      "term": "车",
+      "translation": "vehicle",
+      "gloss_zh": "用于运输人或物的交通工具",
+      "gloss_en": "a machine used for carrying people or goods",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-010",
+      "language": "zh",
+      "term": "电",
+      "translation": "electricity",
+      "gloss_zh": "与电荷和电流有关的能量形式",
+      "gloss_en": "a form of energy associated with electric charge",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-011",
+      "language": "zh",
+      "term": "书",
+      "translation": "book",
+      "gloss_zh": "记录文字或知识的出版物",
+      "gloss_en": "a written or printed work",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-012",
+      "language": "zh",
+      "term": "学",
+      "translation": "study",
+      "gloss_zh": "通过学习获得知识或技能",
+      "gloss_en": "to gain knowledge or skill by learning",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-013",
+      "language": "zh",
+      "term": "生",
+      "translation": "life",
+      "gloss_zh": "生命；也可表示出生或生长",
+      "gloss_en": "the condition of being alive; birth or growth",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-014",
+      "language": "zh",
+      "term": "大",
+      "translation": "big",
+      "gloss_zh": "尺寸、数量或程度较大",
+      "gloss_en": "large in size, amount, or degree",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-015",
+      "language": "zh",
+      "term": "小",
+      "translation": "small",
+      "gloss_zh": "尺寸、数量或程度较小",
+      "gloss_en": "little in size, amount, or degree",
+      "kind": "character",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-016",
+      "language": "zh",
+      "term": "火车",
+      "translation": "train",
+      "gloss_zh": "由机车牵引、在轨道上行驶的列车",
+      "gloss_en": "a series of railway vehicles pulled by a locomotive",
+      "kind": "word",
+      "components": [
+        "火",
+        "车"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-017",
+      "language": "zh",
+      "term": "火山",
+      "translation": "volcano",
+      "gloss_zh": "能够喷出熔岩、火山灰或气体的山体",
+      "gloss_en": "a mountain or opening that can emit lava, ash, or gas",
+      "kind": "word",
+      "components": [
+        "火",
+        "山"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-018",
+      "language": "zh",
+      "term": "山水",
+      "translation": "landscape",
+      "gloss_zh": "山与水，也指自然风景",
+      "gloss_en": "mountains and water; natural scenery",
+      "kind": "word",
+      "components": [
+        "山",
+        "水"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-019",
+      "language": "zh",
+      "term": "木头",
+      "translation": "wood",
+      "gloss_zh": "树木砍伐后用于制作物品的材料",
+      "gloss_en": "the hard material of a tree used for making things",
+      "kind": "word",
+      "components": [
+        "木"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-020",
+      "language": "zh",
+      "term": "日光",
+      "translation": "sunlight",
+      "gloss_zh": "太阳发出的光",
+      "gloss_en": "light from the sun",
+      "kind": "word",
+      "components": [
+        "日"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-021",
+      "language": "zh",
+      "term": "月亮",
+      "translation": "moon",
+      "gloss_zh": "地球的天然卫星",
+      "gloss_en": "Earth's natural satellite",
+      "kind": "word",
+      "components": [
+        "月"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-022",
+      "language": "zh",
+      "term": "花朵",
+      "translation": "flower",
+      "gloss_zh": "植物开出的花",
+      "gloss_en": "a bloom of a plant",
+      "kind": "word",
+      "components": [
+        "花"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-023",
+      "language": "zh",
+      "term": "电灯",
+      "translation": "lamp",
+      "gloss_zh": "利用电能发光的照明设备",
+      "gloss_en": "a device that produces light using electricity",
+      "kind": "word",
+      "components": [
+        "电"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-024",
+      "language": "zh",
+      "term": "电车",
+      "translation": "tram",
+      "gloss_zh": "在城市轨道上运行的公共交通车辆",
+      "gloss_en": "a passenger vehicle that runs on urban rails",
+      "kind": "word",
+      "components": [
+        "电",
+        "车"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-025",
+      "language": "zh",
+      "term": "书本",
+      "translation": "book",
+      "gloss_zh": "装订成册的书籍",
+      "gloss_en": "a bound set of written or printed pages",
+      "kind": "word",
+      "components": [
+        "书"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-026",
+      "language": "zh",
+      "term": "学生",
+      "translation": "student",
+      "gloss_zh": "在学校或其他机构学习的人",
+      "gloss_en": "a person who studies at a school or institution",
+      "kind": "word",
+      "components": [
+        "学",
+        "生"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-027",
+      "language": "zh",
+      "term": "学校",
+      "translation": "school",
+      "gloss_zh": "进行教育和学习的机构",
+      "gloss_en": "an institution for education",
+      "kind": "word",
+      "components": [
+        "学"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-028",
+      "language": "zh",
+      "term": "大人",
+      "translation": "adult",
+      "gloss_zh": "已经成年的个人",
+      "gloss_en": "a fully grown person",
+      "kind": "word",
+      "components": [
+        "大",
+        "人"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-029",
+      "language": "zh",
+      "term": "小鸟",
+      "translation": "small bird",
+      "gloss_zh": "体型较小的鸟",
+      "gloss_en": "a bird that is small in size",
+      "kind": "word",
+      "components": [
+        "小"
+      ],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-030",
+      "language": "en",
+      "term": "person",
+      "translation": "人",
+      "gloss_zh": "人类中的一个个体",
+      "gloss_en": "a human being",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-031",
+      "language": "en",
+      "term": "water",
+      "translation": "水",
+      "gloss_zh": "无色、无味的常见液体",
+      "gloss_en": "a clear liquid essential to life",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-032",
+      "language": "en",
+      "term": "fire",
+      "translation": "火",
+      "gloss_zh": "燃烧时产生光和热的现象",
+      "gloss_en": "heat and light produced by combustion",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-033",
+      "language": "en",
+      "term": "mountain",
+      "translation": "山",
+      "gloss_zh": "地面上高耸的自然地形",
+      "gloss_en": "a large natural elevation of the earth",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-034",
+      "language": "en",
+      "term": "wood",
+      "translation": "木头",
+      "gloss_zh": "树木及其木质材料",
+      "gloss_en": "the hard material forming trees",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-035",
+      "language": "en",
+      "term": "sun",
+      "translation": "日",
+      "gloss_zh": "太阳",
+      "gloss_en": "the star at the center of our solar system",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-036",
+      "language": "en",
+      "term": "moon",
+      "translation": "月亮",
+      "gloss_zh": "地球的天然卫星",
+      "gloss_en": "Earth's natural satellite",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-037",
+      "language": "en",
+      "term": "flower",
+      "translation": "花",
+      "gloss_zh": "植物有繁殖作用的部分",
+      "gloss_en": "the reproductive part of a plant",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-038",
+      "language": "en",
+      "term": "vehicle",
+      "translation": "车",
+      "gloss_zh": "用于运输人或物的交通工具",
+      "gloss_en": "a machine used for carrying people or goods",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-039",
+      "language": "en",
+      "term": "electricity",
+      "translation": "电",
+      "gloss_zh": "与电荷和电流有关的能量形式",
+      "gloss_en": "a form of energy associated with electric charge",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-040",
+      "language": "en",
+      "term": "book",
+      "translation": "书",
+      "gloss_zh": "记录文字或知识的出版物",
+      "gloss_en": "a written or printed work",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-041",
+      "language": "en",
+      "term": "study",
+      "translation": "学",
+      "gloss_zh": "通过学习获得知识或技能",
+      "gloss_en": "to gain knowledge or skill by learning",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-042",
+      "language": "en",
+      "term": "life",
+      "translation": "生",
+      "gloss_zh": "生命；也可表示出生或生长",
+      "gloss_en": "the condition of being alive",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-043",
+      "language": "en",
+      "term": "big",
+      "translation": "大",
+      "gloss_zh": "尺寸、数量或程度较大",
+      "gloss_en": "large in size, amount, or degree",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-044",
+      "language": "en",
+      "term": "small",
+      "translation": "小",
+      "gloss_zh": "尺寸、数量或程度较小",
+      "gloss_en": "little in size, amount, or degree",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-045",
+      "language": "en",
+      "term": "train",
+      "translation": "火车",
+      "gloss_zh": "由机车牵引、在轨道上行驶的列车",
+      "gloss_en": "a series of railway vehicles pulled by a locomotive",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-046",
+      "language": "en",
+      "term": "volcano",
+      "translation": "火山",
+      "gloss_zh": "能够喷出熔岩、火山灰或气体的山体",
+      "gloss_en": "a mountain or opening that can emit lava, ash, or gas",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-047",
+      "language": "en",
+      "term": "landscape",
+      "translation": "山水",
+      "gloss_zh": "山与水，也指自然风景",
+      "gloss_en": "the visible features of an area of land",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-048",
+      "language": "en",
+      "term": "sunlight",
+      "translation": "日光",
+      "gloss_zh": "太阳发出的光",
+      "gloss_en": "light from the sun",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-049",
+      "language": "en",
+      "term": "lamp",
+      "translation": "电灯",
+      "gloss_zh": "利用电能发光的照明设备",
+      "gloss_en": "a device that produces light",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-050",
+      "language": "en",
+      "term": "tram",
+      "translation": "电车",
+      "gloss_zh": "在城市轨道上运行的公共交通车辆",
+      "gloss_en": "a passenger vehicle that runs on urban rails",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-051",
+      "language": "en",
+      "term": "student",
+      "translation": "学生",
+      "gloss_zh": "在学校或其他机构学习的人",
+      "gloss_en": "a person who studies at a school or institution",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-052",
+      "language": "en",
+      "term": "school",
+      "translation": "学校",
+      "gloss_zh": "进行教育和学习的机构",
+      "gloss_en": "an institution for education",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-053",
+      "language": "en",
+      "term": "adult",
+      "translation": "大人",
+      "gloss_zh": "已经成年的个人",
+      "gloss_en": "a fully grown person",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    },
+    {
+      "id": "lex-054",
+      "language": "en",
+      "term": "bird",
+      "translation": "鸟",
+      "gloss_zh": "有羽毛、翅膀和喙的动物",
+      "gloss_en": "an animal with feathers, wings, and a beak",
+      "kind": "word",
+      "components": [],
+      "source": "NCA-authored starter lexicon"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+name: NCA 3.0 question to hypotheses 04
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+    paths:
+      - 'tests/test_question_to_hypotheses_04.py'
+      - 'experiments/run_question_to_hypotheses_04.py'
+      - 'experiments/QUESTION-TO-HYPOTHESES-04/**'
+      - '.github/workflows/nca-3.0-question-to-hypotheses-04.yml'
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+    paths:
+      - 'tests/test_question_to_hypotheses_04.py'
+      - 'experiments/run_question_to_hypotheses_04.py'
+      - 'experiments/QUESTION-TO-HYPOTHESES-04/**'
+      - '.github/workflows/nca-3.0-question-to-hypotheses-04.yml'
+jobs:
+  cross-expression-diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Focused tests
+        run: python -m unittest tests.test_question_to_hypotheses_04 -v
+      - name: Controlled diagnostic
+        run: PYTHONPATH=. python experiments/run_question_to_hypotheses_04.py
