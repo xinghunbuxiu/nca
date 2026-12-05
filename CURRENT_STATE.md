@@ -1169,10 +1169,10 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - This proves the deterministic evidence-update loop operates on the synthetic fixture only. Teacher answer mapping is in the same runner process (not a security boundary); no autonomous semantic learning, natural question quality, or cross-context transfer is established. Final-heldout remains sealed.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-MULTI-TURN-INQUIRY-GATE-01.md`.
 
-## Inquiry repeat guard — correction implemented, CI pending
+## Inquiry repeat guard — initial interim status (superseded by verified result below)
 
 - Negative test run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three `TypeError` errors because the selector did not accept inquiry history. The failure is preserved in `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-CI-FAILURE-01.md`.
-- `select_maximum_overlap_inquiry` now accepts prior inquiry records, skips already-asked exact candidate occurrences (including pending and UNSURE cases), and abstains with `ALL_UNRESOLVED_OCCURRENCES_ALREADY_ASKED` when nothing new can be asked. Multi-turn loop now passes its inquiry history. Corrected CI is pending.
+- At this historical point the correction had been implemented but its CI had not yet been inspected. The subsequent verified result is recorded in the section below; this interim note is retained to preserve chronology.
 
 
 ## SEGMENTATION-03 inquiry repeat guard — verified (2026-12-05)
@@ -1182,11 +1182,11 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - This is deterministic inquiry-history correctness only; no question quality or semantic learning is established. Final-heldout remains sealed.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-GATE-01.md`.
 
-## Next experiment design — contrastive inquiry
+## Initial contrastive inquiry design status (superseded by protocol gate below)
 
 - Frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md`.
 - Compare S0 no inquiry, S1 candidate-local binary inquiry, and S2 contrastive inquiry over explicit registered segmentation alternatives. Every alternative must be grounded in local evidence; incomplete alternatives require abstention. Measure discrimination, interaction cost, uncertainty reduction, unnecessary inquiry, abstention, cross-context contamination, and false certainty after UNSURE/conflict.
-- Design only; implementation and validation have not yet been performed. Validation only; final-heldout remains sealed.
+- At design-freeze time this was design only. The protocol implementation and its validation gate are now recorded in the later contrastive inquiry section below. The strategy comparison itself remains untested; final-heldout remains sealed.
 
 
 ## SEGMENTATION-03 contrastive inquiry protocol — verified (2026-12-05)
