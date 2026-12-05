@@ -278,3 +278,19 @@ A 与 B 必须分别报告结果，不能用 B 的成功掩盖 A 的失败，反
 - Required stress cases include cross-boundary distractors, context fragments, overlapping candidates, known units in new contexts, unseen expressions, and candidate substrings shared by known/unknown cases.
 - Baselines include empty, frequency, fixed-length, longest-match, frozen SEGMENTATION-01 candidate discovery 01, and the new method. Tunable parameters are selected on validation only.
 - This is a preregistration only. No SEGMENTATION-02 fixture, learner, or capability result is claimed yet.
+
+
+## SEGMENTATION-02 three-way fixture and validation evaluator — data gate passed (2026-12-05)
+
+- Added `nca/segmentation02_fixture.py`, `nca/segmentation02_evaluator_worker.py`, `nca/segmentation02_process.py`, `tests/test_segmentation02_fixture.py`, `experiments/run_segmentation02_data_gate.py`, and workflow `.github/workflows/nca-3.0-segmentation02-data-gate.yml`.
+- Fixture seed: `20261206`. Public partitions: train 24, validation 10, final held-out 10. Generation/context-family counts are 24 / 10 / 10; observation ID overlap = 0; context-family overlap = 0. Target-unit lengths cover 1–5 Unicode code points.
+- Public learner-facing rows contain only opaque observation ID and raw text. Evaluator-only gold records include target spans, family/split metadata, known-vs-unknown state, and a private canary. Canary is absent from all three public payloads.
+- Validation includes 8 known and 2 UNKNOWN challenge cases. The validation empty baseline correctly returns exact-span F1 0, boundary F1 0, UNKNOWN recall 0; this is a protocol baseline, not a learner result.
+- The evaluator runs in a separate process; gold is transferred only through an inherited private pipe and aggregate metrics return on stdout. This is process separation, not an OS sandbox.
+- The current harness now explicitly refuses to score `final_heldout`; final partition status remains `SEALED_NOT_EVALUATED`. A misleading constant `canary_hits=0` metric was removed rather than presenting a hard-coded zero as a probe result. False abstentions are separately reported.
+- First data-gate run `47475883392` passed; its result was superseded by hardening that seals final held-out. Final hardened run: `47475969550`, job `145535376437`, exact tested commit `68dad7171905d857137d61b46565b2e9098ca58f`; 13/13 tests passed and the validation-only runner reported `all_passed=true`.
+- Implementation commits: fixture `c43383c`; worker `bba02cf`; process harness `329ce39`; tests `d0b4c66`; runner `b66f7b1`; workflow `683aaa7`; hardening commits `127499d`, `ae83da0`, `68dad71`.
+- Scope: synthetic fixture, split integrity, public payload allowlist, aggregate evaluator protocol, and final-heldout lock only. No segmentation candidate learner, no natural-language learning, no semantic grounding, and no cognitive-core integration have been implemented or validated.
+
+### Next
+Implement candidate discovery 02 against train and validation only. Record all parameter trials and failed hypotheses. Do not invoke the final-heldout evaluator until the learner and parameters are frozen in a new exact commit.
