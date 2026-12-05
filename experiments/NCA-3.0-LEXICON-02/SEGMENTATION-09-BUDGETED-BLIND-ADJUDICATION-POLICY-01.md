@@ -35,10 +35,19 @@ No target gold is supplied to the policy. No final-heldout data is accessed. Thi
 
 ## Exact-head CI verification
 
-Corrected code/test/workflow head: 7923b26d2127369b450febbf0f767013cf0410d0.
+Initial policy/workflow head: 7923b26d2127369b450febbf0f767013cf0410d0. Integration-hardened head: e4c0e08a837563539eec617aee5b8714bb83add7.
 
 - Push workflow [47539294987](https://github.com/xinghunbuxiu/nca/actions/runs/47539294987): SUCCESS, **192/192 tests passed**.
 - PR workflow [47539300946](https://github.com/xinghunbuxiu/nca/actions/runs/47539300946): SUCCESS, **192/192 tests passed**.
 - Both completed the SEGMENTATION-09 synthetic runner. With budget 2, the policy selected obs-02 and obs-03 because they exhibited disagreement, UNSURE responses, calibration uncertainty, and uncalibrated sources. Adjudicator packets contained only raw expression, target ID, and neutral prompt.
 - The first workflow update accidentally duplicated the YAML workflow body and produced a failed no-job run. This infrastructure failure is preserved in SEGMENTATION-09-CI-FAILURE-01.md. The workflow was reconstructed and both corrected runs passed.
 - Final-heldout remains sealed. No adjudication answers were ingested; no source posterior was changed.
+
+
+## SEGMENTATION-07 integration hardening
+
+A follow-up integration audit found that SEGMENTATION-07 target-worker response entries also include a `calibration_status` field, while the initial SEGMENTATION-09 selector accepted only the reduced two-field shape. The selector now validates and accepts the actual worker response shape, and `select_from_target_worker_output` joins raw public text to worker response patterns by exact target/context IDs. A new end-to-end test exercises the real SEGMENTATION-07 target worker validator and the SEGMENTATION-09 selector.
+
+Integration-hardened PR workflow [47539547859](https://github.com/xinghunbuxiu/nca/actions/runs/47539547859): SUCCESS, **193/193 tests passed**. Push workflow [47539543268](https://github.com/xinghunbuxiu/nca/actions/runs/47539543268) completed the test and SEGMENTATION-09 runner steps successfully; final job cleanup was still pending at the time this report was updated.
+
+This integration test closes the schema mismatch; it does not change the policy's heuristic or establish optimal information gain. No target gold or human adjudication was used.
