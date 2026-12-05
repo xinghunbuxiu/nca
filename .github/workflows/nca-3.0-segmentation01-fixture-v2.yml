@@ -1,0 +1,37 @@
+name: NCA 3.0 SEGMENTATION-01 fixture v2 gate
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+    paths:
+      - "nca/segmentation01_fixture_v2.py"
+      - "tests/test_segmentation01_fixture_v2.py"
+      - "experiments/run_segmentation01_fixture_v2.py"
+      - ".github/workflows/nca-3.0-segmentation01-fixture-v2.yml"
+  pull_request:
+    branches:
+      - research/nca-2-0z-evidence-lifecycle-revision
+    paths:
+      - "nca/segmentation01_fixture_v2.py"
+      - "tests/test_segmentation01_fixture_v2.py"
+      - "experiments/run_segmentation01_fixture_v2.py"
+      - ".github/workflows/nca-3.0-segmentation01-fixture-v2.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  segmentation01-fixture-v2:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run fixture and evaluator tests
+        run: python -m unittest tests.test_segmentation01_fixture_v2 -v
+      - name: Run fixture v2 data gate
+        run: python experiments/run_segmentation01_fixture_v2.py
