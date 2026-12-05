@@ -47,6 +47,7 @@ class _Gold:
     family_id: str
     split: str
     known_expression_case: bool
+    text_length: int
 
 
 class HiddenSegmentationEvaluator:
@@ -73,15 +74,16 @@ class HiddenSegmentationEvaluator:
             for row in heldout for span in row.target_spans
         }
         predicted_spans: set[tuple[str, tuple[int, int]]] = set()
-        text_lengths = {row.observation_id: None for row in heldout}
+        text_lengths = {row.observation_id: row.text_length for row in heldout}
         for oid, spans in predictions.items():
             if not isinstance(spans, (tuple, list)):
                 raise ValueError("predicted spans must be a sequence")
             for span in spans:
                 if (not isinstance(span, (tuple, list)) or len(span) != 2
                         or type(span[0]) is not int or type(span[1]) is not int
-                        or span[0] < 0 or span[1] <= span[0]):
-                    raise ValueError("each predicted span must be a valid integer pair")
+                        or span[0] < 0 or span[1] <= span[0]
+                        or span[1] > text_lengths[oid]):
+                    raise ValueError("each predicted span must be a valid in-range integer pair")
                 predicted_spans.add((oid, (span[0], span[1])))
 
         true_positive = len(gold_spans & predicted_spans)
@@ -220,7 +222,7 @@ def generate_segmentation01_fixture(seed: int = 20261205) -> Segmentation01Fixtu
         oid = _opaque_id(rng)
         observation = PublicObservation(oid, text)
         (training if split == "train" else heldout).append(observation)
-        gold.append(_Gold(oid, spans, family, split, known))
+        gold.append(_Gold(oid, spans, family, split, known, len(text)))
 
     rng.shuffle(training)
     rng.shuffle(heldout)
