@@ -127,6 +127,11 @@ class CandidateHypothesisStore:
     def candidate_ids(self) -> tuple[str, ...]:
         return tuple(self._candidate_surfaces)
 
+    def observation_text(self, observation_id: str) -> str:
+        if observation_id not in self._observations:
+            raise ValueError("unknown observation_id")
+        return self._observations[observation_id]
+
     def snapshot(self) -> dict:
         return {
             "schema_version": 1,
