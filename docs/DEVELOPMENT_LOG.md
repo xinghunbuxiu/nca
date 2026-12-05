@@ -1227,3 +1227,10 @@ Added a separate-process proposal runner, public-input allowlist payload, input 
 ## 2026-12-05 — First SEGMENTATION-03 raw-text proposer
 
 Implemented the first executable candidate proposer. It receives only public raw observations, enumerates recurrent substrings, ranks by simple occurrence and left/right context diversity, preserves overlapping candidates, and emits stable occurrence evidence IDs with an input digest. Added subprocess worker, unit tests, process-contract integration test, and a validation-only runner. This is a statistical substring method; it does not infer meaning, syntax, or concepts. CI run lookup did not yield a matching workflow run, so the gate is recorded as unverified rather than passing. Final-heldout remains sealed. Details: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
+
+
+## 2026-12-05 — SEGMENTATION-03 raw-text proposer validation
+
+The first matching CI run failed because the integration test's sample observations all gave `山海风` the same left context, contrary to the proposer's minimum context-diversity threshold. The failure is preserved in `SEGMENTATION-03-RAW-PROPOSER-CI-FAILURE-01.md` (run 47489650352, 71/72). A test-data-only correction supplied three distinct left contexts; corrected run 47489653765 passed 72/72 tests and completed the train-only proposer/validation-inventory runner. No algorithm threshold was changed.
+
+The proposer produced 14 candidate types and 165 occurrence/evidence records. Validation inventory scored 8 TP, 6 FP, 0 FN (P=0.571, R=1.000, F1=0.727), tying the frozen candidate-discovery-01 inventory baseline. This is a process-integrated statistical substring baseline, not occurrence segmentation, word-meaning learning, or semantic understanding. Final-heldout remains sealed. Next research step: an occurrence-level feedback/revision loop with append-only evidence and conflict preservation.
