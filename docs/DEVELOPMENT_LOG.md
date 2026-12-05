@@ -1241,3 +1241,10 @@ The proposer produced 14 candidate types and 165 occurrence/evidence records. Va
 Added an append-only, hash-chained revision journal over the existing candidate hypothesis store. Each revision binds one explicit feedback event to one exact occurrence, records before/after status and state digests, and can be replayed with tamper detection. Controlled experiment used three public synthetic observations: the same surface became CONTEXT_DEPENDENT across two occurrences; contradictory feedback on one occurrence became CONFLICT; snapshot replay was identical. Exact workflow 47493302109 / job 145590686825 passed 79/79 tests and all experiment steps. This proves evidence-state revision and replay only, not autonomous feedback, linguistic segmentation, or semantic learning. Final-heldout remains sealed.
 
 Next research question: define a separate occurrence decision layer that can retain multiple overlapping hypotheses and return local support, conflict, or UNKNOWN without turning one occurrence's feedback into a global lexical rule.
+
+
+## 2026-12-05 — SEGMENTATION-03 occurrence decision protocol
+
+Added a local decision engine over overlapping candidate occurrences. It preserves each candidate and distinguishes UNKNOWN, supported-with-unresolved-alternatives, supported-local, multiple-supported, conflict, and no-supported-candidate. Controlled runner verified no global surface promotion and no same-surface cross-context feedback leakage. Workflow 47493687713 / job 145591879042 succeeded. This tests decision semantics over explicit synthetic feedback only; no autonomous learning or semantic understanding is established. Final-heldout remains sealed.
+
+Next: investigate interaction-derived evidence rather than adding more hand-authored decision states. The system should generate a question or prediction from observed contrasts, receive an answer, and append that as evidence while keeping the answer out of the learner's prior knowledge.
