@@ -455,3 +455,11 @@ Verify the exact CI run and all adversarial cases. Then freeze the deterministic
 ### Next research step
 
 Build a separate validation fixture with complete and incomplete candidate inventories. Compare S0 no inquiry, S1 binary candidate-local inquiry, and S2 contrastive inquiry using information-aware metrics; S2 must abstain when its alternatives cannot be grounded or when the candidate inventory cannot form valid complete segmentations. Do not unseal final-heldout.
+
+
+## SEGMENTATION-03 information-aware inquiry metrics — implemented, CI pending
+
+- Added `nca/segmentation03_inquiry_metrics.py`, tests, and a synthetic sanity runner. Metrics separate prior/posterior entropy and uncertainty reduction (bits) from minimum answer capacity (`log2(option_count)), accuracy, coverage, selective accuracy, abstention, false certainty, and inquiry count.
+- The sanity fixture demonstrates why answer capacity must not be confused with information gained: two-option and four-option interfaces have capacities of 1 and 2 bits respectively, while the same synthetic posterior change reduces uncertainty by 1 bit in both cases. This is bookkeeping only, not a real S0/S1/S2 comparison or teacher workload measurement.
+- Exact-HEAD Push run [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011), triggered by `97d2e02e436b94afdef4d4e4be28b8c642f720b6`, was queued when this note was written. CI must be inspected before marking this gate passed.
+- Report: `SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`. Final-heldout remains sealed.
