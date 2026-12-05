@@ -1250,3 +1250,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Nine new tests cover S0, gap detection, S1 unique/ambiguous/UNSURE handling, S2 listed-option validation and incomplete-inventory abstention, context locality, and surface/span integrity.
 - PR workflow [47513007634](https://github.com/xinghunbuxiu/nca/actions/runs/47513007634), job `145652324022`: SUCCESS, **147/147 tests passed**. All workflow steps completed.
 - This is a decision-layer correctness gate using externally injected response fixtures. No isolated synthetic oracle or fair strategy-performance comparison has run; no winner is declared. Final-heldout remains sealed. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`.
+
+
+## SEGMENTATION-04 S0/S1/S2 isolated-oracle comparison — corrected validation gate passed (2026-12-05)
+
+- Added process-isolated synthetic response oracle: nca/segmentation04_oracle_worker.py, nca/segmentation04_oracle_process.py; coordinator experiments/run_segmentation04_s0_s1_s2.py; tests tests/test_segmentation04_oracle.py.
+- Strategies receive only public observations and response messages. Oracle receives inquiries plus private fixture labels over a dedicated pipe. Evaluator receives predictions and private labels separately and returns aggregate metrics only. Process isolation is not an OS sandbox.
+- First run defect preserved in experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-SYNTHETIC-ORACLE-FAILURE-01.md: list/tuple span mismatch caused S1 false NO answers. Corrected span normalization and added regression assertions for YES/NO.
+- Exact corrected HEAD 8a7f1bba6fc0d3014a35f4b978bf2981b75f6a6d: Push [47514952713](https://github.com/xinghunbuxiu/nca/actions/runs/47514952713), job 145658305459, and PR [47514956619](https://github.com/xinghunbuxiu/nca/actions/runs/47514956619), job 145658317328: both SUCCESS, **151/151 tests passed**.
+- Same five validation cases: S0 1/5 correct (20%, coverage 0/4); S1 4/5 (80%, complete-case coverage 3/4), S2 4/5 (80%, coverage 3/4). S1: 15 inquiries, 23.774 response-capacity bits. S2: 4 inquiries, 7.585 response-capacity bits. Both inquiry strategies: zero false certainty; one ambiguous complete case remains UNKNOWN; incomplete inventory correctly abstained.
+- Do not declare a winner: five cases, deterministic idealized oracle, and no realized posterior information gain. No natural teacher or autonomous learner evaluated. Final-heldout remains sealed.
+- Full report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-SYNTHETIC-ORACLE-GATE-01.md.
