@@ -26,11 +26,14 @@ on:
       - "nca/segmentation01_evaluator_worker_v2.py"
       - "nca/segmentation01_process_v2.py"
       - "nca/segmentation01_baselines.py"
+      - "nca/segmentation01_candidate_discovery.py"
       - "tests/test_segmentation01_fixture_v2.py"
       - "tests/test_segmentation01_process_v2.py"
       - "tests/test_segmentation01_baselines.py"
+      - "tests/test_segmentation01_candidate_discovery.py"
       - "experiments/run_segmentation01_fixture_v2.py"
       - "experiments/run_segmentation01_baselines.py"
+      - "experiments/run_segmentation01_candidate_discovery.py"
       - ".github/workflows/nca-3.0-segmentation01-fixture-v2.yml"
 
 permissions:
