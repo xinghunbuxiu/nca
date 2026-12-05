@@ -37,3 +37,15 @@ Workflow update adds the strategy tests to the existing SEGMENTATION-02/03/04 va
 - **147/147 tests passed**, including 9 new SEGMENTATION-04 strategy tests; all workflow steps completed successfully.
 - This run tested code at commit `cfc444b501379c1021f5c77963e24bf84f4a4922`; subsequent change was documentation-only.
 - No S0/S1/S2 strategy outcome comparison was run. No winner is declared. Final-heldout remains sealed.
+
+
+## Follow-up: isolated oracle and three-way comparison completed
+
+The earlier statement that no oracle/comparison existed describes the state at that earlier commit and is superseded by the follow-up record; it is retained as history.
+
+- Isolated synthetic oracle and coordinator were added.
+- The first run exposed a span list/tuple comparison defect. Its original output and CI IDs are preserved in SEGMENTATION-04-SYNTHETIC-ORACLE-FAILURE-01.md.
+- After correction, Push [47514952713](https://github.com/xinghunbuxiu/nca/actions/runs/47514952713), job 145658305459, and PR [47514956619](https://github.com/xinghunbuxiu/nca/actions/runs/47514956619), job 145658317328, both passed **151/151 tests**.
+- Corrected controlled results: S0 1/5 correct; S1 4/5; S2 4/5. S1 used 15 inquiries (23.774 response-capacity bits); S2 used 4 (7.585 bits). Both had 75% complete-case coverage and zero false certainty.
+- This is still a five-case deterministic synthetic-oracle protocol gate. No winner is declared, no posterior/realized information gain is claimed, and final-heldout remains sealed.
+- Full result: SEGMENTATION-04-S0-S1-S2-SYNTHETIC-ORACLE-GATE-01.md.
