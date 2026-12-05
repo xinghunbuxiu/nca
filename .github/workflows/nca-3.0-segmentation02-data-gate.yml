@@ -20,6 +20,8 @@ on:
       - "nca/segmentation03_decision.py"
       - "nca/segmentation03_interaction.py"
       - "nca/segmentation03_inquiry_policy.py"
+      - "nca/segmentation04_evaluator_worker.py"
+      - "nca/segmentation04_process.py"
       - "nca/segmentation04_fixture.py"
       - "tests/test_segmentation04_fixture.py"
       - "experiments/run_segmentation04_fixture_gate.py"
