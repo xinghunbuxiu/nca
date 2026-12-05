@@ -47,7 +47,7 @@ on:
       - "experiments/run_segmentation03_inquiry_metrics_sanity.py"
       - "tests/test_segmentation03_inquiry_effect.py"
       - "tests/test_segmentation03_multi_turn_inquiry.py"
-      - "tests/test_segmentation03_inquiry_repeat_guard.py"
+      - "nca/segmentation06_source_calibration.py"\n      - "tests/test_segmentation06_source_calibration.py"\n      - "experiments/run_segmentation06_source_calibration.py"\n      - "tests/test_segmentation03_inquiry_repeat_guard.py"
       - "experiments/run_segmentation03_multi_turn_inquiry.py"
       - "experiments/run_segmentation03_inquiry_effect.py"
       - "nca/segmentation02_evaluator_worker.py"
