@@ -54,7 +54,7 @@ class Segmentation09AdjudicationPolicyTests(unittest.TestCase):
         packet = result["adjudicator_packets"][0]
         self.assertEqual(set(packet), {"inquiry_id", "target_id", "raw_text", "question", "source_responses_hidden"})
         self.assertTrue(packet["source_responses_hidden"])
-        self.assertNotIn("UNIT", packet["question"].replace("NOT_UNIT", ""))  # no source-specific answer embedded
+        self.assertEqual(packet["question"], "Independently determine whether this expression is a valid unit under the task protocol. Return UNIT, NOT_UNIT, or UNSURE. Do not infer from other systems' answers.")
 
     def test_budget_and_context_diversity_are_enforced(self):
         rows = [row("a", "same", [("new", "UNIT")]),
