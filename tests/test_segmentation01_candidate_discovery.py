@@ -54,6 +54,11 @@ class Segmentation01CandidateDiscoveryTests(unittest.TestCase):
             set(result.unknown_reasons), set(result.predictions)
         )
 
+
+    def test_candidate_limit_is_respected(self):
+        result = self.run_learner(max_candidates=3)
+        self.assertEqual(len(result.candidates), 3)
+
     def test_invalid_configuration_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "max_length"):
             self.run_learner(min_length=4, max_length=2)
