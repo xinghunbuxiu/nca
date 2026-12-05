@@ -1,5 +1,6 @@
 import unittest
-from nca.segmentation09_adjudication_policy import select_adjudication_queries
+from nca.segmentation09_adjudication_policy import select_adjudication_queries, select_from_target_worker_output
+from nca.segmentation07_target_worker import validate_target_payload
 
 
 def estimates():
@@ -82,6 +83,34 @@ class Segmentation09AdjudicationPolicyTests(unittest.TestCase):
             select_adjudication_queries([row("x", "c", [("missing", "UNIT")])], estimates(), budget=1)
         with self.assertRaises(ValueError):
             select_adjudication_queries([row("x", "c", [("new", "UNIT"), ("new", "NOT_UNIT")])], estimates(), budget=1)
+
+    def test_end_to_end_join_with_segmentation07_target_worker(self):
+        source_estimates = estimates()
+        public_rows = [{
+            "target_id": "target-1", "context_id": "ctx-1", "raw_text": "新表达"
+        }]
+        target_payload = {
+            "schema_version": 1,
+            "target_observations": [{
+                "target_id": "target-1", "context_id": "ctx-1", "raw_text": "新表达",
+                "responses": [
+                    {"source_id": "high", "response": "UNIT"},
+                    {"source_id": "uncertain", "response": "NOT_UNIT"},
+                    {"source_id": "new", "response": "UNSURE"},
+                ],
+            }],
+            "source_reliability": {
+                "method": "BETA_BINOMIAL_PER_SOURCE",
+                "source_estimates": source_estimates,
+                "group_sizes": {"g-high": 1, "g-uncertain": 1, "g-new": 2},
+            },
+        }
+        worker_result = validate_target_payload(target_payload)
+        result = select_from_target_worker_output(
+            public_rows, worker_result, source_estimates, budget=1
+        )
+        self.assertEqual(result["selected"][0]["target_id"], "target-1")
+        self.assertEqual(result["adjudicator_packets"][0]["raw_text"], "新表达")
 
     def test_invalid_budget_and_duplicate_target_ids_are_rejected(self):
         with self.assertRaises(ValueError):
