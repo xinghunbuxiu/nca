@@ -1234,3 +1234,10 @@ Implemented the first executable candidate proposer. It receives only public raw
 The first matching CI run failed because the integration test's sample observations all gave `山海风` the same left context, contrary to the proposer's minimum context-diversity threshold. The failure is preserved in `SEGMENTATION-03-RAW-PROPOSER-CI-FAILURE-01.md` (run 47489650352, 71/72). A test-data-only correction supplied three distinct left contexts; corrected run 47489653765 passed 72/72 tests and completed the train-only proposer/validation-inventory runner. No algorithm threshold was changed.
 
 The proposer produced 14 candidate types and 165 occurrence/evidence records. Validation inventory scored 8 TP, 6 FP, 0 FN (P=0.571, R=1.000, F1=0.727), tying the frozen candidate-discovery-01 inventory baseline. This is a process-integrated statistical substring baseline, not occurrence segmentation, word-meaning learning, or semantic understanding. Final-heldout remains sealed. Next research step: an occurrence-level feedback/revision loop with append-only evidence and conflict preservation.
+
+
+## 2026-12-05 — SEGMENTATION-03 occurrence-scoped revision cycle
+
+Added an append-only, hash-chained revision journal over the existing candidate hypothesis store. Each revision binds one explicit feedback event to one exact occurrence, records before/after status and state digests, and can be replayed with tamper detection. Controlled experiment used three public synthetic observations: the same surface became CONTEXT_DEPENDENT across two occurrences; contradictory feedback on one occurrence became CONFLICT; snapshot replay was identical. Exact workflow 47493302109 / job 145590686825 passed 79/79 tests and all experiment steps. This proves evidence-state revision and replay only, not autonomous feedback, linguistic segmentation, or semantic learning. Final-heldout remains sealed.
+
+Next research question: define a separate occurrence decision layer that can retain multiple overlapping hypotheses and return local support, conflict, or UNKNOWN without turning one occurrence's feedback into a global lexical rule.
