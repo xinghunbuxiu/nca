@@ -52,6 +52,12 @@ on:
     branches:
       - research/nca-2-0z-evidence-lifecycle-revision
     paths:
+      - "nca/segmentation03_interaction.py"
+      - "nca/segmentation03_inquiry_policy.py"
+      - "tests/test_segmentation03_interaction.py"
+      - "tests/test_segmentation03_inquiry_policy.py"
+      - "experiments/run_segmentation03_interaction.py"
+      - "experiments/run_segmentation03_inquiry_policy.py"
       - "nca/segmentation02_fixture.py"
       - "nca/segmentation03_fixture.py"
       - "nca/segmentation03_evaluator_worker.py"
