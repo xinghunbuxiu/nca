@@ -16,7 +16,8 @@ class Segmentation03MultiTurnInquiryTests(unittest.TestCase):
         decisions = []
         for index in range(1, 4):
             selected = select_maximum_overlap_inquiry(
-                interaction.journal().store(), f"q-{index}"
+                interaction.journal().store(), f"q-{index}",
+                prior_inquiries=interaction.inquiries(),
             )
             self.assertEqual(selected.status, "ASK")
             inquiry = selected.inquiry
@@ -64,7 +65,8 @@ class Segmentation03MultiTurnInquiryTests(unittest.TestCase):
             ["candidate-shf", "candidate-sh", "candidate-fl"], 1
         ):
             selected = select_maximum_overlap_inquiry(
-                interaction.journal().store(), f"q-{index}"
+                interaction.journal().store(), f"q-{index}",
+                prior_inquiries=interaction.inquiries(),
             )
             self.assertEqual(selected.inquiry.candidate_id, candidate_id)
             interaction.commit_inquiry(selected.inquiry)
