@@ -1,5 +1,6 @@
 import unittest
 
+from nca.segmentation04_process import evaluate_segmentation04_predictions
 from nca.segmentation04_fixture import (
     HiddenSegmentation04Evaluator,
     generate_segmentation04_validation_fixture,
@@ -60,6 +61,18 @@ class Segmentation04FixtureTests(unittest.TestCase):
                 {"case_id": self.fixture.public_cases[0].case_id, "selected_spans": None}
                 for _ in self.fixture.public_cases
             ])
+
+
+    def test_private_evaluator_runs_in_separate_process_and_returns_aggregate_only(self):
+        predictions = [
+            {"case_id": row.case_id, "selected_spans": None}
+            for row in self.fixture.public_cases
+        ]
+        result = evaluate_segmentation04_predictions(self.fixture, predictions)
+        self.assertEqual(result["split"], "validation")
+        self.assertEqual(result["correct_abstentions_on_incomplete_cases"], 1)
+        self.assertFalse(result["per_case_results_disclosed"])
+        self.assertEqual(result["gold_labels_disclosed"], 0)
 
     def test_perfect_synthetic_predictions_are_aggregate_only(self):
         predictions = []
