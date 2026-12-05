@@ -1161,3 +1161,10 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Controlled fixture: no-inquiry burden 3→3; one inquiry plus synthetic `UNIT_HERE` answer 3→2 (one occurrence decisive, 33.33% reduction); `UNSURE` 3→3; contradictory feedback 3→3 with CONFLICT preserved.
 - Even after one answer, the full region remained `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES`; two overlapping alternatives remained unresolved. The result is evidence-ledger throughput, not semantic learning or proof that the question was useful in natural language.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-EFFECT-01.md`. Final-heldout remains sealed.
+
+## SEGMENTATION-03 multi-turn inquiry — verified
+
+- Workflow [47503170989](https://github.com/xinghunbuxiu/nca/actions/runs/47503170989), job `145621527255`, PR head `8de65929b512aaf8a0edcbf696cab16015916d6b`: SUCCESS, 112/112 tests.
+- Three-candidate controlled fixture: selector asked `candidate-shf`, `candidate-sh`, `candidate-fl` in order. After synthetic answers, local decision advanced from `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES` to `SUPPORTED_LOCAL`; burden 3→0 after three answers. No-inquiry baseline remained 3→3. Once all candidates were decisive, policy abstained.
+- This proves the deterministic evidence-update loop operates on the synthetic fixture only. Teacher answer mapping is in the same runner process (not a security boundary); no autonomous semantic learning, natural question quality, or cross-context transfer is established. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-MULTI-TURN-INQUIRY-GATE-01.md`.
