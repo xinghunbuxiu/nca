@@ -1102,3 +1102,14 @@ A post-run audit found that the initial majority baseline was calculated from he
 - Strongest simple baseline remains longest-match: exact-span precision 0.400, recall 1.000, F1 0.571; boundary F1 0.571; 40 predicted spans, 24 false positives; 6 unseen-expression false positives.
 - Interpretation: candidate discovery improved boundary F1 and reduced unseen-expression false positives versus longest-match, but did not beat it on exact-span F1 and still overproduced context fragments. This is a useful partial result, not a pass for segmentation learning. The learner must improve candidate rejection/ambiguity handling and be retested without held-out tuning.
 - No semantic grounding or NCA core integration. Synthetic corpus only; no natural Chinese segmentation or understanding claim.
+
+
+## SEGMENTATION-02 — three-way validation and abstention design frozen (2026-12-05)
+
+- Preregistered design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-02-DESIGN.md`.
+- SEGMENTATION-01 v2 and candidate discovery 01 are frozen. Their held-out labels/metrics are diagnostic history only and MUST NOT tune the next method.
+- Next fixture must use disjoint train / validation / final-heldout generation families and opaque IDs. Validation may guide candidate and threshold selection; final-heldout is sealed and evaluated once after source/parameters are frozen.
+- The new protocol separately measures exact spans, character boundaries, unseen-expression false positives, known-case coverage, false abstention, and UNKNOWN precision/recall/F1. Segmentation and abstention must not be collapsed into one score.
+- Required stress cases include cross-boundary distractors, context fragments, overlapping candidates, known units in new contexts, unseen expressions, and candidate substrings shared by known/unknown cases.
+- Baselines include empty, frequency, fixed-length, longest-match, frozen SEGMENTATION-01 candidate discovery 01, and the new method. Tunable parameters are selected on validation only.
+- This is a preregistration only. No SEGMENTATION-02 fixture, learner, or capability result is claimed yet.
