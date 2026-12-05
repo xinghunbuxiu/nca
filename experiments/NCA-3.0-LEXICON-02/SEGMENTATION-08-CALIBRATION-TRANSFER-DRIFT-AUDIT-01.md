@@ -1,7 +1,7 @@
 # SEGMENTATION-08 Calibration Transfer and Source Drift Audit 01
 
 Date: 2026-12-05
-Status: IMPLEMENTED — awaiting exact-head CI
+Status: PASS — synthetic validation and process/API boundary gate only
 
 ## Research question
 
@@ -42,3 +42,16 @@ The target gold is passed only to a separate evaluator subprocess, never to cali
 ## Scope limits
 
 This synthetic validation is small and deterministic. It does not establish real-world calibration transfer, causal source drift, calibrated confidence intervals for the target gap, source reliability learning, or autonomous linguistic understanding. Final-heldout remains sealed.
+
+
+## Exact-head CI verification
+
+Corrected head: 2a6d2249bf99506862509360ec7f757e6b470376.
+
+PR workflow [47537437214](https://github.com/xinghunbuxiu/nca/actions/runs/47537437214), job 145727908122: SUCCESS, **183/183 tests passed**. The workflow completed all 24 experiment/test steps, including the SEGMENTATION-08 runner.
+
+The first run failed 8/183 tests because the coordinator forwarded extra target-worker fields to the evaluator's strict schema. This failure is preserved in SEGMENTATION-08-CI-FAILURE-01.md; the coordinator now explicitly projects target observations to target_id/response_pattern before sending them to the evaluator. Corrected PR run passed.
+
+Synthetic runner: stable source calibration mean 0.833 vs target accuracy 1.000 (gap +0.167, no large gap under the descriptive 0.20 threshold); degraded source 0.917 vs 0.500 (gap -0.417, TARGET_BELOW_CALIBRATION); improved source 0.250 vs 1.000 (gap +0.750, TARGET_ABOVE_CALIBRATION). These are six synthetic target cases per source, not statistically conclusive real-world estimates. The seven tests additionally verify that three target cases produce INSUFFICIENT_TARGET_SAMPLE.
+
+No final-heldout data was accessed. This validates the evaluator's retrospective arithmetic and process contracts only; it does not make drift identifiable to an unlabelled learner.
