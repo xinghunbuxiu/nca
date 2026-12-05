@@ -405,3 +405,16 @@ Specify and test the occurrence decision layer over overlapping hypotheses: mult
 
 ### Next research boundary
 Do not keep expanding status enums. The next meaningful question is whether the system can obtain evidence through a minimal interaction/learning task: observe contrasts, generate a question or prediction, receive a response, and preserve the resulting evidence without preloading the answer.
+
+
+## SEGMENTATION-03 interaction protocol — implementation gate 01 (2026-12-05)
+
+- Report: `SEGMENTATION-03-INTERACTION-GATE-01.md`.
+- Added `nca/segmentation03_interaction.py`: inquiry records must be committed before a teacher response can be accepted. Inquiry records bind one candidate occurrence, exact span, evidence IDs, public answer alternatives, sequence, and digest.
+- Teacher responses bind the committed inquiry digest and cannot supply a different occurrence. They are converted to the existing `OccurrenceFeedback` and appended through `CandidateRevisionJournal`; no duplicate evidence store was introduced.
+- Same-surface cross-context evidence remains local; contradictory responses remain CONFLICT; UNSURE remains UNKNOWN. Snapshot restore checks inquiry/response digests and revision bindings.
+- Added interaction tests and a controlled inquiry → teacher response → local evidence revision runner. CI status is pending until an exact workflow run is inspected.
+- This is a protocol test with synthetic feedback, not an autonomous question generator or semantic learner. Final-heldout remains SEALED_NOT_EVALUATED.
+
+### Next
+Verify the exact CI run and all adversarial cases. Then freeze the deterministic maximum-overlap inquiry-selection baseline and measure ambiguity reduction per answer. Do not build an adaptive policy before this baseline is measured.
