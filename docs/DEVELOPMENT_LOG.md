@@ -1351,3 +1351,12 @@ Added two strict-schema subprocess workers and a trusted orchestration harness. 
 ### 2026-12-05 — SEGMENTATION-07 exact-head CI verified
 
 Exact code/test HEAD `ab60bac2e1b22c318d2c213d953607db1e13cc75`: Push [47535411566](https://github.com/xinghunbuxiu/nca/actions/runs/47535411566), job 145721600010, SUCCESS, **175/175 tests passed**; PR [47535415955](https://github.com/xinghunbuxiu/nca/actions/runs/47535415955), job 145721614307, SUCCESS, **175/175 tests passed**. Both completed all 23 workflow steps. Boundary audit confirmed disjoint calibration/target IDs and context families, and no calibration or target labels in the target process payload. The synthetic target stream preserved one CONFLICT and one UNKNOWN. This remains process/API separation, not an OS sandbox or autonomous target inference. Final-heldout remains sealed. Report: SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md.
+
+
+### 2026-12-05 — SEGMENTATION-08 calibration transfer and source drift audit
+
+Added a distinct evaluator subprocess to compare calibration estimates with retrospective target accuracy using private target gold. The calibration and target subprocess contracts from SEGMENTATION-07 remain unchanged; target gold is passed only to the evaluator. The evaluator returns aggregate per-source counts, empirical target accuracy, calibration-to-target gap, and a coarse status, never per-example correctness or target gold. Fewer than five target answers trigger INSUFFICIENT_TARGET_SAMPLE; a 0.20 discrepancy is a descriptive diagnostic threshold, not a statistical significance test.
+
+Seven tests and a synthetic runner cover stable, degraded, and improved source profiles, small-sample caution, aggregate-only output, target-gold isolation, calibration posterior immutability, correlation warnings, and disjoint calibration/target IDs and contexts. CI wiring is updated; exact-head verification pending.
+
+Scientific limit: target correctness drift is not identifiable from unlabelled response distributions alone. A changed response distribution can reflect task/context mix or ambiguity rather than source reliability. The retrospective evaluator can see discrepancy only because it receives independently adjudicated target gold. This is not unsupervised drift detection, online source trust adaptation, or autonomous language learning. Process/API separation is not an OS sandbox; final-heldout remains sealed. Report: SEGMENTATION-08-CALIBRATION-TRANSFER-DRIFT-AUDIT-01.md.
