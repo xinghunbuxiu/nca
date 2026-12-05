@@ -51,7 +51,8 @@ def main():
     decisions = []
     for index in range(1, 5):
         selection = select_maximum_overlap_inquiry(
-            interaction.journal().store(), f"multi-inquiry-{index}"
+            interaction.journal().store(), f"multi-inquiry-{index}",
+            prior_inquiries=interaction.inquiries(),
         )
         if selection.status == "ABSTAIN":
             break
