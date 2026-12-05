@@ -1192,3 +1192,15 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 
 ### Next
 Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger without collapsing candidate overlaps. Test that feedback updates only the referenced occurrence, conflicting feedback remains visible, and the same surface can remain context-dependent. Do not evaluate final-heldout until this interaction protocol and learner are frozen.
+
+
+## SEGMENTATION-03 Candidate Hypothesis Store — Integration Gate 01 (2026-12-05)
+
+- Added `nca/segmentation03_hypotheses.py` and `tests/test_segmentation03_hypotheses.py`.
+- The store connects candidate hypotheses to the occurrence-scoped feedback ledger. Candidate identity, raw surface, occurrence coordinates, and discovery evidence IDs remain attached. Overlapping/nested candidate hypotheses are retained rather than projected into a single segmentation.
+- Feedback must target a registered occurrence. A local rejection does not delete the candidate or discovery evidence. Same surface supported in one occurrence and rejected in another aggregates to CONTEXT_DEPENDENT; opposite judgments at the same occurrence remain CONFLICT; UNSURE remains UNKNOWN.
+- Snapshot/restore retains candidate inventory, overlaps, discovery evidence, and complete feedback history. Restore rejects feedback referencing an unregistered candidate span.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-HYPOTHESIS-STORE-GATE-01.md`.
+- Exact workflow: run `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed. Existing three-way fixture, frozen baselines, candidate diagnostics, and candidate inventory gate also passed.
+- Scope: protocol integration only. No autonomous learner, natural-language segmentation, lexical grounding, semantic transfer, or cognitive-core integration is demonstrated. Final-heldout remains sealed.
+- Next: specify a learner-facing proposal contract with public raw observations as input and evidence-backed, overlap-preserving candidate occurrence hypotheses as output. Validate/replay only on train/validation before freezing the contract.
