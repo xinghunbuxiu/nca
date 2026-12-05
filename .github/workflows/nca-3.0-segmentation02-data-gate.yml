@@ -9,10 +9,13 @@ on:
       - "nca/segmentation02_evaluator_worker.py"
       - "nca/segmentation02_process.py"
       - "nca/segmentation02_baselines.py"
+      - "nca/segmentation02_candidate_discovery.py"
       - "tests/test_segmentation02_fixture.py"
       - "tests/test_segmentation02_baselines.py"
+      - "tests/test_segmentation02_candidate_discovery.py"
       - "experiments/run_segmentation02_data_gate.py"
       - "experiments/run_segmentation02_validation_baselines.py"
+      - "experiments/run_segmentation02_candidate_discovery.py"
       - ".github/workflows/nca-3.0-segmentation02-data-gate.yml"
   pull_request:
     branches:
@@ -39,8 +42,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run SEGMENTATION-02 fixture and process tests
-        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines -v
+        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery -v
       - name: Run three-way data gate (validation only)
         run: python experiments/run_segmentation02_data_gate.py
       - name: Run frozen validation baselines
         run: python experiments/run_segmentation02_validation_baselines.py
+      - name: Run candidate discovery and abstention validation sweep
+        run: python experiments/run_segmentation02_candidate_discovery.py
