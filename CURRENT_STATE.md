@@ -1316,3 +1316,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Synthetic profiles: stable calibration mean 0.833 / target accuracy 1.000 / gap +0.167; degraded 0.917 / 0.500 / -0.417; improved 0.250 / 1.000 / +0.750. Six synthetic target cases per source; descriptive threshold only, not statistically conclusive.
 - Three-target-answer test returns INSUFFICIENT_TARGET_SAMPLE. Target gold is evaluator-only; no per-example correctness is returned. Calibration posterior remains unchanged by target stream.
 - PR #42 remains Draft/Open/Unmerged. Final-heldout remains sealed. This is retrospective synthetic validation, not unsupervised drift detection or autonomous learning.
+
+
+## SEGMENTATION-09 budgeted blind adjudication policy — implementation submitted (2026-12-05)
+
+- Added `nca/segmentation09_adjudication_policy.py`, nine tests, deterministic synthetic runner, and report `SEGMENTATION-09-BUDGETED-BLIND-ADJUDICATION-POLICY-01.md`.
+- Policy selects a limited number of target observations for independent adjudication using four transparent signals: source disagreement, UNSURE rate, source calibration posterior uncertainty (deduplicated by correlation group), and uncalibrated-source fraction.
+- Equal-weight sum is a heuristic baseline, not probability of error, expected information gain, or learned optimal policy. One sample per context by default; prior adjudicated/pending IDs are skipped; ties are deterministic.
+- Adjudicator packet contains only target ID, raw text, and neutral task prompt; it excludes source identities, responses, reliability estimates, scores, and reason codes.
+- This stage only selects inquiries. It does not ingest answers, alter calibration posterior, or promote target labels. A later protocol must bind an independent answer to a committed inquiry digest and append immutable feedback before calibration reuse.
+- Workflow updated for SEGMENTATION-09 tests and synthetic runner; exact-head CI pending. Final-heldout remains sealed.
