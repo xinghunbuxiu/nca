@@ -7,9 +7,9 @@ from nca.segmentation03_proposal import validate_candidate_proposal
 class Segmentation03CandidateProposerTests(unittest.TestCase):
     def test_discovers_recurrent_substring_without_dictionary(self):
         observations = {
-            "a": "山海风来到海边",
-            "b": "山海风吹过山谷",
-            "c": "山海风记录远方",
+            "a": "我看山海风来到海边",
+            "b": "听说山海风吹过山谷",
+            "c": "远处山海风记录远方",
         }
         proposal = propose_candidates(observations)
         surfaces = {row["surface"] for row in proposal["candidates"]}
