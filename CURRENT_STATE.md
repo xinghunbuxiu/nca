@@ -1234,3 +1234,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Frozen definitions: S0 abstains without inquiry; S1 asks occurrence-local binary questions; S2 asks an evidence-grounded contrastive segmentation question. First implementation will use a deterministic synthetic response oracle isolated from strategy processes; this is protocol simulation, not natural teacher behavior.
 - Fairness rules separate inquiry count, answer-option capacity, and realized posterior uncertainty reduction. The evaluator must not manufacture a strategy posterior. Multi-valid segmentation remains ambiguous; incomplete inventory must cause abstention; UNSURE/CONFLICT and context locality are mandatory.
 - This five-case fixture is a protocol gate only, not a basis for selecting a winning strategy. Final-heldout remains sealed. Implementation and CI are pending.
+
+
+## SEGMENTATION-04 S0/S1/S2 strategy decision layer — CI pending
+
+- Added `nca/segmentation04_strategies.py` and `tests/test_segmentation04_strategies.py`. S0 abstains; S1 consumes exact-occurrence YES/NO/UNSURE and only commits a unique fully-supported tiling; S2 enumerates registered-evidence complete tilings and accepts only a listed alternative. A missing complete tiling forces abstention.
+- Tests cover gap detection, unique-vs-ambiguous outcomes, UNSURE preservation, S2 listed-option validation, incomplete-inventory abstention, same-surface context isolation, and surface/span validation.
+- Strategy code consumes public payload and externally supplied responses only; it does not access hidden evaluator records or synthesize teacher answers. This is a decision-layer gate, not a performance comparison.
+- Workflow path and test list updated. PR run `47513007634` was queued at last inspection; CI conclusion pending. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`. Final-heldout remains sealed.
