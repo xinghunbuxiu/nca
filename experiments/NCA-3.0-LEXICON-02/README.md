@@ -420,3 +420,12 @@ Do not keep expanding status enums. The next meaningful question is whether the 
 Verify the exact CI run and all adversarial cases. Then freeze the deterministic maximum-overlap inquiry-selection baseline and measure ambiguity reduction per answer. Do not build an adaptive policy before this baseline is measured.
 
 - Exact CI: [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`; 97/97 tests passed and all runner steps succeeded.
+
+
+## SEGMENTATION-03 maximum-overlap inquiry policy — baseline 01 (2026-12-05)
+
+- Report: `SEGMENTATION-03-INQUIRY-POLICY-BASELINE-01.md`.
+- Added a deterministic policy that selects the unresolved candidate occurrence with the greatest number of overlapping hypotheses, requiring local evidence and at least one competing candidate. Ties use opaque observation ID, span, and candidate ID; insertion order does not affect selection.
+- The policy emits an inquiry proposal only. It does not answer, inspect gold, or access validation/final-heldout. It abstains when there is no candidate, no useful overlap, no local evidence, or all candidates have decisive evidence.
+- Added tests and a controlled ASK/ABSTAIN runner. CI result pending exact workflow inspection.
+- This is a selection baseline, not a learned question policy. Semantic usefulness and ambiguity reduction per answer remain unmeasured.
