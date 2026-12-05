@@ -1339,3 +1339,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 
 
 - Follow-up integration audit aligned SEGMENTATION-09 with the actual SEGMENTATION-07 target-worker response schema, including validated `calibration_status`, and added an end-to-end join by target/context IDs. Integration-hardened PR workflow [47539547859](https://github.com/xinghunbuxiu/nca/actions/runs/47539547859): SUCCESS, **193/193 tests passed**. Push workflow [47539543268](https://github.com/xinghunbuxiu/nca/actions/runs/47539543268) also completed test and runner steps successfully. No adjudication answers were used.
+
+
+## SEGMENTATION-10 append-only adjudication ledger — passed (2026-12-05)
+
+- Added `nca/segmentation10_adjudication_ledger.py`, nine tests, synthetic runner, and report `SEGMENTATION-10-APPEND-ONLY-ADJUDICATION-LEDGER-01.md`.
+- Blind inquiry packets are reduced to a canonical SHA-256 manifest binding inquiry ID, target ID, raw-text digest, and question.
+- Each independent answer is an append-only hash-chained event bound to the manifest digest and inquiry/target IDs. Duplicate adjudicator answers and duplicate event IDs are rejected.
+- Different adjudicators disagreeing remain CONFLICT; UNSURE remains UNKNOWN; agreement is not promoted to truth; single adjudication is not verified gold.
+- Push [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811): SUCCESS, **202/202 tests passed**. PR [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825): SUCCESS, **202/202 tests passed**.
+- Synthetic runner validated a conflict and an UNSURE event; ledger hash chain valid. No source calibration update occurred, no real human feedback was used, and final-heldout remains sealed.
