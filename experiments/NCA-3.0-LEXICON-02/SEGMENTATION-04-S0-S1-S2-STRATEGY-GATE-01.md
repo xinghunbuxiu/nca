@@ -1,7 +1,7 @@
 # SEGMENTATION-04 S0/S1/S2 strategy implementation gate
 
 Date: 2026-12-05
-Status: IMPLEMENTED — CI status pending
+Status: IMPLEMENTED — PR CI verified
 
 ## Implemented
 
@@ -29,3 +29,11 @@ This is a strategy decision-layer unit gate, not yet a fair S0/S1/S2 performance
 ## CI
 
 Workflow update adds the strategy tests to the existing SEGMENTATION-02/03/04 validation gate. Exact run ID and conclusion must be added only after GitHub Actions reports completion.
+
+
+## Verified CI
+
+- PR workflow [47513007634](https://github.com/xinghunbuxiu/nca/actions/runs/47513007634), job `145652324022`: SUCCESS.
+- **147/147 tests passed**, including 9 new SEGMENTATION-04 strategy tests; all workflow steps completed successfully.
+- This run tested code at commit `cfc444b501379c1021f5c77963e24bf84f4a4922`; subsequent change was documentation-only.
+- No S0/S1/S2 strategy outcome comparison was run. No winner is declared. Final-heldout remains sealed.
