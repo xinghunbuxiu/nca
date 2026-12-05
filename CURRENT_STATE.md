@@ -1226,3 +1226,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - A later design review found the first incomplete-inventory case accidentally contained a full-span candidate. The original test result is retained, and the correction is documented in `SEGMENTATION-04-FIXTURE-REVIEW-CORRECTION-01.md`. Removed that candidate and added an explicit uncovered-character assertion.
 - Corrected rerun [47511965900](https://github.com/xinghunbuxiu/nca/actions/runs/47511965900), job `145649078829`: SUCCESS, **138/138 tests**, all 19 steps passed. The corrected gap is explicitly asserted; aggregate evaluator correctly scores the incomplete-inventory abstention.
 - All-abstain baseline: 1/5 correct; incomplete inventory correctly abstained 1/1, but complete-case coverage 0.0. This demonstrates caution, not problem-solving. S0/S1/S2 comparison is not yet run. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 S0/S1/S2 comparison protocol — design frozen (2026-12-05)
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-COMPARISON-DESIGN-01.md` (commit `b26b67466cd6b71467ed3582b4c3135ed110705b`).
+- Frozen definitions: S0 abstains without inquiry; S1 asks occurrence-local binary questions; S2 asks an evidence-grounded contrastive segmentation question. First implementation will use a deterministic synthetic response oracle isolated from strategy processes; this is protocol simulation, not natural teacher behavior.
+- Fairness rules separate inquiry count, answer-option capacity, and realized posterior uncertainty reduction. The evaluator must not manufacture a strategy posterior. Multi-valid segmentation remains ambiguous; incomplete inventory must cause abstention; UNSURE/CONFLICT and context locality are mandatory.
+- This five-case fixture is a protocol gate only, not a basis for selecting a winning strategy. Final-heldout remains sealed. Implementation and CI are pending.
