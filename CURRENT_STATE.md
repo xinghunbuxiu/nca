@@ -1295,3 +1295,15 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Boundary audit: calibration IDs disjoint=true; context families disjoint=true; calibration labels in target payload=false; target labels in target payload=false. Synthetic target outputs retained one CONFLICT and one UNKNOWN.
 - Process/API boundary only, not an OS sandbox. The orchestrator remains trusted; no protection against same-UID process inspection or host compromise is claimed.
 - No final-heldout data accessed. Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md.
+
+
+## SEGMENTATION-08 calibration transfer and source drift audit — implementation submitted (2026-12-05)
+
+- Added a separate evaluator subprocess that alone receives private target gold; calibration and target workers retain their SEGMENTATION-07 allowlisted inputs.
+- Added nca/segmentation08_drift_audit.py, nca/segmentation08_drift_evaluator_worker.py, seven tests, and a deterministic synthetic runner.
+- Evaluator compares each source's calibration posterior mean with its retrospective target empirical accuracy. It reports a descriptive gap; fewer than five answered target responses are marked INSUFFICIENT_TARGET_SAMPLE. The 0.20 gap threshold is diagnostic, not a significance test.
+- Synthetic tests cover stable, degraded, and improved profiles; low sample warning; aggregate-only evaluator output; no target-gold leakage to target worker; immutable calibration posterior; correlation-group warning; and disjoint IDs/context families.
+- CI workflow updated to include SEGMENTATION-08 tests and runner. Exact-head Push/PR verification pending.
+- Fundamental limit: an unlabelled learner cannot identify correctness drift from response distribution alone. The evaluator's retrospective finding is possible only because it receives independently adjudicated target gold. This is not unsupervised drift detection or adaptive trust learning.
+- Process/API separation only, not an OS sandbox. The trusted coordinator handles target gold. Final-heldout remains sealed.
+- Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-08-CALIBRATION-TRANSFER-DRIFT-AUDIT-01.md.
