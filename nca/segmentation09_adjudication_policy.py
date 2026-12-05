@@ -83,7 +83,10 @@ def select_adjudication_queries(
         groups = {}
         uncalibrated = 0
         for response in pattern:
-            if not isinstance(response, Mapping) or set(response) != {"source_id", "response"}:
+            if not isinstance(response, Mapping) or set(response) not in (
+                {"source_id", "response"},
+                {"source_id", "response", "calibration_status"},
+            ):
                 raise ValueError("invalid response pattern item")
             source, answer = response["source_id"], response["response"]
             if source not in source_estimates or source in sources:
@@ -92,6 +95,9 @@ def select_adjudication_queries(
                 raise ValueError("invalid source response")
             sources.add(source)
             estimate = source_estimates[source]
+            if ("calibration_status" in response
+                    and response["calibration_status"] != estimate["calibration_status"]):
+                raise ValueError("response calibration_status disagrees with source estimate")
             groups.setdefault(estimate["group_id"], estimate["posterior_variance"])
             if estimate["calibration_status"] == "UNCALIBRATED":
                 uncalibrated += 1
