@@ -1075,3 +1075,18 @@ A post-run audit found that the initial majority baseline was calculated from he
 - Isolated-worker hardening gate: commit `d097eec4efa36d7711dec400d094a73fe1e5ccbb`, workflow run `47472209550`, 15/15 tests passed; evaluator worker aggregate-only checks passed; empty baseline F1=0; unseen-expression false positives=0 for empty predictions; `all_passed=true`.
 - This is fixture/evaluator protocol validation only. No segmentation learner, baseline comparison, semantic grounding, or learning-capability result exists yet. Do not describe it as autonomous segmentation success.
 - Current branch HEAD at archive time: `d097eec4efa36d7711dec400d094a73fe1e5ccbb`.
+
+
+## SEGMENTATION-01 v2 heuristic baselines — measured (2026-12-05)
+
+- Baselines added: empty, frequency-substring (min 4 total occurrences and 2 distinct observations), fixed 2-code-point windows, and greedy longest-match (min 3 occurrences and 2 distinct observations). Parameters are frozen in `experiments/run_segmentation01_baselines.py`; no held-out tuning.
+- Test suite: 22/22 passed in workflow run `47472564614` on code/test commit `766b4aa208b49cfdd36154e2295a01422ccd5bc1`. Fixture data gate also reported `all_passed=true`.
+- Held-out gold: 16 target spans, 24 boundaries, 10 cases (including 2 unseen-expression cases).
+- Exact-span results:
+  - Empty: F1 0.000, no predictions.
+  - Frequency: precision 0.111, recall 1.000, F1 0.200; 144 predicted spans; 12 false-positive spans on unseen-expression cases.
+  - Fixed length 2: precision 0.047, recall 0.375, F1 0.084; 127 predicted spans; 23 unseen-expression false positives.
+  - Longest match: precision 0.400, recall 1.000, F1 0.571; 40 predicted spans; 6 unseen-expression false positives.
+- Longest-match is currently the strongest simple baseline. It still emits 24 false-positive spans overall and 6 on the two unseen-expression cases. A future candidate learner must be compared against this baseline, not merely against empty/fixed-length baselines.
+- These are controlled synthetic results only. No NCA learner has been implemented; no autonomous learning, natural Chinese segmentation, lexical meaning, or semantic understanding is established.
+- Code/test commit: `766b4aa208b49cfdd36154e2295a01422ccd5bc1`; workflow run: `47472564614`; workflow passed.
