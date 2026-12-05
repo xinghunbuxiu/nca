@@ -1,7 +1,7 @@
 # SEGMENTATION-04 Validation Fixture Gate 01
 
 Date: 2026-12-05
-Status: evaluator-process isolation CI pending
+Status: PASS (corrected validation fixture and process-isolated evaluator)
 
 ## Purpose
 
@@ -40,7 +40,7 @@ The evaluator is being moved into a separate worker process. Hidden labels are s
 
 Initial in-process fixture gate: [run 47511777989](https://github.com/xinghunbuxiu/nca/actions/runs/47511777989), job `145648475703`: SUCCESS, **137/137 tests passed**, all 19 workflow steps succeeded.
 
-The isolated evaluator revision is under CI in run [47511894219](https://github.com/xinghunbuxiu/nca/actions/runs/47511894219). Do not mark the process-isolation revision passed until exact run completion is verified.
+The isolated evaluator revision passed in [run 47511894219](https://github.com/xinghunbuxiu/nca/actions/runs/47511894219), **138/138 tests**. A later fixture review caught and corrected the full-span candidate defect. The corrected exact-HEAD run [47511965900](https://github.com/xinghunbuxiu/nca/actions/runs/47511965900), job `145649078829`, also passed **138/138 tests** with all 19 workflow steps successful. Its runner confirmed the actual uncovered gap, correct abstention on the incomplete case, and aggregate-only isolated evaluation.
 
 ## Limitations
 
