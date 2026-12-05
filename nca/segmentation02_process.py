@@ -21,6 +21,8 @@ def evaluate_segmentation02_in_isolated_process(
     predictions: Mapping[str, Sequence[tuple[int,int]]],
     abstentions: Mapping[str,bool] | None = None, timeout_seconds: float = 5.0,
 ) -> dict:
+    if split != "validation":
+        raise ValueError("this stage permits validation scoring only; final held-out remains sealed")
     if timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
     request = {"split":split,"predictions":{k:[list(x) for x in v] for k,v in predictions.items()},
