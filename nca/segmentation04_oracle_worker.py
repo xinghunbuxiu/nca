@@ -39,16 +39,17 @@ def answer(hidden_rows, public_rows, requests):
                 raise ValueError("invalid contrastive options")
             accepted_ids = []
             for alternative in h["accepted_alternatives"]:
-                ids = []
+                parts = []
                 for span in alternative:
-                    matches = [candidate_id for candidate_id, bounds in by_candidate.items()
+                    matches = [(candidate_id, bounds) for candidate_id, bounds in by_candidate.items()
                                if bounds == tuple(span)]
                     if len(matches) != 1:
-                        ids = []
+                        parts = []
                         break
-                    ids.append(matches[0])
-                if ids:
-                    accepted_ids.append(_alt_id(ids))
+                    candidate_id, (start, end) = matches[0]
+                    parts.append(f"{candidate_id}@{start}:{end}")
+                if parts:
+                    accepted_ids.append("alt:" + "|".join(parts))
             valid = [x for x in accepted_ids if x in offered]
             if len(valid) == 1:
                 response = valid[0]
