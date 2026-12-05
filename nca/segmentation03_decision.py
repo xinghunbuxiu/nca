@@ -19,10 +19,7 @@ class OccurrenceDecisionEngine:
 
     def decide_region(self, observation_id: str, start: int, end: int) -> dict:
         """Summarize every candidate span that overlaps [start, end)."""
-        observations = self._store._observations
-        if observation_id not in observations:
-            raise ValueError("unknown observation_id")
-        text = observations[observation_id]
+        text = self._store.observation_text(observation_id)
         if (type(start) is not int or type(end) is not int or start < 0
                 or end <= start or end > len(text)):
             raise ValueError("query region must be a valid in-range integer pair")
