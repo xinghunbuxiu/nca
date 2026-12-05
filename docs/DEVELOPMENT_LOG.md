@@ -1272,3 +1272,12 @@ Added a repeated maximum-overlap inquiry experiment. Workflow [47503170989](http
 ## 2026-12-05 — repeat inquiry bug discovered and correction submitted
 
 A new adversarial test exposed that the maximum-overlap selector could repeat an inquiry for the same exact candidate occurrence, including after an `UNSURE` response or while the first inquiry remained pending. CI run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three TypeErrors because the selector had no prior-inquiry parameter. The failure was archived permanently. The selector now accepts prior inquiry history, skips exact occurrences already asked, and abstains when all unresolved occurrences have already been queried. The multi-turn loop passes inquiry history. Corrected CI is pending.
+
+
+## 2026-12-05 — repeat-inquiry guard verified
+
+The corrected SEGMENTATION-02/03 workflow passed on PR run [47503551878](https://github.com/xinghunbuxiu/nca/actions/runs/47503551878), job `145622691436`, and Push run [47503548242](https://github.com/xinghunbuxiu/nca/actions/runs/47503548242). The focused suite ran 115 tests, all passed. Exact-occurrence repeat suppression now covers pending inquiries and prior `UNSURE` answers; when every unresolved occurrence has already been asked, the policy returns `ALL_UNRESOLVED_OCCURRENCES_ALREADY_ASKED`. The initial failure remains archived. This is protocol correctness, not question-quality or language-learning evidence. Final-heldout was not accessed.
+
+## 2026-12-05 — contrastive inquiry experiment designed
+
+Frozen `SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md`. The next comparison is S0 no inquiry, S1 candidate-local binary inquiry, and S2 contrastive segmentation inquiry over registered alternatives. S2 must not invent candidates or boundaries; all alternatives must be backed by occurrence evidence, and incomplete alternatives require abstention. Evaluation separates discrimination accuracy, interaction cost, uncertainty reduction, unnecessary inquiries, abstention, cross-context contamination, and false certainty after UNSURE/conflict. Teacher labels remain evaluator-only and final-heldout stays sealed. This is a design gate, not an implemented or validated learner.
