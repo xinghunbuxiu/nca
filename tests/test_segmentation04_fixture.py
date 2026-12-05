@@ -47,6 +47,8 @@ class Segmentation04FixtureTests(unittest.TestCase):
         self.assertEqual(result["correct_abstentions_on_incomplete_cases"], 1)
         self.assertEqual(result["false_certainty_cases"], 0)
         self.assertTrue(case.candidates)
+        self.assertFalse(any(row.start <= 2 < row.end for row in case.candidates))
+        self.assertEqual(case.text[2:3], "丙")
 
     def test_ambiguity_accepts_multiple_valid_segmentations(self):
         hidden = self.fixture._hidden_cases[0]
