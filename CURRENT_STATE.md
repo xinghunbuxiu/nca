@@ -1285,11 +1285,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`.
 
 
-## SEGMENTATION-07 calibration / target process isolation — implementation added, CI pending
+## SEGMENTATION-07 calibration / target process isolation — verified (2026-12-05)
 
-- Added calibration worker, target worker, trusted orchestration harness, eight tests, and a deterministic synthetic runner.
+- Added calibration worker, target worker, trusted orchestration harness, nine tests, and a deterministic synthetic runner.
 - Adjudicated calibration records are sent only to the calibration subprocess. The target subprocess receives only unlabelled target observations plus a reduced, label-free source reliability summary.
 - Strict target payload allowlists reject hidden labels and metadata. Calibration/target IDs and context-family IDs must be disjoint.
-- Target disagreements remain CONFLICT; UNSURE remains UNKNOWN. No majority vote, target posterior, or target-driven source-reliability update is implemented.
+- Target disagreement remains CONFLICT; UNSURE remains UNKNOWN. No majority vote, target posterior, or target-driven source-reliability update is implemented.
+- Exact code/test HEAD `ab60bac2e1b22c318d2c213d953607db1e13cc75`: Push [47535411566](https://github.com/xinghunbuxiu/nca/actions/runs/47535411566), job 145721600010, SUCCESS, **175/175 tests passed**; PR [47535415955](https://github.com/xinghunbuxiu/nca/actions/runs/47535415955), job 145721614307, SUCCESS, **175/175 tests passed**. Both completed all 23 workflow steps.
+- Boundary audit: calibration IDs disjoint=true; context families disjoint=true; calibration labels in target payload=false; target labels in target payload=false. Synthetic target outputs retained one CONFLICT and one UNKNOWN.
 - Process/API boundary only, not an OS sandbox. The orchestrator remains trusted; no protection against same-UID process inspection or host compromise is claimed.
-- No final-heldout data accessed. Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md. Exact-head CI pending.
+- No final-heldout data accessed. Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-07-CALIBRATION-TARGET-PROCESS-ISOLATION-GATE-01.md.
