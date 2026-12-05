@@ -51,6 +51,18 @@ class Segmentation07IsolationTests(unittest.TestCase):
             run_calibration_target_separation(self.calibration, self.groups,
                 ["cal-context-1"], bad)
 
+    def test_target_stream_cannot_update_calibration_posterior(self):
+        first = run_calibration_target_separation(
+            self.calibration, self.groups, ["cal-context-1"], self.targets,
+        )
+        changed_targets = [dict(self.targets[0], responses=[
+            {"source_id": "A", "response": "NOT_UNIT"},
+            {"source_id": "B", "response": "NOT_UNIT"}])]
+        second = run_calibration_target_separation(
+            self.calibration, self.groups, ["cal-context-1"], changed_targets,
+        )
+        self.assertEqual(first["calibration_result"], second["calibration_result"])
+
     def test_target_disagreement_and_unsure_are_not_majority_voted(self):
         result = run_calibration_target_separation(
             self.calibration, self.groups, ["cal-context-1"], self.targets,
