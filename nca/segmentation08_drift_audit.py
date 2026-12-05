@@ -48,7 +48,10 @@ def run_transfer_drift_audit(
     # Gold is passed only to a distinct evaluator subprocess, never to calibration or target worker.
     evaluator_payload = {
         "schema_version": 1,
-        "observations": separated["target_result"]["observations"],
+        "observations": [
+            {"target_id": row["target_id"], "response_pattern": row["response_pattern"]}
+            for row in separated["target_result"]["observations"]
+        ],
         "target_gold": dict(target_gold),
         "source_estimates": estimates,
     }
