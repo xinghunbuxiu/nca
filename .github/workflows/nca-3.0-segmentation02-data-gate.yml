@@ -16,6 +16,7 @@ on:
       - "experiments/run_segmentation02_data_gate.py"
       - "experiments/run_segmentation02_validation_baselines.py"
       - "experiments/run_segmentation02_candidate_discovery.py"
+      - "experiments/run_segmentation02_candidate_diagnostics.py"
       - ".github/workflows/nca-3.0-segmentation02-data-gate.yml"
   pull_request:
     branches:
@@ -49,3 +50,5 @@ jobs:
         run: python experiments/run_segmentation02_validation_baselines.py
       - name: Run candidate discovery and abstention validation sweep
         run: python experiments/run_segmentation02_candidate_discovery.py
+      - name: Inspect candidate evidence without hidden labels
+        run: python experiments/run_segmentation02_candidate_diagnostics.py
