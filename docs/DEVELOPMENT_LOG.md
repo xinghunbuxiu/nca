@@ -1222,3 +1222,8 @@ Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger
 ## 2026-12-05 — SEGMENTATION-03 learner process boundary
 
 Added a separate-process proposal runner, public-input allowlist payload, input digest binding, JSON/proposal validation, timeout and process-failure handling, and an empty-proposal protocol probe. Added six process-boundary tests and registered them in the SEGMENTATION-02/03 workflow. This establishes an execution boundary only; it is not an OS sandbox and is not an autonomous learner. CI result is pending/unverified and must not be reported as passing. Details: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-LEARNER-PROCESS-GATE-01.md`.
+
+
+## 2026-12-05 — First SEGMENTATION-03 raw-text proposer
+
+Implemented the first executable candidate proposer. It receives only public raw observations, enumerates recurrent substrings, ranks by simple occurrence and left/right context diversity, preserves overlapping candidates, and emits stable occurrence evidence IDs with an input digest. Added subprocess worker, unit tests, process-contract integration test, and a validation-only runner. This is a statistical substring method; it does not infer meaning, syntax, or concepts. CI run lookup did not yield a matching workflow run, so the gate is recorded as unverified rather than passing. Final-heldout remains sealed. Details: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
