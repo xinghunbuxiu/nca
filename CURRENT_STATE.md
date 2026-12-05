@@ -1110,3 +1110,12 @@ Implemented `nca/segmentation03_learner_process.py`, a subprocess runner that pa
 ## 2026-12-05 — First SEGMENTATION-03 raw-text proposer
 
 Added `nca/segmentation03_candidate_proposer.py` and its subprocess worker. It enumerates recurrent raw substrings (default 1–5 code points), ranks by occurrence/context diversity, retains overlapping hypotheses, and emits occurrence evidence bound to the exact public input digest. Added proposer unit tests, process-contract integration coverage, and a train-input/validation-inventory experiment runner. This is a statistical substring proposer, not semantic understanding or autonomous cognitive learning. Workflow registration is updated, but the matching GitHub Actions run is unverified; do not claim PASS. Final-heldout remains `SEALED_NOT_EVALUATED`. See `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-RAW-PROPOSER-GATE-01.md`.
+
+
+## SEGMENTATION-03 first raw-text proposer — validation CI passed (2026-12-05)
+
+- First run [47489650352](https://github.com/xinghunbuxiu/nca/actions/runs/47489650352), job 145579220201, commit `ab16db5dfa3ace0266b44736ff0d224e3190f420`: 71/72 tests passed. The failed integration fixture provided only one left context, so the expected `山海风` candidate did not meet the declared diversity threshold. Permanent failure record: `SEGMENTATION-03-RAW-PROPOSER-CI-FAILURE-01.md`.
+- Corrected test fixture only (three distinct left contexts), no algorithm change. Corrected run [47489653765](https://github.com/xinghunbuxiu/nca/actions/runs/47489653765), job 145579230733, commit `02741f7569c7bd8e1ebcaaadd2187d89b429ca8f`: 72/72 tests passed; proposer validation runner completed.
+- Results: 14 candidate types; 165 occurrence/evidence records; validation inventory 8 TP / 6 FP / 0 FN; P=0.571, R=1.000, F1=0.727. This ties the frozen candidate-discovery-01 baseline and does not improve it.
+- The result validates the proposer process path and proposal schema only. It does not establish occurrence segmentation or semantic learning. Final-heldout remains sealed.
+- Next: occurrence-level feedback and evidence revision, preserving same-surface context dependence, overlapping hypotheses, conflicts, and append-only history.
