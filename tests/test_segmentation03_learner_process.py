@@ -58,3 +58,5 @@ class Segmentation03LearnerProcessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Process-boundary tests are intentionally protocol-only; no learner is implemented here.
