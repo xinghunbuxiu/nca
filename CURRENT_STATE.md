@@ -1209,3 +1209,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Synthetic sanity case: two-option answer capacity = 1 bit; four-option capacity = 2 bits; both produce the same synthetic posterior uncertainty reduction = 1 bit and accuracy = 1.0. This validates metric bookkeeping only, not actual S0/S1/S2 performance or natural teacher information.
 - Push workflow [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011) on commit `97d2e02e436b94afdef4d4e4be28b8c642f720b6` was queued at the time of this record. Do not mark PASS until exact run completion is verified.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`. Final-heldout remains sealed.
+
+
+## SEGMENTATION-03 information-aware inquiry metrics — verified
+
+- Push [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011), job `145638018961`: SUCCESS, **131/131 tests passed**. PR [47508464005](https://github.com/xinghunbuxiu/nca/actions/runs/47508464005), job `145638028168`: SUCCESS. All 18 experiment steps completed.
+- All five new metric tests passed. Synthetic check: two-option answer capacity 1 bit, four-option capacity 2 bits, while both synthetic posterior updates reduce uncertainty by 1 bit. Answer capacity and measured posterior information gain remain distinct.
+- This is a metric implementation gate only, not a real strategy comparison or learning result. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`.
+- Next: validation-only fixture must distinguish complete inventories, registered-but-untilable inventories, ambiguity, and same-surface context dependence; compare S0/S1/S2 without exposing evaluator labels. Final-heldout remains sealed.
