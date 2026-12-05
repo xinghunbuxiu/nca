@@ -21,6 +21,8 @@ on:
       - "nca/segmentation03_interaction.py"
       - "nca/segmentation03_inquiry_policy.py"
       - "tests/test_segmentation03_inquiry_effect.py"
+      - "tests/test_segmentation03_multi_turn_inquiry.py"
+      - "experiments/run_segmentation03_multi_turn_inquiry.py"
       - "experiments/run_segmentation03_inquiry_effect.py"
       - "nca/segmentation02_evaluator_worker.py"
       - "nca/segmentation02_process.py"
@@ -54,6 +56,8 @@ on:
     branches:
       - research/nca-2-0z-evidence-lifecycle-revision
     paths:
+      - "tests/test_segmentation03_multi_turn_inquiry.py"
+      - "experiments/run_segmentation03_multi_turn_inquiry.py"
       - "tests/test_segmentation03_inquiry_effect.py"
       - "experiments/run_segmentation03_inquiry_effect.py"
       - "nca/segmentation03_interaction.py"
@@ -108,7 +112,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run SEGMENTATION-02 fixture and process tests
-        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal tests.test_segmentation03_learner_process tests.test_segmentation03_candidate_proposer tests.test_segmentation03_revision tests.test_segmentation03_decision tests.test_segmentation03_interaction tests.test_segmentation03_inquiry_policy tests.test_segmentation03_inquiry_effect -v
+        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal tests.test_segmentation03_learner_process tests.test_segmentation03_candidate_proposer tests.test_segmentation03_revision tests.test_segmentation03_decision tests.test_segmentation03_interaction tests.test_segmentation03_inquiry_policy tests.test_segmentation03_inquiry_effect tests.test_segmentation03_multi_turn_inquiry -v
       - name: Run three-way data gate (validation only)
         run: python experiments/run_segmentation02_data_gate.py
       - name: Run frozen validation baselines
@@ -131,3 +135,5 @@ jobs:
         run: python experiments/run_segmentation03_inquiry_policy.py
       - name: Compare inquiry evidence effect against no-inquiry baseline
         run: python experiments/run_segmentation03_inquiry_effect.py
+      - name: Run multi-turn inquiry and local resolution experiment
+        run: python experiments/run_segmentation03_multi_turn_inquiry.py
