@@ -109,6 +109,7 @@ on:
 permissions:
   contents: read
 
+# Contrastive inquiry validation uses training/validation fixtures only; final-heldout stays sealed.
 jobs:
   segmentation02-data-gate:
     runs-on: ubuntu-latest
