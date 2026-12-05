@@ -1271,3 +1271,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Important limitation: one confidently wrong source cannot be detected without independent calibration evidence. Source IDs do not prove statistical independence; agreement is not truth. No source reliability learning, Bayesian posterior, majority vote, or autonomous learning claim.
 - Report: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-05-SOURCE-NOISE-STRESS-GATE-01.md.
 - Next: design a calibration/target separation experiment for source reliability, with calibration labels isolated from target inference and correlated-source assumptions made explicit. Final-heldout remains sealed.
+
+
+## SEGMENTATION-06 source reliability calibration — implementation added, CI pending
+
+- Added `nca/segmentation06_source_calibration.py`, eight tests, and `experiments/run_segmentation06_source_calibration.py`.
+- Calibration-only Beta-Binomial estimator uses an explicit positive Beta prior and independently adjudicated per-source outcomes. Zero-sample sources retain the prior and are marked UNCALIBRATED.
+- Reports posterior alpha/beta, mean, variance, and a clipped normal-approximation 95% band (not an exact credible interval).
+- Explicit correlation groups prevent silent independence assumptions: shared groups are marked and warned against likelihood multiplication; unique group IDs are not proof of independence.
+- Rejects duplicate calibration IDs, unknown sources, invalid priors, and non-CalibrationRecord inputs. Target evidence is not accepted by this estimator API.
+- This is not yet a secure calibration/target process boundary, target posterior aggregator, source drift model, or linguistic decision policy. Python type checks are not a security boundary. No final-heldout data was accessed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-06-SOURCE-RELIABILITY-CALIBRATION-GATE-01.md`. Exact-head CI pending.
