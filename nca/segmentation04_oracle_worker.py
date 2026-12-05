@@ -28,7 +28,7 @@ def answer(hidden_rows, public_rows, requests):
                 response = "UNSURE"
             else:
                 span = by_candidate[candidate_id]
-                response = ("YES" if any(span in alternative
+                response = ("YES" if any(span in [tuple(x) for x in alternative]
                                          for alternative in h["accepted_alternatives"])
                             else "NO")
             responses.append({"case_id": case_id, "candidate_id": candidate_id,
