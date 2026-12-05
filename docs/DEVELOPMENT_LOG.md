@@ -1268,3 +1268,7 @@ Added a controlled comparison of no-inquiry versus one maximum-overlap inquiry f
 ## 2026-12-05 — SEGMENTATION-03 multi-turn inquiry loop
 
 Added a repeated maximum-overlap inquiry experiment. Workflow [47503170989](https://github.com/xinghunbuxiu/nca/actions/runs/47503170989), job `145621527255`, passed 112/112 tests. In the controlled three-candidate fixture, the selector asked the three occurrences in deterministic order; after three synthetic teacher responses the local decision reached `SUPPORTED_LOCAL`, while no-inquiry remained UNKNOWN. The policy abstained after all candidates were decisive. This is only a synthetic evidence-update loop; the teacher answer map resides in the same runner process, not an OS-isolated trusted service. It does not prove autonomous semantic learning or question quality. Final-heldout remains sealed.
+
+## 2026-12-05 — repeat inquiry bug discovered and correction submitted
+
+A new adversarial test exposed that the maximum-overlap selector could repeat an inquiry for the same exact candidate occurrence, including after an `UNSURE` response or while the first inquiry remained pending. CI run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three TypeErrors because the selector had no prior-inquiry parameter. The failure was archived permanently. The selector now accepts prior inquiry history, skips exact occurrences already asked, and abstains when all unresolved occurrences have already been queried. The multi-turn loop passes inquiry history. Corrected CI is pending.
