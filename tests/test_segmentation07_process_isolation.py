@@ -1,6 +1,7 @@
 import unittest
 
 from nca.segmentation07_process import run_calibration_target_separation
+from nca.segmentation07_target_worker import validate_target_payload
 from nca.segmentation07_target_worker import main as target_worker_main
 
 
@@ -73,8 +74,8 @@ class Segmentation07IsolationTests(unittest.TestCase):
             "context_id": "c", "raw_text": "甲", "responses": [], "adjudicated": "x"}],
             "source_reliability": {"method": "BETA_BINOMIAL_PER_SOURCE",
             "source_estimates": {}, "group_sizes": {}}}
-        self.assertEqual(set(payload["target_observations"][0]) - {
-            "target_id", "context_id", "raw_text", "responses"}, {"adjudicated"})
+        with self.assertRaisesRegex(ValueError, "forbidden"):
+            validate_target_payload(payload)
 
     def test_invalid_response_source_and_timeout_rejected(self):
         bad = [dict(self.targets[0], responses=[{"source_id": "UNKNOWN", "response": "UNIT"}])]
