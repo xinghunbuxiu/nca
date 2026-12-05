@@ -1187,3 +1187,16 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md`.
 - Compare S0 no inquiry, S1 candidate-local binary inquiry, and S2 contrastive inquiry over explicit registered segmentation alternatives. Every alternative must be grounded in local evidence; incomplete alternatives require abstention. Measure discrimination, interaction cost, uncertainty reduction, unnecessary inquiry, abstention, cross-context contamination, and false certainty after UNSURE/conflict.
 - Design only; implementation and validation have not yet been performed. Validation only; final-heldout remains sealed.
+
+
+## SEGMENTATION-03 contrastive inquiry protocol — verified (2026-12-05)
+
+- Added `nca/segmentation03_contrastive_inquiry.py`, `tests/test_segmentation03_contrastive_inquiry.py`, and `experiments/run_segmentation03_contrastive_inquiry.py`. The protocol commits alternatives before response; every alternative must be an exact contiguous tiling of the queried region using registered candidate occurrences and occurrence-local evidence. Every registered overlapping candidate must be represented by at least one alternative. Unsupported, incomplete, invented, or stale spans are rejected.
+- Response options are a listed segmentation alternative, `NONE_OF_THE_ABOVE`, or `UNSURE`. The selected alternative marks its exact occurrences supported and competing registered occurrences rejected; NONE rejects the current local inventory; UNSURE preserves UNKNOWN. Contradictory responses preserve CONFLICT. Hash-chained revisions, inquiry digest binding, and checkpoint replay are verified. No cross-context promotion.
+- Push [47505695137](https://github.com/xinghunbuxiu/nca/actions/runs/47505695137) / job `145629339847` and PR [47505698723](https://github.com/xinghunbuxiu/nca/actions/runs/47505698723) / job `145629351696`: both SUCCESS, 126/126 tests, all 17 workflow steps completed. The earlier failed test run [47505525296](https://github.com/xinghunbuxiu/nca/actions/runs/47505525296) remains preserved; it was a test expectation mismatch and was corrected.
+- Controlled synthetic runner result: 2 registered alternatives / 3 grounded spans; UNKNOWN → SUPPORTED_LOCAL after one synthetic teacher choice; one supported and two rejected occurrences; inquiry digest binding and checkpoint replay passed. This is protocol validation only. S2 has not been shown superior to S1 because the answer contains more information than a binary response. No natural question quality or autonomous language learning claim. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-CONTRASTIVE-INQUIRY-GATE-01.md`.
+
+## Next
+
+Create a validation-only complete/incomplete candidate-inventory fixture and compare S0/S1/S2 with information-aware scoring. Incomplete candidate sets must cause abstention. Keep final-heldout sealed.
