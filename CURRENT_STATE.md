@@ -1242,3 +1242,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Tests cover gap detection, unique-vs-ambiguous outcomes, UNSURE preservation, S2 listed-option validation, incomplete-inventory abstention, same-surface context isolation, and surface/span validation.
 - Strategy code consumes public payload and externally supplied responses only; it does not access hidden evaluator records or synthesize teacher answers. This is a decision-layer gate, not a performance comparison.
 - Workflow path and test list updated. PR run `47513007634` was queued at last inspection; CI conclusion pending. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`. Final-heldout remains sealed.
+
+
+## SEGMENTATION-04 S0/S1/S2 strategy decision layer — verified (2026-12-05)
+
+- Added public-input-only `nca/segmentation04_strategies.py` and `tests/test_segmentation04_strategies.py`. S0 abstains; S1 consumes exact-occurrence YES/NO/UNSURE and commits only a unique fully-YES grounded tiling; S2 enumerates only complete tilings from registered candidate occurrences and accepts only an explicitly listed alternative. No complete tiling means abstention.
+- Nine new tests cover S0, gap detection, S1 unique/ambiguous/UNSURE handling, S2 listed-option validation and incomplete-inventory abstention, context locality, and surface/span integrity.
+- PR workflow [47513007634](https://github.com/xinghunbuxiu/nca/actions/runs/47513007634), job `145652324022`: SUCCESS, **147/147 tests passed**. All workflow steps completed.
+- This is a decision-layer correctness gate using externally injected response fixtures. No isolated synthetic oracle or fair strategy-performance comparison has run; no winner is declared. Final-heldout remains sealed. Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-04-S0-S1-S2-STRATEGY-GATE-01.md`.
