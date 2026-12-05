@@ -1084,3 +1084,19 @@ Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger
 ### Next
 
 Define a learner-facing proposal contract: input is public raw training observations; output is a set of candidate IDs and exact occurrence spans with provenance/evidence references. The contract must preserve overlapping candidates and permit no proposal / UNKNOWN. Test proposal validation and replay on train/validation only. Do not open final-heldout until this proposal contract and feedback protocol are frozen.
+
+
+## SEGMENTATION-03 Proposal Contract v1 (2026-12-05)
+
+- Added `nca/segmentation03_proposal.py` and `tests/test_segmentation03_proposal.py`.
+- Public observations are bound by a canonical SHA-256 digest; proposals cannot silently be reused against changed input.
+- Candidate proposals carry candidate ID/surface, exact occurrence spans, and references to bounded evidence records pointing into public source text. Overlapping/nested hypotheses are allowed; empty proposals are valid abstentions.
+- Strict validation rejects unknown fields, digest mismatch, unknown observation IDs, invalid source spans, surface/source mismatch, duplicate candidate/evidence/occurrence IDs, unsupported evidence kinds, and missing evidence references.
+- Validated proposals can be ingested into `CandidateHypothesisStore`; this preserves overlap and occurrence-scoped feedback.
+- Permanent report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-PROPOSAL-CONTRACT-GATE-01.md`.
+- Exact workflow: run `47483316912`, job `145559076001`, tested commit `e9a57f8c5412ff247384dc88155b0a66d17e507a`; 60/60 tests passed. Existing fixture, frozen validation baselines, candidate diagnostics, and candidate inventory gate passed.
+- This is a protocol validator, not a learner. A valid proposal can still be linguistically wrong. No autonomous candidate discovery, segmentation learning, lexical grounding, or semantic transfer is demonstrated. Final-heldout remains `SEALED_NOT_EVALUATED`.
+
+### Next
+
+Build the SEGMENTATION-03 learner process adapter: send only public training observations; receive one JSON proposal; validate it against the exact input digest; then ingest it into the hypothesis store. First use a no-learning probe to test the boundary and confirm an empty proposal is handled as abstention. Do not call the probe a learner. Actual candidate generation follows as a separate implementation and must be compared with frozen validation baselines before final-heldout is opened.
