@@ -1200,3 +1200,12 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 ## Next
 
 Create a validation-only complete/incomplete candidate-inventory fixture and compare S0/S1/S2 with information-aware scoring. Incomplete candidate sets must cause abstention. Keep final-heldout sealed.
+
+
+## SEGMENTATION-03 information-aware inquiry metrics — CI pending
+
+- Added `nca/segmentation03_inquiry_metrics.py`, `tests/test_segmentation03_inquiry_metrics.py`, and `experiments/run_segmentation03_inquiry_metrics_sanity.py`.
+- The metric layer separately reports prior/posterior entropy and uncertainty reduction in bits, answer-option capacity, accuracy, coverage, selective accuracy, abstention, false certainty, and inquiry count. This prevents treating a multi-option S2 answer as information-equivalent to a binary S1 answer.
+- Synthetic sanity case: two-option answer capacity = 1 bit; four-option capacity = 2 bits; both produce the same synthetic posterior uncertainty reduction = 1 bit and accuracy = 1.0. This validates metric bookkeeping only, not actual S0/S1/S2 performance or natural teacher information.
+- Push workflow [47508461011](https://github.com/xinghunbuxiu/nca/actions/runs/47508461011) on commit `97d2e02e436b94afdef4d4e4be28b8c642f720b6` was queued at the time of this record. Do not mark PASS until exact run completion is verified.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-METRICS-GATE-01.md`. Final-heldout remains sealed.
