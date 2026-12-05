@@ -1326,3 +1326,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Adjudicator packet contains only target ID, raw text, and neutral task prompt; it excludes source identities, responses, reliability estimates, scores, and reason codes.
 - This stage only selects inquiries. It does not ingest answers, alter calibration posterior, or promote target labels. A later protocol must bind an independent answer to a committed inquiry digest and append immutable feedback before calibration reuse.
 - Workflow updated for SEGMENTATION-09 tests and synthetic runner; exact-head CI pending. Final-heldout remains sealed.
+
+
+### SEGMENTATION-09 exact-head verification — passed (2026-12-05)
+
+- Corrected code/test/workflow head: 7923b26d2127369b450febbf0f767013cf0410d0.
+- Push workflow [47539294987](https://github.com/xinghunbuxiu/nca/actions/runs/47539294987): SUCCESS, **192/192 tests passed**.
+- PR workflow [47539300946](https://github.com/xinghunbuxiu/nca/actions/runs/47539300946): SUCCESS, **192/192 tests passed**.
+- Budget-2 synthetic runner selected obs-02 and obs-03, which showed disagreement, UNSURE responses, reliability uncertainty, and uncalibrated sources. Blind packets excluded source identities, responses, scores, and reasons.
+- Initial workflow YAML duplication failure preserved in SEGMENTATION-09-CI-FAILURE-01.md; corrected workflow passed both events.
+- This validates deterministic query triage and packet separation only. No human adjudication was performed; no source posterior updated; no final-heldout data accessed. PR #42 remains Draft/Open/Unmerged.
