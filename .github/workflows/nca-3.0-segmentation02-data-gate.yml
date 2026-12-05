@@ -27,6 +27,8 @@ on:
       - "tests/test_segmentation03_proposal.py"
       - "tests/test_segmentation03_learner_process.py"
       - "tests/test_segmentation03_candidate_proposer.py"
+      - "experiments/run_segmentation03_proposer_validation.py"
+      - "experiments/run_segmentation03_proposer_validation.py"
       - "tests/test_segmentation02_baselines.py"
       - "tests/test_segmentation02_candidate_discovery.py"
       - "experiments/run_segmentation02_data_gate.py"
@@ -89,3 +91,5 @@ jobs:
         run: python experiments/run_segmentation02_candidate_diagnostics.py
       - name: Run hypothesis-preserving candidate inventory gate
         run: python experiments/run_segmentation03_inventory_gate.py
+      - name: Run first raw-text proposer (train input, validation scoring only)
+        run: python experiments/run_segmentation03_proposer_validation.py
