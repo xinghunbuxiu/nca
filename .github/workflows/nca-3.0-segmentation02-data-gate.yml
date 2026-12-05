@@ -25,7 +25,13 @@ on:
       - "nca/segmentation04_fixture.py"
       - "nca/segmentation04_strategies.py"
       - "nca/segmentation04_oracle_worker.py"
+      - "nca/segmentation05_source_consensus.py"
+      - "tests/test_segmentation05_source_consensus.py"
+      - "experiments/run_segmentation05_source_noise_stress.py"
       - "nca/segmentation04_oracle_process.py"
+      - "nca/segmentation05_source_consensus.py"
+      - "tests/test_segmentation05_source_consensus.py"
+      - "experiments/run_segmentation05_source_noise_stress.py"
       - "tests/test_segmentation04_fixture.py"
       - "tests/test_segmentation04_strategies.py"
       - "tests/test_segmentation04_oracle.py"
@@ -146,7 +152,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run SEGMENTATION-02 fixture and process tests
-        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal tests.test_segmentation03_learner_process tests.test_segmentation03_candidate_proposer tests.test_segmentation03_revision tests.test_segmentation03_decision tests.test_segmentation03_interaction tests.test_segmentation03_inquiry_policy tests.test_segmentation03_inquiry_effect tests.test_segmentation03_multi_turn_inquiry tests.test_segmentation03_inquiry_repeat_guard tests.test_segmentation03_contrastive_inquiry tests.test_segmentation03_inquiry_metrics tests.test_segmentation04_fixture tests.test_segmentation04_strategies tests.test_segmentation04_oracle -v
+        run: python -m unittest tests.test_segmentation02_fixture tests.test_segmentation02_baselines tests.test_segmentation02_candidate_discovery tests.test_segmentation03_inventory tests.test_segmentation03_feedback tests.test_segmentation03_hypotheses tests.test_segmentation03_proposal tests.test_segmentation03_learner_process tests.test_segmentation03_candidate_proposer tests.test_segmentation03_revision tests.test_segmentation03_decision tests.test_segmentation03_interaction tests.test_segmentation03_inquiry_policy tests.test_segmentation03_inquiry_effect tests.test_segmentation03_multi_turn_inquiry tests.test_segmentation03_inquiry_repeat_guard tests.test_segmentation03_contrastive_inquiry tests.test_segmentation03_inquiry_metrics tests.test_segmentation04_fixture tests.test_segmentation04_strategies tests.test_segmentation04_oracle tests.test_segmentation05_source_consensus -v
       - name: Run three-way data gate (validation only)
         run: python experiments/run_segmentation02_data_gate.py
       - name: Run frozen validation baselines
@@ -179,3 +185,5 @@ jobs:
         run: python experiments/run_segmentation04_fixture_gate.py
       - name: Compare S0/S1/S2 with isolated synthetic oracle (validation only)
         run: python experiments/run_segmentation04_s0_s1_s2.py
+      - name: Run SEGMENTATION-05 source-noise and disagreement stress gate
+        run: python experiments/run_segmentation05_source_noise_stress.py
