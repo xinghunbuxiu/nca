@@ -1173,3 +1173,17 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 
 - Negative test run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three `TypeError` errors because the selector did not accept inquiry history. The failure is preserved in `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-CI-FAILURE-01.md`.
 - `select_maximum_overlap_inquiry` now accepts prior inquiry records, skips already-asked exact candidate occurrences (including pending and UNSURE cases), and abstains with `ALL_UNRESOLVED_OCCURRENCES_ALREADY_ASKED` when nothing new can be asked. Multi-turn loop now passes its inquiry history. Corrected CI is pending.
+
+
+## SEGMENTATION-03 inquiry repeat guard — verified (2026-12-05)
+
+- Corrected PR workflow [47503551878](https://github.com/xinghunbuxiu/nca/actions/runs/47503551878), job `145622691436`, and Push workflow [47503548242](https://github.com/xinghunbuxiu/nca/actions/runs/47503548242) both succeeded. Focused suite: 115 tests, all passed.
+- Repeat guard passes for prior UNSURE, pending duplicate, and all-unresolved-already-asked abstention. The original failed run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) remains archived.
+- This is deterministic inquiry-history correctness only; no question quality or semantic learning is established. Final-heldout remains sealed.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-GATE-01.md`.
+
+## Next experiment design — contrastive inquiry
+
+- Frozen design: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-DISCRIMINATING-INQUIRY-DESIGN-01.md`.
+- Compare S0 no inquiry, S1 candidate-local binary inquiry, and S2 contrastive inquiry over explicit registered segmentation alternatives. Every alternative must be grounded in local evidence; incomplete alternatives require abstention. Measure discrimination, interaction cost, uncertainty reduction, unnecessary inquiry, abstention, cross-context contamination, and false certainty after UNSURE/conflict.
+- Design only; implementation and validation have not yet been performed. Validation only; final-heldout remains sealed.
