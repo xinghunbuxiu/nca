@@ -1168,3 +1168,8 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Three-candidate controlled fixture: selector asked `candidate-shf`, `candidate-sh`, `candidate-fl` in order. After synthetic answers, local decision advanced from `SUPPORTED_WITH_UNRESOLVED_ALTERNATIVES` to `SUPPORTED_LOCAL`; burden 3→0 after three answers. No-inquiry baseline remained 3→3. Once all candidates were decisive, policy abstained.
 - This proves the deterministic evidence-update loop operates on the synthetic fixture only. Teacher answer mapping is in the same runner process (not a security boundary); no autonomous semantic learning, natural question quality, or cross-context transfer is established. Final-heldout remains sealed.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-MULTI-TURN-INQUIRY-GATE-01.md`.
+
+## Inquiry repeat guard — correction implemented, CI pending
+
+- Negative test run [47503390197](https://github.com/xinghunbuxiu/nca/actions/runs/47503390197) failed with three `TypeError` errors because the selector did not accept inquiry history. The failure is preserved in `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INQUIRY-REPEAT-GUARD-CI-FAILURE-01.md`.
+- `select_maximum_overlap_inquiry` now accepts prior inquiry records, skips already-asked exact candidate occurrences (including pending and UNSURE cases), and abstains with `ALL_UNRESOLVED_OCCURRENCES_ALREADY_ASKED` when nothing new can be asked. Multi-turn loop now passes its inquiry history. Corrected CI is pending.
