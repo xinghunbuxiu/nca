@@ -1069,3 +1069,18 @@ Candidate discovery 02 must separately test (a) rejecting overlapping subfragmen
 
 ### Next
 Connect candidate inventory hypotheses to this occurrence-scoped evidence ledger without collapsing candidate overlaps. Test that feedback updates only the referenced occurrence, conflicting feedback remains visible, and the same surface can remain context-dependent. Do not evaluate final-heldout until this interaction protocol and learner are frozen.
+
+
+## SEGMENTATION-03 candidate hypothesis store integration (2026-12-05)
+
+- Added `nca/segmentation03_hypotheses.py`: candidate occurrences are retained as hypotheses with raw surface, observation/span, and discovery evidence IDs. Overlapping/nested candidates are not collapsed.
+- Feedback can target only a registered candidate occurrence. Feedback at one occurrence does not modify another occurrence of the same surface. Rejection does not delete the candidate or its discovery evidence.
+- Candidate-level aggregation distinguishes CONTEXT_DEPENDENT, CONFLICTING_OCCURRENCE_EVIDENCE, HAS_SUPPORTED_OCCURRENCE, HAS_REJECTED_OCCURRENCE, UNRESOLVED, and UNREVIEWED.
+- Snapshot/restore preserves candidate occurrences and append-only feedback history; tampered feedback targeting an unregistered span is rejected.
+- Permanent result: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-HYPOTHESIS-STORE-GATE-01.md`.
+- Exact workflow: run `47478138246`, job `145542376203`, tested commit `6b0114247a3a66f7fd6b602d0467204843ce0aed`; 49/49 tests passed. Existing fixture, baselines, diagnostics, and inventory gate also passed.
+- This is protocol integration only, not an autonomous learner. No natural-language segmentation, lexical meaning, semantic transfer, or cognitive-core integration claim. Final-heldout remains `SEALED_NOT_EVALUATED`.
+
+### Next
+
+Define a learner-facing proposal contract: input is public raw training observations; output is a set of candidate IDs and exact occurrence spans with provenance/evidence references. The contract must preserve overlapping candidates and permit no proposal / UNKNOWN. Test proposal validation and replay on train/validation only. Do not open final-heldout until this proposal contract and feedback protocol are frozen.
