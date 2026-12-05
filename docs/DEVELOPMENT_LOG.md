@@ -1386,3 +1386,10 @@ The first workflow wiring edit duplicated the YAML body and generated a failed n
 
 
 A follow-up integration audit found and corrected a schema mismatch: SEGMENTATION-07 response-pattern entries include calibration_status. SEGMENTATION-09 now validates that field when present and offers a strict adapter that joins raw public text to target-worker response patterns by exact IDs and context. End-to-end integration is covered by a new test. PR workflow [47539547859](https://github.com/xinghunbuxiu/nca/actions/runs/47539547859) passed **193/193 tests**; Push [47539543268](https://github.com/xinghunbuxiu/nca/actions/runs/47539543268) completed the test and runner steps successfully. No human adjudication was performed and no source posterior was changed.
+
+
+### 2026-12-05 — SEGMENTATION-10 append-only adjudication ledger
+
+Added canonical inquiry manifests and hash-chained adjudication events bound to the exact SEGMENTATION-09 inquiry digest. Repeated answers from one adjudicator are rejected; distinct-adjudicator disagreement remains CONFLICT; UNSURE remains UNKNOWN; multi-adjudicator agreement is not truth; single adjudication is not verified gold. The ledger is append-only and tamper-evident.
+
+Nine tests and the synthetic runner passed Push [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811) and PR [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825), both **202/202 tests**. Runner appended three synthetic events, preserved a reviewer conflict and an UNSURE state, and validated the hash chain. No source posterior was updated and no real human feedback or final-heldout data was used. Adjudicator competence remains unverified; these events are evidence, not trusted gold.
