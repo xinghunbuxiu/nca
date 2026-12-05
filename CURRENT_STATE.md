@@ -1336,3 +1336,6 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Budget-2 synthetic runner selected obs-02 and obs-03, which showed disagreement, UNSURE responses, reliability uncertainty, and uncalibrated sources. Blind packets excluded source identities, responses, scores, and reasons.
 - Initial workflow YAML duplication failure preserved in SEGMENTATION-09-CI-FAILURE-01.md; corrected workflow passed both events.
 - This validates deterministic query triage and packet separation only. No human adjudication was performed; no source posterior updated; no final-heldout data accessed. PR #42 remains Draft/Open/Unmerged.
+
+
+- Follow-up integration audit aligned SEGMENTATION-09 with the actual SEGMENTATION-07 target-worker response schema, including validated `calibration_status`, and added an end-to-end join by target/context IDs. Integration-hardened PR workflow [47539547859](https://github.com/xinghunbuxiu/nca/actions/runs/47539547859): SUCCESS, **193/193 tests passed**. Push workflow [47539543268](https://github.com/xinghunbuxiu/nca/actions/runs/47539543268) also completed test and runner steps successfully. No adjudication answers were used.
