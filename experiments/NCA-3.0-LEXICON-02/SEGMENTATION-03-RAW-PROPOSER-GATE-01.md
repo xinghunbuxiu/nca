@@ -21,7 +21,7 @@ The proposer does not learn word meanings, syntax, concepts, or causal structure
 
 ## CI
 
-The workflow has been updated to register the proposer tests and validation runner. The GitHub workflow lookup for the latest commits did not return a corresponding run, so no test count or PASS status is claimed. This gate remains CI_UNVERIFIED until a matching Actions run is observed.
+The workflow has been updated to register the proposer tests and validation runner. During review, the first discovery test fixture was corrected to provide the minimum left-context diversity required by the declared algorithm; the subprocess integration fixture received the same correction. The GitHub workflow lookup has not yet returned the dedicated SEGMENTATION workflow run, so no test count or PASS status is claimed. This gate remains CI_UNVERIFIED until a matching Actions run is observed.
 
 ## Data boundary
 
