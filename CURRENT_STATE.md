@@ -1144,3 +1144,5 @@ Added `OccurrenceDecisionEngine` and tests for overlapping hypotheses, UNKNOWN, 
 - Added `tests/test_segmentation03_interaction.py` and `experiments/run_segmentation03_interaction.py`. Workflow registration is in place; CI must be inspected before claiming a pass.
 - The controlled experiment uses synthetic teacher feedback only. This is not an adaptive question generator, autonomous semantic learning, or lexical grounding. Final-heldout remains SEALED_NOT_EVALUATED.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-03-INTERACTION-GATE-01.md`.
+
+- Exact workflow [47494281646](https://github.com/xinghunbuxiu/nca/actions/runs/47494281646), job `145593771618`, tested commit `bd25a626abb192cfa389cae157c5a3236afcbe26`: 97/97 tests passed; inquiry runner completed with exact-occurrence update, cross-context isolation, digest binding, and identical checkpoint replay. Final-heldout was not accessed.
