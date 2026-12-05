@@ -1,7 +1,7 @@
 # SEGMENTATION-07 Calibration / Target Process Isolation Gate 01
 
 Date: 2026-12-05
-Status: IMPLEMENTED — exact-head CI pending
+Status: PASS — process/API boundary behavior only
 
 ## Research question
 
@@ -18,6 +18,15 @@ Can adjudicated calibration labels be consumed by a calibration subprocess while
 ## Synthetic validation
 
 The deterministic runner uses two sources in one declared correlation group, three calibration records, and two unlabelled target observations. One target has contradictory UNIT / NOT_UNIT responses and remains CONFLICT; the other has UNSURE and remains UNKNOWN. The target worker receives only the calibration posterior summary.
+
+## Exact-head CI
+
+Exact code/test HEAD: ab60bac2e1b22c318d2c213d953607db1e13cc75.
+
+- Push workflow [47535411566](https://github.com/xinghunbuxiu/nca/actions/runs/47535411566), job 145721600010: SUCCESS, **175/175 tests passed**.
+- PR workflow [47535415955](https://github.com/xinghunbuxiu/nca/actions/runs/47535415955), job 145721614307: SUCCESS, **175/175 tests passed**.
+- Both runs completed all 23 workflow steps, including SEGMENTATION-07.
+- Boundary audit: calibration IDs disjoint=true; context families disjoint=true; calibration labels in target payload=false; target labels in target payload=false. Target response pattern preserved one CONFLICT and one UNKNOWN.
 
 ## Security and scientific limits
 
