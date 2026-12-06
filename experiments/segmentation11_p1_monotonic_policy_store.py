@@ -12,7 +12,9 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from types import MappingProxyType
 
 SCHEMA = "NCA-SEG11-P1-MONOTONIC-CHECKPOINT-01"
 _ZERO = "0" * 64
@@ -205,6 +207,40 @@ class MonotonicPolicyStore:
                     "policy_sha256": policy_digest,
                     "trust_root_public_key_sha256": root_fingerprint,
                     "checkpoint_sha256": checkpoint}
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    @contextmanager
+    def head_lease(self, *, expected_checkpoint_sha256: str):
+        """Hold a SQLite writer reservation across a policy-head decision.
+
+        Cooperating writers using this database cannot advance the head until
+        the context exits. This is a local SQLite lease, not a distributed lock
+        or an independent trust anchor. The caller must retain the lease through
+        the complete authorization/release critical section.
+        """
+        _require_digest(expected_checkpoint_sha256, "independently pinned checkpoint")
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            state = self._verify_ledger(connection)
+            if state["checkpoint_sha256"] != expected_checkpoint_sha256:
+                raise StaleCheckpointError(
+                    "stored checkpoint differs from independently pinned checkpoint; possible rollback"
+                )
+            # A detached immutable snapshot prevents callers from mutating the
+            # state used for the lease's authorization comparison.
+            snapshot = MappingProxyType(dict(state))
+            yield snapshot
+            # Re-check before commit so unexpected local ledger mutation is
+            # detected even though cooperating writers are already excluded.
+            current = self._verify_ledger(connection)
+            if dict(current) != dict(snapshot):
+                raise StaleCheckpointError("policy head changed during active lease")
+            connection.commit()
         except Exception:
             connection.rollback()
             raise
