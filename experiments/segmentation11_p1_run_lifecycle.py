@@ -282,17 +282,40 @@ def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
 
 
-def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
-    """Strict P1 unseal: requires a verified witness event in the lifecycle ledger."""
+def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
+                          evaluator_identity: str, archive: Path, witness_receipt: Path,
+                          witness_signature: Path, witness_public_key: Path) -> dict:
+    """Strict P1 unseal: re-verifies signed witness artifacts at the point of evaluator release."""
     _safe_run_id(run_id)
+    # Local import avoids a module cycle: the gate itself uses lifecycle primitives.
+    from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive
     run_dir = root / run_id
     with lifecycle_lock(run_dir):
         events, frozen, unsealed = _state(run_dir)
         kinds = [event.get("event_type") for event in events]
         if kinds != ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"]:
             raise ValueError("strict evaluator unseal requires a verified witness receipt event")
-        if events[2].get("payload", {}).get("manifest_sha256") != expected_manifest_sha256:
+        witness_payload = events[2].get("payload", {})
+        if witness_payload.get("manifest_sha256") != expected_manifest_sha256:
             raise ValueError("witness event does not bind requested frozen manifest")
+        checked = verify_witness_archive(archive)
+        verified = verify_receipt(archive, witness_receipt, witness_signature, witness_public_key)
+        actual_digests = {
+            "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+            "receipt_sha256": hashlib.sha256(witness_receipt.read_bytes()).hexdigest(),
+            "signature_sha256": hashlib.sha256(witness_signature.read_bytes()).hexdigest(),
+        }
+        for field, actual in actual_digests.items():
+            if witness_payload.get(field) != actual:
+                raise ValueError("witness " + field + " changed after receipt verification")
+        if checked.get("run_id") != run_id or verified.get("run_id") != run_id:
+            raise ValueError("witness artifacts belong to a different run")
+        if checked.get("manifest_sha256") != expected_manifest_sha256:
+            raise ValueError("witness archive manifest differs from requested frozen manifest")
+        if witness_payload.get("witness_public_key_sha256") != verified.get("witness_public_key_sha256"):
+            raise ValueError("witness public-key fingerprint changed after receipt verification")
+        if witness_payload.get("verified_archive_event_chain_head") != checked.get("event_chain_head"):
+            raise ValueError("witness archive event-chain head changed after receipt verification")
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
 
 
