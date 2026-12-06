@@ -68,3 +68,10 @@ The full 100m corpus and the 1m checkpoint have not been run. Profile status rem
 The generator was changed to write output in bounded 4,096-line buffers rather than retaining the entire corpus in memory. This keeps the implementation suitable for larger prefix runs without allocating the full 40 MB / 400 MB / 4 GB output in one concatenated buffer.
 
 CI has been expanded from 100,000 to 1,000,000 values. This includes the published 1,000,000-line checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`). Workflow run `47614822613` is queued at the time of this amendment; no result is claimed until its completed jobs and logs are inspected.
+
+
+## 5.3. Append-only 1,000,000-line CI result
+
+Workflow run [47614867347](https://github.com/xinghunbuxiu/nca/actions/runs/47614867347), exact head `3d1e7841657c6f2d0ee645a481ccd3ad7c3a772e`, completed successfully. Both `node-reference` and `python-reference` jobs report SUCCESS; the Node step “Reproduce official ES6 number corpus through 1,000,000 values” also reports SUCCESS. The generator's in-process assertions therefore verified the published checkpoints at 1k, 10k, 100k, and 1m, including the 1m checkpoint of 40,357,417 bytes and SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`.
+
+This result closes the bounded 1m prefix reproduction only. The 10m and 100m checkpoints remain unrun; the 4.04 GB full corpus is not downloaded or generated. The JCS profile remains PROVISIONAL. No cognition/learning, SEG-10, calibration, adjudication, or Final Held-out data was modified or accessed.
