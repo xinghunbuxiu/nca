@@ -1493,3 +1493,10 @@ The Python harness checks seven positive canonical byte strings and SHA-256 valu
 A limitation is explicitly retained: native Node `JSON.parse` does not reject duplicate object keys, so the current Node harness does not claim negative-input parser coverage. Unsafe-integer rejection is an NCA ingestion constraint layered above JCS, not a behavior attributed to the canonicalizer package. Broader ECMAScript number-formatting vectors, including exponent formatting and negative zero, remain outstanding.
 
 Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-INDEPENDENT-JCS-RUNTIME-HARNESS-01.md` and `.github/workflows/segmentation11-jcs.yml`. At this log entry, no exact-head workflow result had been observed. No runtime PASS, cross-runtime conformance, or profile freeze is claimed. SEG-10, cognition/learning, calibration, human adjudication, and Final Held-out remain untouched.
+
+
+### 2026-12-06 — SEGMENTATION-11 harness path correction and CI dispatch
+
+Static review found the first Python test harness path resolved to repository-root `fixtures/` instead of `experiments/NCA-3.0-LEXICON-02/fixtures/`. The incorrect harness commit is preserved in history; the path was corrected in a follow-up commit before claiming any test result. The Node harness path was checked against the same fixture location.
+
+Corrected harness HEAD `02d5aa991436fe7a97af143b808afe92de39d6e7` triggered Push workflow run [47611498604](https://github.com/xinghunbuxiu/nca/actions/runs/47611498604). At the time of this entry, both Python and Node jobs were queued. No runtime result is claimed. The profile remains provisional.
