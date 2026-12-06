@@ -1431,3 +1431,10 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-INDEPENDENT-JCS-RUNTIME-HARNESS-01.md`.
 - Status: harness added, exact-head CI pending. No runtime PASS or cross-runtime conformance is claimed until both workflow jobs are observed passing. The profile remains provisional.
 - No SEG-10, cognition/learning, calibration, human adjudication, or Final Held-out data was modified or accessed.
+
+
+### Harness wiring correction and first CI dispatch
+- A first local review found the Python harness fixture path pointed one directory too high. The incorrect path was committed, preserved in history, and corrected in a follow-up commit before any test result was claimed.
+- Corrected Python fixture path now resolves under `experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/`; Node path was also checked against the same repository location.
+- Exact corrected harness HEAD: `02d5aa991436fe7a97af143b808afe92de39d6e7`.
+- GitHub Actions Push run `47611498604` was created for that exact HEAD; at the last check both `python-reference` and `node-reference` jobs were still QUEUED. No PASS/FAIL result is available yet.
