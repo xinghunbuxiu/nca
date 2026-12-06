@@ -298,6 +298,10 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         witness_payload = events[2].get("payload", {})
         if witness_payload.get("manifest_sha256") != expected_manifest_sha256:
             raise ValueError("witness event does not bind requested frozen manifest")
+        for artifact_path, label in ((archive, "audit archive"), (witness_receipt, "witness receipt"),
+                                      (witness_signature, "witness signature"), (witness_public_key, "witness public key")):
+            if artifact_path.is_symlink() or not artifact_path.is_file():
+                raise ValueError(label + " must be a regular non-symlink file")
         checked = verify_witness_archive(archive)
         verified = verify_receipt(archive, witness_receipt, witness_signature, witness_public_key)
         actual_digests = {
@@ -350,7 +354,9 @@ def main() -> None:
         from segmentation11_p1_witness_gate import record_witness_receipt
         record_witness_receipt(args.run_id, args.archive, args.witness_receipt, args.witness_signature,
                               args.witness_public_key, args.root)
-        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store, args.evaluator_identity)
+        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store,
+                                      args.evaluator_identity, args.archive, args.witness_receipt,
+                                      args.witness_signature, args.witness_public_key)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
