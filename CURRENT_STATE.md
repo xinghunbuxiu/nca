@@ -1678,3 +1678,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact-head CI #47651282247 at test commit 9ac06e812ebc58bf2bf67d5a2465eff5586298fe: Python and Node jobs SUCCESS; witness receipt/verifier module 10/10 passed. This includes historical verifier digest compatibility, independent archive cross-check, unexpected semantic path rejection, signature mutation, wrong key, archive swap, receipt tampering, output collision/symlink, and signed round trip.
 - This is code-path separation only. The exporter and witness verifier remain in one repository and share protocol assumptions; independent authorship and an external organization are still required for stronger assurance.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
+
+## SEG-11 P1 — mandatory witness receipt gate (implementation added; CI pending)
+
+- Added `experiments/segmentation11_p1_witness_gate.py`: under the run lifecycle lock it independently verifies the witness archive and signed receipt, checks run ID / frozen-manifest / frozen event-chain bindings against the local run, and appends `WITNESS_RECEIPT_VERIFIED`.
+- Strict `unseal_for_evaluator()` now requires OPENED→FROZEN→WITNESS_RECEIPT_VERIFIED; the supported lifecycle CLI requires archive, signed receipt, detached signature, and trusted public key, records the witness event, then unseals.
+- The old unwitnessed helper remains only as explicitly named `unseal_for_evaluator_legacy()` for historical synthetic compatibility tests. It is not exposed by the CLI.
+- Added four gate tests: missing witness event rejected; valid signed witness event permits strict unseal; malformed signature cannot create a witness event; duplicate receipt recording rejected. Python workflow step added.
+- Limitation: hash-chained local event records are not authenticated against a privileged filesystem writer. This is not hardened custody, authenticated operator identity, WORM, or trusted timestamping. Public-key fingerprint and witness identity binding remain out-of-band.
+- No real corpus, human candidate, qualification threshold, Final Held-out access, SEG-10/SEG-06 change, or production cognition/learning change.
