@@ -211,7 +211,7 @@ class WitnessGateTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             record_witness_receipt(
                 "gate-run", self.archive, self.receipt, self.signature,
-                self.public, self.run_root, self.public_fingerprint, **self._signed_policy_kwargs())
+                self.public, self.run_root, self.public_fingerprint)
 
     def test_formal_unseal_api_cannot_omit_trust_policy(self):
         record_witness_receipt(
