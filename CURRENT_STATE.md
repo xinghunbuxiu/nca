@@ -1448,3 +1448,9 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added a duplicate-aware Node strict JSON ingestion check using pinned `jsonc-parser@3.3.1`; it checks duplicate keys, syntax errors, lone surrogates, and unsafe integers before canonicalization. Its dedicated CI run `47613088841` is pending at this state entry.
 - Upstream and Appendix B corpus PASS is limited to these checked cases. No full RFC conformance, 100-million-number corpus run, profile freeze, or production digest helper is claimed.
 - SEG-10 and cognition/learning remain untouched; Final Held-out remains sealed.
+
+
+### Strict Node ingestion CI result
+- Dedicated run `47613088841` completed: `python-reference` SUCCESS and `node-reference` SUCCESS.
+- Node strict-ingestion cases now pass for the full seven-case negative fixture, including duplicate keys and lone surrogates. The duplicate-aware parser is used only to validate JSON input; JCS serialization remains delegated to `canonicalize@5.1.0`.
+- This closes the first strict-ingestion parity check for the current negative fixture, but not a general proof of parser security or a complete JSON/I-JSON conformance suite.
