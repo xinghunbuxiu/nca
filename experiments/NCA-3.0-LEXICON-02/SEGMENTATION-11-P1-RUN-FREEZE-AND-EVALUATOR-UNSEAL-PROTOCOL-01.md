@@ -131,3 +131,29 @@ The event ledger itself remains a local hash chain, not an authenticated append-
 
 
 Strict unseal also compares the witness-event's signed identity, verifier ID/source digest, custody reference, timestamp-trust label, and public-key fingerprint against fields recovered from the verified signed receipt. A regression test alters the witness identity in the event and recomputes that event's local hash; strict unseal rejects the mismatch against the signed receipt. This does not make the event ledger tamper-proof: a privileged writer can still rewrite the complete ledger, but cannot use altered event metadata to contradict the signed receipt while the receipt remains independently verified.
+
+
+## Independent public-key pin is mandatory for evaluator release
+
+A valid RSA signature proves only that the receipt was signed by the private key corresponding to the supplied public key. It does not establish that the key belongs to an authorized witness. The mandatory witness-record and strict-unseal APIs now require an independently authenticated expected public-key SHA-256 fingerprint and compare it with the fingerprint derived from the supplied public key. The supported unseal CLI requires:
+
+~~~bash
+openssl pkey -pubin -in witness-public.pem -outform DER | sha256sum
+python experiments/segmentation11_p1_run_lifecycle.py unseal \
+  --run-id RUN_ID \
+  --manifest-sha256 FROZEN_MANIFEST_SHA256 \
+  --evaluator-identity evaluator-role \
+  --intake-store /secure/intake/RUN_ID \
+  --root /secure/run-root \
+  --archive RUN-audit.zip \
+  --witness-receipt RUN-witness-receipt.json \
+  --witness-signature RUN-witness-receipt.sig \
+  --witness-public-key witness-public.pem \
+  --expected-witness-public-key-sha256 AUTHENTICATED_OUT_OF_BAND_FINGERPRINT
+~~~
+
+The fingerprint value must be obtained through a channel independent of the audit archive, receipt, signature, and supplied public-key file (for example, a separately authenticated witness organization key ceremony). A missing, malformed, or mismatching pin fails closed before the witness event is appended; strict unseal repeats the comparison immediately before evaluator release. The generic receipt verify command checks cryptographic validity and archive bindings, but does not by itself establish authorization unless the caller independently compares the returned fingerprint with its trusted pin.
+
+Key rotation procedure for this prototype: provision a new witness key through the witness organization's authenticated key ceremony; independently distribute and verify its new DER SHA-256 fingerprint; explicitly use that new fingerprint for new runs; retain old public keys and fingerprints to verify historical receipts. Do not silently replace the old key file while continuing to use the old pin. If a key is suspected compromised, stop new releases using it and communicate revocation through the independent trust channel. The current prototype has no machine-enforced revocation registry, validity intervals, HSM, certificate path, or authenticated key-to-person identity directory; a caller that deliberately supplies a revoked key's old fingerprint can still authorize it. Historical signatures are not rewritten by rotation or revocation.
+
+Exact-head validation: code/test commit c7e96cf96759f3f7a87aeaf0f5d7d09aa72b6a22, Push CI #47661532175; Python and Node jobs SUCCESS. Tests cover missing pin, wrong pin at witness-record time, and a changed pin at final unseal after a witness event has already been recorded.
