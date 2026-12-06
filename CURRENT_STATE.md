@@ -1359,3 +1359,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Defines a qualification set isolated from Train, Validation, Target, and Final Held-out; blinded reference procedure; task/version-scoped qualification; class-wise metrics, ambiguity preservation, false-certainty, abstention, uncertainty intervals, and pre-registered thresholds.
 - Defines append-only promotion events and leakage/process-boundary tests. No real adjudicator data, implementation, source calibration update, or final-heldout access.
 - This is design-only; no CI or PASS claim. Next: review for circularity and leakage, then implement the isolated qualification/reference evaluator without changing SEGMENTATION-10 ledger semantics.
+
+
+## SEGMENTATION-11 reference root-of-trust review — correction required (2026-12-06)
+
+- Review: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-REFERENCE-ROOT-OF-TRUST-REVIEW-01.md`.
+- Audit found a circularity risk in the initial design: a reference panel creates the qualification key, then candidate adjudicators are qualified by agreement with that panel, although the panel's own competence and independence are not independently established.
+- Correction: panel consensus is not ground truth. Use evidence classes EXTERNALLY_ANCHORED/MECHANICALLY_CHECKABLE, EXPERT_REVIEWED/NON-GROUND-TRUTH, AMBIGUOUS/MULTI-VALID, and UNKNOWN/INSUFFICIENT-EVIDENCE. An anchor supports only the proposition it can actually verify; mechanical/synthetic competence does not transfer to natural-language adjudication.
+- Separate protocol/schema competence, scoped anchored-task performance, expert-panel concordance, ambiguity handling, and unknown/abstention handling. Expert-panel concordance is descriptive, not an accuracy estimate.
+- Require item-level provenance, anchor scope, reviewer/source/tool dependency disclosure, and a dependency graph with unknown edges retained. Distinct IDs or organizations do not prove independence.
+- Sample-size/threshold rules remain unimplemented until estimands, precision/power objective, clustering, family coverage, and stopping rules are pre-registered. No arbitrary sample cutoff or aggregate accuracy score.
+- SEGMENTATION-11 remains DESIGN ONLY. No implementation, human feedback, CI PASS, source calibration update, or Final Held-out access. SEGMENTATION-10 history is unchanged.
