@@ -1871,3 +1871,18 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Failed first integrated run #47666640554 is retained: the stale-CAS test reused the old external checkpoint and therefore correctly failed earlier as a rollback mismatch, rather than reaching the expected-state CAS branch. The test was corrected to use the latest externally pinned checkpoint while presenting stale sequence/policy expectations; rerun passed.
 - Critical limitations: SQLite is only a local reference adapter, not the independent service or anchor. A privileged operator able to rewrite both database and the external pin can still roll back state. The expected checkpoint digest must live in an authenticated independent system and be updated only after a successful committed advance. A crash between DB commit and external pin publication causes fail-closed recovery, not automatic rollback. Root/generation rotation is intentionally rejected pending a separate dual-control transition protocol. The Python adapter accepts a verifier result object; production service must verify policy signatures itself rather than trust caller-supplied `ok: true` dictionaries.
 - Not yet integrated into witness record/unseal; next step is a service boundary that holds a linearizable policy-head read/lease through the evaluator-release decision, then wiring that result into the formal APIs. No production-grade monotonic service is claimed.
+
+
+## SEG-11 P1 — Monotonic store formal policy-verification boundary (in progress)
+
+- [x] Public `initialize()` and `advance()` accept signed policy artifact paths and independent pins, and invoke `verify_trust_policy()` internally.
+- [x] Caller-supplied `{"ok": true}` dictionaries are no longer accepted by the public store methods.
+- [x] Synthetic state-machine tests are routed through explicitly private verified-fixture helpers.
+- [x] Regression tests cover public API argument rejection and invalid signed artifacts.
+- [ ] Exact-head CI for the final test commit.
+- [ ] Hold a transactional policy-head lease through the full witness evaluator-release decision.
+- [ ] Integrate the monotonic checkpoint into formal witness record and evaluator unseal.
+- [ ] Replace local SQLite with an independently authenticated monotonic service before any real pilot.
+
+Current code commits: `05bbb7be43dba3bda6023fdde51c49fbac14cfd9`, `6118047f8b66fff966daeff8d9f3242b45ca6b51`, and `8949fb76c16e0aa3f070b1b5b88f72c4fc1259d6`. The first code commit's CI run #47667894996 had a successful Node job while Python was still running at the last check; the final test head has no confirmed exact-head CI result yet. This stage is not marked complete.
+
