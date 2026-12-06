@@ -8,7 +8,7 @@ import argparse, hashlib, json, os, re, subprocess, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import ZipFile
-from segmentation11_p1_audit_export import verify as verify_export
+from pathlib import PurePosixPath
 
 SCHEMA="NCA-SEG11-P1-WITNESS-RECEIPT-01"
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -37,6 +37,95 @@ def rsa_signature_length(public_key: Path) -> int:
         modulus="0"+modulus
     return len(modulus)//2
 
+def safe_archive_path(name: str) -> bool:
+    path=PurePosixPath(name)
+    return bool(name) and not path.is_absolute() and "\\\\" not in name and all(part not in ("",".","..") for part in path.parts)
+
+def verify_witness_archive(archive: Path) -> dict:
+    """Independent witness-side parser; deliberately does not call the Intake exporter verifier."""
+    if archive.is_symlink() or not archive.is_file():
+        raise ValueError("audit archive must be a regular non-symlink file")
+    with ZipFile(archive,"r") as bundle:
+        infos=bundle.infolist()
+        names=[info.filename for info in infos]
+        if len(names)!=len(set(names)):
+            raise ValueError("duplicate archive entry names")
+        for info in infos:
+            mode=info.external_attr>>16
+            if not safe_archive_path(info.filename) or info.is_dir() or (mode and __import__("stat").S_IFMT(mode) not in (0,__import__("stat").S_IFREG)):
+                raise ValueError("unsafe archive entry path/type")
+            if info.flag_bits & 1:
+                raise ValueError("encrypted archive entries are not accepted")
+        if "audit-inventory.json" not in names:
+            raise ValueError("audit inventory missing")
+        contents={name:bundle.read(name) for name in names}
+    inventory=json.loads(contents.pop("audit-inventory.json").decode("utf-8","strict"))
+    if inventory.get("schema")!="NCA-SEG11-P1-AUDIT-INVENTORY-01" or not isinstance(inventory.get("entries"),list):
+        raise ValueError("unsupported audit inventory")
+    indexed={}
+    for item in inventory["entries"]:
+        name=item.get("path") if isinstance(item,dict) else None
+        if not isinstance(name,str) or not safe_archive_path(name) or name in indexed:
+            raise ValueError("unsafe or duplicate inventory path")
+        indexed[name]=item
+    if set(contents)!=set(indexed):
+        raise ValueError("archive contents do not match inventory")
+    for name,raw in contents.items():
+        item=indexed[name]
+        if item.get("byte_length")!=len(raw) or item.get("sha256")!=sha(raw):
+            raise ValueError("independent inventory digest mismatch: "+name)
+    manifest_raw=contents.get("frozen-manifest.json")
+    event_raw=contents.get("events.jsonl")
+    if manifest_raw is None or event_raw is None:
+        raise ValueError("frozen manifest or event ledger missing")
+    manifest=json.loads(manifest_raw.decode("utf-8","strict"))
+    core={key:value for key,value in manifest.items() if key!="manifest_sha256"}
+    if manifest.get("schema")!="NCA-SEG11-P1-FROZEN-MANIFEST-01" or manifest.get("manifest_sha256")!=sha(canonical(core)):
+        raise ValueError("independent frozen manifest digest/schema mismatch")
+    events=[]; previous="0"*64
+    for sequence,line in enumerate(event_raw.splitlines(),1):
+        event=json.loads(line.decode("utf-8","strict"))
+        event_core={key:value for key,value in event.items() if key!="event_sha256"}
+        if event.get("sequence")!=sequence or event.get("previous_event_sha256")!=previous or event.get("event_sha256")!=sha(canonical(event_core)):
+            raise ValueError("independent event chain verification failed")
+        previous=event["event_sha256"]; events.append(event)
+    if [event.get("event_type") for event in events]!=["RUN_OPENED","RUN_FROZEN"]:
+        raise ValueError("witness requires exactly RUN_OPENED -> RUN_FROZEN")
+    opened_payload=events[0].get("payload",{})
+    frozen_payload=events[1].get("payload",{})
+    run_id=manifest.get("run_id"); package_digest=manifest.get("package_sha256")
+    if inventory.get("run_id")!=run_id or opened_payload!={"run_id":run_id,"package_sha256":package_digest}:
+        raise ValueError("independent run/package binding mismatch")
+    if frozen_payload.get("manifest_sha256")!=manifest.get("manifest_sha256") or frozen_payload.get("manifest_file_sha256")!=sha(manifest_raw) or frozen_payload.get("submission_count")!=manifest.get("submission_count"):
+        raise ValueError("independent freeze-event binding mismatch")
+    submissions=manifest.get("submissions")
+    if not isinstance(submissions,list) or len(submissions)!=manifest.get("submission_count") or manifest.get("intake_close_event_sequence")!=2:
+        raise ValueError("independent manifest submission count/sequence mismatch")
+    expected_paths={"frozen-manifest.json","events.jsonl"}; seen=set()
+    for item in submissions:
+        sid=item.get("submission_id") if isinstance(item,dict) else None
+        if not isinstance(sid,str) or not ID.fullmatch(sid) or sid in seen:
+            raise ValueError("unsafe or duplicate frozen submission ID")
+        seen.add(sid)
+        raw_path=f"intake/{sid}/submission.json"; receipt_path=f"intake/{sid}/receipt.json"
+        expected_paths.update((raw_path,receipt_path))
+        raw=contents.get(raw_path); receipt_raw=contents.get(receipt_path)
+        if raw is None or receipt_raw is None:
+            raise ValueError("frozen submission or receipt missing")
+        if sha(raw)!=item.get("raw_submission_sha256") or len(raw)!=item.get("byte_length") or sha(receipt_raw)!=item.get("receipt_sha256"):
+            raise ValueError("independent frozen intake digest/length mismatch")
+        submission=json.loads(raw.decode("utf-8","strict"))
+        receipt=json.loads(receipt_raw.decode("utf-8","strict"))
+        if set(submission)!={"schema_version","submission_id","task_package_sha256","responses"} or submission.get("schema_version")!="NCA-SEG11-P1-SUBMISSION-02" or submission.get("submission_id")!=sid or submission.get("task_package_sha256")!=package_digest or not isinstance(submission.get("responses"),list):
+            raise ValueError("independent candidate submission envelope mismatch")
+        if receipt.get("receipt_schema")!="NCA-SEG11-P1-INTAKE-RECEIPT-01" or receipt.get("submission_id")!=sid or receipt.get("task_package_sha256")!=package_digest or receipt.get("raw_submission_sha256")!=sha(raw) or receipt.get("byte_length")!=len(raw) or receipt.get("evaluation_status")!="NOT_EVALUATED":
+            raise ValueError("independent intake receipt binding mismatch")
+    if set(contents)!=expected_paths:
+        raise ValueError("unexpected or unmanifested archive files")
+    return {"ok":True,"run_id":run_id,"submission_count":manifest["submission_count"],"entry_count":len(contents),
+            "archive_sha256":sha(archive.read_bytes()),"event_chain_head":events[-1]["event_sha256"],
+            "manifest_sha256":manifest["manifest_sha256"]}
+
 def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
                    private_key: Path, receipt_path: Path, signature_path: Path) -> dict:
     if not isinstance(witness_identity,str) or not witness_identity.strip() or not isinstance(custody_reference,str) or not custody_reference.strip():
@@ -45,7 +134,7 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
         raise ValueError("witness private key must be a regular non-symlink file")
     if receipt_path.resolve(strict=False)==signature_path.resolve(strict=False):
         raise ValueError("receipt and signature must use distinct output paths")
-    checked=verify_export(archive)
+    checked=verify_witness_archive(archive)
     with ZipFile(archive,"r") as z:
         manifest=json.loads(z.read("frozen-manifest.json").decode("utf-8","strict"))
     with tempfile.TemporaryDirectory() as td:
