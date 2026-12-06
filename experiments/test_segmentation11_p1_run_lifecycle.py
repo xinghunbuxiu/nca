@@ -257,5 +257,58 @@ class P1RunLifecycleTests(unittest.TestCase):
             self.assertGreaterEqual(synced_kinds.count("file"), 4)
             self.assertGreaterEqual(synced_kinds.count("directory"), 4)
 
+
+    def test_manifest_fsync_failure_preserves_lock_and_orphan_evidence(self):
+        from unittest.mock import patch
+        import segmentation11_p1_run_lifecycle as lifecycle
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root = root / "runs"
+            intake = root / "intake"
+            run = initialize_run("manifest-fsync-fail", self.package["package_sha256"], run_root)
+            accept(self.package, self.submission("manifest-fsync-candidate"), intake, run)
+            real_fsync_file = lifecycle._fsync_file
+
+            def fail_manifest(fd, artifact):
+                if artifact == "frozen manifest":
+                    raise lifecycle.DurabilityError("injected manifest fsync failure")
+                return real_fsync_file(fd, artifact)
+
+            with patch.object(lifecycle, "_fsync_file", side_effect=fail_manifest):
+                with self.assertRaisesRegex(lifecycle.DurabilityError, "manifest fsync failure"):
+                    freeze_run("manifest-fsync-fail", self.package["package_sha256"], intake, run_root)
+
+            self.assertTrue((run / ".lifecycle.lock").exists())
+            self.assertTrue((run / "frozen-manifest.json").is_file())
+            self.assertEqual([e["event_type"] for e in _load_events(run)], ["RUN_OPENED"])
+            with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+                freeze_run("manifest-fsync-fail", self.package["package_sha256"], intake, run_root)
+
+    def test_event_fsync_failure_preserves_lock_and_blocks_followup(self):
+        from unittest.mock import patch
+        import segmentation11_p1_run_lifecycle as lifecycle
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root = root / "runs"
+            intake = root / "intake"
+            run = initialize_run("event-fsync-fail", self.package["package_sha256"], run_root)
+            accept(self.package, self.submission("event-fsync-candidate"), intake, run)
+            real_fsync_file = lifecycle._fsync_file
+
+            def fail_event(fd, artifact):
+                if artifact == "event ledger":
+                    raise lifecycle.DurabilityError("injected event fsync failure")
+                return real_fsync_file(fd, artifact)
+
+            with patch.object(lifecycle, "_fsync_file", side_effect=fail_event):
+                with self.assertRaisesRegex(lifecycle.DurabilityError, "event fsync failure"):
+                    freeze_run("event-fsync-fail", self.package["package_sha256"], intake, run_root)
+
+            self.assertTrue((run / ".lifecycle.lock").exists())
+            self.assertEqual([e["event_type"] for e in _load_events(run)],
+                             ["RUN_OPENED", "RUN_FROZEN"])
+            with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+                freeze_run("event-fsync-fail", self.package["package_sha256"], intake, run_root)
+
 if __name__ == "__main__":
     unittest.main()
