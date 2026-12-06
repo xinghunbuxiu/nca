@@ -1908,3 +1908,21 @@ Boundaries:
 - A crash after a committed policy advance but before external anchor publication remains fail-closed and requires manual reconciliation; no automatic rollback is claimed.
 - Python legacy compatibility functions remain callable by deliberate import and are not a security sandbox. They are not supported pilot entry points.
 - No real witness identity, real corpus, human candidate, qualification threshold, or Final Held-out access is claimed.
+
+## SEG-11 P1 — signed external monotonic anchor client contract (protocol reference only)
+
+- [x] Defined a transport-independent client protocol for signed external anchor HEAD reads and compare-and-swap updates.
+- [x] Client independently pins anchor ID and RSA signing-key DER fingerprint; verifies exact canonical JSON bytes, detached signature, RSA signature length, schema, exact fields, revision/sequence, checkpoint digest, and response status.
+- [x] HEAD reads require exact expected revision, policy sequence, and checkpoint digest, so a valid but replayed older signed response is rejected.
+- [x] CAS binds expected revision/sequence/checkpoint, next sequence/checkpoint, and a 32-hex operation ID; signed COMMITTED and CONFLICT responses are distinguished.
+- [x] Specified durable idempotency semantics for retry after uncertain network outcomes; same operation ID + same request must return the original receipt, while key reuse with different request fields must fail.
+- [x] Added a test-only atomic fake service and tests for signed reads, pin mismatch, signed CAS, conflict, idempotent retry, operation-ID misuse, tampering, malformed envelopes, invalid transitions, and concurrent CAS one-winner behavior.
+- [x] Added CI workflow step for external anchor protocol tests.
+- [x] Documented bootstrap, authentication, HSM/key custody, backup/recovery, and failure semantics.
+- [x] Exact-head Push CI #47670428008 (run 304), commit 262d5d3848986feee796f6331926daef31a154b2: Python SUCCESS and Node SUCCESS; all existing SEG-11 suites and new external anchor protocol tests passed.
+- [x] Retained failed first protocol CI #47670283683: exposed a tuple-unpacking defect in the client CAS response path. Fixed by unpacking the transport's (envelope_bytes, signature_bytes) tuple before signature verification; exact-head run 304 passed.
+- [ ] Implement a real independently administered remote anchor service and authenticated transport.
+- [ ] Add atomic external release-decision append so policy revocation and evaluator unseal are linearly ordered at the same service-side transaction boundary.
+- [ ] Integrate external anchor receipts into policy advancement and the actual evaluator-key release boundary.
+
+Critical boundary: the new client and fake service do not constitute a deployed external anchor. A signed read followed by local unseal is still vulnerable to a remote revocation race. The service must atomically append a release-decision receipt conditioned on the exact current anchor revision/policy head; until that operation exists and is verified at the actual key-release boundary, no production external-anchor unseal is claimed.
