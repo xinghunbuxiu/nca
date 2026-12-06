@@ -48,7 +48,7 @@ class WitnessTrustPolicyTests(unittest.TestCase):
     def _verify(self, **overrides):
         args = {"expected_root_public_key_sha256": self.root_pin,
                 "expected_policy_sha256": self.policy_pin,
-                "expected_generation": 1, "expected_sequence": 1}
+                "expected_generation": self.policy["generation"], "expected_sequence": self.policy["sequence"]}
         args.update(overrides)
         return verify_trust_policy(self.policy_path, self.signature_path, self.public, **args)
 
@@ -103,7 +103,7 @@ class WitnessTrustPolicyTests(unittest.TestCase):
                    "witness_public_key_sha256": self.witness_fp}
         active_policy = self._verify()
         self.assertTrue(authorize_new_evaluator_release(receipt, active_policy)["ok"])
-        self.policy["witnesses"][0]["status"] = "REVOKED"
+        self.policy["witnesses"][0]["status"] = "REVOKED"\n        self.policy["sequence"] = 2
         self._write_signed_policy(self.policy)
         self.policy_pin = _sha(self.policy_path.read_bytes())
         revoked_policy = self._verify()
