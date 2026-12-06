@@ -5,7 +5,7 @@ import unittest
 
 import rfc8785
 
-FIXTURE = pathlib.Path(__file__).resolve().parents[1] / "fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json"
+FIXTURE = pathlib.Path(__file__).resolve().parents[0] / "NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json"
 
 
 def reject_constant(value):
