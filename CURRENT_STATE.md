@@ -1812,3 +1812,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - CI workflow now runs `test_segmentation11_p1_witness_trust_policy.py`. Exact-head CI is pending; do not claim these tests pass until the workflow for the resulting exact HEAD completes.
 - Not integrated yet: witness-record gate and strict unseal still use the prior independently pinned witness-key fingerprint parameter. No trust-policy CLI, policy issuance/rotation tool, authenticated policy distribution channel, root-key rotation/revocation protocol, or machine-enforced monotonic state store exists yet. The module is an isolated protocol primitive, not production trust infrastructure.
 - No real witness identity, real corpus, human candidate, qualification threshold, SEG-10/SEG-06 modification, or Final Held-out access is claimed.
+
+
+
+### Exact-head trust-policy test correction and validation
+
+- First trust-policy workflow run #47662444159 failed in the newly added test module at import time: the test source contained a literal escaped newline between two statements. All preceding Python test steps passed; Node job passed. This was a test-source formatting defect, not a trust-policy assertion failure. The failed run is retained.
+- Corrected the source line break and tightened the revocation test so a policy update increments sequence from 1 to 2. The verifier requires callers to pin the new exact policy digest and expected sequence for the updated policy.
+- Corrected test commit: d4d389af2b3c32a404251f25351b7888cdfa02f7.
+- Exact-head Push CI #47662512995: Python SUCCESS and Node SUCCESS. The new witness trust-policy test step completed SUCCESS, as did the existing lifecycle, audit-export, receipt, and mandatory witness-gate steps. Node golden vectors, independent offset verifier, and one-million-value ES6 number corpus also completed SUCCESS.
+- Validation applies to the isolated policy primitive and test suite only. The trust policy is not yet wired into witness recording or strict evaluator unseal.
