@@ -1714,3 +1714,8 @@ This is implementation independence only, not organizational independence or ind
 Added a witness verifier ID and exact source-file SHA-256 to each signed receipt. Verification validates the recorded digest format and reports both the receipt's historical digest and the current verifier digest, rather than rejecting older receipts after the verifier source evolves. This makes the verification implementation used at signing time traceable while preserving later verification capability.
 
 Exact-head CI #47651114751 at 9e4aa5f3fe27b0a47e1837b89db17b83c4aefce6: Python job SUCCESS; Node job queued at this entry. The exact-head result must not be called fully green until Node completes.
+### 2026-12-06 — witness verifier historical-version compatibility
+
+Receipt verification now validates and reports the verifier source digest recorded at signing time without requiring it to equal the currently running source. This permits a later verifier version to validate an older signed receipt while exposing both the historical and current source digests and a match flag. Added a regression test that simulates a later verifier digest.
+
+Exact-head CI #47651282247 at 9ac06e812ebc58bf2bf67d5a2465eff5586298fe passed Python and Node. The witness receipt/verifier suite passed 10/10, including historical-version compatibility and independent archive checks. Earlier failures (OpenSSL trailing-byte acceptance, assertion timing, and missing safe-ID regex) remain preserved in prior entries.
