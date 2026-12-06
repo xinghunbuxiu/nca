@@ -244,7 +244,7 @@ class WitnessGateTests(unittest.TestCase):
                       "witnesses": [{"identity": "witness-gate-test",
                                      "public_key_sha256": self.public_fingerprint,
                                      "status": policy_status}]}
-            raw = _canonical(policy) + b"\\n"
+            raw = _canonical(policy) + b"\n"
             policy_path.write_bytes(raw)
             unsigned.write_bytes(raw)
             subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(root_private),
@@ -381,7 +381,7 @@ class WitnessGateTests(unittest.TestCase):
             "witnesses": [{"identity": "witness-gate-test",
                            "public_key_sha256": self.public_fingerprint,
                            "status": "REVOKED"}],
-        }) + b"\\n"
+        }) + b"\n"
         candidate_path.write_bytes(candidate_raw)
         candidate_unsigned.write_bytes(candidate_raw)
         subprocess.run([
