@@ -194,7 +194,7 @@ class ExternalMonotonicAnchorClient:
         _require_digest(new_checkpoint_sha256, "new checkpoint")
         if not isinstance(operation_id, str) or not _OPERATION.fullmatch(operation_id):
             raise AnchorError("operation ID must be 32 lowercase hexadecimal characters")
-        state = self._verify_envelope(self.transport.compare_and_swap(
+        state = self._verify_envelope(*self.transport.compare_and_swap(
             expected_revision=expected_revision,
             expected_sequence=expected_sequence,
             expected_checkpoint_sha256=expected_checkpoint_sha256,
