@@ -37,3 +37,22 @@ Existing event files, manifests, receipts, and submissions are never intentional
 Adversarial tests cover intake after freeze, duplicate freeze, unseal before freeze, post-freeze submission/receipt/manifest mutation, wrong package binding, duplicate submission ID, incomplete intake directories, directory/receipt ID mismatch, unknown lifecycle transitions, and event-chain tampering. CI runs this test module in the Python job.
 
 Scope remains nine synthetic fixtures only. No real corpus, human candidate, qualification assignment, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
+
+
+## Frozen-run audit export (implementation; exact-head CI validated)
+
+After freeze and before evaluator unseal, create a transportable audit bundle:
+
+```bash
+python experiments/segmentation11_p1_audit_export.py export \\
+  --run-dir /secure/run-root/<RUN_ID> \\
+  --intake-store /secure/intake/<RUN_ID> \\
+  --output /secure/exports/<RUN_ID>-audit.zip
+python experiments/segmentation11_p1_audit_export.py verify \\
+  --archive /secure/exports/<RUN_ID>-audit.zip
+sha256sum /secure/exports/<RUN_ID>-audit.zip
+```
+
+The bundle contains exact frozen-manifest and event-ledger bytes plus each frozen raw submission and intake receipt. Its inventory records each entry path, byte length, and SHA-256. The verifier checks ZIP path/type safety, duplicate names, exact inventory membership, entry digests, the event hash chain, manifest canonical digest, freeze-event binding, and submission/receipt bindings. Export accepts only the lifecycle state OPENED→FROZEN; perform it before unseal.
+
+The bundle intentionally excludes the evaluator answer key, candidate identity mapping, evaluator identity, and private source metadata. Preserve the resulting archive SHA-256 and event-chain head with an independent witness outside the Intake host. The inventory is not signed; hashes are not authenticity, secrecy, trusted time, or WORM storage. A compromised host can fabricate a self-consistent bundle before export. This mechanism is an offline integrity/transport aid, not a secure custody boundary.
