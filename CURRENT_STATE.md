@@ -1454,3 +1454,9 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Dedicated run `47613088841` completed: `python-reference` SUCCESS and `node-reference` SUCCESS.
 - Node strict-ingestion cases now pass for the full seven-case negative fixture, including duplicate keys and lone surrogates. The duplicate-aware parser is used only to validate JSON input; JCS serialization remains delegated to `canonicalize@5.1.0`.
 - This closes the first strict-ingestion parity check for the current negative fixture, but not a general proof of parser security or a complete JSON/I-JSON conformance suite.
+
+
+### Exact latest validation after strict Node parser integration
+- Workflow run `47613144335` at the documentation-synchronized branch head completed with both `python-reference` and `node-reference` SUCCESS.
+- Node now uses pinned `jsonc-parser@3.3.1` for strict syntax/duplicate-key checks and passed all seven negative fixture cases; `canonicalize@5.1.0` remains the serializer.
+- Current result covers the manually authored seed, six pinned upstream cases, 26 Appendix B binary64 cases, four raw-source digest cases, and seven invalid-input cases. It is still a bounded corpus, not full RFC conformance.
