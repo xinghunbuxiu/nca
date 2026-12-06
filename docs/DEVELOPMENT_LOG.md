@@ -1550,3 +1550,15 @@ The first differential attempt at `c686a74eca8d0490d8f82512a425a2e1fd072444` fai
 Corrected workflow run `47613507705` completed successfully in both jobs. The Python job ran all six test methods. The 10,000 finite binary64 values matched exactly between Python `rfc8785==0.1.4` and Node `canonicalize@5.1.0`. Fixed seed: `0x4E43415345473131`. Input-word SHA-256: `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`. Canonical-token SHA-256: `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`.
 
 This closes only the deterministic 10,000-value differential test. It is not full RFC conformance and does not authorize profile freeze. The upstream 100-million-value corpus remains unrun.
+
+
+### 2026-12-06 — official ES6 number corpus: 100,000-line prefix reproduced
+
+Added a local reproduction of the upstream cyberphone JSON Canonicalization Scheme number-sequence generator and a CI gate for 100,000 lines. The implementation follows the documented sequence: 200 static IEEE-754 values, 2,000 consecutive positive subnormal values, then SHA-256 chained 32-byte blocks interpreted as little-endian uint64 values, excluding zero and non-finite values.
+
+CI run `47614750150` on head `ccf53ac2454a7f2370dd4d06236ac747ed7bda25` completed with both Python and Node jobs SUCCESS. Node 22.23.5 reproduced all three published checkpoints:
+- 1,000 lines: 37,967 bytes; SHA-256 `be18b62b6f69cdab33a7e0dae0d9cfa869fda80ddc712221570f9f40a5878687`.
+- 10,000 lines: 399,022 bytes; SHA-256 `b9f7a8e75ef22a835685a52ccba7f7d6bdc99e34b010992cbc5864cd12be6892`.
+- 100,000 lines: 4,031,728 bytes; SHA-256 `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`.
+
+This is a prefix generator reproduction and checksum match, not a 1m/100m run or a full JCS conformance proof. The 100m corpus remains unrun; profile remains PROVISIONAL.
