@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from segmentation11_p1_package import PACKAGE_SCHEMA, digest
+from segmentation11_p1_run_lifecycle import assert_intake_open
 
 SUBMISSION_SCHEMA = "NCA-SEG11-P1-SUBMISSION-02"
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -33,7 +34,7 @@ def load_and_validate_package(path: Path) -> dict:
     return package
 
 
-def accept(package: dict, raw_submission: bytes, store: Path) -> dict:
+def accept(package: dict, raw_submission: bytes, store: Path, run_dir: Path | None = None) -> dict:
     try:
         submission = json.loads(raw_submission.decode("utf-8", errors="strict"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -50,6 +51,8 @@ def accept(package: dict, raw_submission: bytes, store: Path) -> dict:
         raise ValueError("submission_id must be a safe non-empty identifier")
     if submission["task_package_sha256"] != package["package_sha256"]:
         raise ValueError("submission references a different candidate package")
+    if run_dir is not None:
+        assert_intake_open(run_dir, package["package_sha256"])
     if not isinstance(submission["responses"], list):
         raise ValueError("responses must be an array")
 
@@ -87,9 +90,10 @@ def main() -> None:
     parser.add_argument("--package", required=True, type=Path)
     parser.add_argument("--submission", required=True, type=Path)
     parser.add_argument("--store", required=True, type=Path)
+    parser.add_argument("--run-dir", type=Path, help="Optional opened run directory; enables freeze enforcement")
     args = parser.parse_args()
     package = load_and_validate_package(args.package)
-    receipt = accept(package, args.submission.read_bytes(), args.store)
+    receipt = accept(package, args.submission.read_bytes(), args.store, args.run_dir)
     print(json.dumps(receipt, ensure_ascii=False, sort_keys=True))
 
 
