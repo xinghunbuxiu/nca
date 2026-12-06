@@ -1395,3 +1395,17 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - SEGMENTATION-11 should bind span coordinate system, exact source digest, and decoding contract; validate source slicing; preserve raw bytes where byte identity matters; and provide explicit UTF-16/byte offset adapters rather than silently reinterpreting indices.
 - Recommendation is to retain code-point offsets as the NCA text-span compatibility default. Astral-plane characters, combining marks, CRLF, and mixed Chinese/Latin must be included in cross-runtime test vectors.
 - This is source inspection only. No code or historical ledger changed; no CI PASS, calibration update, human data, or Final Held-out access.
+
+
+## NCA-3.0 SEGMENTATION-11 — canonicalization and qualification statistics decision record opened
+
+- Branch: `research/nca-3-0-segmentation11-adjudicator-qualification`.
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-CANONICALIZATION-AND-QUALIFICATION-STATISTICS-DECISION-01.md`.
+- SEGMENTATION-10 digest behavior is explicitly frozen as legacy compatibility profile `NCA-JSON-PYTHON-LEGACY-01`; no historical event/manifest is reserialized or migrated.
+- RFC 8785 JCS is the preferred SEG-11 candidate profile `NCA-JCS-SEG11-01`, not yet frozen or implemented. Adoption is gated on independent Python/Node golden-vector agreement, strict rejection cases, and recorded library/runtime versions. RFC 8949 deterministic CBOR remains an alternative, not selected.
+- Existing span convention remains zero-based, half-open Unicode code-point offsets over exact decoded source; UTF-16 consumers require explicit conversion.
+- Qualification metrics are separated into protocol/schema compliance, anchored task performance, expert-panel concordance, ambiguity preservation, and UNKNOWN abstention. Concordance is descriptive, never truth-based accuracy.
+- Sampling and uncertainty must account for source/context-family clustering. Wilson intervals are limited to defensible independent Bernoulli samples; cluster bootstrap or exploratory/insufficient outcomes are required where appropriate.
+- No arbitrary sample size or threshold was invented. Precision/power objective, estimands, cluster assumptions, interval method, and stopping rule must be preregistered before unblinding.
+- Blinding roles and phase barriers are specified; process separation is not claimed to be a security boundary. Final Held-out remains sealed.
+- Status: design proposal only; no runtime code, human data, cross-runtime test, CI pass, calibration update, or Final Held-out access.
