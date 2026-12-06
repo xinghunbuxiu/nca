@@ -137,11 +137,13 @@ class ExternalMonotonicAnchorClient:
             value = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise AnchorError("anchor response is not valid UTF-8 JSON") from exc
+        if not isinstance(value, dict):
+            raise AnchorError("anchor response must be a JSON object")
         if _canonical(value) != raw:
             raise AnchorError("anchor response is not canonical JSON with one trailing newline")
         expected = {"schema", "anchor_id", "revision", "sequence",
                     "checkpoint_sha256", "status", "operation_id"}
-        if not isinstance(value, dict) or set(value) != expected:
+        if set(value) != expected:
             raise AnchorError("anchor response fields do not match the protocol schema")
         if value["schema"] != SCHEMA or value["anchor_id"] != self.expected_anchor_id:
             raise AnchorError("anchor schema or anchor identity mismatch")
@@ -150,7 +152,7 @@ class ExternalMonotonicAnchorClient:
         if type(value["sequence"]) is not int or value["sequence"] < 1:
             raise AnchorError("anchor sequence must be a positive integer")
         _require_digest(value["checkpoint_sha256"], "anchor checkpoint")
-        if value["status"] not in {"HEAD", "COMMITTED", "CONFLICT"}:
+        if not isinstance(value["status"], str) or value["status"] not in {"HEAD", "COMMITTED", "CONFLICT"}:
             raise AnchorError("unknown anchor response status")
         operation_id = value["operation_id"]
         if operation_id is not None and (
