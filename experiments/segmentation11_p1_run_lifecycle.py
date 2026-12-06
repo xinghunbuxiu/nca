@@ -325,7 +325,14 @@ def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root
 def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
                           evaluator_identity: str, archive: Path, witness_receipt: Path,
                           witness_signature: Path, witness_public_key: Path,
-                          expected_witness_public_key_sha256: str | None = None) -> dict:
+                          expected_witness_public_key_sha256: str | None = None,
+                          *, trust_policy_path: Path | None = None,
+                          trust_policy_signature_path: Path | None = None,
+                          trust_root_public_key: Path | None = None,
+                          expected_trust_root_public_key_sha256: str | None = None,
+                          expected_trust_policy_sha256: str | None = None,
+                          expected_trust_policy_generation: int | None = None,
+                          expected_trust_policy_sequence: int | None = None) -> dict:
     """Strict P1 unseal: re-verifies signed witness artifacts at the point of evaluator release."""
     _safe_run_id(run_id)
     # Local import avoids a module cycle: the gate itself uses lifecycle primitives.
@@ -348,6 +355,34 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         checked = verify_witness_archive(archive)
         verified = verify_receipt(archive, witness_receipt, witness_signature, witness_public_key)
         require_independently_pinned_fingerprint(verified, expected_witness_public_key_sha256)
+        supplied = (trust_policy_path, trust_policy_signature_path, trust_root_public_key,
+                    expected_trust_root_public_key_sha256, expected_trust_policy_sha256,
+                    expected_trust_policy_generation, expected_trust_policy_sequence)
+        recorded_policy_fields = ("trust_policy_sha256", "trust_root_public_key_sha256",
+                                  "trust_policy_generation", "trust_policy_sequence", "authorization")
+        has_recorded_policy = any(field in witness_payload for field in recorded_policy_fields)
+        if any(value is not None for value in supplied) or has_recorded_policy:
+            if any(value is None for value in supplied):
+                raise ValueError("all seven independently anchored trust-policy inputs are required for strict evaluator release")
+            from segmentation11_p1_witness_trust_policy import verify_trust_policy, authorize_new_evaluator_release
+            verified_policy = verify_trust_policy(
+                trust_policy_path, trust_policy_signature_path, trust_root_public_key,
+                expected_root_public_key_sha256=expected_trust_root_public_key_sha256,
+                expected_policy_sha256=expected_trust_policy_sha256,
+                expected_generation=expected_trust_policy_generation,
+                expected_sequence=expected_trust_policy_sequence,
+            )
+            authorization = authorize_new_evaluator_release(verified, verified_policy)
+            expected_evidence = {
+                "trust_policy_sha256": verified_policy["policy_sha256"],
+                "trust_root_public_key_sha256": verified_policy["trust_root_public_key_sha256"],
+                "trust_policy_generation": verified_policy["generation"],
+                "trust_policy_sequence": verified_policy["sequence"],
+                "authorization": authorization["authorization"],
+            }
+            for field, value in expected_evidence.items():
+                if witness_payload.get(field) != value:
+                    raise ValueError("witness event trust-policy binding differs from current verified policy: " + field)
         actual_digests = {
             "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "receipt_sha256": hashlib.sha256(witness_receipt.read_bytes()).hexdigest(),
@@ -400,6 +435,13 @@ def main() -> None:
     un.add_argument("--witness-public-key", required=True, type=Path)
     un.add_argument("--expected-witness-public-key-sha256", required=True,
                     help="Fingerprint obtained from an independently authenticated trust channel")
+    un.add_argument("--trust-policy", required=True, type=Path)
+    un.add_argument("--trust-policy-signature", required=True, type=Path)
+    un.add_argument("--trust-root-public-key", required=True, type=Path)
+    un.add_argument("--expected-trust-root-public-key-sha256", required=True)
+    un.add_argument("--expected-trust-policy-sha256", required=True)
+    un.add_argument("--expected-trust-policy-generation", required=True, type=int)
+    un.add_argument("--expected-trust-policy-sequence", required=True, type=int)
     args = parser.parse_args()
     if args.command == "open":
         result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
@@ -408,11 +450,25 @@ def main() -> None:
     else:
         from segmentation11_p1_witness_gate import record_witness_receipt
         record_witness_receipt(args.run_id, args.archive, args.witness_receipt, args.witness_signature,
-                              args.witness_public_key, args.root, args.expected_witness_public_key_sha256)
+                              args.witness_public_key, args.root, args.expected_witness_public_key_sha256,
+                              trust_policy_path=args.trust_policy,
+                              trust_policy_signature_path=args.trust_policy_signature,
+                              trust_root_public_key=args.trust_root_public_key,
+                              expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
+                              expected_trust_policy_sha256=args.expected_trust_policy_sha256,
+                              expected_trust_policy_generation=args.expected_trust_policy_generation,
+                              expected_trust_policy_sequence=args.expected_trust_policy_sequence)
         result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store,
                                       args.evaluator_identity, args.archive, args.witness_receipt,
                                       args.witness_signature, args.witness_public_key,
-                                      args.expected_witness_public_key_sha256)
+                                      args.expected_witness_public_key_sha256,
+                                      trust_policy_path=args.trust_policy,
+                                      trust_policy_signature_path=args.trust_policy_signature,
+                                      trust_root_public_key=args.trust_root_public_key,
+                                      expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
+                                      expected_trust_policy_sha256=args.expected_trust_policy_sha256,
+                                      expected_trust_policy_generation=args.expected_trust_policy_generation,
+                                      expected_trust_policy_sequence=args.expected_trust_policy_sequence)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
