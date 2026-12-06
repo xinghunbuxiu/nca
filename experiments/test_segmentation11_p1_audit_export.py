@@ -29,4 +29,28 @@ class AuditExportTests(unittest.TestCase):
  def test_traversal_fails(self):
   with zipfile.ZipFile(self.archive,"w") as z: z.writestr("../escape",b"x")
   with self.assertRaisesRegex(ValueError,"unsafe ZIP"): verify(self.archive)
+
+ def test_export_is_exclusive_and_fsyncs_archive_and_parent(self):
+  from unittest.mock import patch
+  import segmentation11_p1_audit_export as module
+  files=[]; directories=[]
+  real_file=module._fsync_file; real_directory=module._fsync_directory
+  def track_file(path):
+   files.append(Path(path)); return real_file(path)
+  def track_directory(path):
+   directories.append(Path(path)); return real_directory(path)
+  with patch.object(module,"_fsync_file",side_effect=track_file), patch.object(module,"_fsync_directory",side_effect=track_directory):
+   export(self.run,self.store,self.archive)
+  self.assertIn(self.archive,files)
+  self.assertIn(self.root,directories)
+  with self.assertRaises(FileExistsError): export(self.run,self.store,self.archive)
+
+ def test_export_fsync_failure_preserves_archive_without_overwrite(self):
+  from unittest.mock import patch
+  import segmentation11_p1_audit_export as module
+  with patch.object(module,"_fsync_file",side_effect=OSError("injected archive fsync failure")):
+   with self.assertRaisesRegex(OSError,"archive fsync failure"): export(self.run,self.store,self.archive)
+  self.assertTrue(self.archive.is_file())
+  with self.assertRaises(FileExistsError): export(self.run,self.store,self.archive)
+
 if __name__=="__main__": unittest.main()
