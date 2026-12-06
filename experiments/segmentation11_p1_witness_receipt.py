@@ -4,7 +4,7 @@
 Requires OpenSSL CLI and a witness-controlled RSA PEM key pair. The private key
 must remain on the witness machine; only the public key is distributed to verifiers.
 """
-import argparse, hashlib, json, os, subprocess, tempfile
+import argparse, hashlib, json, os, re, subprocess, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import ZipFile
@@ -26,6 +26,16 @@ def public_key_fingerprint(public_key: Path) -> str:
         der=Path(td)/"public.der"
         openssl("pkey","-pubin","-in",str(public_key),"-outform","DER","-out",str(der))
         return sha(der.read_bytes())
+
+def rsa_signature_length(public_key: Path) -> int:
+    result=openssl("rsa","-pubin","-in",str(public_key),"-modulus","-noout")
+    match=re.fullmatch(r"Modulus=([0-9A-Fa-f]+)\\s*",result.stdout.decode("ascii","strict"))
+    if not match:
+        raise ValueError("witness public key must be an RSA key")
+    modulus=match.group(1)
+    if len(modulus)%2:
+        modulus="0"+modulus
+    return len(modulus)//2
 
 def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
                    private_key: Path, receipt_path: Path, signature_path: Path) -> dict:
@@ -86,6 +96,9 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
     if receipt.get("timestamp_trust")!="WITNESS_HOST_REPORTED_NOT_INDEPENDENTLY_TIMESTAMPED":
         raise ValueError("unexpected witness timestamp trust claim")
     fingerprint=public_key_fingerprint(public_key)
+    expected_signature_length=rsa_signature_length(public_key)
+    if signature_path.stat().st_size!=expected_signature_length:
+        raise ValueError("witness signature length does not match RSA public-key modulus")
     if receipt.get("witness_public_key_sha256")!=fingerprint:
         raise ValueError("witness public-key fingerprint mismatch")
     with tempfile.TemporaryDirectory() as td:
