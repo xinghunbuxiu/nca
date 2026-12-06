@@ -4,7 +4,7 @@
 // Upstream sequence: static binary64 cases, 2,000 consecutive subnormals,
 // then SHA-256 chained 32-byte blocks interpreted as little-endian uint64s.
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { closeSync, openSync, writeSync } from "node:fs";
 
 const STATIC_HEX = `
 0000000000000000 8000000000000000 0000000000000001 8000000000000001
@@ -97,6 +97,7 @@ function formatJcsNumber(value) {
 }
 
 const hash = createHash("sha256");
+const outputFd = openSync(outputPath, "w");
 const chunks = [];
 let bytes = 0;
 const checkpoints = new Map([
@@ -117,6 +118,10 @@ for (let line = 1; line <= count; line++) {
   hash.update(encoded);
   chunks.push(encoded);
   bytes += encoded.length;
+  if (chunks.length >= 4096) {
+    writeSync(outputFd, Buffer.concat(chunks));
+    chunks.length = 0;
+  }
   if (checkpoints.has(line)) {
     const digest = hash.copy().digest("hex");
     const expected = checkpoints.get(line);
@@ -128,5 +133,6 @@ for (let line = 1; line <= count; line++) {
     process.stderr.write(JSON.stringify({lines:line,sha256:digest,bytes,verified:true}) + "\n");
   }
 }
-writeFileSync(outputPath, Buffer.concat(chunks));
+if (chunks.length > 0) writeSync(outputFd, Buffer.concat(chunks));
+closeSync(outputFd);
 process.stderr.write(JSON.stringify({generated:count,outputPath,sha256:hash.digest("hex"),bytes}) + "\n");
