@@ -1482,3 +1482,14 @@ The first fixture commit contained several expected SHA-256 values that did not 
 
 ### Next
 Verify the canonical strings and hashes against a pinned independent RFC 8785 implementation; then run a second independent runtime against the same repository-owned vectors. Preserve any mismatches as failed evidence and version any changed fixture. Only after the conformance gate passes should a digest envelope and isolated production helper be considered.
+
+
+### 2026-12-06 — SEGMENTATION-11 independent JCS runtime harness
+
+Added an isolated executable harness rather than implementing a local canonicalizer. Python is pinned to Trail of Bits `rfc8785==0.1.4`; Node.js is pinned to RFC-8785-Appendix-G-listed `canonicalize@5.1.0`. The workflow targets Python 3.11 and Node.js 22 and runs the implementations in separate jobs.
+
+The Python harness checks seven positive canonical byte strings and SHA-256 values, four exact raw-source UTF-8 digests, and seven strict-ingestion negative cases. It rejects duplicate object keys before dictionary construction, non-finite constants, invalid Unicode scalar strings, and unsafe integers under the proposed NCA ingestion policy. The Node harness independently checks the seven positive vectors and four raw-source digests.
+
+A limitation is explicitly retained: native Node `JSON.parse` does not reject duplicate object keys, so the current Node harness does not claim negative-input parser coverage. Unsafe-integer rejection is an NCA ingestion constraint layered above JCS, not a behavior attributed to the canonicalizer package. Broader ECMAScript number-formatting vectors, including exponent formatting and negative zero, remain outstanding.
+
+Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-INDEPENDENT-JCS-RUNTIME-HARNESS-01.md` and `.github/workflows/segmentation11-jcs.yml`. At this log entry, no exact-head workflow result had been observed. No runtime PASS, cross-runtime conformance, or profile freeze is claimed. SEG-10, cognition/learning, calibration, human adjudication, and Final Held-out remain untouched.
