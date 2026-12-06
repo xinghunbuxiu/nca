@@ -212,3 +212,127 @@ class ExternalMonotonicAnchorClient:
                 expected_revision + 1, new_sequence, new_checkpoint_sha256):
             raise AnchorError("committed anchor receipt does not match requested transition")
         return state
+
+
+RELEASE_DECISION_SCHEMA = "NCA-SEG11-P1-EXTERNAL-RELEASE-DECISION-01"
+
+
+@dataclass(frozen=True)
+class ReleaseDecisionReceipt:
+    anchor_id: str
+    revision: int
+    sequence: int
+    checkpoint_sha256: str
+    status: str
+    operation_id: str
+    run_id: str
+    frozen_manifest_sha256: str
+    witness_identity: str
+    witness_key_sha256: str
+    decision_type: str
+    decision_sha256: str | None
+
+
+class ExternalReleaseDecisionClient:
+    """Verifies a service-serialized release decision before local key release.
+
+    The server, not this client, must validate its authoritative active-witness
+    policy and serialize this append with policy CAS in one durable order.
+    """
+
+    def __init__(self, transport: AnchorTransport, signing_public_key: Path, *,
+                 expected_signing_key_sha256: str, expected_anchor_id: str):
+        _require_digest(expected_signing_key_sha256, "anchor signing-key fingerprint")
+        if not isinstance(expected_anchor_id, str) or not expected_anchor_id.strip():
+            raise AnchorError("expected anchor ID is required")
+        self.transport = transport
+        self.signing_public_key = Path(signing_public_key)
+        if _public_key_fingerprint(self.signing_public_key) != expected_signing_key_sha256:
+            raise AnchorError("anchor signing-key fingerprint does not match independent pin")
+        self.expected_anchor_id = expected_anchor_id
+
+    def append_release_decision(
+        self, *, expected_revision: int, expected_sequence: int,
+        expected_checkpoint_sha256: str, run_id: str,
+        frozen_manifest_sha256: str, witness_identity: str,
+        witness_key_sha256: str, operation_id: str,
+    ) -> ReleaseDecisionReceipt:
+        if type(expected_revision) is not int or expected_revision < 1:
+            raise AnchorError("expected anchor revision must be a positive integer")
+        if type(expected_sequence) is not int or expected_sequence < 1:
+            raise AnchorError("expected policy sequence must be a positive integer")
+        _require_digest(expected_checkpoint_sha256, "expected checkpoint")
+        _require_digest(frozen_manifest_sha256, "frozen manifest")
+        _require_digest(witness_key_sha256, "witness key fingerprint")
+        if not isinstance(run_id, str) or not run_id.strip() or len(run_id) > 256:
+            raise AnchorError("run ID must be a non-empty string of at most 256 characters")
+        if not isinstance(witness_identity, str) or not witness_identity.strip() or len(witness_identity) > 256:
+            raise AnchorError("witness identity must be a non-empty string of at most 256 characters")
+        if not isinstance(operation_id, str) or not _OPERATION.fullmatch(operation_id):
+            raise AnchorError("operation ID must be 32 lowercase hexadecimal characters")
+
+        request = {
+            "expected_revision": expected_revision,
+            "expected_sequence": expected_sequence,
+            "expected_checkpoint_sha256": expected_checkpoint_sha256,
+            "run_id": run_id,
+            "frozen_manifest_sha256": frozen_manifest_sha256,
+            "witness_identity": witness_identity,
+            "witness_key_sha256": witness_key_sha256,
+            "decision_type": "EVALUATOR_KEY_RELEASE",
+            "operation_id": operation_id,
+        }
+        raw, signature = self.transport.append_release_decision(**request)
+        if not isinstance(raw, bytes) or not isinstance(signature, bytes):
+            raise AnchorError("release decision response must contain exact bytes")
+        if len(signature) != _rsa_modulus_bytes(self.signing_public_key):
+            raise AnchorError("release decision signature length does not match RSA modulus")
+        with tempfile.TemporaryDirectory() as td:
+            body, sig = Path(td) / "receipt.json", Path(td) / "receipt.sig"
+            body.write_bytes(raw)
+            sig.write_bytes(signature)
+            _openssl("dgst", "-sha256", "-verify", str(self.signing_public_key),
+                     "-signature", str(sig), str(body))
+        try:
+            value = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise AnchorError("release decision receipt is not valid UTF-8 JSON") from exc
+        if not isinstance(value, dict) or _canonical(value) != raw:
+            raise AnchorError("release decision receipt must be canonical JSON object with one trailing newline")
+        fields = {
+            "schema", "anchor_id", "revision", "sequence", "checkpoint_sha256",
+            "status", "operation_id", "run_id", "frozen_manifest_sha256",
+            "witness_identity", "witness_key_sha256", "decision_type",
+            "decision_sha256",
+        }
+        if set(value) != fields or value["schema"] != RELEASE_DECISION_SCHEMA:
+            raise AnchorError("release decision receipt schema or exact field set mismatch")
+        if value["anchor_id"] != self.expected_anchor_id:
+            raise AnchorError("release decision receipt anchor identity mismatch")
+        for key, expected in request.items():
+            if key.startswith("expected_"):
+                continue
+            if value[key] != expected:
+                raise AnchorError("release decision receipt request binding mismatch: " + key)
+        if type(value["revision"]) is not int or value["revision"] < 1:
+            raise AnchorError("release decision receipt revision must be positive")
+        if type(value["sequence"]) is not int or value["sequence"] < 1:
+            raise AnchorError("release decision receipt sequence must be positive")
+        _require_digest(value["checkpoint_sha256"], "receipt checkpoint")
+        if value["status"] == "CONFLICT":
+            if value["decision_sha256"] is not None:
+                raise AnchorError("conflict receipt must not contain a decision digest")
+            raise AnchorError("release decision conflicted with current policy head")
+        if value["status"] != "COMMITTED":
+            raise AnchorError("unknown release decision status")
+        if (value["revision"], value["sequence"], value["checkpoint_sha256"]) != (
+                expected_revision + 1, expected_sequence, expected_checkpoint_sha256):
+            raise AnchorError("committed release decision is not bound to the expected anchor head")
+        _require_digest(value["decision_sha256"], "release decision digest")
+        return ReleaseDecisionReceipt(
+            value["anchor_id"], value["revision"], value["sequence"],
+            value["checkpoint_sha256"], value["status"], value["operation_id"],
+            value["run_id"], value["frozen_manifest_sha256"],
+            value["witness_identity"], value["witness_key_sha256"],
+            value["decision_type"], value["decision_sha256"],
+        )
