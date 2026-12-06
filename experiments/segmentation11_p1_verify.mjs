@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 
-const path = process.argv[2] ?? "experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-SEG11-P1-SYNTHETIC-01.json";
+const path = process.argv[2] ?? "/tmp/nca-seg11-p1-synthetic.json";
 const fail = message => { throw new Error(message); };
 const digest = value => crypto.createHash("sha256").update(value, "utf8").digest("hex");
 const cpOffset = (text, utf16Index) => Array.from(text.slice(0, utf16Index)).length;
