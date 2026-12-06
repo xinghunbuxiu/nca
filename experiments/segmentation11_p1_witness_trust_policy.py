@@ -136,6 +136,16 @@ def verify_trust_policy(policy_path: Path, signature_path: Path,
     if normalized != sorted(normalized, key=lambda item: (item["identity"], item["public_key_sha256"])):
         raise ValueError("witness entries must be sorted by identity and fingerprint")
 
+    # Detect a policy/signature/root file replacement racing this verification.
+    # This narrows local TOCTOU exposure; it is not an atomic filesystem snapshot
+    # or a substitute for an authenticated monotonic policy service.
+    if _read_regular(policy_path, "trust policy") != raw:
+        raise ValueError("trust policy changed during verification")
+    if _read_regular(signature_path, "trust policy signature") != signature:
+        raise ValueError("trust-policy signature changed during verification")
+    if public_key_fingerprint(root_public_key) != root_fingerprint:
+        raise ValueError("trust-root public key changed during verification")
+
     return {"ok": True, "policy": policy, "policy_sha256": actual_policy_digest,
             "trust_root_public_key_sha256": root_fingerprint,
             "generation": policy["generation"], "sequence": policy["sequence"]}
