@@ -1672,3 +1672,9 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - This preserves historical verifiability while allowing operators to identify/retrieve the exact verifier version. The source digest is signed as receipt content; it is not itself a trusted code-signing chain.
 - Exact-head CI #47651114751 for commit 9e4aa5f3fe27b0a47e1837b89db17b83c4aefce6: Python job SUCCESS, including the witness suite; Node job was queued at this state-recording point.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
+## SEG-11 P1 witness verifier source-version binding — exact-head CI PASS
+
+- Signed receipts record verifier ID and the exact verifier source-file SHA-256. Verification validates the recorded digest format and reports the recorded digest, current verifier digest, and match flag. A source-version mismatch does not invalidate an otherwise valid historical signature; it identifies the need to retrieve/review the historical verifier for exact reproduction.
+- Exact-head CI #47651282247 at test commit 9ac06e812ebc58bf2bf67d5a2465eff5586298fe: Python and Node jobs SUCCESS; witness receipt/verifier module 10/10 passed. This includes historical verifier digest compatibility, independent archive cross-check, unexpected semantic path rejection, signature mutation, wrong key, archive swap, receipt tampering, output collision/symlink, and signed round trip.
+- This is code-path separation only. The exporter and witness verifier remain in one repository and share protocol assumptions; independent authorship and an external organization are still required for stronger assurance.
+- No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
