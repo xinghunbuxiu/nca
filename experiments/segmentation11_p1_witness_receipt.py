@@ -192,6 +192,15 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
     return {"receipt":str(receipt_path),"signature":str(signature_path),"run_id":receipt["run_id"],
             "archive_sha256":receipt["archive_sha256"],"witness_public_key_sha256":fingerprint}
 
+def require_independently_pinned_fingerprint(verified: dict, expected_sha256: str | None) -> str:
+    """Bind a valid signature to a fingerprint obtained through an independent trusted channel."""
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise ValueError("an independently pinned lowercase SHA-256 witness public-key fingerprint is required")
+    if verified.get("witness_public_key_sha256") != expected_sha256:
+        raise ValueError("witness public-key fingerprint does not match the independently pinned trust anchor")
+    return expected_sha256
+
+
 def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, public_key: Path) -> dict:
     if public_key.is_symlink() or not public_key.is_file() or receipt_path.is_symlink() or signature_path.is_symlink():
         raise ValueError("public key, receipt, and signature must be regular non-symlink files")
