@@ -24,14 +24,14 @@
       "description": "Chinese, astral-plane and combining sequence values; combining value is U+0065 U+0301 and is intentionally not NFC-normalized",
       "input_json": "{\"zh\":\"你好\",\"en\":\"hello\",\"combining\":\"é\",\"emoji\":\"😀\"}",
       "canonical_json": "{\"combining\":\"é\",\"emoji\":\"😀\",\"en\":\"hello\",\"zh\":\"你好\"}",
-      "sha256": "ed0e0a6150837fc71fd5dd5ee472c8d63b8045aca997945e1603b3ebe3540cfe"
+      "sha256": "cfec1015fe08765c68e458e3a38b49ed23ac2e81a8365d8a9516a1b4989d864b"
     },
     {
       "id": "V004-escaping",
       "description": "Line feed, quote, slash, and U+0001 control escaping",
       "input_json": "{\"slash\":\"/\",\"quote\":\"\\\"\",\"line\":\"a\\nb\",\"control\":\"\\u0001\"}",
       "canonical_json": "{\"control\":\"\\u0001\",\"line\":\"a\\nb\",\"quote\":\"\\\"\",\"slash\":\"/\"}",
-      "sha256": "09c453ca83bdff54563f65bc4768f84f811f841c6c499b3f6347371988d115c5"
+      "sha256": "bf2c8aea951df86807eafb30d6fd432c72224b6781d903f0e0db1d5c549bba6e"
     },
     {
       "id": "V005-array-order",
@@ -60,7 +60,7 @@
       "id": "RAW001-nfc",
       "text": "é",
       "utf8_hex": "c3a9",
-      "sha256": "4a99557e4033c3539de2eb65472017cad5f9557f7a0625a09f1c3f6e2ba69c4"
+      "sha256": "4a99557e4033c3539de2eb65472017cad5f9557f7a0625a09f1c3f6e2ba69c4c"
     },
     {
       "id": "RAW002-nfd",
@@ -78,7 +78,7 @@
       "id": "RAW004-crlf",
       "text": "a\r\nb",
       "utf8_hex": "610d0a62",
-      "sha256": "18745f36a05e50a0e2b9f6f7e5f8f7f0a1a1f1f3f3f1e2f3f4f5f6f7f8f9fa0b"
+      "sha256": "18745f36a05e29072709042d6062ce54f1b08ff36c27ba80c39f81fb010c8ce2"
     }
   ],
   "invalid_inputs": [
