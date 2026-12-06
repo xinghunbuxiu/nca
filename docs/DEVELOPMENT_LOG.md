@@ -1644,3 +1644,12 @@ Added four adversarial tests. First CI attempt #47645290973 failed because the u
 Added the P1 operational role-separation and custody runbook. It requires distinct candidate, intake custodian, answer-key custodian, and evaluator identities, with an independent witness recommended; it defines storage boundaries, freeze/unseal access timing, incident handling, and pilot gates. This remains a paper runbook, not implemented access control. No real-text/human pilot is authorized until role separation, access testing, independent evidence retention, rights review, and preregistered precision/power and stopping rules are satisfied. No earlier experiment records were overwritten.
 
 Exact-head validation for this hardening batch completed at SHA `78900a6f1c9baf42a3fded6b087633bf466d7234`: CI #47645489535 SUCCESS, Python and Node jobs SUCCESS, including all 13 lifecycle tests. Compare to research baseline: ahead 124 / behind 0. The runbook is documentation of required external controls; no account-level role separation has been implemented. This entry records the exact validated commit and does not overwrite the earlier failed run.
+
+
+### 2026-12-06 — SEG-11 P1 orphan-freeze and unseal path hardening (CI pending)
+
+A code audit identified a crash-recovery edge: if the frozen manifest was created but appending the `RUN_FROZEN` event failed, a retry could collide with the existing manifest and leave the run unusable. The freeze operation now detects that orphan artifact and refuses retry with an explicit instruction to preserve the run and start a new run. No automatic deletion, rewrite, or recovery claim is made.
+
+The unseal path now validates the submission list and every submission ID before constructing paths; rejects symlinked or non-directory intake roots/directories; and rejects symlinked or non-regular submission/receipt files. Three adversarial tests cover orphan-manifest preservation, symlink rejection, and path-traversal ID rejection.
+
+Implementation commits: `f294da7b6bac76920caee03f12d785d7b25dbe8c` (lifecycle code), `5e7da9182c995ee7826ae2760fee38d4c092ae31` (tests). Exact-head Actions run was not yet listed when this entry was written; validation remains pending. This change does not address the known concurrent intake/freeze race, and the prototype remains single-writer/local-filesystem only. Prior failures and experiment artifacts are retained.
