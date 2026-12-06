@@ -1500,3 +1500,14 @@ Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-INDEPENDENT-JCS-RUNTIME-HA
 Static review found the first Python test harness path resolved to repository-root `fixtures/` instead of `experiments/NCA-3.0-LEXICON-02/fixtures/`. The incorrect harness commit is preserved in history; the path was corrected in a follow-up commit before claiming any test result. The Node harness path was checked against the same fixture location.
 
 Corrected harness HEAD `02d5aa991436fe7a97af143b808afe92de39d6e7` triggered Push workflow run [47611498604](https://github.com/xinghunbuxiu/nca/actions/runs/47611498604). At the time of this entry, both Python and Node jobs were queued. No runtime result is claimed. The profile remains provisional.
+
+
+### 2026-12-06 — pinned upstream corpus and RFC 8785 Appendix B
+
+Added the six input/output fixtures from `cyberphone/json-canonicalization` at pinned commit `32a48195b9b20fe67b1795e39e4509f14d860b45` (arrays, french, structures, unicode, values, weird). Each fixture records source paths and upstream Git blob IDs. Added 26 RFC 8785 Appendix B samples represented as exact IEEE-754 binary64 hex bit patterns. Both Python and Node reconstruct the binary64 value from the bytes before serialization; this avoids conflating decimal parsing with the serializer under test.
+
+Run `47613042532` passed in both runtimes for the upstream corpus and Appendix B vectors. This is bounded evidence, not a full conformance claim. The RFC safe-integer recommendation is not imposed on the JCS serialization vectors; the stricter safe-integer rule belongs to NCA's proposed record-ingestion policy.
+
+A separate Node strict-ingestion check was added using pinned `jsonc-parser@3.3.1` for duplicate-aware syntax inspection, plus checks for lone surrogate values and unsafe integer input. This parser is not a canonicalizer. Run `47613088841` was queued/in progress when recorded. No result is claimed until its two jobs complete.
+
+The upstream project's 100-million-number corpus was documented but not downloaded or run. No profile freeze, production digest helper, SEG-10 rewrite, cognition/learning change, calibration update, or Final Held-out access occurred.
