@@ -33,6 +33,6 @@ jobs:
         with:
           node-version: "22"
       - name: Install pinned JavaScript JCS implementation
-        run: npm install --no-save --package-lock=false canonicalize@5.1.0
+        run: npm install --no-save --package-lock=false canonicalize@5.1.0 jsonc-parser@3.3.1
       - name: Run Node golden-vector tests
         run: node experiments/segmentation11_jcs_vectors.mjs
