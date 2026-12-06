@@ -1742,3 +1742,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - The new process-level concurrent-unseal test, stale-lock crash-state test, and post-unseal retry test are included in the Python mandatory witness-gate test step, which completed SUCCESS.
 - This is validation of deterministic tests on the GitHub Actions Linux runner, not proof against power loss, malicious privileged writers, distributed filesystems, or production custody threats.
 - Documentation-only follow-up commits are not covered by the test-code exact-head run unless separately validated.
+
+
+## SEG-11 P1 — lifecycle write durability primitives (exact-head CI PASS)
+
+- Added explicit file fsync for append-only event writes and frozen-manifest writes; added directory fsync after creating the run directory, first event ledger, manifest, lock file, and removing the lock file.
+- Ordering: frozen manifest file is flushed/fsynced, then its containing directory is fsynced, then RUN_FROZEN is appended and fsynced. Event append is flushed/fsynced before the operation returns.
+- Added a focused test that observes both regular-file and directory descriptors being passed to fsync during run initialization, freeze, lock acquisition, and lock release.
+- Code commits: 1ce1ab04a0502a06c5c5a6209df7000ab5944061 and dd9f56804045da9e3949ed7f96e0993ff04e4bb6; test commit: bfb4a68f848368885e456fde7a3f3cac138ea1b6.
+- Exact-head Push CI #47656305531 at bfb4a68f848368885e456fde7a3f3cac138ea1b6: Python and Node jobs SUCCESS; lifecycle test step SUCCESS.
+- Boundary: fsync requests durability from the OS/filesystem but cannot prove storage hardware honors flushes, protect against privileged tampering, or provide guarantees on arbitrary network filesystems. This remains a local-filesystem prototype; crash/power-loss fault injection is not performed.
