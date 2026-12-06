@@ -46,3 +46,16 @@ CI's Python job now provisions Node.js 22 and the pinned Node canonicalizer so t
 - `.github/workflows/segmentation11-jcs.yml`
 
 CI result is pending at the time this record is written. The result must be appended without rewriting this record.
+
+
+## 6. Append-only CI amendment
+
+The first attempt at commit `c686a74eca8d0490d8f82512a425a2e1fd072444` failed because the Python test encoded literal backslash-n characters instead of newline delimiters in its stdin stream. The failure remains in Git history. Newline framing was corrected at `1bc2e3ca08556ed81b0bb84124e2166f21143577`.
+
+Corrected workflow run `47613507705` completed with both jobs SUCCESS. The Python job ran six tests, including the differential. Python 3.11.18 / `rfc8785==0.1.4` and Node v22.23.5 / `canonicalize@5.1.0` matched all 10,000 finite values.
+
+- Input-word SHA-256: `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`
+- Canonical-token SHA-256: `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`
+- Result: `cross_runtime_exact_match=true`
+
+This amendment does not upgrade the provisional profile to frozen and does not establish full RFC 8785 conformance.
