@@ -1460,3 +1460,15 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Workflow run `47613144335` at the documentation-synchronized branch head completed with both `python-reference` and `node-reference` SUCCESS.
 - Node now uses pinned `jsonc-parser@3.3.1` for strict syntax/duplicate-key checks and passed all seven negative fixture cases; `canonicalize@5.1.0` remains the serializer.
 - Current result covers the manually authored seed, six pinned upstream cases, 26 Appendix B binary64 cases, four raw-source digest cases, and seven invalid-input cases. It is still a bounded corpus, not full RFC conformance.
+
+
+## NCA-3.0 SEGMENTATION-11 — deterministic binary64 differential
+
+- Added a deterministic xorshift64* generator with fixed seed `0x4E43415345473131`; it collects exactly 10,000 finite IEEE-754 binary64 patterns and excludes NaN/infinity from the positive corpus.
+- Python reconstructs each value from its exact 8-byte representation and serializes with pinned `rfc8785==0.1.4`. A Node runner reconstructs the same words and serializes with pinned `canonicalize@5.1.0`; Python compares the ordered canonical token arrays byte-for-byte.
+- The Python CI job now provisions Node.js 22 and the pinned Node canonicalizer so the cross-runtime comparison is performed within one job. The independent Node golden-vector job remains.
+- Test output records seed, generator, sample count, input-word SHA-256, canonical-token SHA-256, and exact-match status.
+- Protocol record: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-DETERMINISTIC-BINARY64-DIFFERENTIAL-01.md`.
+- CI result is pending; do not claim a pass until the workflow run for the current branch head is inspected.
+- This remains a bounded differential sample. The upstream 100-million-value corpus has not been run; no JCS profile freeze or production helper is authorized.
+- SEG-10, cognition/learning behavior, calibration, adjudication data, and Final Held-out remain untouched.
