@@ -1714,3 +1714,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 
 - Exact code/documentation HEAD `89c39a9ede147f39528a52d3d6bba889f3a8057a`: CI #47653571137, Python SUCCESS and Node SUCCESS. The mandatory witness-gate suite passed 8/8; independent witness receipt suite 10/10; audit export suite 4/4.
 - Additional path-safety finding: witness-gate run ID was joined to the run root before applying the lifecycle's safe-ID validator. Added early `_safe_run_id()` validation and a path-traversal regression test. This follow-up is in `e3c6aa32f3fb5e04624ad99f247734715c1b0a80`; its exact-head CI is pending.
+
+
+### Additional witness metadata binding (CI pending)
+
+- Witness gate now validates the run ID before constructing the run-directory path; a regression test rejects `../outside`.
+- Strict unseal compares event-recorded witness identity, verifier ID/source digest, custody reference, timestamp-trust label, and public-key fingerprint against values re-read from the cryptographically verified signed receipt.
+- Added a test that modifies the witness identity in the local event and recomputes the event hash; strict unseal must reject the signed-receipt mismatch.
+- Newest code/test/doc changes are not yet covered by the earlier green CI #47653571137. Latest exact-head CI must be checked.
