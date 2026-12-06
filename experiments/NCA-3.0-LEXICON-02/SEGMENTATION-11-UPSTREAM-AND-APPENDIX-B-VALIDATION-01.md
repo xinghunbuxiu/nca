@@ -42,3 +42,10 @@ The strict parser was added after the above successful two-runtime run. Its dedi
 - No profile freeze.
 - No SEG-10 ledger migration or rewrite.
 - No cognition/learning, source posterior, human adjudication, or Final Held-out data was changed or accessed.
+
+
+## 6. Strict Node ingestion result
+
+The dedicated run `47613088841` completed with both jobs SUCCESS. The Node harness rejected all seven current negative input fixtures using the duplicate-aware syntax parser plus Unicode-scalar and safe-integer checks. The Python job also remained green.
+
+This closes the current fixture-level Node duplicate-key and invalid-input check. It does not establish a general parser security proof or complete I-JSON conformance.
