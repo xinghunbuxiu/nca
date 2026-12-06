@@ -116,10 +116,82 @@ class WitnessGateTests(unittest.TestCase):
             unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public)
 
+
+    def test_two_processes_racing_to_unseal_only_release_once(self):
+        import multiprocessing
+        from segmentation11_p1_run_lifecycle import _load_events
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        ctx = multiprocessing.get_context("fork")
+        start = ctx.Event()
+        results = ctx.Queue()
+        args = {
+            "repo_root": str(Path(__file__).resolve().parents[1] / "experiments"),
+            "run_id": "gate-run",
+            "manifest_sha256": self.frozen["manifest"]["manifest_sha256"],
+            "run_root": str(self.run_root), "store": str(self.store),
+            "identity": "parallel-evaluator", "archive": str(self.archive),
+            "receipt": str(self.receipt), "signature": str(self.signature),
+            "public": str(self.public),
+        }
+        workers = [ctx.Process(target=_strict_unseal_worker, args=(args, start, results)) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        start.set()
+        outcomes = [results.get(timeout=20) for _ in workers]
+        for worker in workers:
+            worker.join(20)
+            self.assertEqual(worker.exitcode, 0)
+        self.assertEqual(sum(1 for status, _ in outcomes if status == "success"), 1, outcomes)
+        self.assertEqual(sum(1 for status, _ in outcomes if status == "rejected"), 1, outcomes)
+        events = _load_events(self.run)
+        self.assertEqual([e["event_type"] for e in events].count("EVALUATOR_UNSEALED"), 1)
+
+    def test_crash_after_witness_event_fails_closed_with_stale_lock(self):
+        from segmentation11_p1_run_lifecycle import _load_events, unseal_for_evaluator
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        lock = self.run / ".lifecycle.lock"
+        lock.write_text('{"pid":-1,"purpose":"simulated-crash"}\\n', encoding="utf-8")
+        before = [e["event_type"] for e in _load_events(self.run)]
+        self.assertEqual(before, ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
+        with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
+                                 self.store, "evaluator", self.archive, self.receipt, self.signature, self.public)
+        self.assertTrue(lock.exists(), "stale lock must be preserved, never auto-cleared")
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)], before)
+
+    def test_retry_after_unseal_event_does_not_issue_second_release(self):
+        from segmentation11_p1_run_lifecycle import _load_events
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        kwargs = ("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                  "evaluator", self.archive, self.receipt, self.signature, self.public)
+        first = unseal_for_evaluator(*kwargs)
+        self.assertEqual(first["event_type"], "EVALUATOR_UNSEALED")
+        with self.assertRaisesRegex(ValueError, "verified witness receipt event"):
+            unseal_for_evaluator(*kwargs)
+        events = _load_events(self.run)
+        self.assertEqual([e["event_type"] for e in events].count("EVALUATOR_UNSEALED"), 1)
+
     def test_witness_event_is_single_use_and_replay_rejected(self):
         record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
         with self.assertRaisesRegex(ValueError, "not-yet-unsealed"):
             record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+
+
+
+def _strict_unseal_worker(args, start_event, result_queue):
+    import sys
+    sys.path.insert(0, str(args["repo_root"]))
+    from segmentation11_p1_run_lifecycle import unseal_for_evaluator
+    start_event.wait(10)
+    try:
+        event = unseal_for_evaluator(
+            args["run_id"], args["manifest_sha256"], Path(args["run_root"]),
+            Path(args["store"]), args["identity"], Path(args["archive"]),
+            Path(args["receipt"]), Path(args["signature"]), Path(args["public"]),
+        )
+        result_queue.put(("success", event["event_type"]))
+    except Exception as exc:
+        result_queue.put(("rejected", str(exc)))
 
 
 if __name__ == "__main__":
