@@ -1460,3 +1460,25 @@ How can new SEGMENTATION-11 records be hashed consistently across low-cost distr
 
 ### Next
 Perform a branch/HEAD integrity check, then design the golden-vector corpus and exact digest envelope. Only after the protocol decisions are reviewed should the repository add isolated canonicalization code and tests. Do not touch production cognition or SEG-10 ledger code in that step.
+
+
+## 2026-12-06 — SEGMENTATION-11 golden-vector corpus seed
+
+### Work performed
+- Added provisional fixture `experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json`.
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-GOLDEN-VECTOR-CORPUS-DESIGN-01.md`.
+- Positive vectors cover empty object, boolean/null, Chinese and Unicode values, combining sequence, astral-plane character, escaping, array order, safe integers, and the UTF-16 property-key ordering edge where U+1F600 sorts before U+E000.
+- Raw-source vectors distinguish NFC/NFD and LF/CRLF exact UTF-8 byte sequences.
+- Negative vectors cover duplicate keys, non-finite numbers, lone surrogates, and unsafe integer input.
+
+### Preserved preparation error
+The first fixture commit contained several expected SHA-256 values that did not correspond to the final canonical strings/property order. This was caught during a local byte/hash recomputation. A follow-up commit corrected the current fixture. The initial incorrect commit remains in history; it is not erased. This is a fixture-preparation failure, not a model-learning result or runtime conformance result.
+
+### Status and limitations
+- Current fixture expected digests were recomputed from the exact stored canonical JSON strings, but have not yet been checked against an independent RFC 8785 implementation.
+- No Python/Node runtime comparison, canonicalizer implementation, automated tests, or CI run has occurred.
+- The corpus is a seed set, not a complete RFC 8785 conformance suite; number formatting edge cases and additional parser rejection cases remain.
+- No SEG-10 code, cognition/learning code, source posterior, human qualification data, or Final Held-out data was changed or accessed.
+
+### Next
+Verify the canonical strings and hashes against a pinned independent RFC 8785 implementation; then run a second independent runtime against the same repository-owned vectors. Preserve any mismatches as failed evidence and version any changed fixture. Only after the conformance gate passes should a digest envelope and isolated production helper be considered.
