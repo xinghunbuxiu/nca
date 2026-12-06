@@ -70,3 +70,14 @@ Not implemented:
 - integration of the anchor client into witness registration, policy advance, or evaluator unseal
 
 The test fake is a protocol test double only. Passing its tests demonstrates client-side protocol checks against that model; it does not demonstrate an independently operated trust service, production security, or distributed consensus.
+## Evaluator release must be serialized at the anchor
+
+A signed read followed by a local unseal is NOT sufficient: a remote revocation CAS could commit between the read and the local release decision. The external service must therefore expose a future atomic release-decision operation (not implemented by the current client).
+
+The required operation must atomically compare the exact anchor revision, policy sequence, and checkpoint digest; bind the run ID, frozen manifest digest, witness identity, witness key fingerprint, and decision type into an append-only decision record; and return a signed receipt containing the new anchor revision and the bound decision digest. Policy advancement/revocation CAS and release-decision append must serialize on the same service-side transaction/consensus order.
+
+Ordering semantics: if revocation commits first, the release-decision request against the old revision must conflict and unseal is denied. If the release-decision append commits first, the release is ordered before the later revocation; the signed decision receipt is durable evidence of that order. The local process must verify this receipt before the evaluator key is released. A timeout must be retried with the same idempotency key, never guessed as success or failure.
+
+Do not implement this as a time-limited client-side lease unless the service provides durable fencing tokens, expiry semantics, renewal, crash recovery, and CAS enforcement of every token. A client-held HTTP connection or local SQLite transaction does not lock the remote anchor.
+
+Until this operation exists and is integrated through the actual evaluator-key release boundary, the external anchor client is not sufficient for production unseal authorization.
