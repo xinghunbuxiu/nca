@@ -1701,3 +1701,11 @@ The signature proves possession/use of a key, not real-world witness identity. T
 #### Preserved failure — independent witness verifier CI #47650769398
 
 The first run after separating the witness verifier from the exporter failed because the new independent parser referenced the submission-ID regular expression without defining it in the witness module. Eight tests errored at that missing symbol; this was an implementation wiring defect, not a failed archive-integrity assertion. Added the explicit safe-ID expression in commit `9db02cbc0ee5343c6bc732cbaca7c233361f3fe4`. Exact-head validation for that correction is pending. The failure remains preserved.
+
+### 2026-12-06 — independent witness-side audit archive verifier
+
+Separated the witness verification path from the Intake/exporter implementation. The witness module now independently parses the ZIP and checks entry path/type safety, duplicate names, inventory membership and SHA-256/length, frozen manifest digest, event-chain hashes and lifecycle sequence, run/package/freeze bindings, each raw submission envelope and intake receipt, and the exact allowed path set. Both witness receipt creation and receipt verification use this independent parser.
+
+Added cross-check coverage against the exporter verifier and a case where an unexpected semantic path is added together with a self-consistent inventory entry. The first CI #47650769398 failed because the new module referenced the safe submission-ID regex without defining it; the fix was committed in 9db02cbc0ee5343c6bc732cbaca7c233361f3fe4. Exact-head CI #47650807940 passed Python and Node; all nine witness-specific tests passed. Failure and correction remain preserved.
+
+This is implementation independence only, not organizational independence or independent authorship: both validators remain in the same repository and share the same protocol design. A real witness should independently review or maintain its verifier and retain the verifier version/digest with the receipt. No real pilot or Final Held-out access.
