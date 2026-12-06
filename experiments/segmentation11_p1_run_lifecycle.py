@@ -114,6 +114,9 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
     events, frozen, _ = _state(run_dir)
     if frozen:
         raise ValueError("run already frozen")
+    manifest_path = run_dir / "frozen-manifest.json"
+    if manifest_path.exists() or manifest_path.is_symlink():
+        raise ValueError("orphaned frozen manifest without RUN_FROZEN event; preserve this run and open a new run")
     opened = next(e for e in events if e["event_type"] == "RUN_OPENED")
     if opened["payload"] != {"run_id": run_id, "package_sha256": package_sha256}:
         raise ValueError("run/package binding mismatch")
@@ -200,14 +203,24 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         raise ValueError("freeze event does not bind requested manifest")
     if frozen["payload"].get("manifest_file_sha256") != sha256(manifest_raw):
         raise ValueError("frozen manifest file bytes changed after freeze")
-    if manifest.get("submission_count") != len(manifest.get("submissions", [])):
+    manifest_submissions = manifest.get("submissions")
+    if not isinstance(manifest_submissions, list) or manifest.get("submission_count") != len(manifest_submissions):
         raise ValueError("frozen manifest submission count mismatch")
-    for item in manifest["submissions"]:
-        sid = item["submission_id"]
-        submission_path = intake_store / sid / "submission.json"
-        receipt_path = intake_store / sid / "receipt.json"
-        if not submission_path.exists() or not receipt_path.exists():
-            raise ValueError("frozen submission or receipt is missing")
+    if not intake_store.is_dir() or intake_store.is_symlink():
+        raise ValueError("run intake store must be an existing non-symlink directory")
+    for item in manifest_submissions:
+        if not isinstance(item, dict):
+            raise ValueError("frozen manifest submission entry must be an object")
+        sid = item.get("submission_id")
+        if not isinstance(sid, str) or not RUN_ID_RE.fullmatch(sid) or sid in {".", ".."}:
+            raise ValueError("frozen manifest contains an unsafe submission ID")
+        submission_dir = intake_store / sid
+        submission_path = submission_dir / "submission.json"
+        receipt_path = submission_dir / "receipt.json"
+        if submission_dir.is_symlink() or not submission_dir.is_dir():
+            raise ValueError("frozen submission directory is missing or not a regular directory")
+        if submission_path.is_symlink() or receipt_path.is_symlink() or not submission_path.is_file() or not receipt_path.is_file():
+            raise ValueError("frozen submission or receipt is missing or not a regular file")
         if sha256(submission_path.read_bytes()) != item["raw_submission_sha256"]:
             raise ValueError("frozen submission changed after freeze")
         if sha256(receipt_path.read_bytes()) != item["receipt_sha256"]:
