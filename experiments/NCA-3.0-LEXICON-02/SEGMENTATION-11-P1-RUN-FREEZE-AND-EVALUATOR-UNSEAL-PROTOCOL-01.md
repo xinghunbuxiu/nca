@@ -56,3 +56,43 @@ sha256sum /secure/exports/<RUN_ID>-audit.zip
 The bundle contains exact frozen-manifest and event-ledger bytes plus each frozen raw submission and intake receipt. Its inventory records each entry path, byte length, and SHA-256. The verifier checks ZIP path/type safety, duplicate names, exact inventory membership, entry digests, the event hash chain, manifest canonical digest, freeze-event binding, and submission/receipt bindings. Export accepts only the lifecycle state OPENED→FROZEN; perform it before unseal.
 
 The bundle intentionally excludes the evaluator answer key, candidate identity mapping, evaluator identity, and private source metadata. Preserve the resulting archive SHA-256 and event-chain head with an independent witness outside the Intake host. The inventory is not signed; hashes are not authenticity, secrecy, trusted time, or WORM storage. A compromised host can fabricate a self-consistent bundle before export. This mechanism is an offline integrity/transport aid, not a secure custody boundary.
+
+
+## Independent witness receipt (signed; prototype implementation)
+
+The witness must receive the audit ZIP on a machine/account independent of the Intake host. The witness first runs the offline archive verifier, then signs a receipt with a witness-controlled RSA private key. The private key must never be stored in this repository, the candidate package, or the Intake host.
+
+One-time key setup on the witness machine (protect and back up the private key under the witness organization's key-management policy):
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out witness-private.pem
+chmod 600 witness-private.pem
+openssl pkey -in witness-private.pem -pubout -out witness-public.pem
+```
+
+Receive the ZIP and verify it before signing:
+
+```bash
+python experiments/segmentation11_p1_audit_export.py verify --archive RUN-audit.zip
+python experiments/segmentation11_p1_witness_receipt.py create \
+  --archive RUN-audit.zip \
+  --witness-identity "witness-organization-or-role" \
+  --custody-reference "offline-vault:case-reference" \
+  --private-key witness-private.pem \
+  --receipt RUN-witness-receipt.json \
+  --signature RUN-witness-receipt.sig
+```
+
+A verifier with the independently trusted public key checks the signature and all archive bindings:
+
+```bash
+python experiments/segmentation11_p1_witness_receipt.py verify \
+  --archive RUN-audit.zip \
+  --receipt RUN-witness-receipt.json \
+  --signature RUN-witness-receipt.sig \
+  --public-key witness-public.pem
+```
+
+Preserve the ZIP, receipt, detached signature, and public-key fingerprint in separate custody locations. Establish the public-key fingerprint through an authenticated channel independent of the archive; otherwise an attacker could substitute both key and signature. The signature authenticates that the holder of the corresponding private key signed the receipt; the human/organization identity is only as trustworthy as the external key-to-identity binding and operational separation.
+
+The receipt binds run ID, archive byte length and SHA-256, frozen-manifest digest, event-chain head, witness identity label, public-key fingerprint, custody reference, and a host-reported UTC time. The timestamp is explicitly not a trusted timestamp. A custody reference is an operator-supplied locator, not proof that the referenced medium/vault exists or is immutable. This prototype does not implement key revocation, HSM integration, trusted timestamping, remote storage, WORM, or witness identity provisioning. OpenSSL CLI is required. The private key must remain outside all candidate and Intake access domains.
