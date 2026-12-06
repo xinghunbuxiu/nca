@@ -50,6 +50,8 @@ jobs:
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_trust_policy.py" -v
       - name: Run SEG-11 P1 transactional monotonic policy checkpoint tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_monotonic_policy_store.py" -v
+      - name: Run SEG-11 P1 signed external monotonic anchor protocol tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_external_monotonic_anchor.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
