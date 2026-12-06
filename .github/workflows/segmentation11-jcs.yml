@@ -20,9 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install pinned Python JCS implementation
-        run: python -m pip install rfc8785==0.1.4
-      - name: Run Python golden-vector and strict-ingestion tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned cross-runtime JCS implementations
+        run: |
+          python -m pip install rfc8785==0.1.4
+          npm install --no-save --package-lock=false canonicalize@5.1.0
+      - name: Run Python golden-vector, strict-ingestion, and cross-runtime tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_jcs_vectors.py" -v
 
   node-reference:
