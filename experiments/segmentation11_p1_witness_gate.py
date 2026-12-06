@@ -15,7 +15,7 @@ def _digest_file(path: Path, label: str) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
+def record_witness_receipt_legacy(run_id: str, archive: Path, receipt_path: Path,
                            signature_path: Path, public_key: Path, root: Path,
                            expected_public_key_sha256: str | None = None,
                            *, trust_policy_path: Path | None = None,
@@ -95,3 +95,27 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
         event = _append_event(run_dir, "WITNESS_RECEIPT_VERIFIED", payload)
         return {"ok": True, "event": event, "witness_verification": verified,
                 "receipt_sha256": receipt_digest, "signature_sha256": signature_digest}
+
+
+def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
+                           signature_path: Path, public_key: Path, root: Path,
+                           expected_public_key_sha256: str,
+                           *, trust_policy_path: Path,
+                           trust_policy_signature_path: Path,
+                           trust_root_public_key: Path,
+                           expected_trust_root_public_key_sha256: str,
+                           expected_trust_policy_sha256: str,
+                           expected_trust_policy_generation: int,
+                           expected_trust_policy_sequence: int) -> dict:
+    """Formal API: independently anchored Trust Policy is mandatory."""
+    return record_witness_receipt_legacy(
+        run_id, archive, receipt_path, signature_path, public_key, root,
+        expected_public_key_sha256,
+        trust_policy_path=trust_policy_path,
+        trust_policy_signature_path=trust_policy_signature_path,
+        trust_root_public_key=trust_root_public_key,
+        expected_trust_root_public_key_sha256=expected_trust_root_public_key_sha256,
+        expected_trust_policy_sha256=expected_trust_policy_sha256,
+        expected_trust_policy_generation=expected_trust_policy_generation,
+        expected_trust_policy_sequence=expected_trust_policy_sequence,
+    )
