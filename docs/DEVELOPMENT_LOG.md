@@ -1883,3 +1883,14 @@ Important scope boundary: this is an isolated protocol primitive. It is not yet 
 - Failed intermediate runs are retained as experimental evidence: #47664713531 exposed three test-routing mistakes after the first API split; #47664834889 exposed one incorrectly constructed omission regression. These were test migration defects, not hidden or discarded. Corrected test routing and reran the exact branch head successfully.
 - Remaining limitation: explicitly named legacy Python functions remain callable by code that deliberately imports them. They are retained only for synthetic/historical reproducibility and must not be used for a real pilot. Python naming is not a security sandbox. A future pilot needs a separate operational boundary for evaluator credentials and policy distribution.
 - No authenticated policy distribution service, monotonic remote state, root-key rotation ceremony, HSM custody, independent witness organization, real witness identity, real corpus, human candidate, qualification threshold, or Final Held-out access is claimed.
+
+
+## SEG-11 P1 — Trust-policy mutation and rotation hardening
+
+- `verify_trust_policy()` now re-reads the exact policy bytes, detached signature bytes, and trust-root public-key fingerprint after cryptographic verification. If any artifact changed during verification, it fails closed before returning an authorization-capable policy result.
+- Added adversarial test that mutates the policy file immediately after successful detached-signature verification but before verifier completion; the final consistency check detects the mutation and rejects it.
+- Added witness-key rotation test: after the signed policy advances sequence and replaces the identity's key fingerprint, the old identity/key pair is denied for new release while the new pair is accepted.
+- Added trust-root rotation test: a policy signed by the replacement root is accepted only when the replacement root fingerprint is supplied through the independent pin; the previous root pin is rejected.
+- Existing replay/rollback, digest pin, generation/sequence, root pin, signature tampering, duplicate identity/key, and revocation tests remain active.
+- Code commit `cffbb9dbda4bb1357cb968f9dcb40a86646c5c00`; test commit `99940dc9f918568b49ee0ef70e23e85dc9b51702`. Exact-head Push CI #47665145697 (run 266): Python SUCCESS and Node SUCCESS; trust-policy suite ran 13 tests, all passed.
+- Important boundary: the before/after artifact check detects mutation during the verification window but is not an atomic filesystem snapshot and cannot eliminate a privileged writer's race after the final read. It is not a distributed monotonic state service. External authenticated pins and operational policy custody remain necessary.
