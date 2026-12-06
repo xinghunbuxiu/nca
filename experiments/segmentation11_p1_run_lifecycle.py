@@ -274,6 +274,9 @@ def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root
     run_dir = root / run_id
     with lifecycle_lock(run_dir):
         events, frozen, unsealed = _state(run_dir)
+        if len(events) == 1:
+            # Preserve the historical, precise pre-freeze diagnostic.
+            return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
         if len(events) != 2 or events[-1].get("event_type") != "RUN_FROZEN":
             raise ValueError("legacy unseal is permitted only for an unwitnessed historical run")
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
