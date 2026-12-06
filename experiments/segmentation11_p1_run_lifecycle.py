@@ -324,11 +324,14 @@ def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root
 
 def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
                           evaluator_identity: str, archive: Path, witness_receipt: Path,
-                          witness_signature: Path, witness_public_key: Path) -> dict:
+                          witness_signature: Path, witness_public_key: Path,
+                          expected_witness_public_key_sha256: str | None = None) -> dict:
     """Strict P1 unseal: re-verifies signed witness artifacts at the point of evaluator release."""
     _safe_run_id(run_id)
     # Local import avoids a module cycle: the gate itself uses lifecycle primitives.
-    from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive
+    from segmentation11_p1_witness_receipt import (
+        verify_receipt, verify_witness_archive, require_independently_pinned_fingerprint,
+    )
     run_dir = root / run_id
     with lifecycle_lock(run_dir):
         events, frozen, unsealed = _state(run_dir)
@@ -344,6 +347,7 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
                 raise ValueError(label + " must be a regular non-symlink file")
         checked = verify_witness_archive(archive)
         verified = verify_receipt(archive, witness_receipt, witness_signature, witness_public_key)
+        require_independently_pinned_fingerprint(verified, expected_witness_public_key_sha256)
         actual_digests = {
             "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "receipt_sha256": hashlib.sha256(witness_receipt.read_bytes()).hexdigest(),
@@ -394,6 +398,8 @@ def main() -> None:
     un.add_argument("--witness-receipt", required=True, type=Path)
     un.add_argument("--witness-signature", required=True, type=Path)
     un.add_argument("--witness-public-key", required=True, type=Path)
+    un.add_argument("--expected-witness-public-key-sha256", required=True,
+                    help="Fingerprint obtained from an independently authenticated trust channel")
     args = parser.parse_args()
     if args.command == "open":
         result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
@@ -402,10 +408,11 @@ def main() -> None:
     else:
         from segmentation11_p1_witness_gate import record_witness_receipt
         record_witness_receipt(args.run_id, args.archive, args.witness_receipt, args.witness_signature,
-                              args.witness_public_key, args.root)
+                              args.witness_public_key, args.root, args.expected_witness_public_key_sha256)
         result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store,
                                       args.evaluator_identity, args.archive, args.witness_receipt,
-                                      args.witness_signature, args.witness_public_key)
+                                      args.witness_signature, args.witness_public_key,
+                                      args.expected_witness_public_key_sha256)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
