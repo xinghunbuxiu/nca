@@ -1696,3 +1696,8 @@ A new signature mutation test exposed a genuine issue in CI #47650191247: OpenSS
 Exact-head CI #47650377083 at `4b7b9919d07476860080806056b78993c889b72d` passed both Python and Node jobs. The witness-specific module passed 7/7 tests: archive substitution, receipt mutation, same output path, signature mutation, signed round trip, symlink output protection, and wrong public key. All earlier failed runs remain recorded; they are not overwritten.
 
 The signature proves possession/use of a key, not real-world witness identity. The public-key fingerprint must be authenticated out of band. Timestamp remains witness-host-reported, custody reference is not proof of WORM, and no HSM, key revocation, trusted timestamp authority, or remote witness identity service exists. No real pilot or Final Held-out access.
+
+
+#### Preserved failure — independent witness verifier CI #47650769398
+
+The first run after separating the witness verifier from the exporter failed because the new independent parser referenced the submission-ID regular expression without defining it in the witness module. Eight tests errored at that missing symbol; this was an implementation wiring defect, not a failed archive-integrity assertion. Added the explicit safe-ID expression in commit `9db02cbc0ee5343c6bc732cbaca7c233361f3fe4`. Exact-head validation for that correction is pending. The failure remains preserved.
