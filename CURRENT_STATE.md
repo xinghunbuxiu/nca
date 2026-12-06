@@ -1879,12 +1879,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - [x] Caller-supplied `{"ok": true}` dictionaries are no longer accepted by the public store methods.
 - [x] Synthetic state-machine tests are routed through explicitly private verified-fixture helpers.
 - [x] Regression tests cover public API argument rejection and invalid signed artifacts.
-- [ ] Exact-head CI for the final test commit.
-- [ ] Hold a transactional policy-head lease through the full witness evaluator-release decision.
-- [ ] Integrate the monotonic checkpoint into formal witness record and evaluator unseal.
+- [x] Exact-head CI for the final implementation/test commit.
+- [x] Hold a transactional policy-head lease through the full witness evaluator-release decision.
+- [x] Integrate the monotonic checkpoint into formal witness record and evaluator unseal.
 - [ ] Replace local SQLite with an independently authenticated monotonic service before any real pilot.
 
-Current code commits: `05bbb7be43dba3bda6023fdde51c49fbac14cfd9`, `6118047f8b66fff966daeff8d9f3242b45ca6b51`, and `8949fb76c16e0aa3f070b1b5b88f72c4fc1259d6`. The first code commit's CI run #47667894996 had a successful Node job while Python was still running at the last check; the final test head has no confirmed exact-head CI result yet. This stage is not marked complete.
+Implementation commits include store lease `02cc6c13359e97c0a88ebc380d3e598ede8e1f42`, lease tests `f7e0a0967bf505775c181ae1610f85d91b6ecdd5`, formal witness integration `409de266e64f1a75d74d955902b0d3898bd21581`, formal unseal integration `da11f3d4ec7f73ee248d7b536f6d4a2287809ceb`, and exact-head test commit `2b499161783906418ca4296e4f10d8a43b9f3b1f`. Push CI #47668826874 (run 290) passed Python and Node. The SQLite adapter remains a local reference implementation, not a production or remote monotonic service.
 
 
 
