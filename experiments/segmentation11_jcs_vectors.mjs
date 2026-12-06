@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import canonicalize from "canonicalize";
 
-const fixturePath = new URL("../fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json", import.meta.url);
+const fixturePath = new URL("./NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
 let positiveCount = 0;
