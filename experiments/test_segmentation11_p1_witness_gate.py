@@ -225,6 +225,7 @@ class WitnessGateTests(unittest.TestCase):
 
     def _signed_policy_kwargs(self, status="ACTIVE", sequence=1):
         from segmentation11_p1_witness_trust_policy import _canonical, _sha, public_key_fingerprint
+        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
         root_private, root_public = self.root / "trust-root-private.pem", self.root / "trust-root-public.pem"
         if not root_private.exists():
             subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
@@ -234,26 +235,72 @@ class WitnessGateTests(unittest.TestCase):
                             "-out", str(root_public)], check=True,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         policy_path, signature_path = self.root / "trust-policy.json", self.root / "trust-policy.sig"
-        policy = {"schema": "NCA-SEG11-P1-WITNESS-TRUST-POLICY-01",
-                  "generation": 1, "sequence": sequence,
-                  "witnesses": [{"identity": "witness-gate-test",
-                                 "public_key_sha256": self.public_fingerprint,
-                                 "status": status}]}
-        raw = _canonical(policy) + b"\n"
-        policy_path.write_bytes(raw)
         unsigned = self.root / "trust-policy-unsigned.json"
-        unsigned.write_bytes(raw)
-        subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(root_private),
-                        "-out", str(signature_path), str(unsigned)],
-                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        def write_signed_policy(policy_status, policy_sequence):
+            policy = {"schema": "NCA-SEG11-P1-WITNESS-TRUST-POLICY-01",
+                      "generation": 1, "sequence": policy_sequence,
+                      "witnesses": [{"identity": "witness-gate-test",
+                                     "public_key_sha256": self.public_fingerprint,
+                                     "status": policy_status}]}
+            raw = _canonical(policy) + b"\\n"
+            policy_path.write_bytes(raw)
+            unsigned.write_bytes(raw)
+            subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(root_private),
+                            "-out", str(signature_path), str(unsigned)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            return raw
+
+        database = self.root / "monotonic-policy.sqlite3"
+        policy_store = MonotonicPolicyStore(database)
+        root_fingerprint = public_key_fingerprint(root_public)
+        if not database.exists():
+            if sequence == 2:
+                bootstrap = write_signed_policy("ACTIVE", 1)
+                policy_store.initialize(
+                    policy_path, signature_path, root_public,
+                    expected_root_public_key_sha256=root_fingerprint,
+                    expected_policy_sha256=_sha(bootstrap),
+                    expected_generation=1, expected_sequence=1)
+                current_checkpoint = policy_store.read(
+                    expected_checkpoint_sha256=policy_store._verify_ledger(
+                        policy_store._connect())["checkpoint_sha256"])
+            else:
+                current_checkpoint = None
+        else:
+            current_checkpoint = None
+
+        raw = write_signed_policy(status, sequence)
+        if not database.exists():
+            raise AssertionError("monotonic policy store initialization failed")
+        current = policy_store.read(
+            expected_checkpoint_sha256=self._policy_checkpoint_sha256)
+        if sequence == 1 and current["sequence"] == 1:
+            checkpoint = current["checkpoint_sha256"]
+        elif sequence == 2 and current["sequence"] == 1:
+            advanced = policy_store.advance(
+                policy_path, signature_path, root_public,
+                expected_root_public_key_sha256=root_fingerprint,
+                expected_policy_sha256=_sha(raw), expected_generation=1,
+                expected_sequence=2, expected_current_sequence=1,
+                expected_current_policy_sha256=current["policy_sha256"],
+                expected_checkpoint_sha256=current["checkpoint_sha256"])
+            checkpoint = advanced["checkpoint_sha256"]
+        elif sequence == 2 and current["sequence"] == 2:
+            checkpoint = current["checkpoint_sha256"]
+        else:
+            raise AssertionError("unexpected policy checkpoint sequence")
+        self._policy_checkpoint_sha256 = checkpoint
         return {
             "trust_policy_path": policy_path,
             "trust_policy_signature_path": signature_path,
             "trust_root_public_key": root_public,
-            "expected_trust_root_public_key_sha256": public_key_fingerprint(root_public),
+            "expected_trust_root_public_key_sha256": root_fingerprint,
             "expected_trust_policy_sha256": _sha(raw),
             "expected_trust_policy_generation": 1,
             "expected_trust_policy_sequence": sequence,
+            "policy_checkpoint_database": database,
+            "expected_policy_checkpoint_sha256": checkpoint,
         }
 
     def test_signed_trust_policy_is_recorded_and_rechecked_at_unseal(self):
