@@ -311,17 +311,8 @@ def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root
 
 def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
     """Historical compatibility path only; never use for a new P1 pilot."""
-    if (policy_checkpoint_database is None) != (expected_policy_checkpoint_sha256 is None):
-        raise ValueError("policy checkpoint database and independent checkpoint pin are required together")
-    if policy_checkpoint_database is not None:
-        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
-        lease = MonotonicPolicyStore(policy_checkpoint_database).head_lease(
-            expected_checkpoint_sha256=expected_policy_checkpoint_sha256)
-    else:
-        lease = nullcontext(None)
     run_dir = root / run_id
-    # Lock order is always run lifecycle lock, then the shared policy-head lease.
-    with lifecycle_lock(run_dir), lease as policy_head:
+    with lifecycle_lock(run_dir):
         events, frozen, unsealed = _state(run_dir)
         if len(events) == 1:
             # Preserve the historical, precise pre-freeze diagnostic.
@@ -350,8 +341,17 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
     from segmentation11_p1_witness_receipt import (
         verify_receipt, verify_witness_archive, require_independently_pinned_fingerprint,
     )
+    if (policy_checkpoint_database is None) != (expected_policy_checkpoint_sha256 is None):
+        raise ValueError("policy checkpoint database and independent checkpoint pin are required together")
+    if policy_checkpoint_database is not None:
+        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
+        lease = MonotonicPolicyStore(policy_checkpoint_database).head_lease(
+            expected_checkpoint_sha256=expected_policy_checkpoint_sha256)
+    else:
+        lease = nullcontext(None)
     run_dir = root / run_id
-    with lifecycle_lock(run_dir):
+    # Lock order is always run lifecycle lock, then the shared policy-head lease.
+    with lifecycle_lock(run_dir), lease as policy_head:
         events, frozen, unsealed = _state(run_dir)
         kinds = [event.get("event_type") for event in events]
         if kinds != ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"]:
