@@ -1552,3 +1552,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact-head CI run [47631467402](https://github.com/xinghunbuxiu/nca/actions/runs/47631467402), SHA `18320922d97550657ba2feb2eb160d2a0e821827`: Python and Node jobs both SUCCESS; Python evaluator adversarial test step SUCCESS.
 - This validates evaluator behavior against the nine synthetic fixtures only. No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access. Candidate qualification remains NOT_ASSIGNED.
 - Previous pending notes are retained as historical state entries; this later entry records their subsequent validation.
+
+
+## SEGMENTATION-11 — P1 candidate package / sealed answer-key isolation
+
+- Added `experiments/segmentation11_p1_package.py`: builds two distinct artifacts from the synthetic fixture manifest. Candidate-visible package contains task ID, language, exact source, source digest, excerpt, excerpt digest, coordinate system, and FULL_SOURCE context policy; it omits expected offsets and occurrence class.
+- Evaluator-only answer key contains the independently recomputed class and offsets and binds to the candidate package digest. The package digest uses explicitly named local canonical-JSON SHA-256 profile `NCA-SEG11-P1-CANONICAL-JSON-SHA256-01`; it is not JCS, not a digital signature, and not an authenticity/trust anchor.
+- Added `experiments/segmentation11_p1_package_evaluator.py`: verifies package digest, answer-key binding, task identity/order, exact source/excerpt digests, and recomputes every answer before evaluating submission schema v02.
+- Added `experiments/test_segmentation11_p1_package_isolation.py`: verifies no answer leakage in public package, all nine correct cases, package mutation, answer-key mismatch/tampering, cross-package submission, and duplicate task IDs.
+- Exact-head CI run [47638575774](https://github.com/xinghunbuxiu/nca/actions/runs/47638575774), SHA `27f8c4c9fa0563ab227847ab754a94b1cce98f3e`: Python and Node jobs SUCCESS; P1 package-isolation adversarial tests SUCCESS.
+- This is an artifact-separation and integrity-binding implementation on nine synthetic fixtures only. It does not provide access control or prevent a person with repository access from reading a generated key. The operational blind workflow still needs separate custody/storage, authorized evaluator access, immutable submission intake, and audit controls.
+- No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
