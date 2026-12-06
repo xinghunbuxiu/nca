@@ -39,7 +39,8 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store, "evaluator")
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
 
     def test_verified_witness_event_is_mandatory_precondition(self):
         recorded = record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
