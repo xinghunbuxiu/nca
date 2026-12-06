@@ -11,7 +11,7 @@ from generate_segmentation11_p1_fixtures import build as build_fixture_manifest
 from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept, SUBMISSION_SCHEMA
 from segmentation11_p1_run_lifecycle import (
-    initialize_run, freeze_run, unseal_for_evaluator, assert_intake_open,
+    initialize_run, freeze_run, unseal_for_evaluator_legacy, assert_intake_open,
     _load_events, lifecycle_lock,
 )
 
@@ -44,7 +44,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             item = frozen["manifest"]["submissions"][0]
             self.assertEqual(item["submission_id"], "candidate-01")
             self.assertEqual(item["raw_submission_sha256"], frozen["manifest"]["submissions"][0]["raw_submission_sha256"])
-            event = unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+            event = unseal_for_evaluator_legacy("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
             self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
             self.assertEqual([e["event_type"] for e in _load_events(run)], ["RUN_OPENED", "RUN_FROZEN", "EVALUATOR_UNSEALED"])
 
@@ -68,7 +68,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             run_root = Path(td) / "runs"
             initialize_run("pilot-01", self.package["package_sha256"], run_root)
             with self.assertRaisesRegex(ValueError, "before freeze"):
-                unseal_for_evaluator("pilot-01", "0" * 64, run_root, Path(td) / "intake", "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", "0" * 64, run_root, Path(td) / "intake", "evaluator-A")
 
     def test_submission_mutation_after_freeze_blocks_unseal(self):
         with tempfile.TemporaryDirectory() as td:
@@ -77,7 +77,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
             (intake / "candidate-01" / "submission.json").write_bytes(self.submission("tampered"))
             with self.assertRaisesRegex(ValueError, "changed after freeze"):
-                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
 
     def test_receipt_mutation_after_freeze_blocks_unseal(self):
         with tempfile.TemporaryDirectory() as td:
@@ -87,7 +87,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             receipt = intake / "candidate-01" / "receipt.json"
             receipt.write_text(receipt.read_text() + " ", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "receipt changed"):
-                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
 
     def test_wrong_run_package_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
@@ -142,7 +142,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             manifest_path = run_root / "pilot-01" / "frozen-manifest.json"
             manifest_path.write_bytes(manifest_path.read_bytes() + b" ")
             with self.assertRaisesRegex(ValueError, "file bytes changed"):
-                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
 
     def test_unknown_lifecycle_transition_is_rejected(self):
         from segmentation11_p1_run_lifecycle import canonical_bytes, sha256, _state
@@ -184,7 +184,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             submission_path.unlink()
             submission_path.symlink_to(outside)
             with self.assertRaisesRegex(ValueError, "not a regular file"):
-                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
 
     def test_unseal_rejects_unsafe_manifest_submission_id(self):
         with tempfile.TemporaryDirectory() as td:
@@ -207,7 +207,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             events[1]["event_sha256"] = sha256(canonical_bytes(event_core))
             events_path.write_bytes(canonical_bytes(events[0]) + b"\n" + canonical_bytes(events[1]) + b"\n")
             with self.assertRaisesRegex(ValueError, "unsafe submission ID"):
-                unseal_for_evaluator("pilot-01", manifest["manifest_sha256"], run_root, intake, "evaluator-A")
+                unseal_for_evaluator_legacy("pilot-01", manifest["manifest_sha256"], run_root, intake, "evaluator-A")
 
 
     def test_freeze_fails_closed_when_lifecycle_lock_is_held(self):
