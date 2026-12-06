@@ -50,7 +50,7 @@ def public_key_fingerprint(public_key: Path) -> str:
 def _rsa_signature_length(public_key: Path) -> int:
     output = _openssl("rsa", "-pubin", "-in", str(public_key),
                        "-modulus", "-noout").stdout.decode("ascii", "strict")
-    match = re.fullmatch(r"Modulus=([0-9A-Fa-f]+)\\s*", output)
+    match = re.fullmatch(r"Modulus=([0-9A-Fa-f]+)\s*", output)
     if not match:
         raise ValueError("trust root must be an RSA public key")
     modulus = match.group(1)
@@ -103,7 +103,7 @@ def verify_trust_policy(policy_path: Path, signature_path: Path,
         policy = json.loads(raw.decode("utf-8", "strict"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("trust policy is not valid UTF-8 JSON") from exc
-    if not isinstance(policy, dict) or raw != _canonical(policy) + b"\\n":
+    if not isinstance(policy, dict) or raw != _canonical(policy) + b"\n":
         raise ValueError("trust policy must use canonical JSON encoding with one trailing newline")
     if set(policy) != {"schema", "generation", "sequence", "witnesses"}:
         raise ValueError("trust policy has missing or unknown top-level fields")
