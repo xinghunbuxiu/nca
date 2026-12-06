@@ -16,6 +16,16 @@ from pathlib import Path
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 
 
+def _fsync_directory(path: Path) -> None:
+    """Persist directory-entry changes on supported local POSIX filesystems."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    fd = os.open(path, flags)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 @contextmanager
 def lifecycle_lock(run_dir: Path):
     """Exclusive cross-process lock for intake/freeze on one local filesystem.
@@ -35,10 +45,12 @@ def lifecycle_lock(run_dir: Path):
             handle.write(json.dumps({"pid": os.getpid(), "purpose": "SEG11_P1_INTAKE_FREEZE_EXCLUSION"}, sort_keys=True) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
+        _fsync_directory(run_dir)
         yield
     finally:
         try:
             lock_path.unlink()
+            _fsync_directory(run_dir)
         except FileNotFoundError:
             pass
 
@@ -105,6 +117,7 @@ def initialize_run(run_id: str, package_sha256: str, root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     run_dir = root / run_id
     run_dir.mkdir(mode=0o700)
+    _fsync_directory(root)
     _append_event(run_dir, "RUN_OPENED", {"run_id": run_id, "package_sha256": package_sha256})
     return run_dir
 
