@@ -40,11 +40,11 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_unsafe_run_id_rejected_before_path_resolution(self):
         with self.assertRaisesRegex(ValueError, "safe non-empty identifier"):
-            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+            record_witness_receipt_legacy("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
 
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_verified_witness_event_is_mandatory_precondition(self):
@@ -281,7 +281,7 @@ class WitnessGateTests(unittest.TestCase):
 def _strict_unseal_worker(args, start_event, result_queue):
     import sys
     sys.path.insert(0, str(args["repo_root"]))
-    from segmentation11_p1_run_lifecycle import unseal_for_evaluator
+    from segmentation11_p1_run_lifecycle import unseal_for_evaluator_witness_legacy
     start_event.wait(10)
     try:
         event = unseal_for_evaluator(
