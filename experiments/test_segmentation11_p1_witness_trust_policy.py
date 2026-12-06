@@ -37,7 +37,7 @@ class WitnessTrustPolicyTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _write_signed_policy(self, policy):
-        raw = _canonical(policy) + b"\\n"
+        raw = _canonical(policy) + b"\n"
         self.policy_path.write_bytes(raw)
         unsigned = self.root / "unsigned-policy.json"
         unsigned.write_bytes(raw)
