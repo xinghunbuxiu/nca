@@ -37,6 +37,10 @@ class WitnessGateTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_unsafe_run_id_rejected_before_path_resolution(self):
+        with self.assertRaisesRegex(ValueError, "safe non-empty identifier"):
+            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root)
+
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
             unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
