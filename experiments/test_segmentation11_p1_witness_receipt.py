@@ -76,4 +76,32 @@ class WitnessReceiptTests(unittest.TestCase):
   subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(other_private)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
   subprocess.run(["openssl","pkey","-in",str(other_private),"-pubout","-out",str(other_public)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
   with self.assertRaisesRegex(ValueError,"fingerprint mismatch"): verify_receipt(self.archive,self.receipt,self.signature,other_public)
+
+ def test_receipt_creation_fsyncs_both_artifacts_and_directories(self):
+  from unittest.mock import patch
+  files=[]; directories=[]
+  real_file=witness_module._fsync_file; real_directory=witness_module._fsync_directory
+  def track_file(path):
+   files.append(Path(path)); return real_file(path)
+  def track_directory(path):
+   directories.append(Path(path)); return real_directory(path)
+  with patch.object(witness_module,"_fsync_file",side_effect=track_file), patch.object(witness_module,"_fsync_directory",side_effect=track_directory):
+   self.sign()
+  self.assertIn(self.receipt,files); self.assertIn(self.signature,files)
+  self.assertIn(self.root,directories)
+
+ def test_signature_fsync_failure_preserves_receipt_and_signature(self):
+  from unittest.mock import patch
+  real_file=witness_module._fsync_file
+  def fail_signature(path):
+   if Path(path)==self.signature: raise OSError("injected signature fsync failure")
+   return real_file(path)
+  with patch.object(witness_module,"_fsync_file",side_effect=fail_signature):
+   with self.assertRaisesRegex(OSError,"signature fsync failure"):
+    self.sign()
+  self.assertTrue(self.receipt.is_file())
+  self.assertTrue(self.signature.is_file())
+  with self.assertRaises(FileExistsError):
+   self.sign()
+
 if __name__=="__main__": unittest.main()
