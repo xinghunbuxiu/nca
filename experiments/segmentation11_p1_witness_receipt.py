@@ -29,7 +29,7 @@ def public_key_fingerprint(public_key: Path) -> str:
 
 def rsa_signature_length(public_key: Path) -> int:
     result=openssl("rsa","-pubin","-in",str(public_key),"-modulus","-noout")
-    match=re.fullmatch(r"Modulus=([0-9A-Fa-f]+)\\s*",result.stdout.decode("ascii","strict"))
+    match=re.fullmatch(r"Modulus=([0-9A-Fa-f]+)\s*",result.stdout.decode("ascii","strict"))
     if not match:
         raise ValueError("witness public key must be an RSA key")
     modulus=match.group(1)
