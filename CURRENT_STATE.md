@@ -1521,3 +1521,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Recommends separate P0/P1 anchored and P2/P3 descriptive tracks; no pooled accuracy score, threshold, sample size, human data, or qualification assignment.
 - Pilot remains design-only/EXPLORATORY_ONLY until sampling frame, source-family clustering, access controls, and precision/power plan are frozen.
 - No SEG-10, SEG-06, production cognition/learning, or Final Held-out changes/access.
+
+
+## SEGMENTATION-11 — P1 sampling and corpus governance proposal
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-P1-SAMPLING-AND-CORPUS-GOVERNANCE-PROPOSAL-01.md` as a PROPOSAL ONLY; no corpus was acquired and no rights review or human evaluation was performed.
+- Proposes a bounded Simplified Chinese + English exploratory scope, analyzed separately, with informational and public-domain literary prose as separate candidate strata. These are recommendations, not frozen decisions.
+- Defines source artifact / source family / item hierarchy; family-level clustering; conservative treatment of probable duplicates and UNKNOWN lineage; exact-byte digests; strict UTF-8 decoding; no Unicode or newline normalization; Unicode code-point offsets.
+- Defines license/permission eligibility, source provenance metadata, deterministic unique/repeated/absent excerpt generation, context-window restrictions, blinding, custody manifests, and reporting fields.
+- Leaves language/genre approval, license policy, family-similarity method, per-family item cap, source-size/window fallback, pilot budget/stopping rule, and evaluator separation OPEN for a later versioned approval.
+- No performance threshold, sample size, qualification result, SEG-10 mutation, SEG-06 update, production cognition/learning change, or Final Held-out access.
