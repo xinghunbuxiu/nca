@@ -52,6 +52,20 @@ class AnchorTransport(Protocol):
         """
         ...
 
+    def append_release_decision(
+        self, *, expected_revision: int, expected_sequence: int,
+        expected_checkpoint_sha256: str, run_id: str,
+        frozen_manifest_sha256: str, witness_identity: str,
+        witness_key_sha256: str, decision_type: str, operation_id: str,
+    ) -> tuple[bytes, bytes]:
+        """Append a release decision in the same serialization order as policy CAS.
+
+        The service MUST validate witness ACTIVE status from its authoritative,
+        signature-verified policy state and serialize this append with policy
+        CAS in the same durable transaction/consensus order.
+        """
+        ...
+
 
 @dataclass(frozen=True)
 class AnchorState:
@@ -329,6 +343,20 @@ class ExternalReleaseDecisionClient:
                 expected_revision + 1, expected_sequence, expected_checkpoint_sha256):
             raise AnchorError("committed release decision is not bound to the expected anchor head")
         _require_digest(value["decision_sha256"], "release decision digest")
+        decision_body = {
+            "anchor_id": value["anchor_id"],
+            "revision": value["revision"],
+            "sequence": value["sequence"],
+            "checkpoint_sha256": value["checkpoint_sha256"],
+            "operation_id": value["operation_id"],
+            "run_id": value["run_id"],
+            "frozen_manifest_sha256": value["frozen_manifest_sha256"],
+            "witness_identity": value["witness_identity"],
+            "witness_key_sha256": value["witness_key_sha256"],
+            "decision_type": value["decision_type"],
+        }
+        if _sha(_canonical(decision_body)) != value["decision_sha256"]:
+            raise AnchorError("release decision digest does not match receipt contents")
         return ReleaseDecisionReceipt(
             value["anchor_id"], value["revision"], value["sequence"],
             value["checkpoint_sha256"], value["status"], value["operation_id"],
