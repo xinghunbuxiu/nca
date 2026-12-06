@@ -1584,3 +1584,5 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Protocol note: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-P1-RUN-FREEZE-AND-EVALUATOR-UNSEAL-PROTOCOL-01.md`.
 - Limits: single-writer local-filesystem prototype; no cross-process intake/freeze lock, secure custody, WORM storage, trusted timestamp, authenticated identity, signature, or independent audit. Hashes are not authenticity or secrecy. The answer key remains out-of-band.
 - Exact-head CI result pending. No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
+
+- Exact-head validation: HEAD `5eb4ced0cb3b756bf1e3ce2848f3dfbe67dfcf27`, Push CI run [47639315596](https://github.com/xinghunbuxiu/nca/actions/runs/47639315596) completed SUCCESS; Python and Node jobs SUCCESS. The new run-lifecycle adversarial test step and existing intake step both passed. This validates the local prototype only; the operational limits above remain.
