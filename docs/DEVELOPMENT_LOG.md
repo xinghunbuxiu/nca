@@ -1709,3 +1709,8 @@ Separated the witness verification path from the Intake/exporter implementation.
 Added cross-check coverage against the exporter verifier and a case where an unexpected semantic path is added together with a self-consistent inventory entry. The first CI #47650769398 failed because the new module referenced the safe submission-ID regex without defining it; the fix was committed in 9db02cbc0ee5343c6bc732cbaca7c233361f3fe4. Exact-head CI #47650807940 passed Python and Node; all nine witness-specific tests passed. Failure and correction remain preserved.
 
 This is implementation independence only, not organizational independence or independent authorship: both validators remain in the same repository and share the same protocol design. A real witness should independently review or maintain its verifier and retain the verifier version/digest with the receipt. No real pilot or Final Held-out access.
+### 2026-12-06 — witness verifier source-version digest binding
+
+Added a witness verifier ID and exact source-file SHA-256 to each signed receipt. Verification validates the recorded digest format and reports both the receipt's historical digest and the current verifier digest, rather than rejecting older receipts after the verifier source evolves. This makes the verification implementation used at signing time traceable while preserving later verification capability.
+
+Exact-head CI #47651114751 at 9e4aa5f3fe27b0a47e1837b89db17b83c4aefce6: Python job SUCCESS; Node job queued at this entry. The exact-head result must not be called fully green until Node completes.
