@@ -1540,3 +1540,15 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added independent Node verifier: `experiments/segmentation11_p1_verify.mjs`; converts JavaScript UTF-16 indices to Unicode code-point offsets and checks digests, exact occurrences, classes, and span slices.
 - Wired both into `.github/workflows/segmentation11-jcs.yml`; exact-head CI is pending. Synthetic fixtures are protocol-mechanics evidence only, not natural-text language competence.
 - No external corpus acquisition, human/candidate data, qualification, SEG-10 mutation, SEG-06 update, production cognition/learning change, or Final Held-out access.
+
+
+## SEGMENTATION-11 — P1 candidate submission contract and independent evaluator
+
+- Contract: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-P1-CANDIDATE-SUBMISSION-AND-EVALUATION-CONTRACT-01.md`.
+- Evaluator: `experiments/segmentation11_p1_evaluator.py`; candidate response is schema-checked, while the evaluator independently recomputes all exact occurrences from the frozen manifest.
+- Outcome classes remain separate: exact match, missing response, duplicate response, unknown task, malformed response, source digest mismatch, coordinate mismatch, wrong occurrence class, wrong offsets, and wrong spans.
+- Candidate spans use zero-based, half-open Unicode code-point offsets. Overlapping matches are counted. No Unicode/newline normalization is performed.
+- Adversarial tests: `experiments/test_segmentation11_p1_evaluator.py`, including astral-offset shift, NFC/NFD substitution, omitted/fabricated repeated offsets, wrong class, digest substitution, duplicate/missing/unknown responses, boolean offsets, extra keys, and duplicate manifest IDs.
+- Exact-head CI run [47631467402](https://github.com/xinghunbuxiu/nca/actions/runs/47631467402), SHA `18320922d97550657ba2feb2eb160d2a0e821827`: Python and Node jobs both SUCCESS; Python evaluator adversarial test step SUCCESS.
+- This validates evaluator behavior against the nine synthetic fixtures only. No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access. Candidate qualification remains NOT_ASSIGNED.
+- Previous pending notes are retained as historical state entries; this later entry records their subsequent validation.
