@@ -507,6 +507,8 @@ def main() -> None:
     un.add_argument("--expected-trust-policy-sha256", required=True)
     un.add_argument("--expected-trust-policy-generation", required=True, type=int)
     un.add_argument("--expected-trust-policy-sequence", required=True, type=int)
+    un.add_argument("--policy-checkpoint-database", required=True, type=Path)
+    un.add_argument("--expected-policy-checkpoint-sha256", required=True)
     args = parser.parse_args()
     if args.command == "open":
         result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
@@ -522,7 +524,9 @@ def main() -> None:
                               expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
                               expected_trust_policy_sha256=args.expected_trust_policy_sha256,
                               expected_trust_policy_generation=args.expected_trust_policy_generation,
-                              expected_trust_policy_sequence=args.expected_trust_policy_sequence)
+                              expected_trust_policy_sequence=args.expected_trust_policy_sequence,
+                              policy_checkpoint_database=args.policy_checkpoint_database,
+                              expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256)
         result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store,
                                       args.evaluator_identity, args.archive, args.witness_receipt,
                                       args.witness_signature, args.witness_public_key,
@@ -533,7 +537,9 @@ def main() -> None:
                                       expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
                                       expected_trust_policy_sha256=args.expected_trust_policy_sha256,
                                       expected_trust_policy_generation=args.expected_trust_policy_generation,
-                                      expected_trust_policy_sequence=args.expected_trust_policy_sequence)
+                                      expected_trust_policy_sequence=args.expected_trust_policy_sequence,
+                                      policy_checkpoint_database=args.policy_checkpoint_database,
+                                      expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
