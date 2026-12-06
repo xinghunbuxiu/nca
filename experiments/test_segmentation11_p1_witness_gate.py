@@ -1,6 +1,7 @@
 import json
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -358,6 +359,99 @@ class WitnessGateTests(unittest.TestCase):
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)],
                          ["RUN_OPENED", "RUN_FROZEN"])
+
+
+    def test_policy_revocation_advance_waits_until_formal_unseal_lease_finishes(self):
+        from unittest.mock import patch
+        import segmentation11_p1_run_lifecycle as lifecycle
+        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
+        from segmentation11_p1_witness_trust_policy import _canonical, _sha
+
+        policy_kwargs = self._signed_policy_kwargs("ACTIVE", 1)
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature, self.public,
+            self.run_root, self.public_fingerprint, **policy_kwargs)
+
+        candidate_path = self.root / "revoked-policy.json"
+        candidate_unsigned = self.root / "revoked-policy-unsigned.json"
+        candidate_signature = self.root / "revoked-policy.sig"
+        candidate_raw = _canonical({
+            "schema": "NCA-SEG11-P1-WITNESS-TRUST-POLICY-01",
+            "generation": 1, "sequence": 2,
+            "witnesses": [{"identity": "witness-gate-test",
+                           "public_key_sha256": self.public_fingerprint,
+                           "status": "REVOKED"}],
+        }) + b"\\n"
+        candidate_path.write_bytes(candidate_raw)
+        candidate_unsigned.write_bytes(candidate_raw)
+        subprocess.run([
+            "openssl", "dgst", "-sha256", "-sign",
+            str(self.root / "trust-root-private.pem"),
+            "-out", str(candidate_signature), str(candidate_unsigned)
+        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        policy_store = MonotonicPolicyStore(policy_kwargs["policy_checkpoint_database"])
+        current = policy_store.read(
+            expected_checkpoint_sha256=policy_kwargs["expected_policy_checkpoint_sha256"])
+        entered = threading.Event()
+        release = threading.Event()
+        advance_started = threading.Event()
+        advance_done = threading.Event()
+        outcomes = {}
+        original = lifecycle._unseal_after_freeze_locked
+
+        def blocked_unseal(*args, **kwargs):
+            entered.set()
+            if not release.wait(10):
+                raise RuntimeError("test release gate timed out")
+            return original(*args, **kwargs)
+
+        def do_unseal():
+            try:
+                outcomes["unseal"] = unseal_for_evaluator(
+                    "gate-run", self.frozen["manifest"]["manifest_sha256"],
+                    self.run_root, self.store, "evaluator", self.archive,
+                    self.receipt, self.signature, self.public,
+                    self.public_fingerprint, **policy_kwargs)
+            except Exception as exc:
+                outcomes["unseal_error"] = repr(exc)
+
+        def do_revocation():
+            advance_started.set()
+            try:
+                outcomes["advance"] = policy_store.advance(
+                    candidate_path, candidate_signature,
+                    policy_kwargs["trust_root_public_key"],
+                    expected_root_public_key_sha256=policy_kwargs["expected_trust_root_public_key_sha256"],
+                    expected_policy_sha256=_sha(candidate_raw),
+                    expected_generation=1, expected_sequence=2,
+                    expected_current_sequence=current["sequence"],
+                    expected_current_policy_sha256=current["policy_sha256"],
+                    expected_checkpoint_sha256=current["checkpoint_sha256"])
+            except Exception as exc:
+                outcomes["advance_error"] = repr(exc)
+            finally:
+                advance_done.set()
+
+        with patch.object(lifecycle, "_unseal_after_freeze_locked", blocked_unseal):
+            unseal_thread = threading.Thread(target=do_unseal)
+            unseal_thread.start()
+            self.assertTrue(entered.wait(10), "unseal did not enter its decision critical section")
+            advance_thread = threading.Thread(target=do_revocation)
+            advance_thread.start()
+            self.assertTrue(advance_started.wait(2))
+            self.assertFalse(advance_done.wait(0.35),
+                             "policy revocation advanced while evaluator unseal held its lease")
+            release.set()
+            unseal_thread.join(20)
+            advance_thread.join(20)
+
+        self.assertFalse(unseal_thread.is_alive())
+        self.assertFalse(advance_thread.is_alive())
+        self.assertIn("unseal", outcomes, outcomes)
+        self.assertEqual(outcomes["unseal"]["event_type"], "EVALUATOR_UNSEALED")
+        self.assertIn("advance", outcomes, outcomes)
+        self.assertEqual(outcomes["advance"]["sequence"], 2)
 
 
 def _strict_unseal_worker(args, start_event, result_queue):
