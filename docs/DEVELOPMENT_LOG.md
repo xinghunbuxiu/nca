@@ -1562,3 +1562,10 @@ CI run `47614750150` on head `ccf53ac2454a7f2370dd4d06236ac747ed7bda25` complete
 - 100,000 lines: 4,031,728 bytes; SHA-256 `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`.
 
 This is a prefix generator reproduction and checksum match, not a 1m/100m run or a full JCS conformance proof. The 100m corpus remains unrun; profile remains PROVISIONAL.
+
+
+### 2026-12-06 — corpus generator bounded-memory update and 1m gate queued
+
+The official ES6 number corpus generator now flushes output in bounded 4,096-line buffers. This avoids holding the full generated corpus in memory and prepares for larger reproducible runs. CI was expanded to 1,000,000 lines, with the published 1m checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`) included in the generator's runtime checks.
+
+The 100,000-line prefix already passed all published checkpoints at 1k, 10k, and 100k in run `47614750150`. The 1m run `47614822613` was queued when this entry was written; its result remains pending. No 10m/100m run or JCS profile freeze is claimed.
