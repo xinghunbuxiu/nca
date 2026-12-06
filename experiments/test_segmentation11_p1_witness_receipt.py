@@ -31,6 +31,15 @@ class WitnessReceiptTests(unittest.TestCase):
  def test_archive_swap_rejected(self):
   self.sign(); other=self.root/"other.zip"; other.write_bytes(self.archive.read_bytes()+b"x")
   with self.assertRaisesRegex(ValueError,"binding mismatch: archive_sha256"): verify_receipt(other,self.receipt,self.signature,self.public)
+ def test_same_output_path_rejected(self):
+  with self.assertRaisesRegex(ValueError,"distinct output paths"):
+   create_receipt(self.archive,"witness","vault:item",self.private,self.receipt,self.receipt)
+ def test_symlink_output_rejected_without_target_mutation(self):
+  target=self.root/"protected.txt"; target.write_text("keep")
+  link=self.root/"receipt-link.json"; link.symlink_to(target)
+  with self.assertRaises(FileExistsError):
+   create_receipt(self.archive,"witness","vault:item",self.private,link,self.signature)
+  self.assertEqual(target.read_text(),"keep")
  def test_wrong_public_key_rejected(self):
   self.sign(); other_private=self.root/"other-private.pem"; other_public=self.root/"other-public.pem"
   subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(other_private)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
