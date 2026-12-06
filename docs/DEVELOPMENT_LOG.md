@@ -1393,3 +1393,10 @@ A follow-up integration audit found and corrected a schema mismatch: SEGMENTATIO
 Added canonical inquiry manifests and hash-chained adjudication events bound to the exact SEGMENTATION-09 inquiry digest. Repeated answers from one adjudicator are rejected; distinct-adjudicator disagreement remains CONFLICT; UNSURE remains UNKNOWN; multi-adjudicator agreement is not truth; single adjudication is not verified gold. The ledger is append-only and tamper-evident.
 
 Nine tests and the synthetic runner passed Push [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811) and PR [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825), both **202/202 tests**. Runner appended three synthetic events, preserved a reviewer conflict and an UNSURE state, and validated the hash chain. No source posterior was updated and no real human feedback or final-heldout data was used. Adjudicator competence remains unverified; these events are evidence, not trusted gold.
+
+
+### 2026-12-06 — SEGMENTATION-11 adjudicator qualification design
+
+Opened a design-only protocol for qualifying adjudicators and promoting SEGMENTATION-10 ledger events into scoped adjudicated references. The protocol distinguishes unverified responses, qualified responses, adjudicated references, conflicts, and unknowns; it explicitly rejects reviewer-count or agreement-as-truth shortcuts. It specifies isolated qualification/reference data, blinded review, task-version-scoped qualification, class-wise metrics, ambiguity preservation, false-certainty measurement, uncertainty intervals, pre-registered thresholds, append-only promotion events, and leakage tests.
+
+No implementation, CI PASS, real human feedback, source calibration update, or final-heldout access is claimed. Next step is protocol review for circularity/leakage before implementing an isolated evaluator. SEGMENTATION-10 ledger semantics remain unchanged.
