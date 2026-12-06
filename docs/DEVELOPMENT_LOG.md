@@ -1826,3 +1826,24 @@ Adversarial trust review found that signature verification with a caller-supplie
 A first exact-head run, CI #47661456719, failed because the missing-pin test accidentally passed the expected fixture fingerprint. The failure is retained. The test was corrected and expanded with a final-unseal test proving that changing the externally supplied pin after WITNESS_RECEIPT_VERIFIED blocks release. Exact-head test commit c7e96cf96759f3f7a87aeaf0f5d7d09aa72b6a22 passed CI #47661532175; Python and Node jobs SUCCESS.
 
 Rotation remains operator-controlled: authenticate and distribute the new fingerprint out of band, explicitly use it for new runs, and retain old public keys/fingerprints for historical verification. There is no machine-enforced revocation registry, validity interval, certificate chain, HSM, or witness identity directory. A revoked key is not automatically rejected if an operator deliberately supplies its old fingerprint; revocation must be enforced by the independent trust channel and operator procedure. No identity proof or production custody claim is made.
+
+
+
+### 2026-12-06 — SEG-11 P1 isolated signed Witness Trust Policy primitive (CI pending)
+
+Trust review identified the next gap after independently pinning the witness public key: witness authorization and revocation were still operator-only. Added a separate trust-policy verifier rather than immediately changing the working record/unseal lifecycle.
+
+The policy binds:
+- schema version;
+- externally pinned generation and sequence;
+- witness identity;
+- lowercase SHA-256 fingerprint of the DER-encoded witness public key;
+- ACTIVE or REVOKED status.
+
+Verification requires four independent caller inputs: trust-root public-key fingerprint, exact policy-file SHA-256, expected generation, and expected sequence. The policy file is canonical JSON with one trailing newline and is verified with an RSA detached signature. The trust-root fingerprint is checked separately. A signature alone cannot prevent rollback; the externally authenticated policy digest is the decisive exact-version pin. Generation and sequence are additional consistency checks, not substitutes for the digest pin.
+
+Added `authorize_new_evaluator_release()` as a separate authorization operation. It requires an already cryptographically verified receipt and a verified externally pinned policy, then matches both witness identity and public-key fingerprint. ACTIVE permits new release authorization; REVOKED denies it. Historical receipt signature verification remains independent and is not rewritten by later revocation.
+
+Added isolated tests for valid policy, absent policy pin, byte tampering, old-policy replay, generation/sequence mismatch, wrong root pin, signature-length tampering, duplicate identities/keys, revoked-key release denial, and unknown fields. Added the test module to the SEG-11 CI workflow.
+
+Important scope boundary: this is an isolated protocol primitive. It is not yet integrated into `record_witness_receipt()` or strict `unseal_for_evaluator()`; those still use the existing independent witness-key fingerprint pin. There is no policy issuance CLI, authenticated distribution channel, persistent monotonic-state service, root rotation/revocation protocol, or production trust infrastructure. Exact-head CI is pending. Do not infer a pass from the prior green CI runs.
