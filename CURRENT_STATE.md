@@ -1420,3 +1420,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Initial fixture expected digests contained preparation mismatches for some final canonical strings; the file was corrected in a subsequent commit. The earlier incorrect fixture commit remains in Git history as an experiment/preparation error. The current fixture is the corrected version.
 - Expected bytes/digests are still provisional: no independent RFC 8785 reference implementation or second runtime has verified them. No canonicalizer implementation or CI run is claimed.
 - SEG-10 remains untouched; no cognition/learning module, source calibration, human adjudication data, or Final Held-out material is used.
+
+
+## NCA-3.0 SEGMENTATION-11 — independent JCS runtime harness
+
+- Added a pinned Python harness using `rfc8785==0.1.4` and a pinned Node harness using `canonicalize@5.1.0`; CI targets Python 3.11 and Node.js 22.
+- Python tests cover seven positive canonical byte/digest vectors, four exact raw-source UTF-8 digests, and seven negative ingestion cases (duplicate keys, non-finite values, lone surrogates, unsafe integer).
+- Node independently checks the seven positive vectors and four raw-source byte digests. Its negative-input parsing is explicitly not yet covered; native `JSON.parse` does not reject duplicate keys.
+- Added isolated workflow `.github/workflows/segmentation11-jcs.yml`, scoped to the SEG-11 branch push and PRs targeting the research base branch.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-INDEPENDENT-JCS-RUNTIME-HARNESS-01.md`.
+- Status: harness added, exact-head CI pending. No runtime PASS or cross-runtime conformance is claimed until both workflow jobs are observed passing. The profile remains provisional.
+- No SEG-10, cognition/learning, calibration, human adjudication, or Final Held-out data was modified or accessed.
