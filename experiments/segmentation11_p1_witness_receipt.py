@@ -4,7 +4,7 @@
 Requires OpenSSL CLI and a witness-controlled RSA PEM key pair. The private key
 must remain on the witness machine; only the public key is distributed to verifiers.
 """
-import argparse, hashlib, json, subprocess, tempfile
+import argparse, hashlib, json, os, subprocess, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import ZipFile
@@ -29,8 +29,12 @@ def public_key_fingerprint(public_key: Path) -> str:
 
 def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
                    private_key: Path, receipt_path: Path, signature_path: Path) -> dict:
-    if not witness_identity.strip() or not custody_reference.strip():
+    if not isinstance(witness_identity,str) or not witness_identity.strip() or not isinstance(custody_reference,str) or not custody_reference.strip():
         raise ValueError("witness identity and external custody reference are required")
+    if private_key.is_symlink() or not private_key.is_file():
+        raise ValueError("witness private key must be a regular non-symlink file")
+    if receipt_path.resolve(strict=False)==signature_path.resolve(strict=False):
+        raise ValueError("receipt and signature must use distinct output paths")
     checked=verify_export(archive)
     with ZipFile(archive,"r") as z:
         manifest=json.loads(z.read("frozen-manifest.json").decode("utf-8","strict"))
@@ -56,14 +60,19 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
         raw_path=Path(td)/"receipt.json"; sig_path=Path(td)/"receipt.sig"
         raw_path.write_bytes(raw)
         openssl("dgst","-sha256","-sign",str(private_key),"-out",str(sig_path),str(raw_path))
-        if receipt_path.exists() or signature_path.exists():
-            raise FileExistsError("refusing to overwrite an existing witness receipt or signature")
         receipt_path.parent.mkdir(parents=True,exist_ok=True); signature_path.parent.mkdir(parents=True,exist_ok=True)
-        receipt_path.write_bytes(raw); signature_path.write_bytes(sig_path.read_bytes())
+        # Exclusive creation prevents symlink following and accidental overwrite.
+        # If the second write fails, preserve the first artifact for manual review.
+        with receipt_path.open("xb") as handle:
+            handle.write(raw); handle.flush(); os.fsync(handle.fileno())
+        with signature_path.open("xb") as handle:
+            handle.write(sig_path.read_bytes()); handle.flush(); os.fsync(handle.fileno())
     return {"receipt":str(receipt_path),"signature":str(signature_path),"run_id":receipt["run_id"],
             "archive_sha256":receipt["archive_sha256"],"witness_public_key_sha256":fingerprint}
 
 def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, public_key: Path) -> dict:
+    if public_key.is_symlink() or not public_key.is_file() or receipt_path.is_symlink() or signature_path.is_symlink():
+        raise ValueError("public key, receipt, and signature must be regular non-symlink files")
     checked=verify_export(archive)
     raw=receipt_path.read_bytes()
     receipt=json.loads(raw.decode("utf-8","strict"))
@@ -72,15 +81,20 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
     expected=canonical(receipt)+b"\n"
     if raw!=expected:
         raise ValueError("witness receipt is not in canonical encoding")
+    if not isinstance(receipt.get("witness_identity"),str) or not receipt["witness_identity"].strip() or not isinstance(receipt.get("custody_reference"),str) or not receipt["custody_reference"].strip():
+        raise ValueError("witness identity or custody reference is empty")
+    if receipt.get("timestamp_trust")!="WITNESS_HOST_REPORTED_NOT_INDEPENDENTLY_TIMESTAMPED":
+        raise ValueError("unexpected witness timestamp trust claim")
     fingerprint=public_key_fingerprint(public_key)
     if receipt.get("witness_public_key_sha256")!=fingerprint:
         raise ValueError("witness public-key fingerprint mismatch")
     with tempfile.TemporaryDirectory() as td:
         raw_path=Path(td)/"receipt.json"; raw_path.write_bytes(raw)
-        result=subprocess.run(["openssl","dgst","-sha256","-verify",str(public_key),"-signature",str(signature_path),str(raw_path)],
-                              stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-        if result.returncode!=0:
-            raise ValueError("witness signature verification failed")
+        try:
+            subprocess.run(["openssl","dgst","-sha256","-verify",str(public_key),"-signature",str(signature_path),str(raw_path)],
+                           check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as exc:
+            raise ValueError("witness signature verification failed") from exc
     with ZipFile(archive,"r") as z:
         manifest=json.loads(z.read("frozen-manifest.json").decode("utf-8","strict"))
     bindings={
