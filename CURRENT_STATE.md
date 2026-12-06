@@ -1734,3 +1734,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - At the time of this state update, the Actions API had not yet returned a workflow run associated with this exact commit. The new tests are therefore NOT validated by CI yet. Do not infer a pass from the preceding green baseline.
 - Crash semantics remain deliberately conservative: stale lock or ambiguous post-crash state means preserve the run, do not delete/repair event or lock files, and escalate for manual review; use a new run if safe recovery cannot be independently established.
 - No production custody guarantee, distributed lock, network-filesystem guarantee, real candidate, real corpus, threshold qualification, or Final Held-out access.
+
+
+### Exact-head concurrency/crash test validation
+
+- Test code HEAD d8efd43d699a3c71d48978c9814e14b4b7ab9370 passed Push CI #47655877610; Python and Node jobs both SUCCESS.
+- The new process-level concurrent-unseal test, stale-lock crash-state test, and post-unseal retry test are included in the Python mandatory witness-gate test step, which completed SUCCESS.
+- This is validation of deterministic tests on the GitHub Actions Linux runner, not proof against power loss, malicious privileged writers, distributed filesystems, or production custody threats.
+- Documentation-only follow-up commits are not covered by the test-code exact-head run unless separately validated.
