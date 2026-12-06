@@ -1,0 +1,39 @@
+# SEGMENTATION-11 P1 run freeze and evaluator-unseal protocol — implementation note
+
+Status: IMPLEMENTED AS A LOCAL-FILESYSTEM PROTOTYPE; NOT A SECURE CUSTODY SERVICE.
+
+## Lifecycle
+
+1. Open a unique run ID bound to one candidate-package SHA-256.
+2. Store submissions in a run-dedicated intake directory. Intake is called with the opened run directory; it rejects package mismatch and rejects new submissions after a freeze event.
+3. Freeze scans the run's intake directory and verifies each raw submission against its receipt. It writes a frozen manifest containing the run ID, package digest, submission IDs, raw submission digests, exact receipt-file digests, byte lengths, and close-event sequence.
+4. The append-only event ledger records RUN_OPENED, RUN_FROZEN, and (only after freeze) EVALUATOR_UNSEALED. Events form a SHA-256 hash chain. The unseal event binds the exact frozen-manifest digest.
+5. Before unseal, the evaluator-side operation rechecks each frozen submission and receipt against the manifest. Mutation or deletion blocks unseal.
+
+## CLI sketch
+
+- Open: `python experiments/segmentation11_p1_run_lifecycle.py open --run-id pilot-001 --package-sha256 <digest> --root <run-root>`
+- Intake: invoke `experiments/segmentation11_p1_intake.py` with `--run-dir <run-root>/pilot-001` and a run-dedicated `--store`.
+- Freeze: `python experiments/segmentation11_p1_run_lifecycle.py freeze --run-id pilot-001 --package-sha256 <digest> --intake-store <run-intake> --root <run-root>`
+- Unseal: `python experiments/segmentation11_p1_run_lifecycle.py unseal --run-id pilot-001 --manifest-sha256 <manifest-digest> --evaluator-identity <operator-asserted-id> --intake-store <same-run-intake> --root <run-root>`
+
+The evaluator identity is an operator assertion, not authenticated identity. The answer key is not read by this module; it must remain in out-of-band evaluator-controlled storage.
+
+## Append-only and failure behavior
+
+Existing event files, manifests, receipts, and submissions are never intentionally overwritten. Duplicate run IDs, submission IDs, freeze events, and unseal events fail closed. A partial artifact after an I/O failure is preserved for forensic inspection; recovery requires a new run or an explicit later correction record, not silent cleanup.
+
+## Explicit limits
+
+- Use one dedicated intake directory per run; the freeze operation treats every receipt beneath that directory as belonging to that run.
+- This prototype assumes a single serialized writer. It does not provide an atomic cross-process lock between intake and freeze; concurrent intake/freeze races are not solved.
+- Hash chaining detects accidental or unauthorized edits only relative to a retained trusted copy of the chain head. It does not authenticate the writer or prevent an attacker with filesystem/repository control from rewriting the entire chain.
+- Local filesystem permissions are best-effort, not enforced candidate/custodian/evaluator separation. Separate OS accounts, machines, or independent custodians are still operational requirements.
+- Host timestamps are not independently attested. No WORM storage, remote trusted timestamp, identity proof, digital signature, secure audit service, or distributed consensus is implemented.
+- A digest is not encryption, secrecy, authenticity, or proof of independent custody.
+
+## Tests
+
+Adversarial tests cover intake after freeze, duplicate freeze, unseal before freeze, post-freeze submission mutation, receipt mutation, wrong package binding, duplicate submission ID, and event-chain tampering. CI runs this test module in the Python job.
+
+Scope remains nine synthetic fixtures only. No real corpus, human candidate, qualification assignment, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
