@@ -30,7 +30,10 @@ def _fsync_file(fd: int, artifact: str) -> None:
 def _fsync_directory(path: Path) -> None:
     """Persist directory-entry changes on supported local POSIX filesystems."""
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-    fd = os.open(path, flags)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise DurabilityError("cannot open directory for fsync: " + str(path)) from exc
     try:
         _fsync_file(fd, "directory " + str(path))
     finally:
