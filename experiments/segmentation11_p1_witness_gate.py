@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from segmentation11_p1_run_lifecycle import _append_event, _load_events, _safe_run_id, lifecycle_lock
-from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive
+from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive, require_independently_pinned_fingerprint
 
 
 def _digest_file(path: Path, label: str) -> str:
@@ -16,7 +16,8 @@ def _digest_file(path: Path, label: str) -> str:
 
 
 def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
-                           signature_path: Path, public_key: Path, root: Path) -> dict:
+                           signature_path: Path, public_key: Path, root: Path,
+                           expected_public_key_sha256: str | None = None) -> dict:
     """Verify witness artifacts and append their exact digests before evaluator access."""
     _safe_run_id(run_id)
     run_dir = root / run_id
@@ -26,6 +27,7 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
             raise ValueError("witness receipt can only be recorded for a frozen, not-yet-unsealed run")
         checked = verify_witness_archive(archive)
         verified = verify_receipt(archive, receipt_path, signature_path, public_key)
+        require_independently_pinned_fingerprint(verified, expected_public_key_sha256)
         receipt = json.loads(receipt_path.read_bytes().decode("utf-8", errors="strict"))
         manifest_path = run_dir / "frozen-manifest.json"
         if manifest_path.is_symlink() or not manifest_path.is_file():
