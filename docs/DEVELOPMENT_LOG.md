@@ -1658,3 +1658,12 @@ Implementation commits: `f294da7b6bac76920caee03f12d785d7b25dbe8c` (lifecycle co
 ### 2026-12-06 — Retained test-fixture failure and correction for unseal path test
 
 CI #47647469718 failed in the newly added unsafe-manifest-submission-ID test. The fixture wrote literal backslash+n bytes instead of actual newline bytes into the reconstructed JSONL event ledger, so JSON parsing failed before the intended unsafe-path assertion. The other 15 lifecycle tests passed; the Node reference job passed. This is recorded as a test-fixture failure, not as evidence of a validator defect or a passing test. Corrected the newline byte literals in commit `18548bd4d8e66bcf4dcf261ae919de59db98f000`. Exact-head CI #47647583984 was queued when this entry was written. The failed run and correction remain visible in history.
+
+
+### 2026-12-06 — SEG-11 P1 Intake/Freeze mutual exclusion (validation pending)
+
+Implemented a shared run lifecycle lock using atomic exclusive file creation on the run directory. Run-bound Intake holds it across the open-state check, submission file write, and receipt write. Freeze holds the same lock across intake enumeration, frozen-manifest creation, and RUN_FROZEN event append. Therefore two cooperating processes using the supported interfaces cannot overlap those critical sections: either Intake completes before Freeze scans, or Freeze completes first and the later Intake sees a closed run. A lock already present causes a fail-closed error.
+
+A crash may leave a stale lock. The implementation intentionally does not auto-delete it or infer whether the interrupted operation was safe to resume; preserve the run and use a new run after review. This is not distributed locking, not a guarantee for arbitrary network filesystems, and not an OS-enforced access-control boundary. The legacy Python API path with no run_dir remains for isolated historical tests only; the CLI requires --run-dir.
+
+Added tests for both Intake and Freeze rejecting a held lock, plus cleanup after an exception. Commits: a2b8c17, 4f5e7b9, 5ddb7a5, 99ae060. Exact-head CI validation pending. Earlier failed tests and correction records remain intact.
