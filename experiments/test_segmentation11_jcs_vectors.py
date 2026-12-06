@@ -129,7 +129,7 @@ class Segmentation11JCSGoldenVectorTests(unittest.TestCase):
         node_script = pathlib.Path(__file__).resolve().parent / "segmentation11_jcs_binary64_diff.mjs"
         completed = subprocess.run(
             ["node", str(node_script)],
-            input="\\n".join(words) + "\\n",
+            input="\n".join(words) + "\n",
             text=True,
             capture_output=True,
             check=True,
@@ -138,8 +138,8 @@ class Segmentation11JCSGoldenVectorTests(unittest.TestCase):
         self.assertEqual(len(node_tokens), 10000)
         self.assertEqual(node_tokens, python_tokens)
 
-        input_digest = hashlib.sha256("\\n".join(words).encode("ascii")).hexdigest()
-        output_digest = hashlib.sha256("\\n".join(python_tokens).encode("ascii")).hexdigest()
+        input_digest = hashlib.sha256("\n".join(words).encode("ascii")).hexdigest()
+        output_digest = hashlib.sha256("\n".join(python_tokens).encode("ascii")).hexdigest()
         print(json.dumps({
             "seed": "0x4E43415345473131",
             "generator": "xorshift64star",
