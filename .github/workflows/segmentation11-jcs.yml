@@ -29,17 +29,26 @@ jobs:
           npm install --no-save --package-lock=false canonicalize@5.1.0
       - name: Run Python golden-vector, strict-ingestion, and cross-runtime tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_jcs_vectors.py" -v
+      - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Generate deterministic synthetic P1 fixture corpus
+        run: python experiments/generate_segmentation11_p1_fixtures.py --write /tmp/nca-seg11-p1-synthetic.json
       - name: Install pinned JavaScript JCS implementation
         run: npm install --no-save --package-lock=false canonicalize@5.1.0 jsonc-parser@3.3.1
       - name: Run Node golden-vector tests
         run: node experiments/segmentation11_jcs_vectors.mjs
+      - name: Run independent Node P1 code-point offset verifier
+        run: node experiments/segmentation11_p1_verify.mjs /tmp/nca-seg11-p1-synthetic.json
       - name: Reproduce official ES6 number corpus through 1,000,000 values
         run: node experiments/segmentation11_official_es6_number_corpus.mjs 1000000 /tmp/nca-es6-number-corpus.txt
