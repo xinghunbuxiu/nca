@@ -220,6 +220,7 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
     if receipt.get("verification")!="ARCHIVE_VERIFIED_BEFORE_RECEIPT_SIGNING":
         raise ValueError("witness receipt verification assertion missing")
     return {"ok":True,"run_id":checked["run_id"],"witness_identity":receipt["witness_identity"],
+            "witness_verifier_id":receipt["witness_verifier_id"],
             "witness_public_key_sha256":fingerprint,"witness_verifier_source_sha256":recorded_verifier_digest,"current_verifier_source_sha256":verifier_source_sha256(),"verifier_source_matches":recorded_verifier_digest==verifier_source_sha256(),"archive_sha256":checked["archive_sha256"],
             "custody_reference":receipt["custody_reference"],
             "timestamp_trust":receipt["timestamp_trust"]}
