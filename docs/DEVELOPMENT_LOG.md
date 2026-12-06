@@ -1576,3 +1576,10 @@ The 100,000-line prefix already passed all published checkpoints at 1k, 10k, and
 Workflow run [47614867347](https://github.com/xinghunbuxiu/nca/actions/runs/47614867347), exact head `3d1e7841657c6f2d0ee645a481ccd3ad7c3a772e`, completed successfully. Both `node-reference` and `python-reference` jobs reported SUCCESS. The Node step “Reproduce official ES6 number corpus through 1,000,000 values” also succeeded. Its in-process assertions verified the published checkpoints at 1k, 10k, 100k, and 1m. The 1m checkpoint is 40,357,417 bytes with SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`.
 
 This supersedes only the earlier pending status; that pending note remains preserved. The 10m and 100m checkpoints remain unrun, and the 4.04 GB full corpus was not generated. This is not full RFC 8785 conformance and does not authorize JCS profile freeze. No SEG-10, cognition/learning, calibration, adjudication, or Final Held-out changes/access occurred.
+
+
+### 2026-12-06 — SEG-11 anchored task taxonomy and pilot design
+
+Added `SEGMENTATION-11-ANCHORED-TASK-TAXONOMY-AND-PILOT-DESIGN-01.md` to define a bounded qualification pilot without circular panel-derived ground truth. It separates P0 protocol mechanics, P1 natural-text source alignment with exact source/offset anchors, P2 linguistic segmentation judgment as expert-reviewed non-gold, and P3 ambiguity/UNKNOWN handling.
+
+The central scope restriction is explicit: exact source digests and deterministic substring/code-point-offset checks establish source identity and offset correctness, not semantic segmentation correctness. P0/P1 anchored results and P2/P3 descriptive results must be reported separately; expert-panel concordance cannot be pooled into anchored accuracy. The pilot is exploratory only until source sampling, family clustering, access controls, and a precision/power plan are frozen. No thresholds or sample sizes were invented. No human data, qualification status, SEG-10 event, SEG-06 calibration, production cognition/learning code, or Final Held-out data was changed/accessed.
