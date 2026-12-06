@@ -30,7 +30,7 @@ class WitnessReceiptTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,"canonical|signature"): verify_receipt(self.archive,self.receipt,self.signature,self.public)
  def test_signature_mutation_rejected(self):
   self.sign(); self.signature.write_bytes(self.signature.read_bytes()+b"x")
-  with self.assertRaisesRegex(ValueError,"signature verification failed"):
+  with self.assertRaisesRegex(ValueError,"signature (verification failed|length does not match)"):
    verify_receipt(self.archive,self.receipt,self.signature,self.public)
  def test_archive_swap_rejected(self):
   self.sign(); other=self.root/"other.zip"; other.write_bytes(self.archive.read_bytes()+b"x")
