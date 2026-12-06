@@ -1679,7 +1679,7 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - This is code-path separation only. The exporter and witness verifier remain in one repository and share protocol assumptions; independent authorship and an external organization are still required for stronger assurance.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
 
-## SEG-11 P1 — mandatory witness receipt gate (implementation added; CI pending)
+## SEG-11 P1 — mandatory witness receipt gate (code validated; docs update pending exact-head CI)
 
 - Added `experiments/segmentation11_p1_witness_gate.py`: under the run lifecycle lock it independently verifies the witness archive and signed receipt, checks run ID / frozen-manifest / frozen event-chain bindings against the local run, and appends `WITNESS_RECEIPT_VERIFIED`.
 - Strict `unseal_for_evaluator()` now requires OPENED→FROZEN→WITNESS_RECEIPT_VERIFIED; the supported lifecycle CLI requires archive, signed receipt, detached signature, and trusted public key, records the witness event, then unseals.
@@ -1687,3 +1687,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added four gate tests: missing witness event rejected; valid signed witness event permits strict unseal; malformed signature cannot create a witness event; duplicate receipt recording rejected. Python workflow step added.
 - Limitation: hash-chained local event records are not authenticated against a privileged filesystem writer. This is not hardened custody, authenticated operator identity, WORM, or trusted timestamping. Public-key fingerprint and witness identity binding remain out-of-band.
 - No real corpus, human candidate, qualification threshold, Final Held-out access, SEG-10/SEG-06 change, or production cognition/learning change.
+
+
+### Witness-gate exact code-head validation
+
+- Code head: `c755c7334a822237c623e177bd4eebbccde47121`.
+- Exact-head Push CI #47652634718: Python SUCCESS and Node SUCCESS.
+- Lifecycle tests: 18/18; audit export tests: 4/4; independent witness receipt tests: 10/10; new mandatory witness-gate tests: 4/4.
+- The earlier first attempt #47652581862 failed only because the legacy pre-freeze test diagnostic changed; correction is in the validated code head and the original failure remains in DEVELOPMENT_LOG.
+- Subsequent documentation-only commits record this result; those later docs commits do not have their own exact-head CI claim.
