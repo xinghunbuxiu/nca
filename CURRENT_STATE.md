@@ -1886,3 +1886,25 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 
 Current code commits: `05bbb7be43dba3bda6023fdde51c49fbac14cfd9`, `6118047f8b66fff966daeff8d9f3242b45ca6b51`, and `8949fb76c16e0aa3f070b1b5b88f72c4fc1259d6`. The first code commit's CI run #47667894996 had a successful Node job while Python was still running at the last check; the final test head has no confirmed exact-head CI result yet. This stage is not marked complete.
 
+
+
+## SEG-11 P1 — monotonic policy-head lease and Witness / Evaluator integration (exact-head CI PASS)
+
+- [x] Added \`MonotonicPolicyStore.head_lease(expected_checkpoint_sha256=...)\`: opens a SQLite \`BEGIN IMMEDIATE\` transaction, verifies the complete checkpoint ledger and independently pinned head, and yields an immutable snapshot.
+- [x] The lease retains the SQLite writer reservation until the context exits. A cooperating \`advance()\` writer using the same database blocks until the lease completes; exceptions roll back and release the transaction.
+- [x] Formal \`record_witness_receipt()\` now requires both the monotonic checkpoint database and an independently pinned checkpoint digest. It acquires locks in the fixed order Run lifecycle lock → Policy head lease, verifies the signed policy against the leased generation, sequence, policy digest, and trust-root fingerprint, and holds the lease through \`WITNESS_RECEIPT_VERIFIED\` append.
+- [x] Formal \`unseal_for_evaluator()\` now requires the same checkpoint inputs. It verifies the current signed policy against the leased head, rechecks ACTIVE witness identity/key authorization and the recorded witness-event binding, then retains the lease through \`_unseal_after_freeze_locked()\` and the \`EVALUATOR_UNSEALED\` append.
+- [x] Lifecycle CLI requires \`--policy-checkpoint-database\` and \`--expected-policy-checkpoint-sha256\`; the formal CLI path cannot silently fall back to policy-file-only authorization.
+- [x] Added lease tests for immutable snapshots, writer exclusion, exception rollback, and stale external pins.
+- [x] Added formal gate integration tests using real signed policy artifacts and the SQLite checkpoint API.
+- [x] Added a race test that pauses the evaluator-unseal decision while a revocation advance attempts to run; the revocation writer remains blocked until the unseal decision and event append finish, then advances successfully.
+- [x] Exact-head Push CI run #47668826874 (run 290), commit \`2b499161783906418ca4296e4f10d8a43b9f3b1f\`: Python SUCCESS and Node SUCCESS. Python steps for lifecycle, audit export, witness receipt, mandatory witness gate, trust policy, and monotonic checkpoint tests all SUCCESS. Node golden vectors, independent offset verifier, and the one-million-value ES6 number corpus all SUCCESS.
+- Failed intermediate runs are retained: #47668615383 and #47668687087 exposed an incorrectly scoped lease insertion in the historical legacy unseal function; #47668734168 exposed an over-escaped newline in signed policy test fixtures. The implementation scope and fixture encoding were corrected, and the exact-head run above passed. These failures remain part of the research record.
+
+Boundaries:
+- This is still a local SQLite reference adapter. \`BEGIN IMMEDIATE\` excludes cooperating writers using the same SQLite database; it is not a distributed lease, remote linearizable service, or guarantee for arbitrary network filesystems.
+- The external checkpoint digest and trust-root fingerprint must remain in an independently authenticated channel. Rewriting both the SQLite database and the external pin can still defeat rollback detection.
+- The lease prevents a cooperating policy advance from interleaving with witness registration or evaluator release. It does not establish an independent witness organization, authenticated identity directory, HSM custody, dual-control root rotation, or production custody boundary.
+- A crash after a committed policy advance but before external anchor publication remains fail-closed and requires manual reconciliation; no automatic rollback is claimed.
+- Python legacy compatibility functions remain callable by deliberate import and are not a security sandbox. They are not supported pilot entry points.
+- No real witness identity, real corpus, human candidate, qualification threshold, or Final Held-out access is claimed.
