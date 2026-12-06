@@ -99,3 +99,11 @@ The receipt binds run ID, archive byte length and SHA-256, frozen-manifest diges
 
 
 The witness verifier also enforces exact RSA signature byte length derived from the supplied public-key modulus before invoking OpenSSL. This rejects trailing bytes even where OpenSSL's digest-verification command accepts them. The witness receipt tests cover malformed signature length, wrong public key, archive substitution, receipt mutation, output-path collision, symlink output protection, and a valid signed round trip. Exact-head CI #47650377083 passed both Python and Node jobs; seven witness-specific tests passed. Earlier failing CI runs are preserved in the development log.
+
+### Independent witness verifier
+
+The witness utility does not call the exporter-side verifier. Its own verify_witness_archive() parser independently checks ZIP path/type safety, inventory hashes and membership, frozen manifest digest, event-chain continuity, OPENED→FROZEN state, run/package/freeze bindings, raw submission envelopes, intake receipt digests, and exact expected archive paths. Receipt creation and receipt verification both invoke this witness-side implementation.
+
+Exact-head CI #47650807940 passed both Python and Node jobs; the independent witness test module passed 9/9, including cross-checking the exporter result and rejecting an unexpected path even when that path is added consistently to the inventory. The initial missing-ID-regex failure is retained in the development log.
+
+This is code-path independence, not independent authorship or organizational separation. The witness should separately review or maintain its verifier and retain its source/build digest with the signed receipt. The same repository and protocol design can still contain common-mode assumptions.
