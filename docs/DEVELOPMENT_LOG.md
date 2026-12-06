@@ -1755,3 +1755,17 @@ First adversarial-hardening exact-head CI: commit `89c39a9ede147f39528a52d3d6bba
 
 
 Follow-up adversarial checks: witness-gate now validates safe run IDs before path construction (rejecting traversal identifiers). Strict unseal now cross-checks event-recorded witness identity, verifier ID/source digest, custody reference, timestamp trust label, and public-key fingerprint against the verified signed receipt. Added a regression test that modifies the local event identity and recomputes its event hash; the signature-derived identity must still win and unseal must fail. The test writes actual newline-delimited event bytes. These additional commits are not covered by CI #47653571137; latest exact-head CI is pending.
+
+
+### 2026-12-06 — SEG-11 P1 evaluator concurrency and crash-state regression tests (CI pending)
+
+The preceding exact-head baseline 5f3ebd1f92c764cf4f91c7828f8493e10c8e5811 completed CI #47653873773 with Python and Node jobs SUCCESS. This validates the preceding path-safety and signed-witness-metadata hardening, not the tests added below.
+
+Added commit d8efd43d699a3c71d48978c9814e14b4b7ab9370 with three new mandatory-witness-gate tests:
+1. Two separate OS processes race to unseal the same run. The invariant is exactly one successful release and one EVALUATOR_UNSEALED event.
+2. Simulated crash after the witness event and before unseal, leaving a stale lifecycle lock. A retry must fail closed, preserve the lock, and leave the event ledger unchanged.
+3. Simulated lost-response retry after EVALUATOR_UNSEALED was appended. A second unseal must be rejected and must not append another release event.
+
+The race test exercises process-level lock contention rather than only same-process re-entry. It uses the Linux CI runner fork multiprocessing context; portability to Windows/spawn-only environments is not claimed. The crash test is a deterministic state simulation, not a power-loss or kernel-crash test. The current design intentionally does not auto-remove stale locks: preserve the run and manually review it; if state cannot be independently established, open a new run.
+
+No exact-head workflow run was returned by the Actions lookup at the time of this entry. These new tests are pending validation; the prior green CI must not be used as evidence for this commit. No real candidate/corpus, production custody, distributed lock, threshold, SEG-10/SEG-06 modification, or Final Held-out access.
