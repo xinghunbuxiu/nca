@@ -1926,3 +1926,17 @@ Boundaries:
 - [ ] Integrate external anchor receipts into policy advancement and the actual evaluator-key release boundary.
 
 Critical boundary: the new client and fake service do not constitute a deployed external anchor. A signed read followed by local unseal is still vulnerable to a remote revocation race. The service must atomically append a release-decision receipt conditioned on the exact current anchor revision/policy head; until that operation exists and is verified at the actual key-release boundary, no production external-anchor unseal is claimed.
+
+## SEG-11 P1 — external atomic evaluator release-decision client contract (implementation added; CI pending)
+
+- [x] Added `ExternalReleaseDecisionClient.append_release_decision()` and the transport protocol method.
+- [x] Request binds exact expected anchor revision, policy sequence/checkpoint, run ID, frozen manifest digest, witness identity/key fingerprint, fixed evaluator-key release decision type, and operation ID.
+- [x] Signed receipt verification checks independent anchor/signing-key pins, canonical bytes, detached RSA signature, exact fields, request binding, revision/sequence/checkpoint, and recomputed decision digest.
+- [x] Test fake models authoritative active-witness matching and serializes release append/revocation using one in-process lock.
+- [x] Added tests for revocation-before-decision denial, decision-before-revocation ordering, stale revision, idempotent retry, operation-ID misuse, receipt tampering, timeout-after-commit reconciliation with the same ID, and concurrent release/revocation ordering.
+- [ ] Run exact-head CI and fix any failures.
+- [ ] Implement independently administered remote service with durable append-only decisions, durable idempotency, authenticated writers, and authoritative signed-policy verification.
+- [ ] Integrate the verified decision receipt into the frozen-run lifecycle and actual evaluator-key release boundary, including crash recovery.
+- [ ] Define and test whether the remote service verifies witness receipt/archive evidence or only records identity and digest claims.
+
+Critical limitation: this is a client contract and in-memory test model only. The client does not upload or verify witness receipt/archive bytes. The service must independently validate ACTIVE status from its authoritative signed policy state; it must not trust client-supplied status. No production remote linearizability or evaluator-key release security is claimed.
