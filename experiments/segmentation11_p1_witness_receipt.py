@@ -4,7 +4,7 @@
 Requires OpenSSL CLI and a witness-controlled RSA PEM key pair. The private key
 must remain on the witness machine; only the public key is distributed to verifiers.
 """
-import argparse, hashlib, json, os, re, subprocess, tempfile
+import argparse, hashlib, json, os, re, stat, subprocess, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from zipfile import ZipFile
@@ -39,7 +39,7 @@ def rsa_signature_length(public_key: Path) -> int:
 
 def safe_archive_path(name: str) -> bool:
     path=PurePosixPath(name)
-    return bool(name) and not path.is_absolute() and "\\\\" not in name and all(part not in ("",".","..") for part in path.parts)
+    return bool(name) and not path.is_absolute() and chr(92) not in name and all(part not in ("",".","..") for part in path.parts)
 
 def verify_witness_archive(archive: Path) -> dict:
     """Independent witness-side parser; deliberately does not call the Intake exporter verifier."""
@@ -52,7 +52,7 @@ def verify_witness_archive(archive: Path) -> dict:
             raise ValueError("duplicate archive entry names")
         for info in infos:
             mode=info.external_attr>>16
-            if not safe_archive_path(info.filename) or info.is_dir() or (mode and __import__("stat").S_IFMT(mode) not in (0,__import__("stat").S_IFREG)):
+            if not safe_archive_path(info.filename) or info.is_dir() or (mode and stat.S_IFMT(mode) not in (0,stat.S_IFREG)):
                 raise ValueError("unsafe archive entry path/type")
             if info.flag_bits & 1:
                 raise ValueError("encrypted archive entries are not accepted")
