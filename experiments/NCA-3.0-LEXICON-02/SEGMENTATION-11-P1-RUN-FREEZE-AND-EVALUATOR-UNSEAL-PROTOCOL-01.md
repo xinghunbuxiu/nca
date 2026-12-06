@@ -7,15 +7,18 @@ Status: IMPLEMENTED AS A LOCAL-FILESYSTEM PROTOTYPE; NOT A SECURE CUSTODY SERVIC
 1. Open a unique run ID bound to one candidate-package SHA-256.
 2. Store submissions in a run-dedicated intake directory. The CLI requires the opened run directory (`--run-dir`); it rejects package mismatch and rejects new submissions after a freeze event. The Python function retains an optional argument for isolated legacy unit fixtures, but the supported CLI cannot omit the run binding.
 3. Freeze scans every immediate entry in the run's dedicated intake directory and refuses to proceed if any entry is a symlink, non-directory, partial submission, mismatched folder/receipt ID, wrong package, or receipt/submission digest mismatch. It verifies each raw submission against its receipt. It writes a frozen manifest containing the run ID, package digest, submission IDs, raw submission digests, exact receipt-file digests, byte lengths, and close-event sequence.
-4. The append-only event ledger records RUN_OPENED, RUN_FROZEN, and (only after freeze) EVALUATOR_UNSEALED. Events form a SHA-256 hash chain. The unseal event binds the exact frozen-manifest digest.
-5. Before unseal, the evaluator-side operation rechecks the exact frozen-manifest file digest, its canonical content digest, its package/run binding, and each frozen submission and receipt against the manifest. Mutation or deletion blocks unseal. The lifecycle state machine rejects unknown events and any transition sequence other than OPENED, OPENED→FROZEN, or OPENED→FROZEN→UNSEALED.
+4. Transfer the frozen audit archive to an independent witness. The witness-side verifier validates it and signs a receipt with a witness-controlled RSA key. Intake-side verification checks the detached signature, public-key fingerprint, archive digest/length, run ID, frozen-manifest digest, and event-chain head.
+5. Under the run lifecycle lock, the gate appends WITNESS_RECEIPT_VERIFIED, binding archive, receipt, detached-signature, public-key fingerprint, frozen-manifest, verifier ID/source digest, and frozen event-chain head.
+6. Strict evaluator unseal accepts only OPENED→FROZEN→WITNESS_RECEIPT_VERIFIED, then appends EVALUATOR_UNSEALED after rechecking the frozen manifest and submission/receipt bytes. The old OPENED→FROZEN→UNSEALED path remains only in an explicitly named legacy helper for historical synthetic tests.
 
 ## CLI sketch
 
 - Open: `python experiments/segmentation11_p1_run_lifecycle.py open --run-id pilot-001 --package-sha256 <digest> --root <run-root>`
 - Intake: invoke `experiments/segmentation11_p1_intake.py` with required `--run-dir <run-root>/pilot-001` and a run-dedicated `--store`.
 - Freeze: `python experiments/segmentation11_p1_run_lifecycle.py freeze --run-id pilot-001 --package-sha256 <digest> --intake-store <run-intake> --root <run-root>`
-- Unseal: `python experiments/segmentation11_p1_run_lifecycle.py unseal --run-id pilot-001 --manifest-sha256 <manifest-digest> --evaluator-identity <operator-asserted-id> --intake-store <same-run-intake> --root <run-root>`
+- Export the audit archive after freeze with segmentation11_p1_audit_export.py.
+- Obtain the signed witness receipt out of band using the witness procedure below.
+- Strict unseal (verifies and records the witness event before evaluator unseal): `python experiments/segmentation11_p1_run_lifecycle.py unseal --run-id pilot-001 --manifest-sha256 <manifest-digest> --evaluator-identity <operator-asserted-id> --intake-store <same-run-intake> --root <run-root> --archive <audit.zip> --witness-receipt <receipt.json> --witness-signature <receipt.sig> --witness-public-key <trusted-public-key.pem>`
 
 The evaluator identity is an operator assertion, not authenticated identity. The answer key is not read by this module; it must remain in out-of-band evaluator-controlled storage.
 
@@ -112,3 +115,9 @@ This is code-path independence, not independent authorship or organizational sep
 Each signed witness receipt records a stable verifier ID and the SHA-256 of the exact witness verifier source file used to create it. Verification checks that the recorded digest is well-formed and returns both the recorded digest and the currently running verifier digest, plus a match indicator. A mismatch does not invalidate an otherwise valid historical signature: it signals that the verifier version differs and the historical source/build should be retrieved and reviewed when exact reproduction is required.
 
 This source digest is a traceability field signed into the receipt, not a software supply-chain attestation. The witness should preserve the exact verifier source/build and establish its provenance independently. The current verifier is still in the same research repository, so the witness should not treat repository presence alone as proof of trusted authorship.
+
+## Mandatory witness gate
+
+The supported `unseal` CLI now requires the frozen audit archive, signed witness receipt, detached signature, and trusted public key. It calls `record_witness_receipt()` before unseal. The gate acquires the run lifecycle lock, requires OPENED→FROZEN, independently verifies the audit archive and signed receipt, and checks run ID, frozen-manifest digest, and event-chain head against the local run. It appends `WITNESS_RECEIPT_VERIFIED` with SHA-256 bindings for archive, receipt, signature, public-key fingerprint, verifier ID/source digest, manifest, and frozen event-chain head. Strict unseal accepts only the witnessed transition and binds it to the requested manifest digest.
+
+The old unwitnessed function remains as `unseal_for_evaluator_legacy()` for historical synthetic tests only; it is not exposed by the CLI. This remains a local prototype: the hash-chained ledger is not authenticated against a privileged filesystem writer, and witness key/identity binding remains out-of-band. No hardened custody or real pilot is claimed.
