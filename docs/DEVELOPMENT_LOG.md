@@ -1738,3 +1738,14 @@ Exact-head correction validation: code commit `c755c7334a822237c623e177bd4eebbcc
 
 
 The documentation-updated exact HEAD `1e039ea7a3a5251f78ffc019f200d8076bc0889a` also passed Push CI #47652743034 with Python and Node jobs SUCCESS. The state/protocol/log documentation and witness-gate implementation were therefore validated together at that exact HEAD. This later documentation-only commit records the result; its own CI run is checked separately.
+
+
+### 2026-12-06 — SEG-11 P1 witness-gate adversarial hardening (CI pending)
+
+Adversarial review found that strict unseal previously trusted the local WITNESS_RECEIPT_VERIFIED event after recording it, without re-reading the witness artifacts. If archive, receipt, or signature bytes changed between recording and evaluator release, the strict unseal function did not itself detect that post-recording substitution.
+
+Corrected strict unseal to require the archive, signed receipt, detached signature, and trusted public key again. Under the lifecycle lock it now re-runs the independent archive verifier and RSA receipt verifier, compares current archive/receipt/signature SHA-256 values against the recorded event, and rechecks run ID, manifest digest, trusted public-key fingerprint, and frozen event-chain head before evaluator release. Artifact paths must be regular non-symlink files. CLI passes the same witness artifacts to both the recording gate and strict unseal.
+
+Added tests for archive mutation after recording, signature mutation after recording, receipt mutation after recording, and a valid signed receipt from another run. Existing tests retain no-witness rejection, valid witnessed unseal, malformed signature rejection, and replay rejection. Exact-head CI is pending.
+
+Residual trust boundary: a privileged local writer able to rewrite the event ledger and recompute its hash chain can forge a local WITNESS_RECEIPT_VERIFIED event. This prototype does not provide authenticated WORM storage, hardened custody, independent host attestation, or authenticated operator identity. The signed receipt and public key must remain independently retained and authenticated outside the run host.
