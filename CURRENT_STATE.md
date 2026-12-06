@@ -1770,3 +1770,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added tests for successful fsync coverage of raw submission, receipt, store directory, and submission directory; added a raw-submission fsync failure test proving partial evidence is preserved and the lifecycle lock blocks subsequent intake.
 - Exact-head test commit d42d43f1945e1c3663cd56df723a23505bc2f620 passed Push CI #47656831180; Python and Node jobs SUCCESS. Intake test step and lifecycle/witness-gate steps SUCCESS.
 - Limitation: this remains a local-filesystem prototype. Parent-directory creation chains beyond the configured store root, network filesystems, hardware cache guarantees, and actual power-loss recovery are not certified. Do not use the legacy no-run_dir Python API for a real pilot.
+
+
+## SEG-11 P1 — audit archive and witness artifact durability (exact-head CI PASS)
+
+- Audit ZIP export now uses exclusive-create mode instead of overwriting an existing archive. After ZIP close it fsyncs the archive file and containing directory. A failed fsync leaves the archive artifact in place; a retry must use a new output path.
+- Signed witness receipt creation now fsyncs the receipt and detached signature files and fsyncs their containing directories. If a later step fails, already-created artifacts are preserved for manual review; no cleanup/overwrite is attempted.
+- Added tests for exclusive archive output, archive/parent fsync calls, archive-fsync failure preservation, witness receipt/signature fsync calls, and signature-fsync failure preservation.
+- Exact-head test commit 5ac53f50ee46c7a9e9d1bb72a714d90dc1f0e5ff passed Push CI #47657124196; Python and Node jobs SUCCESS. Audit-export, witness-receipt, lifecycle, intake, and witness-gate test steps SUCCESS.
+- Boundary: local filesystem fsync behavior only; no hardware flush, WORM, remote witness storage, or physical power-loss assurance. Audit ZIP inventory remains unsigned; authenticity still depends on the detached signed witness receipt and independently retained public-key trust anchor.
