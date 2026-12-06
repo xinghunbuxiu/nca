@@ -1612,3 +1612,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 
 
 - Validation history for this follow-up: CI #47647469718 on code/test commit `5e7da9182c995ee7826ae2760fee38d4c092ae31` FAILED only in the new unsafe-manifest-ID test because the test wrote literal backslash+n bytes into JSONL, causing JSON parse failure before the path validation assertion. The other 15 lifecycle tests passed and Node job passed. Corrected all three newline byte literals in `18548bd4d8e66bcf4dcf261ae919de59db98f000`; exact-head CI #47647583984 was queued at the time of this update. The failed run is retained; do not count the fix as passed until CI completes.
+
+
+## SEG-11 P1 Intake/Freeze mutual exclusion — CI pending
+
+- Added `lifecycle_lock(run_dir)` using atomic exclusive file creation (`O_CREAT|O_EXCL`) on the run's local filesystem. Both supported run-bound intake and freeze now acquire this same lock for the full critical section, including intake write/receipt creation and manifest/event creation.
+- Lock contention fails closed. A process crash can leave a stale lock; no automatic stale-lock deletion/recovery is implemented. Preserve the run and escalate/manual review; use a new run rather than guessing whether an operation completed.
+- Added tests for intake blocked by an existing lock, freeze blocked by an existing lock, and lock cleanup after an exception. This is cross-process exclusion on a cooperating local filesystem, not distributed locking and not safe to assume on arbitrary network filesystems.
+- Implementation commits: `a2b8c17` lock primitive/freeze integration; `4f5e7b9` intake integration; `5ddb7a5` lifecycle tests; `99ae060` intake lock test. Exact-head CI pending.
+- Legacy Python `accept(..., run_dir=None)` still exists only for isolated historical tests and bypasses run-level locking; supported CLI requires `--run-dir`. Do not use that legacy path for any real pilot.
