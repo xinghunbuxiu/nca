@@ -1676,3 +1676,12 @@ Added tests for both Intake and Freeze rejecting a held lock, plus cleanup after
 - CI #47648977037 failed in the tamper test because the verifier treated a ZIP entry with no Unix file-type bits as unsafe. This was a verifier compatibility defect, not evidence of archive tampering. The fix in `a702aa912d1067839bedbdc2f053fa6ffe7ab54f` accepts unspecified type bits or regular files while continuing to reject symlinks and special types.
 - Exact-head CI #47649032462 passed: Python and Node jobs SUCCESS; all four audit-export tests passed.
 - The inventory is unsigned and does not create authenticity. A witness must preserve the archive SHA-256 and event-chain head outside the Intake host. Same-host export cannot independently attest source truthfulness.
+
+
+### 2026-12-06 — signed independent witness receipt prototype
+
+Added a witness-side workflow that verifies a frozen audit archive and signs a canonical receipt with a witness-controlled RSA key via OpenSSL. The receipt binds the archive digest/length, run ID, manifest digest, event-chain head, witness key fingerprint, witness label, host-reported time, and custody reference. The verifier checks the detached signature, public-key fingerprint, and all archive bindings. Four tests cover round-trip, receipt tampering, archive substitution, and wrong public key.
+
+The first CI run #47649911011 passed Python and Node. Its witness test module ran 11 tests because the initial test class inherited the audit-export test class; four inherited tests were redundantly rerun. The test module was refactored to isolate four witness-specific tests in commit `c9a43829bf2b7783149babec6813fae8d64d7c2f`; exact-head CI is pending. The protocol document includes key setup and use.
+
+A signature authenticates the key operation, not the claimed human/organization identity; public-key fingerprint and identity binding must be authenticated independently. Timestamp remains host-reported, and custody reference is not proof of WORM. No HSM, revocation, trusted timestamp, or remote witness infrastructure is implemented. No real pilot or Final Held-out access.
