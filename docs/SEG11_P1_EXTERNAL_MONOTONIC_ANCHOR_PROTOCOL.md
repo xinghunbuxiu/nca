@@ -1,0 +1,72 @@
+# SEG-11 P1 External Monotonic Anchor Protocol Contract
+
+Status: protocol/client reference implementation; no remote service is deployed or claimed.
+
+## Purpose and trust boundary
+
+The SQLite checkpoint database is a local transactional adapter. It cannot be its own rollback anchor. This protocol defines the separate authority that stores the current checkpoint digest and provides an atomic compare-and-swap (CAS) operation.
+
+The external anchor must run under an independently administered trust boundary. It must not share the SQLite database, writable host, credentials, backup administrator, or signing private key with the evaluator host. A service hosted by the same compromised machine is not an independent anchor.
+
+The client implementation is experiments/segmentation11_p1_external_monotonic_anchor.py. Its transport is an injected AnchorTransport protocol. No HTTP, RPC, Cloudflare Worker, database backend, authentication mechanism, or remote service is implemented by this change.
+
+## Signed response envelope
+
+The service returns exact UTF-8 bytes containing canonical JSON followed by exactly one LF, plus a detached RSA/SHA-256 signature. The public-key DER SHA-256 fingerprint and anchor_id are pinned independently by the client.
+
+Exact fields:
+- schema: NCA-SEG11-P1-EXTERNAL-MONOTONIC-ANCHOR-01
+- anchor_id: provisioned immutable anchor identity
+- revision: positive integer incremented exactly once per committed head transition
+- sequence: current SEG-11 trust-policy sequence
+- checkpoint_sha256: current monotonic checkpoint digest
+- status: HEAD, COMMITTED, or CONFLICT
+- operation_id: null for HEAD; 32 lowercase hexadecimal characters for CAS receipts
+
+The client checks canonical bytes, exact field set, schema, anchor identity, positive counters, digest shape, RSA signature length, detached signature, and the independently pinned signing-key fingerprint. read() additionally requires the caller's expected revision, policy sequence, and checkpoint digest; a valid old signed response is not accepted as current state.
+
+## Atomic compare-and-swap
+
+A CAS request binds expected anchor revision, expected policy sequence, expected current checkpoint digest, next policy sequence (must equal current sequence + 1), next checkpoint digest, and caller-generated operation ID.
+
+The service must compare all expected fields and update the head in one durable atomic transaction. A successful transition increments anchor revision by exactly one and returns a signed COMMITTED receipt bound to the operation ID and new state. A failed comparison returns a signed CONFLICT receipt describing the actual current head; the client fails closed with AnchorConflict.
+
+### Idempotency and uncertain outcomes
+
+The service must durably store (operation_id, canonical request digest, signed receipt) in the same transaction as the head update. Repeating an identical request with the same ID returns the original receipt. Reusing the ID with different request bytes is rejected. The idempotency record must survive process restart and disaster recovery.
+
+If the client loses the response after sending CAS, it must retry with the exact same operation ID and request. It must not generate a new ID merely because the response timed out. A recovered COMMITTED receipt proves that operation committed; the client must then perform a fresh independently pinned read before treating the returned state as the current head, because later operations may already have advanced it.
+
+## Service authentication and key custody
+
+A valid service signature authenticates the response, not the caller. The transport must separately authenticate and authorize writers (for example, mutually authenticated TLS plus narrowly scoped client credentials). Read and CAS permissions should be distinct. All CAS requests must be authorized against an operator-controlled policy; the service must not accept arbitrary unauthenticated checkpoint updates.
+
+The anchor signing key must be held outside the evaluator host, preferably in HSM-backed custody. Private-key export should be disabled where possible. Key rotation requires a separately authenticated transition ceremony with dual control; this client currently supports one pinned signing key and does not implement rotation.
+
+## Bootstrap, recovery, and availability
+
+Initial anchor_id, revision, sequence, checkpoint digest, and signing-key fingerprint must be provisioned through an authenticated out-of-band ceremony. The protocol client deliberately has no self-service bootstrap method.
+
+Service backups must preserve the head and idempotency records consistently. Restoring a backup behind a previously published independent anchor state must be detected by the client's exact revision/sequence/digest pin and must fail closed. A service unable to prove its state must refuse writes; availability must never be recovered by silently resetting revision or sequence.
+
+If local SQLite commits a new checkpoint but external CAS fails or its outcome remains unknown, the system enters reconciliation-required state. It must not roll back SQLite, unseal an evaluator, or create a new operation ID. Retry the exact operation ID, obtain the signed receipt, then read and reconcile the external head. If the external anchor advanced but the local database did not, restore/rebuild local state from independently verified policy artifacts and the anchor chain; do not lower the anchor.
+
+## Scope of current implementation
+
+Implemented here:
+- signed envelope verification and independent signing-key pin
+- strict canonical JSON and schema validation
+- exact expected-state checks on reads
+- one-step sequence and revision checks on committed CAS receipts
+- signed conflict handling
+- operation-ID validation and retry contract
+- test-only in-memory atomic service model
+
+Not implemented:
+- a real independent remote service or transport
+- service-side durable CAS, idempotency storage, backup/restore, consensus, or high availability
+- client authentication, authorization, rate limiting, audit operations, or key rotation
+- atomic cross-system transaction spanning local SQLite and remote anchor
+- integration of the anchor client into witness registration, policy advance, or evaluator unseal
+
+The test fake is a protocol test double only. Passing its tests demonstrates client-side protocol checks against that model; it does not demonstrate an independently operated trust service, production security, or distributed consensus.
