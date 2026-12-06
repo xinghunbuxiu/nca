@@ -37,6 +37,8 @@ jobs:
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_package_isolation.py" -v
       - name: Run SEG-11 P1 append-only intake tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_intake.py" -v
+      - name: Run SEG-11 P1 run freeze and evaluator unseal lifecycle tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_run_lifecycle.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
