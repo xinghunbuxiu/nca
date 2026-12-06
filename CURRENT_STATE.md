@@ -1609,3 +1609,6 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added three adversarial tests in `5e7da9182c995ee7826ae2760fee38d4c092ae31`: orphan manifest blocks retry without modifying evidence; symlinked submission file blocks unseal; path-traversal submission ID blocks unseal.
 - Exact-head CI for `5e7da9182c995ee7826ae2760fee38d4c092ae31` has not yet appeared in the Actions run listing at review time. Do not treat these changes as validated until the exact-head Python and Node jobs pass.
 - Known limitations remain: single-writer prototype, no inter-process lock, no authenticated identities/ACL, no trusted timestamp, no WORM or external witness custody. This patch does not close the concurrent intake/freeze race.
+
+
+- Validation history for this follow-up: CI #47647469718 on code/test commit `5e7da9182c995ee7826ae2760fee38d4c092ae31` FAILED only in the new unsafe-manifest-ID test because the test wrote literal backslash+n bytes into JSONL, causing JSON parse failure before the path validation assertion. The other 15 lifecycle tests passed and Node job passed. Corrected all three newline byte literals in `18548bd4d8e66bcf4dcf261ae919de59db98f000`; exact-head CI #47647583984 was queued at the time of this update. The failed run is retained; do not count the fix as passed until CI completes.
