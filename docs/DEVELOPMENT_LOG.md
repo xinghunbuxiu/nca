@@ -1942,3 +1942,20 @@ Limitations remain explicit: SQLite is only a local reference adapter; the lease
 Added explicit API-boundary regressions proving that the formal \`record_witness_receipt()\` and \`unseal_for_evaluator()\` calls reject omission of either the monotonic checkpoint database or the independently pinned checkpoint digest, even when all signed Trust Policy inputs are present. This prevents a caller from using the formal gate while silently reverting to policy-file-only verification.
 
 Test commit: \`baf7d2508cddaa8678233ea4f74341e107e0ea14\`. Exact-head Push CI #47669103520 (run 294): Python SUCCESS and Node SUCCESS. The mandatory witness gate step and all other Python and Node workflow steps passed.
+
+
+## SEG-11 P1 — signed external monotonic anchor client protocol
+
+Added experiments/segmentation11_p1_external_monotonic_anchor.py. This is a client-side protocol reference with an injected transport interface, not a deployed remote service. The client pins the anchor identity and RSA signing-key DER fingerprint independently; verifies exact canonical UTF-8 JSON bytes, detached RSA/SHA-256 signature and modulus-length signature shape; validates the exact response schema; and checks revision, policy sequence, checkpoint digest, status, and operation ID.
+
+The HEAD read requires an independently supplied expected revision, policy sequence, and checkpoint digest. This rejects stale but cryptographically valid signed responses. CAS binds the expected head and next policy sequence/checkpoint digest. A successful result must be a signed COMMITTED receipt for exactly revision+1 and sequence+1; a stale comparison is a signed CONFLICT and fails closed.
+
+The transport contract requires durable idempotency: operation ID, canonical request digest, and signed receipt must commit atomically with the head. Retrying the same request with the same ID returns the original receipt; reusing an ID with different request fields is rejected. If a response is lost, the caller retries the exact same request/ID, then performs a fresh signed HEAD read before assuming the receipt is still current.
+
+Added a test-only fake atomic service and CI suite. Tests cover signed HEAD reads, independent pin mismatch, CAS success, signed conflict, idempotent retry, operation-ID misuse, response tampering, malformed signed envelopes, invalid sequence transitions, and two concurrent CAS writers with exactly one winner.
+
+First protocol CI run #47670283683 failed because the client passed the transport's (envelope, signature) tuple as one argument to the verifier. This failure is retained. The client now unpacks the tuple before verification. Exact-head Push CI #47670428008 (run 304), commit 262d5d3848986feee796f6331926daef31a154b2: Python SUCCESS and Node SUCCESS; the new external anchor protocol suite and all existing SEG-11 suites passed.
+
+Protocol contract: docs/SEG11_P1_EXTERNAL_MONOTONIC_ANCHOR_PROTOCOL.md. It defines service-side atomic CAS, idempotency, separate writer authentication, independent signing-key custody, bootstrap, backup/restore, and fail-closed recovery. A subsequent protocol review identified an additional critical requirement: a signed remote HEAD read followed by local evaluator unseal is not linearizable. Revocation could commit between those operations. Before external-anchor unseal integration, the service must provide an atomic append-release-decision operation conditioned on the exact anchor revision and policy head; revocation CAS and release-decision append must serialize in the same service-side order. This operation is specified in the protocol document but not implemented.
+
+Not implemented: actual remote service/transport, client authentication, service-side durable storage or consensus, HSM-backed signing, key rotation, remote release-decision append, and integration into policy advancement or evaluator-key release. The fake service is a test double only. No production trust service or production unseal guarantee is claimed.
