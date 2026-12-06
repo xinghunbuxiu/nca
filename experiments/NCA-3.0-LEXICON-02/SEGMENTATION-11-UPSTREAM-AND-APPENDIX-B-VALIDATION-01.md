@@ -49,3 +49,10 @@ The strict parser was added after the above successful two-runtime run. Its dedi
 The dedicated run `47613088841` completed with both jobs SUCCESS. The Node harness rejected all seven current negative input fixtures using the duplicate-aware syntax parser plus Unicode-scalar and safe-integer checks. The Python job also remained green.
 
 This closes the current fixture-level Node duplicate-key and invalid-input check. It does not establish a general parser security proof or complete I-JSON conformance.
+
+
+## 7. Exact-head CI confirmation
+
+After the strict Node parser and state/log updates, workflow run `47613144335` completed successfully in both jobs. Python and Node are both SUCCESS. Node's seven negative fixtures passed with `jsonc-parser@3.3.1`; canonicalization remains delegated to `canonicalize@5.1.0`.
+
+The tested scope is bounded: seven hand-authored positive vectors, six pinned upstream input/output cases, 26 RFC Appendix B binary64 samples, four raw-source digest cases, and seven negative inputs. No complete RFC conformance or production readiness claim is made.
