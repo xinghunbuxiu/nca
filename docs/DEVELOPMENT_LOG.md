@@ -1418,3 +1418,14 @@ Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-REFERENCE-DATA-CONTRACT-01
 The contract requires immutable digests, dependency disclosure with UNKNOWN retained, append-only promotion references to SEGMENTATION-10 events/manifests, and disjoint qualification/target/source-family partitions. It specifies 15 semantic validation cases. It deliberately freezes no arbitrary sample size or accuracy threshold: estimands, clustering, interval method, precision/power objective, and stopping rule must be pre-registered before unblinding.
 
 This is a design artifact, not runtime schema or implementation. Canonical serialization, span coordinate convention, evaluator access control, dependency disclosure procedure, sampling frame, and interval method remain open decisions. No human data, CI PASS, source calibration update, or Final Held-out access is claimed. SEGMENTATION-10 remains unchanged.
+
+
+### 2026-12-06 — SEGMENTATION-11 serialization and span convention audit
+
+Inspected `nca/segmentation10_adjudication_ledger.py`, `nca/cognition.py`, `nca/candidate_discovery.py`, and `nca/article_learning.py`; preserved findings in `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-EXISTING-CONVENTIONS-AUDIT-01.md`.
+
+The existing SEGMENTATION-10 digest helper uses compact sorted Python JSON (`ensure_ascii=False`, `sort_keys=True`, compact separators), UTF-8 bytes, and SHA-256. Raw text hashes exact UTF-8 bytes without Unicode normalization. This behavior is now explicitly a compatibility boundary: historical SEGMENTATION-10 manifests/events must not be rewritten. The helper is not a declared cross-language canonicalization standard, so new distributed SEGMENTATION-11 records still need a versioned profile and golden byte vectors across runtimes; non-finite numbers and duplicate-key ingestion also need explicit rejection.
+
+The existing text-span convention is confirmed as zero-based, half-open Unicode code-point offsets over the exact decoded Python string. This is documented in candidate discovery and validated with Python slicing in cognition/article learning. Recommend carrying the coordinate-system identifier and exact source digest on span records, validating source slices, preserving raw bytes when needed, and implementing explicit UTF-16/byte conversion adapters. No normalization or offset reinterpretation is permitted.
+
+This was source inspection and documentation only. No code, old ledger, or CI workflow changed. No CI PASS, human adjudication, calibration update, or Final Held-out access is claimed.
