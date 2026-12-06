@@ -1857,3 +1857,16 @@ Important scope boundary: this is an isolated protocol primitive. It is not yet 
 - Corrected test commit: d4d389af2b3c32a404251f25351b7888cdfa02f7.
 - Exact-head Push CI #47662512995: Python SUCCESS and Node SUCCESS. The new witness trust-policy test step completed SUCCESS, as did the existing lifecycle, audit-export, receipt, and mandatory witness-gate steps. Node golden vectors, independent offset verifier, and one-million-value ES6 number corpus also completed SUCCESS.
 - Validation applies to the isolated policy primitive and test suite only. The trust policy is not yet wired into witness recording or strict evaluator unseal.
+
+
+
+## SEG-11 P1 — Witness Trust Policy lifecycle integration (initial gated path)
+
+- `record_witness_receipt()` now accepts the seven trust-policy inputs as an all-or-none group. When supplied, policy verification and ACTIVE identity+fingerprint authorization occur while the run lifecycle lock is held, before `WITNESS_RECEIPT_VERIFIED` is appended.
+- The witness event now records the exact policy digest, trust-root fingerprint, generation, sequence, and authorization decision.
+- Strict `unseal_for_evaluator()` re-verifies the policy from the caller-supplied files and independent pins under the lifecycle lock. It repeats ACTIVE authorization and requires the current policy evidence to match the evidence bound into the witness event. A policy changed to REVOKED after witness recording is rejected before `EVALUATOR_UNSEALED`.
+- The `unseal` CLI now requires trust policy path, detached signature, trust-root public key, independently pinned root fingerprint, exact policy digest, generation, and sequence in addition to the witness-key fingerprint. This CLI path cannot run with only the prior witness-key pin.
+- Added integration tests for ACTIVE record+unseal, REVOKED policy rejection at record, and revocation after record but before unseal. The latter verifies no evaluator-unsealed event is appended.
+- Exact-head code commit: `3a5b50e9acaba07c20637029ae53b06829e31ba0`. Push CI #47663092843 completed SUCCESS: Python and Node jobs both SUCCESS; the full lifecycle, witness receipt, witness gate, and trust-policy test steps all passed.
+- Compatibility boundary: the Python functions still allow callers to omit all trust-policy arguments for legacy/synthetic test compatibility. In that case they retain the earlier independently pinned witness-key-only behavior. The production `unseal` CLI is strict and requires all trust-policy inputs. The next hardening task is to remove this programmatic bypass by making the legacy path explicitly named and requiring policy inputs on the normal APIs, while updating legacy-only tests to call the explicit compatibility functions.
+- This integration does not establish a real authenticated policy distribution service, monotonic remote state, root rotation ceremony, HSM custody, or independent witness organization. External pins remain caller-supplied out-of-band values.
