@@ -17,7 +17,7 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
         self.store = MonotonicPolicyStore(self.database)
         self.root_fp = "a" * 64
         self.policy1 = self._verified(1, "1" * 64)
-        self.initial = self.store.initialize(self.policy1)
+        self.initial = self.store._initialize_verified_policy(self.policy1)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -33,7 +33,7 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
         }
 
     def _advance(self, sequence=2, digest="2" * 64):
-        return self.store.advance(
+        return self.store._advance_verified_policy(
             self._verified(sequence, digest),
             expected_sequence=sequence - 1,
             expected_policy_sha256=self.policy1["policy_sha256"] if sequence == 2 else "2" * 64,
