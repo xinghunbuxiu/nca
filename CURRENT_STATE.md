@@ -1574,3 +1574,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact-head CI run [47638761389](https://github.com/xinghunbuxiu/nca/actions/runs/47638761389), SHA `19155c99d21cf7abd994d327699a3fa3b29b4833`: Python and Node jobs SUCCESS; all six intake tests passed.
 - Trust boundary: intake-host timestamp is not independently attested; directory permissions are best-effort local filesystem controls, not a hardened access-control service. The answer key must remain in separate evaluator-controlled storage. No secure timestamp, identity proof, remote custody, immutable/WORM storage, or independent audit service is implemented.
 - Still synthetic-only; no real corpus, human candidates, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
+
+
+## SEGMENTATION-11 — P1 run freeze and evaluator-unseal lifecycle (CI validation pending)
+
+- Added `experiments/segmentation11_p1_run_lifecycle.py`: run opening binds a run ID to the candidate package digest; freeze writes a manifest binding submission IDs, raw submission digests, receipt-file digests, byte lengths, and the close sequence; evaluator unseal requires the exact manifest digest and rechecks frozen submission/receipt bytes.
+- Intake now accepts an optional `--run-dir`; when supplied, it checks the run/package binding and rejects intake after freeze. Operationally, each run must use a dedicated intake directory.
+- Added nine adversarial lifecycle tests and wired them into the Python CI job. Coverage includes post-freeze intake, duplicate freeze, unseal-before-freeze, post-freeze submission/receipt mutation, wrong package, duplicate ID, and event-chain tampering.
+- Protocol note: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-P1-RUN-FREEZE-AND-EVALUATOR-UNSEAL-PROTOCOL-01.md`.
+- Limits: single-writer local-filesystem prototype; no cross-process intake/freeze lock, secure custody, WORM storage, trusted timestamp, authenticated identity, signature, or independent audit. Hashes are not authenticity or secrecy. The answer key remains out-of-band.
+- Exact-head CI result pending. No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
