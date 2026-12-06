@@ -201,7 +201,7 @@ class ExternalMonotonicAnchorTests(unittest.TestCase):
     def test_non_object_signed_envelope_is_rejected_cleanly(self):
         class Malformed:
             def read_anchor(inner):
-                raw = b"[]\\n"
+                raw = b"[]\n"
                 with tempfile.TemporaryDirectory() as td:
                     body, sig = Path(td) / "body", Path(td) / "sig"
                     body.write_bytes(raw)
