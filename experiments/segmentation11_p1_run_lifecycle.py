@@ -316,8 +316,17 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
             raise ValueError("witness artifacts belong to a different run")
         if checked.get("manifest_sha256") != expected_manifest_sha256:
             raise ValueError("witness archive manifest differs from requested frozen manifest")
-        if witness_payload.get("witness_public_key_sha256") != verified.get("witness_public_key_sha256"):
-            raise ValueError("witness public-key fingerprint changed after receipt verification")
+        signed_event_bindings = {
+            "witness_public_key_sha256": "witness_public_key_sha256",
+            "witness_identity_asserted_in_signed_receipt": "witness_identity",
+            "witness_verifier_id": "witness_verifier_id",
+            "witness_verifier_source_sha256": "witness_verifier_source_sha256",
+            "custody_reference_asserted_in_signed_receipt": "custody_reference",
+            "timestamp_trust": "timestamp_trust",
+        }
+        for event_field, verified_field in signed_event_bindings.items():
+            if witness_payload.get(event_field) != verified.get(verified_field):
+                raise ValueError("witness event binding differs from signed receipt: " + event_field)
         if witness_payload.get("verified_archive_event_chain_head") != checked.get("event_chain_head"):
             raise ValueError("witness archive event-chain head changed after receipt verification")
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
