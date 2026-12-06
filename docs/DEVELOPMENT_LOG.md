@@ -1772,3 +1772,12 @@ No exact-head workflow run was returned by the Actions lookup at the time of thi
 
 
 Exact-head validation for evaluator concurrency/crash regression tests: test commit d8efd43d699a3c71d48978c9814e14b4b7ab9370 passed Push CI #47655877610. Both python-reference and node-reference jobs completed SUCCESS. The mandatory witness-gate test step, including the two-process single-release race, stale-lock crash-state fail-closed case, and retry-after-unseal single-use case, completed SUCCESS. This does not establish power-loss safety, distributed locking, authenticated event storage, or production-grade custody. The documentation follow-up is separate from the tested code head.
+
+
+### 2026-12-06 — SEG-11 P1 lifecycle write durability ordering
+
+A further crash-consistency review found that lifecycle event and frozen-manifest writes called flush() but did not request fsync. Added file fsync after writing each event and the frozen manifest, and directory fsync after run-directory creation, initial event-ledger creation, manifest creation, lock creation, and lock removal. Freeze ordering is now manifest write → flush/fsync manifest file → fsync run directory → append RUN_FROZEN → flush/fsync event file. Lock acquisition/release also persists the directory-entry transition on supported local POSIX filesystems.
+
+Added a focused test that tracks fsync file-descriptor types and asserts both regular-file and directory fsync occur during initialization/freeze/lock lifecycle. Exact-head Push CI #47656305531 at test commit bfb4a68f848368885e456fde7a3f3cac138ea1b6 passed: Python and Node jobs SUCCESS; lifecycle test step SUCCESS. Code commits: 1ce1ab04a0502a06c5c5a6209df7000ab5944061 and dd9f56804045da9e3949ed7f96e099a7629dabea; test commit bfb4a68f848368885e456fde7a3f3cac138ea1b6.
+
+fsync is a durability request, not proof that storage hardware honors cache flushes. No power-loss fault injection, network-filesystem guarantee, WORM, privileged-writer protection, or production custody is claimed. The prototype should be restricted to a supported local filesystem and manually reviewed after ambiguous crash states.
