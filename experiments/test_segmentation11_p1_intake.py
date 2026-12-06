@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "experiments"))
 from generate_segmentation11_p1_fixtures import build as build_fixture_manifest
 from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept, SUBMISSION_SCHEMA
+from segmentation11_p1_run_lifecycle import initialize_run, lifecycle_lock
 
 
 class P1AppendOnlyIntakeTests(unittest.TestCase):
@@ -73,6 +74,18 @@ class P1AppendOnlyIntakeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "strict UTF-8 JSON"):
                 accept(self.package, b"\xff", Path(td) / "store")
 
+
+
+    def test_intake_fails_closed_when_run_lifecycle_lock_is_held(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run = initialize_run("pilot-lock", self.package["package_sha256"], root / "runs")
+            store = root / "intake"
+            with lifecycle_lock(run):
+                with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+                    accept(self.package, self.submission_bytes(), store, run)
+            self.assertFalse(store.exists())
+            self.assertFalse((run / ".lifecycle.lock").exists())
 
 if __name__ == "__main__":
     unittest.main()
