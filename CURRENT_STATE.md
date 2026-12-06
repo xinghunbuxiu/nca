@@ -1472,3 +1472,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - CI result is pending; do not claim a pass until the workflow run for the current branch head is inspected.
 - This remains a bounded differential sample. The upstream 100-million-value corpus has not been run; no JCS profile freeze or production helper is authorized.
 - SEG-10, cognition/learning behavior, calibration, adjudication data, and Final Held-out remain untouched.
+
+
+### Deterministic binary64 differential — CI result and correction history
+
+- First differential attempt at commit `c686a74eca8d0490d8f82512a425a2e1fd072444` failed in Python test `test_deterministic_binary64_cross_runtime_differential`: stdin framing encoded literal backslash+n rather than newline separators, so the Node runner rejected the input. This failure is retained as experiment evidence.
+- Corrected newline framing in commit `1bc2e3ca08556ed81b0bb84124e2166f21143577`.
+- Workflow run `47613507705` for the corrected commit completed with both `python-reference` and `node-reference` SUCCESS.
+- The Python job ran six test methods, including the 10,000-value cross-runtime differential. Exact results: input-word SHA-256 `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`; canonical-token SHA-256 `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`; `cross_runtime_exact_match=true`.
+- Runtime: Python 3.11.18 with `rfc8785==0.1.4`; Node v22.23.5 with `canonicalize@5.1.0`.
+- This is a deterministic 10,000-finite-value differential PASS, not full RFC conformance. The official 100-million-value corpus remains unrun. Profile remains PROVISIONAL.
