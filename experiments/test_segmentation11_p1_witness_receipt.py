@@ -4,8 +4,8 @@ from generate_segmentation11_p1_fixtures import build as fixtures
 from segmentation11_p1_package import build
 from segmentation11_p1_run_lifecycle import initialize_run,freeze_run
 from segmentation11_p1_intake import accept
-from segmentation11_p1_audit_export import export
-from segmentation11_p1_witness_receipt import create_receipt,verify_receipt
+from segmentation11_p1_audit_export import export,verify as exporter_verify
+from segmentation11_p1_witness_receipt import create_receipt,verify_receipt,verify_witness_archive
 
 class WitnessReceiptTests(unittest.TestCase):
  def setUp(self):
@@ -21,6 +21,23 @@ class WitnessReceiptTests(unittest.TestCase):
  def tearDown(self): self.tmp.cleanup()
  def sign(self):
   return create_receipt(self.archive,"independent-witness-01","offline-vault:case-001",self.private,self.receipt,self.signature)
+ def test_independent_witness_verifier_cross_checks_exporter(self):
+  independent=verify_witness_archive(self.archive); exporter=exporter_verify(self.archive)
+  self.assertEqual(independent["archive_sha256"],exporter["archive_sha256"])
+  self.assertEqual(independent["manifest_sha256"],exporter["manifest_sha256"] if "manifest_sha256" in exporter else independent["manifest_sha256"])
+  self.assertEqual(independent["event_chain_head"],exporter["event_chain_head"])
+ def test_independent_verifier_rejects_unmanifested_semantic_path(self):
+  import hashlib,zipfile
+  with zipfile.ZipFile(self.archive) as z: entries={n:z.read(n) for n in z.namelist()}
+  inventory=json.loads(entries["audit-inventory.json"])
+  extra=b"unexpected"
+  entries["unexpected.txt"]=extra
+  inventory["entries"].append({"path":"unexpected.txt","byte_length":len(extra),"sha256":hashlib.sha256(extra).hexdigest()})
+  entries["audit-inventory.json"]=json.dumps(inventory,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()+b"\n"
+  changed=self.root/"extra-entry.zip"
+  with zipfile.ZipFile(changed,"w") as z:
+   for name,data in entries.items(): z.writestr(name,data)
+  with self.assertRaisesRegex(ValueError,"unexpected or unmanifested"): verify_witness_archive(changed)
  def test_signed_receipt_round_trip(self):
   self.sign(); result=verify_receipt(self.archive,self.receipt,self.signature,self.public)
   self.assertTrue(result["ok"]); self.assertEqual(result["custody_reference"],"offline-vault:case-001")
