@@ -12,7 +12,7 @@ from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept, SUBMISSION_SCHEMA
 from segmentation11_p1_run_lifecycle import (
     initialize_run, freeze_run, unseal_for_evaluator, assert_intake_open,
-    _load_events,
+    _load_events, lifecycle_lock,
 )
 
 
@@ -208,6 +208,26 @@ class P1RunLifecycleTests(unittest.TestCase):
             events_path.write_bytes(canonical_bytes(events[0]) + b"\n" + canonical_bytes(events[1]) + b"\n")
             with self.assertRaisesRegex(ValueError, "unsafe submission ID"):
                 unseal_for_evaluator("pilot-01", manifest["manifest_sha256"], run_root, intake, "evaluator-A")
+
+
+    def test_freeze_fails_closed_when_lifecycle_lock_is_held(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            with lifecycle_lock(run):
+                with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+                    freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            self.assertFalse((run / ".lifecycle.lock").exists())
+            self.assertFalse((run / "frozen-manifest.json").exists())
+
+    def test_lifecycle_lock_is_released_after_exception(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            with self.assertRaisesRegex(ValueError, "run package digest mismatch"):
+                with lifecycle_lock(run):
+                    assert_intake_open(run, "0" * 64)
+            self.assertFalse((run / ".lifecycle.lock").exists())
 
 if __name__ == "__main__":
     unittest.main()
