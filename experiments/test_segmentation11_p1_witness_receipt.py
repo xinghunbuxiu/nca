@@ -104,4 +104,13 @@ class WitnessReceiptTests(unittest.TestCase):
   with self.assertRaises(FileExistsError):
    self.sign()
 
+
+ def test_private_key_with_group_or_other_permissions_is_rejected(self):
+  self.private.chmod(0o644)
+  try:
+   with self.assertRaisesRegex(ValueError,"permissions must deny group and other"):
+    self.sign()
+  finally:
+   self.private.chmod(0o600)
+
 if __name__=="__main__": unittest.main()
