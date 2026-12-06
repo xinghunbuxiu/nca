@@ -1698,3 +1698,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Subsequent documentation-only commits record this result; those later docs commits do not have their own exact-head CI claim.
 
 - Latest documentation-updated HEAD: `1e039ea7a3a5251f78ffc019f200d8076bc0889a`; exact-head Push CI #47652743034 passed both Python and Node jobs.
+
+
+## SEG-11 P1 — witness-gate adversarial hardening (CI pending)
+
+- Finding: previous strict unseal trusted the WITNESS_RECEIPT_VERIFIED event without re-reading the signed witness artifacts. An archive/receipt/signature changed after event recording could therefore evade point-of-release verification.
+- Fix: strict unseal now requires the archive, signed receipt, detached signature, and trusted public key again. Under lifecycle lock it re-runs independent archive and RSA receipt verification, compares current archive/receipt/signature digests to the recorded event, and checks run ID, manifest digest, public-key fingerprint, and frozen event-chain head before evaluator release.
+- Artifact paths must be regular non-symlink files.
+- Added adversarial tests for archive mutation, signature mutation, receipt mutation after witness recording, and valid signed receipt from a different run. Existing tests cover no-witness rejection, valid release, invalid signature, and replay rejection.
+- Important residual boundary: a privileged writer able to rewrite the local event ledger and recompute its hash chain can forge a local witness event. This local prototype is not authenticated WORM storage or a hardened custody service. External witness key custody and independent retention remain mandatory assumptions.
+- Exact-head CI is pending; do not claim this hardening passed until verified.
