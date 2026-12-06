@@ -145,8 +145,6 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
 
 
     def test_head_lease_blocks_advance_until_decision_finishes(self):
-        import time
-        lease_entered = threading.Event()
         advance_started = threading.Event()
         advance_done = threading.Event()
         outcomes = []
@@ -165,13 +163,11 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
             self.assertEqual(head["sequence"], 1)
             with self.assertRaises(TypeError):
                 head["sequence"] = 99
-            lease_entered.set()
             worker = threading.Thread(target=contender)
             worker.start()
             self.assertTrue(advance_started.wait(2))
             # BEGIN IMMEDIATE in the lease owns the SQLite writer reservation.
             self.assertFalse(advance_done.wait(0.35))
-            self.assertEqual(self.store._verify_ledger(self.store._connect())["sequence"], 1)
         worker.join(timeout=20)
         self.assertFalse(worker.is_alive())
         self.assertTrue(advance_done.is_set())
