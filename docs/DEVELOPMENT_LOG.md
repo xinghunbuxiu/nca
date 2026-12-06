@@ -1810,3 +1810,10 @@ Witness receipt creation already fsynced receipt and signature file descriptors,
 Added audit-export tests for exclusive output, archive/parent fsync calls, and archive-fsync failure preservation. Added witness tests for receipt/signature file and directory fsync plus signature-fsync failure preservation. Exact-head Push CI #47657124196 at test commit 5ac53f50ee46c7a9e9d1bb72a714d90dc1f0e5ff passed: Python and Node jobs SUCCESS; audit export, witness receipt, lifecycle, intake, and witness-gate test steps SUCCESS.
 
 These checks request durability from the local filesystem; they do not establish hardware cache-flush compliance, WORM storage, independent remote witness retention, or physical power-loss recovery. The audit inventory is still unsigned; trust depends on the detached signed receipt and an independently authenticated public-key fingerprint.
+
+
+### 2026-12-06 — SEG-11 P1 witness private-key permission gate
+
+Witness receipt creation previously checked that the private-key path was a regular non-symlink file but did not enforce restrictive POSIX permissions. It now rejects a key when any group or other permission bit is set. Added a regression test that changes the test key to mode 0644, verifies rejection, and restores mode 0600.
+
+Exact-head Push CI #47657262987 at test commit 38d6b7740d29201e526870a2408a382aba5acdf9 passed; Python and Node jobs SUCCESS, including witness receipt and mandatory witness-gate tests. This is a mode-bit check only: it does not prove ownership, hardware-backed storage, key provenance, revocation, or witness identity. Public-key fingerprint authentication remains out of band; private keys must remain outside Git and candidate/intake hosts.
