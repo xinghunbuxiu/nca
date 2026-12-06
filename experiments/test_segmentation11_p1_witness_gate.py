@@ -111,7 +111,7 @@ class WitnessGateTests(unittest.TestCase):
         core = {k: v for k, v in event.items() if k != "event_sha256"}
         event["event_sha256"] = sha256(canonical_bytes(core))
         lines[-1] = canonical_bytes(event)
-        events_path.write_bytes(b"\\n".join(lines) + b"\\n")
+        events_path.write_bytes(b"\n".join(lines) + b"\n")
         with self.assertRaisesRegex(ValueError, "differs from signed receipt"):
             unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public)
