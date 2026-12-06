@@ -70,7 +70,7 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
     def test_stale_compare_and_swap_is_rejected(self):
         advanced = self._advance()
         with self.assertRaisesRegex(StaleCheckpointError, "expected state is stale"):
-            self.store.advance(
+            self.store._advance_verified_policy(
                 self._verified(3, "3" * 64),
                 expected_sequence=1,
                 expected_policy_sha256=self.policy1["policy_sha256"],
@@ -78,26 +78,26 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
 
     def test_sequence_gap_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "exactly one"):
-            self.store.advance(
+            self.store._advance_verified_policy(
                 self._verified(3, "3" * 64), expected_sequence=1,
                 expected_policy_sha256=self.policy1["policy_sha256"],
                 expected_checkpoint_sha256=self.initial["checkpoint_sha256"])
 
     def test_root_or_generation_change_requires_rotation_protocol(self):
         with self.assertRaisesRegex(ValueError, "generation change"):
-            self.store.advance(
+            self.store._advance_verified_policy(
                 self._verified(2, "2" * 64, generation=2),
                 expected_sequence=1, expected_policy_sha256=self.policy1["policy_sha256"],
                 expected_checkpoint_sha256=self.initial["checkpoint_sha256"])
         with self.assertRaisesRegex(ValueError, "fingerprint change"):
-            self.store.advance(
+            self.store._advance_verified_policy(
                 self._verified(2, "2" * 64, root_fp="b" * 64),
                 expected_sequence=1, expected_policy_sha256=self.policy1["policy_sha256"],
                 expected_checkpoint_sha256=self.initial["checkpoint_sha256"])
 
     def test_unverified_policy_rejected(self):
         with self.assertRaisesRegex(ValueError, "cryptographically verified"):
-            self.store.advance(
+            self.store._advance_verified_policy(
                 {"ok": False}, expected_sequence=1,
                 expected_policy_sha256=self.policy1["policy_sha256"],
                 expected_checkpoint_sha256=self.initial["checkpoint_sha256"])
@@ -119,7 +119,7 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
         def contender(digest):
             barrier.wait()
             try:
-                result = self.store.advance(
+                result = self.store._advance_verified_policy(
                     self._verified(2, digest),
                     expected_sequence=1,
                     expected_policy_sha256=self.policy1["policy_sha256"],
