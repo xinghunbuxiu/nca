@@ -1642,3 +1642,18 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Protocol documentation now includes witness-side key setup, receipt creation, and offline verification commands.
 - Trust limits: signature proves possession/use of a private key, not the real-world identity of its holder. Key-to-identity binding and public-key distribution must be authenticated out of band. Timestamp is witness-host-reported, not trusted time. Custody reference is an operator label, not proof of WORM storage. No key revocation, HSM, timestamp authority, remote witness service, or identity provisioning exists.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
+
+
+## SEG-11 P1 signed independent witness receipt — strict verification CI PASS
+
+- Witness receipt tool: `experiments/segmentation11_p1_witness_receipt.py`. Witness verifies the frozen audit ZIP before signing a canonical receipt with a witness-controlled RSA PEM key via OpenSSL.
+- Receipt binds run ID, archive SHA-256 and byte length, frozen-manifest digest, event-chain head, witness label, public-key fingerprint, host-reported time, and external custody reference. Offline verification checks the detached signature, key fingerprint, and every archive binding.
+- Output creation uses exclusive file creation to avoid overwriting existing artifacts or following output symlinks; receipt and signature paths must differ. Private/public key, receipt, and signature inputs are checked as regular non-symlink files where applicable.
+- Strict RSA signature length is checked against the public modulus before OpenSSL verification. This closes an observed edge where OpenSSL's digest verification accepted an otherwise valid RSA signature with an appended byte.
+- Preserved CI failures:
+  - #47650191247 failed because the newly added signature-mutation test showed OpenSSL accepted a trailing byte. This was a real verifier gap.
+  - #47650323885 ran the length-check fix but the test still expected OpenSSL's error string; the implementation correctly rejected earlier on signature length. The test expectation was corrected.
+- Exact-head CI #47650377083 at test commit `4b7b9919d07476860080806056b78993c889b72d`: Python and Node jobs SUCCESS; seven witness-specific tests passed, including signature mutation, wrong key, archive substitution, receipt mutation, same output path, symlink output, and round trip.
+- Earlier CI #47649911011 passed but initially rediscovered inherited audit-export tests (11 tests total); the witness test class was refactored to standalone tests. #47650013705 passed the refactor; #47650128639 passed output-path/key hardening before signature-length hardening.
+- Key fingerprint and identity mapping must be distributed/authenticated out of band. Signature authenticates use of a key, not the real-world identity of its holder. Witness time remains host-reported, custody reference remains an operator label, and there is no HSM, key revocation, trusted timestamp authority, WORM service, or remote identity provisioning.
+- No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
