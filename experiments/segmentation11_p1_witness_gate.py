@@ -3,10 +3,23 @@
 from __future__ import annotations
 import hashlib
 import json
+from contextlib import nullcontext
 from pathlib import Path
 
 from segmentation11_p1_run_lifecycle import _append_event, _load_events, _safe_run_id, lifecycle_lock
 from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive, require_independently_pinned_fingerprint
+
+
+def _assert_policy_matches_checkpoint(policy: dict, head) -> None:
+    expected = {
+        "generation": head["generation"],
+        "sequence": head["sequence"],
+        "policy_sha256": head["policy_sha256"],
+        "trust_root_public_key_sha256": head["trust_root_public_key_sha256"],
+    }
+    for field, value in expected.items():
+        if policy.get(field) != value:
+            raise ValueError("verified trust policy differs from leased monotonic checkpoint: " + field)
 
 
 def _digest_file(path: Path, label: str) -> str:
@@ -24,11 +37,21 @@ def record_witness_receipt_legacy(run_id: str, archive: Path, receipt_path: Path
                            expected_trust_root_public_key_sha256: str | None = None,
                            expected_trust_policy_sha256: str | None = None,
                            expected_trust_policy_generation: int | None = None,
-                           expected_trust_policy_sequence: int | None = None) -> dict:
+                           expected_trust_policy_sequence: int | None = None,
+                           _policy_checkpoint_database: Path | None = None,
+                           _expected_policy_checkpoint_sha256: str | None = None) -> dict:
     """LEGACY synthetic compatibility API; never use for a new P1 pilot."""
     _safe_run_id(run_id)
     run_dir = root / run_id
-    with lifecycle_lock(run_dir):
+    if (_policy_checkpoint_database is None) != (_expected_policy_checkpoint_sha256 is None):
+        raise ValueError("policy checkpoint database and independent checkpoint pin are required together")
+    if _policy_checkpoint_database is not None:
+        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
+        lease = MonotonicPolicyStore(_policy_checkpoint_database).head_lease(
+            expected_checkpoint_sha256=_expected_policy_checkpoint_sha256)
+    else:
+        lease = nullcontext(None)
+    with lifecycle_lock(run_dir), lease as policy_head:
         events = _load_events(run_dir)
         if [event.get("event_type") for event in events] != ["RUN_OPENED", "RUN_FROZEN"]:
             raise ValueError("witness receipt can only be recorded for a frozen, not-yet-unsealed run")
@@ -52,6 +75,8 @@ def record_witness_receipt_legacy(run_id: str, archive: Path, receipt_path: Path
                 expected_generation=expected_trust_policy_generation,
                 expected_sequence=expected_trust_policy_sequence,
             )
+            if policy_head is not None:
+                _assert_policy_matches_checkpoint(verified_policy, policy_head)
             authorization = authorize_new_evaluator_release(verified, verified_policy)
             trust_policy_evidence = {
                 "trust_policy_sha256": verified_policy["policy_sha256"],
@@ -106,7 +131,9 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
                            expected_trust_root_public_key_sha256: str,
                            expected_trust_policy_sha256: str,
                            expected_trust_policy_generation: int,
-                           expected_trust_policy_sequence: int) -> dict:
+                           expected_trust_policy_sequence: int,
+                           policy_checkpoint_database: Path,
+                           expected_policy_checkpoint_sha256: str) -> dict:
     """Formal API: independently anchored Trust Policy is mandatory."""
     return record_witness_receipt_legacy(
         run_id, archive, receipt_path, signature_path, public_key, root,
@@ -118,4 +145,6 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
         expected_trust_policy_sha256=expected_trust_policy_sha256,
         expected_trust_policy_generation=expected_trust_policy_generation,
         expected_trust_policy_sequence=expected_trust_policy_sequence,
+        _policy_checkpoint_database=policy_checkpoint_database,
+        _expected_policy_checkpoint_sha256=expected_policy_checkpoint_sha256,
     )
