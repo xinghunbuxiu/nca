@@ -159,7 +159,7 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
     return {"manifest": manifest, "freeze_event": event}
 
 
-def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, evaluator_identity: str) -> dict:
+def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
     _safe_run_id(run_id)
     if not isinstance(evaluator_identity, str) or not evaluator_identity.strip():
         raise ValueError("evaluator identity is required")
@@ -177,6 +177,16 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         raise ValueError("frozen manifest integrity failure")
     if frozen["payload"].get("manifest_sha256") != expected_manifest_sha256:
         raise ValueError("freeze event does not bind requested manifest")
+    for item in manifest["submissions"]:
+        sid = item["submission_id"]
+        submission_path = intake_store / sid / "submission.json"
+        receipt_path = intake_store / sid / "receipt.json"
+        if not submission_path.exists() or not receipt_path.exists():
+            raise ValueError("frozen submission or receipt is missing")
+        if sha256(submission_path.read_bytes()) != item["raw_submission_sha256"]:
+            raise ValueError("frozen submission changed after freeze")
+        if sha256(receipt_path.read_bytes()) != item["receipt_sha256"]:
+            raise ValueError("frozen intake receipt changed after freeze")
     return _append_event(run_dir, "EVALUATOR_UNSEALED", {
         "manifest_sha256": expected_manifest_sha256,
         "evaluator_identity_asserted_by_operator": evaluator_identity,
@@ -200,6 +210,7 @@ def main() -> None:
     un.add_argument("--run-id", required=True)
     un.add_argument("--manifest-sha256", required=True)
     un.add_argument("--evaluator-identity", required=True)
+    un.add_argument("--intake-store", required=True, type=Path)
     un.add_argument("--root", required=True, type=Path)
     args = parser.parse_args()
     if args.command == "open":
@@ -207,7 +218,7 @@ def main() -> None:
     elif args.command == "freeze":
         result = freeze_run(args.run_id, args.package_sha256, args.intake_store, args.root)
     else:
-        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.evaluator_identity)
+        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store, args.evaluator_identity)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
