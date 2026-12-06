@@ -1708,3 +1708,9 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added adversarial tests for archive mutation, signature mutation, receipt mutation after witness recording, and valid signed receipt from a different run. Existing tests cover no-witness rejection, valid release, invalid signature, and replay rejection.
 - Important residual boundary: a privileged writer able to rewrite the local event ledger and recompute its hash chain can forge a local witness event. This local prototype is not authenticated WORM storage or a hardened custody service. External witness key custody and independent retention remain mandatory assumptions.
 - Exact-head CI is pending; do not claim this hardening passed until verified.
+
+
+### First adversarial hardening validation and follow-up
+
+- Exact code/documentation HEAD `89c39a9ede147f39528a52d3d6bba889f3a8057a`: CI #47653571137, Python SUCCESS and Node SUCCESS. The mandatory witness-gate suite passed 8/8; independent witness receipt suite 10/10; audit export suite 4/4.
+- Additional path-safety finding: witness-gate run ID was joined to the run root before applying the lifecycle's safe-ID validator. Added early `_safe_run_id()` validation and a path-traversal regression test. This follow-up is in `e3c6aa32f3fb5e04624ad99f247734715c1b0a80`; its exact-head CI is pending.
