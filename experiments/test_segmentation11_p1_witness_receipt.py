@@ -1,4 +1,4 @@
-import json,subprocess,tempfile,unittest
+import json,subprocess,tempfile,unittest,zipfile
 from pathlib import Path
 from generate_segmentation11_p1_fixtures import build as fixtures
 from segmentation11_p1_package import build
