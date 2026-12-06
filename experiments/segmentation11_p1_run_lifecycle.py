@@ -116,12 +116,14 @@ def _state(run_dir: Path) -> tuple[list[dict], dict | None, dict | None]:
         ["RUN_OPENED"],
         ["RUN_OPENED", "RUN_FROZEN"],
         ["RUN_OPENED", "RUN_FROZEN", "EVALUATOR_UNSEALED"],
+        ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"],
+        ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED", "EVALUATOR_UNSEALED"],
     ]
     if kinds not in allowed:
         raise ValueError("invalid run lifecycle transition sequence")
     opened = events[0] if events else None
     frozen = events[1] if len(events) >= 2 else None
-    unsealed = events[2] if len(events) == 3 else None
+    unsealed = events[-1] if events and events[-1].get("event_type") == "EVALUATOR_UNSEALED" else None
     if not opened or opened.get("payload", {}).get("run_id") != run_dir.name:
         raise ValueError("run opening event does not match run directory")
     return events, frozen, unsealed
@@ -210,7 +212,7 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
         return _freeze_run_locked(run_id, package_sha256, intake_store, root)
 
 
-def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
+def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
     _safe_run_id(run_id)
     if not isinstance(evaluator_identity, str) or not evaluator_identity.strip():
         raise ValueError("evaluator identity is required")
@@ -267,6 +269,30 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
     })
 
 
+def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
+    """Historical compatibility path only; never use for a new P1 pilot."""
+    run_dir = root / run_id
+    with lifecycle_lock(run_dir):
+        events, frozen, unsealed = _state(run_dir)
+        if len(events) != 2 or events[-1].get("event_type") != "RUN_FROZEN":
+            raise ValueError("legacy unseal is permitted only for an unwitnessed historical run")
+        return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
+
+
+def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
+    """Strict P1 unseal: requires a verified witness event in the lifecycle ledger."""
+    _safe_run_id(run_id)
+    run_dir = root / run_id
+    with lifecycle_lock(run_dir):
+        events, frozen, unsealed = _state(run_dir)
+        kinds = [event.get("event_type") for event in events]
+        if kinds != ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"]:
+            raise ValueError("strict evaluator unseal requires a verified witness receipt event")
+        if events[2].get("payload", {}).get("manifest_sha256") != expected_manifest_sha256:
+            raise ValueError("witness event does not bind requested frozen manifest")
+        return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -285,12 +311,19 @@ def main() -> None:
     un.add_argument("--evaluator-identity", required=True)
     un.add_argument("--intake-store", required=True, type=Path)
     un.add_argument("--root", required=True, type=Path)
+    un.add_argument("--archive", required=True, type=Path)
+    un.add_argument("--witness-receipt", required=True, type=Path)
+    un.add_argument("--witness-signature", required=True, type=Path)
+    un.add_argument("--witness-public-key", required=True, type=Path)
     args = parser.parse_args()
     if args.command == "open":
         result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
     elif args.command == "freeze":
         result = freeze_run(args.run_id, args.package_sha256, args.intake_store, args.root)
     else:
+        from segmentation11_p1_witness_gate import record_witness_receipt
+        record_witness_receipt(args.run_id, args.archive, args.witness_receipt, args.witness_signature,
+                              args.witness_public_key, args.root)
         result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store, args.evaluator_identity)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
