@@ -1523,3 +1523,12 @@ Run `47613088841` completed successfully in both jobs. The Node harness's strict
 Workflow run `47613144335` completed at the documentation-synchronized branch head with both Python and Node jobs SUCCESS. The Node strict parser integration using `jsonc-parser@3.3.1` passed all seven negative fixtures. The JCS serializer remains `canonicalize@5.1.0`; the parser is only an input-validation layer.
 
 Current checked scope: seven hand-authored positive vectors, six pinned upstream input/output cases, 26 RFC 8785 Appendix B binary64 samples, four raw-source UTF-8 digest cases, and seven negative inputs. This is a bounded corpus, not full RFC conformance. No 100-million-value upstream number corpus, production helper, digest envelope, or profile freeze is claimed.
+
+
+### 2026-12-06 — deterministic binary64 cross-runtime differential added
+
+Added a reproducible xorshift64* sample generator (fixed seed `0x4E43415345473131`) producing 10,000 finite IEEE-754 binary64 bit patterns. The Python reference reconstructs each exact bit pattern and serializes it with `rfc8785==0.1.4`; a Node runner reconstructs the same words and serializes with `canonicalize@5.1.0`. The test compares ordered canonical number tokens byte-for-byte and prints input/output SHA-256 summaries.
+
+The Python CI job now provisions Node.js 22 and the pinned Node implementation, allowing a true same-input differential comparison rather than merely observing two separate green jobs. The independent Node job remains unchanged. The implementation and protocol are recorded in `SEGMENTATION-11-DETERMINISTIC-BINARY64-DIFFERENTIAL-01.md`.
+
+The workflow result is pending and must be checked against the latest branch head before any pass claim. This is a bounded 10,000-value sample, not a full RFC conformance claim. The upstream 100-million-value corpus remains unrun. No profile freeze, production helper, SEG-10 rewrite, or cognition/learning change is made.
