@@ -61,3 +61,10 @@ CI run `47614750150`, head `ccf53ac2454a7f2370dd4d06236ac747ed7bda25`, completed
 - 100,000 lines: 4,031,728 bytes; `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`.
 
 The full 100m corpus and the 1m checkpoint have not been run. Profile status remains PROVISIONAL.
+
+
+## 5.2. Bounded-memory generation and expanded checkpoint
+
+The generator was changed to write output in bounded 4,096-line buffers rather than retaining the entire corpus in memory. This keeps the implementation suitable for larger prefix runs without allocating the full 40 MB / 400 MB / 4 GB output in one concatenated buffer.
+
+CI has been expanded from 100,000 to 1,000,000 values. This includes the published 1,000,000-line checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`). Workflow run `47614822613` is queued at the time of this amendment; no result is claimed until its completed jobs and logs are inspected.
