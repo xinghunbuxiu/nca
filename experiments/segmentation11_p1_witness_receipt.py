@@ -15,6 +15,14 @@ VERIFIER_ID="NCA-SEG11-P1-INDEPENDENT-WITNESS-VERIFIER-01"
 def verifier_source_sha256(): return sha(Path(__file__).read_bytes())
 ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 def sha(data): return hashlib.sha256(data).hexdigest()
+def _fsync_file(path: Path) -> None:
+    fd=os.open(path,os.O_RDONLY)
+    try: os.fsync(fd)
+    finally: os.close(fd)
+def _fsync_directory(path: Path) -> None:
+    fd=os.open(path,os.O_RDONLY|getattr(os,"O_DIRECTORY",0))
+    try: os.fsync(fd)
+    finally: os.close(fd)
 def canonical(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
 def openssl(*args):
     try:
@@ -164,13 +172,21 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
         raw_path=Path(td)/"receipt.json"; sig_path=Path(td)/"receipt.sig"
         raw_path.write_bytes(raw)
         openssl("dgst","-sha256","-sign",str(private_key),"-out",str(sig_path),str(raw_path))
-        receipt_path.parent.mkdir(parents=True,exist_ok=True); signature_path.parent.mkdir(parents=True,exist_ok=True)
+        receipt_parent_existed=receipt_path.parent.exists()
+        signature_parent_existed=signature_path.parent.exists()
+        receipt_path.parent.mkdir(parents=True,exist_ok=True)
+        signature_path.parent.mkdir(parents=True,exist_ok=True)
+        if not receipt_parent_existed: _fsync_directory(receipt_path.parent.parent)
+        if not signature_parent_existed and signature_path.parent!=receipt_path.parent:
+            _fsync_directory(signature_path.parent.parent)
         # Exclusive creation prevents symlink following and accidental overwrite.
-        # If the second write fails, preserve the first artifact for manual review.
+        # If a later durability step fails, preserve all created artifacts for review.
         with receipt_path.open("xb") as handle:
-            handle.write(raw); handle.flush(); os.fsync(handle.fileno())
+            handle.write(raw); handle.flush(); _fsync_file(receipt_path)
+        _fsync_directory(receipt_path.parent)
         with signature_path.open("xb") as handle:
-            handle.write(sig_path.read_bytes()); handle.flush(); os.fsync(handle.fileno())
+            handle.write(sig_path.read_bytes()); handle.flush(); _fsync_file(signature_path)
+        _fsync_directory(signature_path.parent)
     return {"receipt":str(receipt_path),"signature":str(signature_path),"run_id":receipt["run_id"],
             "archive_sha256":receipt["archive_sha256"],"witness_public_key_sha256":fingerprint}
 
