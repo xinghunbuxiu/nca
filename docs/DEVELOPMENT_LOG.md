@@ -1790,3 +1790,12 @@ Fault-injection review found that a failed fsync could leave an event or manifes
 Added two failure-injection tests. A frozen-manifest fsync failure leaves the manifest artifact, no RUN_FROZEN event, and a stale lock; retries are blocked. An event-ledger fsync failure can leave RUN_FROZEN readable even though fsync failed; the stale lock remains and blocks subsequent operations. This deliberately treats the state as ambiguous rather than inferring success from readable cache contents.
 
 Exact-head Push CI #47656598513 at code/test commit 15eafd0f59f34e8d5622d7bbc523b0a7182d367b passed: Python and Node jobs SUCCESS; lifecycle suite step SUCCESS. This is injected fsync-error validation, not physical power-loss or hardware-cache testing. Preserve the run and lock for manual review; do not auto-repair or delete.
+
+
+### 2026-12-06 — SEG-11 P1 intake data durability
+
+Extended the lifecycle fsync policy to append-only intake. Raw submission bytes and the generated receipt are now flushed and fsynced individually before return; the per-submission directory is fsynced after both files are created, and the intake store directory is fsynced after the per-submission directory is created. If the configured store root itself is new, its parent directory is fsynced. The supported run-bound intake call is inside lifecycle_lock; DurabilityError therefore preserves the lock and prevents subsequent operations on ambiguous partial intake.
+
+Added successful-path assertions for raw-submission and receipt fsync plus store/submission-directory fsync. Added a failure-injection test for raw-submission fsync: the partial raw bytes remain as evidence, no receipt is created, the run lock remains, and subsequent intake is rejected.
+
+Exact-head Push CI #47656831180 at test commit d42d43f1945e1c3663cd56df723a23505bc2f620 passed. Python and Node jobs SUCCESS; append-only intake, lifecycle, and mandatory witness-gate test steps SUCCESS. This remains local-filesystem prototype validation; no arbitrary network filesystem, parent-directory creation-chain, hardware cache, or physical power-loss guarantee is claimed. The legacy API without run_dir remains test-only and must not be used for a real pilot.
