@@ -1666,3 +1666,9 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact-head CI #47650807940 at 9db02cbc0ee5343c6bc732cbaca7c233361f3fe4: Python and Node jobs SUCCESS; independent witness test module 9/9 passed, including exporter cross-check and unexpected-path rejection. The earlier failure remains recorded.
 - This is an independent implementation, not a separate organization or independently authored assurance. Both verifiers are in the same repository and authored within this project; common design assumptions remain possible. For stronger assurance, the witness should run a separately maintained verifier build/source review on its own machine and preserve the code/version digest with the signed receipt.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
+## SEG-11 P1 witness verifier source-version binding — validation in progress
+
+- Signed witness receipts now include verifier ID and SHA-256 of the exact witness verifier source file used to create the receipt. Verification checks that the recorded digest is syntactically valid and reports both the recorded digest and the current verifier digest; it does not reject historical receipts solely because the verifier source has since changed.
+- This preserves historical verifiability while allowing operators to identify/retrieve the exact verifier version. The source digest is signed as receipt content; it is not itself a trusted code-signing chain.
+- Exact-head CI #47651114751 for commit 9e4aa5f3fe27b0a47e1837b89db17b83c4aefce6: Python job SUCCESS, including the witness suite; Node job was queued at this state-recording point.
+- No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
