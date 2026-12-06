@@ -158,5 +158,56 @@ class P1RunLifecycleTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "transition sequence"):
                 _state(run)
 
+
+    def test_orphaned_manifest_blocks_unsafe_freeze_retry(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root = root / "runs"
+            intake = root / "intake"
+            run = initialize_run("pilot-01", self.package["package_sha256"], run_root)
+            accept(self.package, self.submission(), intake, run)
+            orphan = run / "frozen-manifest.json"
+            orphan.write_text('{"partial":true}\\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "orphaned frozen manifest"):
+                freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            self.assertEqual(orphan.read_text(encoding="utf-8"), '{"partial":true}\\n')
+            self.assertEqual([e["event_type"] for e in _load_events(run)], ["RUN_OPENED"])
+
+    def test_unseal_rejects_symlinked_submission_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            submission_path = intake / "candidate-01" / "submission.json"
+            outside = root / "outside.json"
+            outside.write_bytes(submission_path.read_bytes())
+            submission_path.unlink()
+            submission_path.symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "not a regular file"):
+                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+
+    def test_unseal_rejects_unsafe_manifest_submission_id(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            manifest_path = run_root / "pilot-01" / "frozen-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["submissions"][0]["submission_id"] = "../outside"
+            core = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+            from segmentation11_p1_run_lifecycle import canonical_bytes, sha256
+            manifest["manifest_sha256"] = sha256(canonical_bytes(core))
+            manifest_raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\\n"
+            manifest_path.write_bytes(manifest_raw)
+            events_path = run_root / "pilot-01" / "events.jsonl"
+            events = [json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines()]
+            events[1]["payload"]["manifest_sha256"] = manifest["manifest_sha256"]
+            events[1]["payload"]["manifest_file_sha256"] = sha256(manifest_raw)
+            event_core = {k: v for k, v in events[1].items() if k != "event_sha256"}
+            events[1]["event_sha256"] = sha256(canonical_bytes(event_core))
+            events_path.write_bytes(canonical_bytes(events[0]) + b"\\n" + canonical_bytes(events[1]) + b"\\n")
+            with self.assertRaisesRegex(ValueError, "unsafe submission ID"):
+                unseal_for_evaluator("pilot-01", manifest["manifest_sha256"], run_root, intake, "evaluator-A")
+
 if __name__ == "__main__":
     unittest.main()
