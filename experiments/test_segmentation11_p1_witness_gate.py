@@ -214,6 +214,29 @@ class WitnessGateTests(unittest.TestCase):
                 "gate-run", self.archive, self.receipt, self.signature,
                 self.public, self.run_root, self.public_fingerprint)
 
+    def test_formal_record_api_cannot_omit_monotonic_checkpoint(self):
+        kwargs = self._signed_policy_kwargs()
+        kwargs.pop("policy_checkpoint_database")
+        kwargs.pop("expected_policy_checkpoint_sha256")
+        with self.assertRaises(TypeError):
+            record_witness_receipt(
+                "gate-run", self.archive, self.receipt, self.signature,
+                self.public, self.run_root, self.public_fingerprint, **kwargs)
+
+    def test_formal_unseal_api_cannot_omit_monotonic_checkpoint(self):
+        kwargs = self._signed_policy_kwargs()
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint, **kwargs)
+        kwargs.pop("policy_checkpoint_database")
+        kwargs.pop("expected_policy_checkpoint_sha256")
+        with self.assertRaises(TypeError):
+            unseal_for_evaluator(
+                "gate-run", self.frozen["manifest"]["manifest_sha256"],
+                self.run_root, self.store, "evaluator", self.archive,
+                self.receipt, self.signature, self.public, self.public_fingerprint,
+                **kwargs)
+
     def test_formal_unseal_api_cannot_omit_trust_policy(self):
         record_witness_receipt(
             "gate-run", self.archive, self.receipt, self.signature,
