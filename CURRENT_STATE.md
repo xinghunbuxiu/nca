@@ -1563,3 +1563,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Exact-head CI run [47638575774](https://github.com/xinghunbuxiu/nca/actions/runs/47638575774), SHA `27f8c4c9fa0563ab227847ab754a94b1cce98f3e`: Python and Node jobs SUCCESS; P1 package-isolation adversarial tests SUCCESS.
 - This is an artifact-separation and integrity-binding implementation on nine synthetic fixtures only. It does not provide access control or prevent a person with repository access from reading a generated key. The operational blind workflow still needs separate custody/storage, authorized evaluator access, immutable submission intake, and audit controls.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
+
+
+## SEGMENTATION-11 — P1 append-only blinded submission intake
+
+- Added `experiments/segmentation11_p1_intake.py`: intake validates strict UTF-8 JSON envelope, submission ID safety, schema, and exact candidate-package digest binding; it does not evaluate candidate answers.
+- Intake creates a unique per-submission directory with exclusive creation, stores exact submitted bytes without rewriting, and emits a receipt with raw-byte SHA-256, byte length, package digest, host-reported timestamp, and `NOT_EVALUATED` status.
+- Duplicate IDs, path traversal IDs, package mismatch, extra envelope fields, and invalid UTF-8 are rejected. Existing submissions are not overwritten. Partial artifacts after an I/O failure are intentionally preserved for forensic review.
+- Added `experiments/test_segmentation11_p1_intake.py` covering exact-byte preservation, digest receipt, duplicate ID, package mismatch, path traversal, extra fields, and invalid UTF-8.
+- Exact-head CI run [47638761389](https://github.com/xinghunbuxiu/nca/actions/runs/47638761389), SHA `19155c99d21cf7abd994d327699a3fa3b29b4833`: Python and Node jobs SUCCESS; all six intake tests passed.
+- Trust boundary: intake-host timestamp is not independently attested; directory permissions are best-effort local filesystem controls, not a hardened access-control service. The answer key must remain in separate evaluator-controlled storage. No secure timestamp, identity proof, remote custody, immutable/WORM storage, or independent audit service is implemented.
+- Still synthetic-only; no real corpus, human candidates, qualification, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
