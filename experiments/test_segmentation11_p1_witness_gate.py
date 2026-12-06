@@ -40,11 +40,11 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_unsafe_run_id_rejected_before_path_resolution(self):
         with self.assertRaisesRegex(ValueError, "safe non-empty identifier"):
-            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+            record_witness_receipt_legacy("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
 
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_verified_witness_event_is_mandatory_precondition(self):
@@ -207,16 +207,16 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_formal_record_api_cannot_omit_trust_policy(self):
         with self.assertRaises(TypeError):
-            record_witness_receipt_legacy(
+            record_witness_receipt(
                 "gate-run", self.archive, self.receipt, self.signature,
-                self.public, self.run_root, self.public_fingerprint)
+                self.public, self.run_root, self.public_fingerprint, **self._signed_policy_kwargs())
 
     def test_formal_unseal_api_cannot_omit_trust_policy(self):
-        record_witness_receipt_legacy(
+        record_witness_receipt(
             "gate-run", self.archive, self.receipt, self.signature,
-            self.public, self.run_root, self.public_fingerprint)
+            self.public, self.run_root, self.public_fingerprint, **self._signed_policy_kwargs())
         with self.assertRaises(TypeError):
-            unseal_for_evaluator_witness_legacy(
+            unseal_for_evaluator(
                 "gate-run", self.frozen["manifest"]["manifest_sha256"],
                 self.run_root, self.store, "evaluator", self.archive,
                 self.receipt, self.signature, self.public, self.public_fingerprint)
@@ -256,7 +256,7 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_signed_trust_policy_is_recorded_and_rechecked_at_unseal(self):
         policy_kwargs = self._signed_policy_kwargs()
-        recorded = record_witness_receipt_legacy(
+        recorded = record_witness_receipt(
             "gate-run", self.archive, self.receipt, self.signature, self.public,
             self.run_root, self.public_fingerprint, **policy_kwargs)
         payload = recorded["event"]["payload"]
