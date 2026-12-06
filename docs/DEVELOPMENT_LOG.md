@@ -1667,3 +1667,12 @@ Implemented a shared run lifecycle lock using atomic exclusive file creation on 
 A crash may leave a stale lock. The implementation intentionally does not auto-delete it or infer whether the interrupted operation was safe to resume; preserve the run and use a new run after review. This is not distributed locking, not a guarantee for arbitrary network filesystems, and not an OS-enforced access-control boundary. The legacy Python API path with no run_dir remains for isolated historical tests only; the CLI requires --run-dir.
 
 Added tests for both Intake and Freeze rejecting a held lock, plus cleanup after an exception. Commits: a2b8c17, 4f5e7b9, 5ddb7a5, 99ae060. Exact-head CI validation pending. Earlier failed tests and correction records remain intact.
+
+
+## SEG-11 P1 audit export implementation and first-failure record
+
+- Implemented an offline ZIP audit export and verifier for a frozen run. The package contains exact manifest/event/submission/receipt bytes and a SHA-256/length inventory; answer keys and identity mapping are explicitly excluded.
+- Four adversarial tests cover round-trip verification, payload mutation, duplicate ZIP entries, and path traversal.
+- CI #47648977037 failed in the tamper test because the verifier treated a ZIP entry with no Unix file-type bits as unsafe. This was a verifier compatibility defect, not evidence of archive tampering. The fix in `a702aa912d1067839bedbdc2f053fa6ffe7ab54f` accepts unspecified type bits or regular files while continuing to reject symlinks and special types.
+- Exact-head CI #47649032462 passed: Python and Node jobs SUCCESS; all four audit-export tests passed.
+- The inventory is unsigned and does not create authenticity. A witness must preserve the archive SHA-256 and event-chain head outside the Intake host. Same-host export cannot independently attest source truthfulness.
