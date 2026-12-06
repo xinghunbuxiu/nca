@@ -1799,3 +1799,14 @@ Extended the lifecycle fsync policy to append-only intake. Raw submission bytes 
 Added successful-path assertions for raw-submission and receipt fsync plus store/submission-directory fsync. Added a failure-injection test for raw-submission fsync: the partial raw bytes remain as evidence, no receipt is created, the run lock remains, and subsequent intake is rejected.
 
 Exact-head Push CI #47656831180 at test commit d42d43f1945e1c3663cd56df723a23505bc2f620 passed. Python and Node jobs SUCCESS; append-only intake, lifecycle, and mandatory witness-gate test steps SUCCESS. This remains local-filesystem prototype validation; no arbitrary network filesystem, parent-directory creation-chain, hardware cache, or physical power-loss guarantee is claimed. The legacy API without run_dir remains test-only and must not be used for a real pilot.
+
+
+### 2026-12-06 — SEG-11 P1 audit archive and signed witness artifact durability
+
+The durability review extended beyond lifecycle and intake writes. Audit ZIP export previously overwrote an existing output path and did not request file/directory fsync. It now creates archives exclusively, fsyncs the completed ZIP after the central directory is closed, then fsyncs its parent directory. If fsync fails, the archive remains as evidence and cannot be silently overwritten on retry.
+
+Witness receipt creation already fsynced receipt and signature file descriptors, but did not fsync the output directories. It now fsyncs the receipt file and parent directory before writing the detached signature, then fsyncs the signature file and its parent directory. Any failure leaves existing artifacts in place for manual review; no automatic cleanup or replacement.
+
+Added audit-export tests for exclusive output, archive/parent fsync calls, and archive-fsync failure preservation. Added witness tests for receipt/signature file and directory fsync plus signature-fsync failure preservation. Exact-head Push CI #47657124196 at test commit 5ac53f50ee46c7a9e9d1bb72a714d90dc1f0e5ff passed: Python and Node jobs SUCCESS; audit export, witness receipt, lifecycle, intake, and witness-gate test steps SUCCESS.
+
+These checks request durability from the local filesystem; they do not establish hardware cache-flush compliance, WORM storage, independent remote witness retention, or physical power-loss recovery. The audit inventory is still unsigned; trust depends on the detached signed receipt and an independently authenticated public-key fingerprint.
