@@ -205,6 +205,22 @@ class WitnessGateTests(unittest.TestCase):
                          ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
 
 
+    def test_formal_record_api_cannot_omit_trust_policy(self):
+        with self.assertRaises(TypeError):
+            record_witness_receipt(
+                "gate-run", self.archive, self.receipt, self.signature,
+                self.public, self.run_root, self.public_fingerprint)
+
+    def test_formal_unseal_api_cannot_omit_trust_policy(self):
+        record_witness_receipt_legacy(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint)
+        with self.assertRaises(TypeError):
+            unseal_for_evaluator(
+                "gate-run", self.frozen["manifest"]["manifest_sha256"],
+                self.run_root, self.store, "evaluator", self.archive,
+                self.receipt, self.signature, self.public, self.public_fingerprint)
+
     def _signed_policy_kwargs(self, status="ACTIVE", sequence=1):
         from segmentation11_p1_witness_trust_policy import _canonical, _sha, public_key_fingerprint
         root_private, root_public = self.root / "trust-root-private.pem", self.root / "trust-root-public.pem"
