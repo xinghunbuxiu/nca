@@ -113,6 +113,70 @@ class WitnessTrustPolicyTests(unittest.TestCase):
         # Historical receipt verification is deliberately a separate operation.
         self.assertTrue(receipt["ok"])
 
+    def test_root_key_rotation_requires_new_out_of_band_root_pin(self):
+        new_private = self.root / "rotated-root-private.pem"
+        new_public = self.root / "rotated-root-public.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "RSA",
+                        "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(new_private)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        subprocess.run(["openssl", "pkey", "-in", str(new_private), "-pubout",
+                        "-out", str(new_public)], check=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        raw = self.policy_path.read_bytes()
+        unsigned = self.root / "rotated-unsigned-policy.json"
+        unsigned.write_bytes(raw)
+        subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(new_private),
+                        "-out", str(self.signature_path), str(unsigned)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        rotated_pin = public_key_fingerprint(new_public)
+        accepted = verify_trust_policy(
+            self.policy_path, self.signature_path, new_public,
+            expected_root_public_key_sha256=rotated_pin,
+            expected_policy_sha256=_sha(raw),
+            expected_generation=1, expected_sequence=1)
+        self.assertTrue(accepted["ok"])
+        with self.assertRaisesRegex(ValueError, "trust-root public-key fingerprint"):
+            verify_trust_policy(
+                self.policy_path, self.signature_path, new_public,
+                expected_root_public_key_sha256=self.root_pin,
+                expected_policy_sha256=_sha(raw),
+                expected_generation=1, expected_sequence=1)
+
+    def test_witness_key_rotation_denies_old_pair_and_accepts_new_pair(self):
+        old_receipt = {"ok": True, "witness_identity": "witness-A",
+                       "witness_public_key_sha256": self.witness_fp}
+        self.policy["sequence"] = 2
+        new_fp = "b" * 64
+        self.policy["witnesses"] = [{"identity": "witness-A",
+                                     "public_key_sha256": new_fp, "status": "ACTIVE"}]
+        self._write_signed_policy(self.policy)
+        self.policy_pin = _sha(self.policy_path.read_bytes())
+        rotated_policy = self._verify()
+        with self.assertRaisesRegex(ValueError, "not authorized"):
+            authorize_new_evaluator_release(old_receipt, rotated_policy)
+        new_receipt = {"ok": True, "witness_identity": "witness-A",
+                       "witness_public_key_sha256": new_fp}
+        self.assertTrue(authorize_new_evaluator_release(new_receipt, rotated_policy)["ok"])
+
+    def test_concurrent_policy_replacement_during_verification_fails_closed(self):
+        from unittest.mock import patch
+        import segmentation11_p1_witness_trust_policy as trust_policy
+        original = trust_policy._openssl
+        mutated = False
+
+        def mutate_after_signature_verification(*args):
+            nonlocal mutated
+            result = original(*args)
+            if len(args) >= 1 and args[0] == "dgst" and "-verify" in args and not mutated:
+                mutated = True
+                self.policy_path.write_bytes(self.policy_path.read_bytes() + b" ")
+            return result
+
+        with patch.object(trust_policy, "_openssl", side_effect=mutate_after_signature_verification):
+            with self.assertRaisesRegex(ValueError, "changed during verification"):
+                self._verify()
+        self.assertTrue(mutated)
+
     def test_unknown_or_missing_policy_fields_rejected(self):
         self.policy["unreviewed_override"] = True
         self._write_signed_policy(self.policy)
