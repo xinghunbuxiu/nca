@@ -322,6 +322,33 @@ class ExternalMonotonicAnchorTests(unittest.TestCase):
         with self.assertRaisesRegex(AnchorError, "conflicted"):
             self._release_client().append_release_decision(**request)
 
+    def test_current_head_with_revoked_witness_is_denied(self):
+        self.service.active_witnesses = {"witness-alpha": "b" * 64}
+        self.service.revoke_witness(new_checkpoint="c" * 64)
+        request = self._release_request("7" * 32)
+        with self.assertRaisesRegex(AnchorError, "conflicted"):
+            self._release_client().append_release_decision(**request)
+        self.assertEqual(getattr(self.service, "decision_log", []), [])
+
+    def test_signed_but_incorrect_decision_digest_is_rejected(self):
+        self.service.active_witnesses = {"witness-alpha": "b" * 64}
+        class WrongDigest:
+            def append_release_decision(inner, **request):
+                raw, _ = self.service.append_release_decision(**request)
+                value = json.loads(raw)
+                value["decision_sha256"] = "f" * 64
+                raw = _canonical(value)
+                with tempfile.TemporaryDirectory() as td:
+                    body, sig = Path(td) / "body", Path(td) / "sig"
+                    body.write_bytes(raw)
+                    subprocess.run(["openssl", "dgst", "-sha256", "-sign",
+                                    str(self.private), "-out", str(sig), str(body)],
+                                   check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    return raw, sig.read_bytes()
+        with self.assertRaisesRegex(AnchorError, "digest does not match"):
+            self._release_client(WrongDigest()).append_release_decision(**self._release_request("1" * 32))
+
+
     def test_release_decision_idempotent_retry_returns_original_receipt(self):
         self.service.active_witnesses = {"witness-alpha": "b" * 64}
         request = self._release_request("6" * 32)
