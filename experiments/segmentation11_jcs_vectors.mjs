@@ -32,3 +32,30 @@ console.log(JSON.stringify({
   rawSourceCasesPassed: rawCount,
   negativeInputCases: "NOT_TESTED_IN_NODE_HARNESS"
 }, null, 2));
+
+const upstreamFixturePath = new URL("./NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-SEG11-UPSTREAM-CORPUS-01.json", import.meta.url);
+const upstream = JSON.parse(readFileSync(upstreamFixturePath, "utf8"));
+assert.equal(upstream.upstream_commit, "32a48195b9b20fe67b1795e39e4509f14d860b45");
+for (const item of upstream.cases) {
+  const value = JSON.parse(item.input_json);
+  const actual = canonicalize(value);
+  assert.equal(actual, item.canonical_json, item.id + " upstream canonical output");
+}
+
+const appendixFixturePath = new URL("./NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-SEG11-RFC8785-APPENDIX-B-01.json", import.meta.url);
+const appendix = JSON.parse(readFileSync(appendixFixturePath, "utf8"));
+for (const sample of appendix.samples) {
+  const bytes = Buffer.from(sample.ieee754, "hex");
+  const value = bytes.readDoubleBE(0);
+  if (sample.expected_error) {
+    assert.throws(() => canonicalize(value), undefined, sample.comment);
+  } else {
+    assert.equal(canonicalize(value), sample.expected, sample.comment);
+  }
+}
+
+console.log(JSON.stringify({
+  upstreamCorpusCasesPassed: upstream.cases.length,
+  rfc8785AppendixBSamplesPassed: appendix.samples.length,
+  runtime: process.version
+}, null, 2));
