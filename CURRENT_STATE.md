@@ -1438,3 +1438,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Corrected Python fixture path now resolves under `experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/`; Node path was also checked against the same repository location.
 - Exact corrected harness HEAD: `02d5aa991436fe7a97af143b808afe92de39d6e7`.
 - GitHub Actions Push run `47611498604` was created for that exact HEAD; at the last check both `python-reference` and `node-reference` jobs were still QUEUED. No PASS/FAIL result is available yet.
+
+
+## NCA-3.0 SEGMENTATION-11 — pinned upstream JCS and RFC Appendix B
+
+- Added six upstream input/output cases (arrays, french, structures, unicode, values, weird) from `cyberphone/json-canonicalization`, pinned to commit `32a48195b9b20fe67b1795e39e4509f14d860b45`. Input and output Git blob identifiers are preserved in the fixture.
+- Added 26 RFC 8785 Appendix B IEEE-754 binary64 bit-pattern samples. Both runtimes reconstruct the exact binary64 values from hex bytes before serialization; non-finite values are expected to reject.
+- Workflow run `47613042532`: Python and Node jobs SUCCESS for the six upstream corpus cases and 26 Appendix B cases, in addition to the original seed checks.
+- Added a duplicate-aware Node strict JSON ingestion check using pinned `jsonc-parser@3.3.1`; it checks duplicate keys, syntax errors, lone surrogates, and unsafe integers before canonicalization. Its dedicated CI run `47613088841` is pending at this state entry.
+- Upstream and Appendix B corpus PASS is limited to these checked cases. No full RFC conformance, 100-million-number corpus run, profile freeze, or production digest helper is claimed.
+- SEG-10 and cognition/learning remain untouched; Final Held-out remains sealed.
