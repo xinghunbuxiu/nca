@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from segmentation11_p1_run_lifecycle import _append_event, _load_events, lifecycle_lock
+from segmentation11_p1_run_lifecycle import _append_event, _load_events, _safe_run_id, lifecycle_lock
 from segmentation11_p1_witness_receipt import verify_receipt, verify_witness_archive
 
 
@@ -18,6 +18,7 @@ def _digest_file(path: Path, label: str) -> str:
 def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
                            signature_path: Path, public_key: Path, root: Path) -> dict:
     """Verify witness artifacts and append their exact digests before evaluator access."""
+    _safe_run_id(run_id)
     run_dir = root / run_id
     with lifecycle_lock(run_dir):
         events = _load_events(run_dir)
