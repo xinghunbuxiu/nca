@@ -55,7 +55,7 @@ def verify(archive):
   if len(names)!=len(set(names)): raise ValueError("duplicate ZIP entry names")
   for i in infos:
    mode=i.external_attr>>16
-   if not safe(i.filename) or (mode and not stat.S_ISREG(mode)): raise ValueError("unsafe ZIP path/type")
+   if not safe(i.filename) or stat.S_IFMT(mode) not in (0, stat.S_IFREG): raise ValueError("unsafe ZIP path/type")
   if INV not in names: raise ValueError("inventory missing")
   data={n:z.read(n) for n in names}
  inv=json.loads(data.pop(INV).decode("utf-8","strict"))
