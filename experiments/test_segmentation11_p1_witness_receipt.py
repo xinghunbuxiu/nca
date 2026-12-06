@@ -1,28 +1,39 @@
 import json,subprocess,tempfile,unittest
 from pathlib import Path
-from segmentation11_p1_witness_receipt import create_receipt,verify_receipt
+from generate_segmentation11_p1_fixtures import build as fixtures
+from segmentation11_p1_package import build
+from segmentation11_p1_run_lifecycle import initialize_run,freeze_run
+from segmentation11_p1_intake import accept
 from segmentation11_p1_audit_export import export
-from test_segmentation11_p1_audit_export import AuditExportTests
+from segmentation11_p1_witness_receipt import create_receipt,verify_receipt
 
-class WitnessReceiptTests(AuditExportTests):
+class WitnessReceiptTests(unittest.TestCase):
  def setUp(self):
-  super().setUp()
+  self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.store=self.root/"intake"; self.store.mkdir()
+  package,key=build(fixtures()); self.run=initialize_run("witness-run",package["package_sha256"],self.root/"runs")
+  submission={"schema_version":"NCA-SEG11-P1-SUBMISSION-02","submission_id":"candidate-a","task_package_sha256":package["package_sha256"],"responses":[{"task_id":t["task_id"],"spans":[]} for t in package["tasks"]]}
+  accept(package,json.dumps(submission).encode(),self.store,self.run); freeze_run("witness-run",package["package_sha256"],self.store,self.root/"runs")
+  self.archive=self.root/"audit.zip"; export(self.run,self.store,self.archive)
   self.private=self.root/"witness-private.pem"; self.public=self.root/"witness-public.pem"
   subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(self.private)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
   subprocess.run(["openssl","pkey","-in",str(self.private),"-pubout","-out",str(self.public)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-  export(self.run,self.store,self.archive)
   self.receipt=self.root/"witness-receipt.json"; self.signature=self.root/"witness-receipt.sig"
+ def tearDown(self): self.tmp.cleanup()
+ def sign(self):
+  return create_receipt(self.archive,"independent-witness-01","offline-vault:case-001",self.private,self.receipt,self.signature)
  def test_signed_receipt_round_trip(self):
-  create_receipt(self.archive,"independent-witness-01","offline-media:case-2026-001",self.private,self.receipt,self.signature)
-  result=verify_receipt(self.archive,self.receipt,self.signature,self.public)
-  self.assertTrue(result["ok"]); self.assertEqual(result["custody_reference"],"offline-media:case-2026-001")
+  self.sign(); result=verify_receipt(self.archive,self.receipt,self.signature,self.public)
+  self.assertTrue(result["ok"]); self.assertEqual(result["custody_reference"],"offline-vault:case-001")
  def test_modified_receipt_rejected(self):
-  create_receipt(self.archive,"independent-witness-01","vault:item-001",self.private,self.receipt,self.signature)
-  data=json.loads(self.receipt.read_text()); data["witness_identity"]="forged"
+  self.sign(); data=json.loads(self.receipt.read_text()); data["witness_identity"]="forged"
   self.receipt.write_text(json.dumps(data))
   with self.assertRaisesRegex(ValueError,"canonical|signature"): verify_receipt(self.archive,self.receipt,self.signature,self.public)
  def test_archive_swap_rejected(self):
-  create_receipt(self.archive,"independent-witness-01","vault:item-001",self.private,self.receipt,self.signature)
-  other=self.root/"other.zip"; other.write_bytes(self.archive.read_bytes()+b"x")
-  with self.assertRaises(Exception): verify_receipt(other,self.receipt,self.signature,self.public)
+  self.sign(); other=self.root/"other.zip"; other.write_bytes(self.archive.read_bytes()+b"x")
+  with self.assertRaisesRegex(ValueError,"binding mismatch: archive_sha256"): verify_receipt(other,self.receipt,self.signature,self.public)
+ def test_wrong_public_key_rejected(self):
+  self.sign(); other_private=self.root/"other-private.pem"; other_public=self.root/"other-public.pem"
+  subprocess.run(["openssl","genpkey","-algorithm","RSA","-pkeyopt","rsa_keygen_bits:2048","-out",str(other_private)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  subprocess.run(["openssl","pkey","-in",str(other_private),"-pubout","-out",str(other_public)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  with self.assertRaisesRegex(ValueError,"fingerprint mismatch"): verify_receipt(self.archive,self.receipt,self.signature,other_public)
 if __name__=="__main__": unittest.main()
