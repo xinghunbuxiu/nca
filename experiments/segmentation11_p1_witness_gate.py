@@ -25,7 +25,7 @@ def record_witness_receipt_legacy(run_id: str, archive: Path, receipt_path: Path
                            expected_trust_policy_sha256: str | None = None,
                            expected_trust_policy_generation: int | None = None,
                            expected_trust_policy_sequence: int | None = None) -> dict:
-    """Verify witness artifacts and append their exact digests before evaluator access."""
+    """LEGACY synthetic compatibility API; never use for a new P1 pilot."""
     _safe_run_id(run_id)
     run_dir = root / run_id
     with lifecycle_lock(run_dir):
