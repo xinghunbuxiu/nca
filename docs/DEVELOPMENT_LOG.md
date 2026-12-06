@@ -1935,3 +1935,10 @@ Exact-head validation: Push CI #47668826874 (run 290), commit \`2b49916178390641
 Failed intermediate runs were retained as evidence. Runs #47668615383 and #47668687087 exposed a lease-scope edit accidentally applied to the historical legacy unseal function; run #47668734168 exposed a test-fixture newline that was escaped twice and therefore produced invalid JSON. The code scope and fixture encoding were corrected before exact-head run #47668826874.
 
 Limitations remain explicit: SQLite is only a local reference adapter; the lease excludes cooperating writers on the same database but is not a distributed or network-filesystem guarantee. The external checkpoint digest and trust-root fingerprint must be held in an independently authenticated channel. A party able to rewrite both the database and external pin can still defeat rollback detection. A crash after a committed database advance but before external anchor publication fails closed and requires manual reconciliation. This work does not create an independent witness organization, identity directory, HSM custody, dual-control root rotation, or production custody boundary. Legacy compatibility functions remain importable and are not a security sandbox. No real witness identity, human candidate, real corpus, qualification threshold or Final Held-out access is claimed.
+
+
+### Formal checkpoint inputs are mandatory (exact-head CI PASS)
+
+Added explicit API-boundary regressions proving that the formal \`record_witness_receipt()\` and \`unseal_for_evaluator()\` calls reject omission of either the monotonic checkpoint database or the independently pinned checkpoint digest, even when all signed Trust Policy inputs are present. This prevents a caller from using the formal gate while silently reverting to policy-file-only verification.
+
+Test commit: \`baf7d2508cddaa8678233ea4f74341e107e0ea14\`. Exact-head Push CI #47669103520 (run 294): Python SUCCESS and Node SUCCESS. The mandatory witness gate step and all other Python and Node workflow steps passed.
