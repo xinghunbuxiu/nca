@@ -1781,3 +1781,12 @@ A further crash-consistency review found that lifecycle event and frozen-manifes
 Added a focused test that tracks fsync file-descriptor types and asserts both regular-file and directory fsync occur during initialization/freeze/lock lifecycle. Exact-head Push CI #47656305531 at test commit bfb4a68f848368885e456fde7a3f3cac138ea1b6 passed: Python and Node jobs SUCCESS; lifecycle test step SUCCESS. Code commits: 1ce1ab04a0502a06c5c5a6209df7000ab5944061 and dd9f56804045da9e3949ed7f96e099a7629dabea; test commit bfb4a68f848368885e456fde7a3f3cac138ea1b6.
 
 fsync is a durability request, not proof that storage hardware honors cache flushes. No power-loss fault injection, network-filesystem guarantee, WORM, privileged-writer protection, or production custody is claimed. The prototype should be restricted to a supported local filesystem and manually reviewed after ambiguous crash states.
+
+
+### 2026-12-06 — SEG-11 P1 fsync failure must preserve lifecycle lock
+
+Fault-injection review found that a failed fsync could leave an event or manifest readable in the current process while durable commit remained unconfirmed. Releasing the lifecycle lock after such an error would allow another operation to proceed on ambiguous state. Added DurabilityError wrappers for file and directory fsync failures; lifecycle_lock now preserves the lock when a DurabilityError escapes its critical section. Directory-open failures are classified the same way.
+
+Added two failure-injection tests. A frozen-manifest fsync failure leaves the manifest artifact, no RUN_FROZEN event, and a stale lock; retries are blocked. An event-ledger fsync failure can leave RUN_FROZEN readable even though fsync failed; the stale lock remains and blocks subsequent operations. This deliberately treats the state as ambiguous rather than inferring success from readable cache contents.
+
+Exact-head Push CI #47656598513 at code/test commit 15eafd0f59f34e8d5622d7bbc523b0a7182d367b passed: Python and Node jobs SUCCESS; lifecycle suite step SUCCESS. This is injected fsync-error validation, not physical power-loss or hardware-cache testing. Preserve the run and lock for manual review; do not auto-repair or delete.
