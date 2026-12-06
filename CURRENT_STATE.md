@@ -1493,3 +1493,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - This verifies the local generator and the 100,000-line prefix. It is not a 1-million or 100-million line run and does not alone prove complete JCS conformance.
 - Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-OFFICIAL-ES6-CORPUS-REPRODUCTION-01.md`.
 - JCS remains PROVISIONAL. SEG-10, cognition/learning, adjudication, calibration, and Final Held-out remain untouched.
+
+
+### Official ES6 number corpus — next scale-up
+
+- The 100,000-line prefix generator reproduced the upstream published hashes and byte counts in CI run `47614750150` (both Python and Node jobs SUCCESS).
+- The generator now writes bounded 4,096-line buffers rather than retaining the entire generated output in memory.
+- CI has been extended to 1,000,000 lines, including the published 1m checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`).
+- Run `47614822613` for the million-line change was queued at the time of this state update. No 1m result is claimed yet.
+- The 10m and 100m stages remain deliberately unrun. JCS remains PROVISIONAL.
