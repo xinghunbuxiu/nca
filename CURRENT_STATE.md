@@ -1409,3 +1409,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - No arbitrary sample size or threshold was invented. Precision/power objective, estimands, cluster assumptions, interval method, and stopping rule must be preregistered before unblinding.
 - Blinding roles and phase barriers are specified; process separation is not claimed to be a security boundary. Final Held-out remains sealed.
 - Status: design proposal only; no runtime code, human data, cross-runtime test, CI pass, calibration update, or Final Held-out access.
+
+
+## NCA-3.0 SEGMENTATION-11 — golden-vector corpus seed
+
+- Added `experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json` with seven positive canonical-string vectors, four raw-source byte-digest cases, and seven invalid-input cases.
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-GOLDEN-VECTOR-CORPUS-DESIGN-01.md` describing scope, limitations, runtime protocol, and acceptance gate.
+- Positive coverage includes UTF-16 property-key ordering (astral U+1F600 before BMP U+E000), Chinese, combining sequences, array order, control escaping, and safe integers.
+- Raw-source fixtures explicitly distinguish NFC/NFD and LF/CRLF exact bytes.
+- Initial fixture expected digests contained preparation mismatches for some final canonical strings; the file was corrected in a subsequent commit. The earlier incorrect fixture commit remains in Git history as an experiment/preparation error. The current fixture is the corrected version.
+- Expected bytes/digests are still provisional: no independent RFC 8785 reference implementation or second runtime has verified them. No canonicalizer implementation or CI run is claimed.
+- SEG-10 remains untouched; no cognition/learning module, source calibration, human adjudication data, or Final Held-out material is used.
