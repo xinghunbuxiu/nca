@@ -1884,7 +1884,7 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - [x] Integrate the monotonic checkpoint into formal witness record and evaluator unseal.
 - [ ] Replace local SQLite with an independently authenticated monotonic service before any real pilot.
 
-Implementation commits include store lease `02cc6c13359e97c0a88ebc380d3e598ede8e1f42`, lease tests `f7e0a0967bf505775c181ae1610f85d91b6ecdd5`, formal witness integration `409de266e64f1a75d74d955902b0d3898bd21581`, formal unseal integration `da11f3d4ec7f73ee248d7b536f6d4a2287809ceb`, and exact-head test commit `2b499161783906418ca4296e4f10d8a43b9f3b1f`. Push CI #47668826874 (run 290) passed Python and Node. The SQLite adapter remains a local reference implementation, not a production or remote monotonic service.
+Implementation commits include store lease `02cc6c13359e97c0a88ebc380d3e598ede8e1f42`, lease tests `f7e0a0967bf505775c181ae1610f85d91b6ecdd5`, formal witness integration `409de266e64f1a75d74d955902b0d3898bd21581`, formal unseal integration `da11f3d4ec7f73ee248d7b536f6d4a2287809ceb`, and integration test commit `2b499161783906418ca4296e4f10d8a43b9f3b1f`. Push CI #47668826874 (run 290) passed Python and Node. A final regression commit `baf7d2508cddaa8678233ea4f74341e107e0ea14` explicitly verifies that both formal Witness record and Evaluator unseal APIs reject omission of the monotonic checkpoint database or independent checkpoint pin; exact-head Push CI #47669103520 (run 294) also passed Python and Node. The SQLite adapter remains a local reference implementation, not a production or remote monotonic service.
 
 
 
