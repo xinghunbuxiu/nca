@@ -1787,3 +1787,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added a regression test that temporarily sets the test private key to mode 0644 and verifies rejection, then restores mode 0600.
 - Exact-head test commit 38d6b7740d29201e526870a2408a382aba5acdf9 passed Push CI #47657262987; Python and Node jobs SUCCESS, including the witness receipt and mandatory witness-gate steps.
 - This is a POSIX mode-bit check only. It does not verify key ownership, hardware protection, key provenance, revocation, or witness identity. Operators must still authenticate the public-key fingerprint out of band and keep private keys outside Git and candidate/intake hosts.
+
+
+## SEG-11 P1 — mandatory independent witness-key pin (exact-head CI PASS)
+
+- Closed a trust-chain gap: a valid signature from a supplied public key did not prove that the key was an authorized witness key.
+- Added require_independently_pinned_fingerprint(). Mandatory witness receipt recording and strict evaluator unseal now require a lowercase SHA-256 DER public-key fingerprint obtained from an independently authenticated channel, and compare it to the supplied key.
+- The unseal CLI now requires --expected-witness-public-key-sha256. The strict unseal API also repeats the pin check immediately before appending EVALUATOR_UNSEALED; the pin is not trusted merely because a previous local event recorded it.
+- Tests: missing pin rejected; mismatched pin rejected before WITNESS_RECEIPT_VERIFIED; changing the pin between witness recording and final unseal rejected; process-level concurrency and stale-lock tests remain green.
+- First attempt CI #47661456719 FAILED because the missing-pin test accidentally passed the fixture pin. Failure preserved. Corrected test commit c7e96cf96759f3f7a87aeaf0f5d7d09aa72b6a22 passed exact-head Push CI #47661532175; Python and Node jobs SUCCESS.
+- Key rotation is currently an explicit operator procedure: authenticate/distribute the new fingerprint independently, use it for new runs, retain old keys for historical verification. There is no machine-enforced revocation registry, validity interval, HSM, or identity directory. Revocation must be communicated through the independent trust channel; a caller can still misuse a revoked key if they deliberately supply its old pin.
+- No real witness identity, candidate, corpus, production custody, or Final Held-out access is claimed.
