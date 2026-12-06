@@ -322,7 +322,7 @@ def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
 
 
-def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
+def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
                           evaluator_identity: str, archive: Path, witness_receipt: Path,
                           witness_signature: Path, witness_public_key: Path,
                           expected_witness_public_key_sha256: str | None = None,
@@ -410,6 +410,46 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
             raise ValueError("witness archive event-chain head changed after receipt verification")
         return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
 
+
+
+def unseal_for_evaluator_witness_legacy(run_id: str, expected_manifest_sha256: str, root: Path,
+                                        intake_store: Path, evaluator_identity: str, archive: Path,
+                                        witness_receipt: Path, witness_signature: Path,
+                                        witness_public_key: Path,
+                                        expected_witness_public_key_sha256: str) -> dict:
+    """Historical witness-key-only path; synthetic compatibility tests only."""
+    return _unseal_for_evaluator_impl(
+        run_id, expected_manifest_sha256, root, intake_store, evaluator_identity,
+        archive, witness_receipt, witness_signature, witness_public_key,
+        expected_witness_public_key_sha256,
+    )
+
+
+def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
+                          intake_store: Path, evaluator_identity: str, archive: Path,
+                          witness_receipt: Path, witness_signature: Path,
+                          witness_public_key: Path,
+                          expected_witness_public_key_sha256: str,
+                          *, trust_policy_path: Path,
+                          trust_policy_signature_path: Path,
+                          trust_root_public_key: Path,
+                          expected_trust_root_public_key_sha256: str,
+                          expected_trust_policy_sha256: str,
+                          expected_trust_policy_generation: int,
+                          expected_trust_policy_sequence: int) -> dict:
+    """Formal API: evaluator release always requires independently anchored Trust Policy."""
+    return _unseal_for_evaluator_impl(
+        run_id, expected_manifest_sha256, root, intake_store, evaluator_identity,
+        archive, witness_receipt, witness_signature, witness_public_key,
+        expected_witness_public_key_sha256,
+        trust_policy_path=trust_policy_path,
+        trust_policy_signature_path=trust_policy_signature_path,
+        trust_root_public_key=trust_root_public_key,
+        expected_trust_root_public_key_sha256=expected_trust_root_public_key_sha256,
+        expected_trust_policy_sha256=expected_trust_policy_sha256,
+        expected_trust_policy_generation=expected_trust_policy_generation,
+        expected_trust_policy_sequence=expected_trust_policy_sequence,
+    )
 
 def main() -> None:
     parser = argparse.ArgumentParser()
