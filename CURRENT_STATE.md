@@ -1370,3 +1370,17 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Require item-level provenance, anchor scope, reviewer/source/tool dependency disclosure, and a dependency graph with unknown edges retained. Distinct IDs or organizations do not prove independence.
 - Sample-size/threshold rules remain unimplemented until estimands, precision/power objective, clustering, family coverage, and stopping rules are pre-registered. No arbitrary sample cutoff or aggregate accuracy score.
 - SEGMENTATION-11 remains DESIGN ONLY. No implementation, human feedback, CI PASS, source calibration update, or Final Held-out access. SEGMENTATION-10 history is unchanged.
+
+
+## SEGMENTATION-11 reference and qualification data contract — design recorded (2026-12-06)
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-REFERENCE-DATA-CONTRACT-01.md`.
+- Defines typed logical records: ReferenceItem, AnchorRecord, ReviewerJudgment, DependencyNode/Edge, ReferenceDecision, QualificationProtocol, and QualificationResult. This is a schema proposal, not runtime JSON Schema or implementation.
+- Separates evidence classes EXTERNALLY_ANCHORED, EXPERT_REVIEWED_NON_GOLD, AMBIGUOUS_MULTI_VALID, and UNKNOWN_INSUFFICIENT_EVIDENCE. No GOLD status exists.
+- Anchor records bind source digest, origin class, proposition scope, verification method/version, result, dependencies, and limitations. An anchor can support only the proposition its verification procedure entails.
+- Reviewer identity is not independence. Dependency graph edges include SHARED_UPSTREAM and UNKNOWN; missing disclosures are not interpreted as independence.
+- Qualification dimensions remain separate: protocol/schema compliance, anchored-task performance, expert-panel concordance, ambiguity preservation, and unknown abstention. Expert-panel concordance cannot independently qualify correctness.
+- No numeric threshold or sample size is frozen; estimands, clustering, interval method, precision/power objective, and stopping rule must be pre-registered before unblinding.
+- Defines append-only promotion records referencing SEGMENTATION-10 event/manifest digests; SEGMENTATION-10 is not mutated.
+- Includes 15 minimum semantic validation cases and lists unresolved serialization, span-coordinate, access-control, dependency-disclosure, sampling, and interval-method decisions.
+- Status remains PROTOCOL DESIGN ONLY. No implementation, human data, CI PASS, source calibration update, or Final Held-out access.
