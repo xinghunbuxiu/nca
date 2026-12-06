@@ -2,6 +2,7 @@ import hashlib
 import json
 import pathlib
 import struct
+import subprocess
 import unittest
 
 import rfc8785
