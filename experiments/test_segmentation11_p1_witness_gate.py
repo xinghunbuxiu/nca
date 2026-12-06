@@ -9,7 +9,7 @@ from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept
 from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator, canonical_bytes, sha256
 from segmentation11_p1_audit_export import export
-from segmentation11_p1_witness_receipt import create_receipt
+from segmentation11_p1_witness_receipt import create_receipt, public_key_fingerprint
 from segmentation11_p1_witness_gate import record_witness_receipt
 
 
@@ -33,18 +33,19 @@ class WitnessGateTests(unittest.TestCase):
         subprocess.run(["openssl", "pkey", "-in", str(self.private), "-pubout", "-out", str(self.public)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.receipt, self.signature = self.root / "receipt.json", self.root / "receipt.sig"
         create_receipt(self.archive, "witness-gate-test", "offline-vault:gate-run", self.private, self.receipt, self.signature)
+        self.public_fingerprint = public_key_fingerprint(self.public)
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def test_unsafe_run_id_rejected_before_path_resolution(self):
         with self.assertRaisesRegex(ValueError, "safe non-empty identifier"):
-            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root)
+            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
 
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
             unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
-                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_verified_witness_event_is_mandatory_precondition(self):
         recorded = record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
@@ -132,6 +133,7 @@ class WitnessGateTests(unittest.TestCase):
             "identity": "parallel-evaluator", "archive": str(self.archive),
             "receipt": str(self.receipt), "signature": str(self.signature),
             "public": str(self.public),
+            "expected_public_fingerprint": self.public_fingerprint,
         }
         workers = [ctx.Process(target=_strict_unseal_worker, args=(args, start, results)) for _ in range(2)]
         for worker in workers:
@@ -177,6 +179,19 @@ class WitnessGateTests(unittest.TestCase):
             record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
 
 
+    def test_valid_signature_with_unpinned_or_wrong_key_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "independently pinned trust anchor"):
+            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+                                   self.public, self.run_root, "0" * 64)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)],
+                         ["RUN_OPENED", "RUN_FROZEN"])
+
+    def test_missing_trust_anchor_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "independently pinned lowercase SHA-256"):
+            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+                                   self.public, self.run_root)
+
 
 def _strict_unseal_worker(args, start_event, result_queue):
     import sys
@@ -188,6 +203,7 @@ def _strict_unseal_worker(args, start_event, result_queue):
             args["run_id"], args["manifest_sha256"], Path(args["run_root"]),
             Path(args["store"]), args["identity"], Path(args["archive"]),
             Path(args["receipt"]), Path(args["signature"]), Path(args["public"]),
+            args["expected_public_fingerprint"],
         )
         result_queue.put(("success", event["event_type"]))
     except Exception as exc:
