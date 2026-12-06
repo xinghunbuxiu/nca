@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 """Offline integrity export for a frozen SEG-11 P1 run; not a signature/custody service."""
-import argparse, hashlib, json, re, stat, zipfile
+import argparse, hashlib, json, os, re, stat, zipfile
 from pathlib import Path, PurePosixPath
 ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"); INV="audit-inventory.json"
 def sha(b): return hashlib.sha256(b).hexdigest()
+def _fsync_file(path):
+ fd=os.open(path,os.O_RDONLY)
+ try: os.fsync(fd)
+ finally: os.close(fd)
+def _fsync_directory(path):
+ fd=os.open(path,os.O_RDONLY|getattr(os,"O_DIRECTORY",0))
+ try: os.fsync(fd)
+ finally: os.close(fd)
 def canon(v): return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
 def safe(n):
  p=PurePosixPath(n); return bool(n) and not p.is_absolute() and "\\" not in n and all(x not in ("",".","..") for x in p.parts)
@@ -44,10 +52,14 @@ def collect(run,store):
  return files
 def export(run,store,output):
  files=collect(run,store); inv={"schema":"NCA-SEG11-P1-AUDIT-INVENTORY-01","run_id":json.loads(files["frozen-manifest.json"])["run_id"],"entries":[{"path":n,"byte_length":len(b),"sha256":sha(b)} for n,b in sorted(files.items())],"excluded":["answer key","candidate identity mapping","evaluator identity","private source metadata"],"digest_profile":"SHA-256 exact entry bytes; inventory is unsigned"}
+ parent_existed=output.parent.exists()
  output.parent.mkdir(parents=True,exist_ok=True)
- with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_STORED) as z:
+ if not parent_existed: _fsync_directory(output.parent.parent)
+ with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_STORED) as z:
   for n,b in sorted({**files,INV:canon(inv)+b"\n"}.items()):
    i=zipfile.ZipInfo(n,(1980,1,1,0,0,0)); i.compress_type=zipfile.ZIP_STORED; i.create_system=3; i.external_attr=(stat.S_IFREG|0o600)<<16; z.writestr(i,b)
+ _fsync_file(output)
+ _fsync_directory(output.parent)
  return {"output":str(output),"run_id":inv["run_id"],"entry_count":len(files),"archive_sha256":sha(output.read_bytes())}
 def verify(archive):
  with zipfile.ZipFile(archive) as z:
