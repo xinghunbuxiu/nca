@@ -148,7 +148,40 @@ class MonotonicPolicyStore:
             "checkpoint_sha256": previous,
         }
 
-    def initialize(self, verified_policy: dict) -> dict:
+    @staticmethod
+    def _verify_policy_files(policy_path: Path, signature_path: Path,
+                             root_public_key: Path, *,
+                             expected_root_public_key_sha256: str,
+                             expected_policy_sha256: str,
+                             expected_generation: int,
+                             expected_sequence: int) -> dict:
+        # The formal store boundary performs cryptographic verification itself.
+        from segmentation11_p1_witness_trust_policy import verify_trust_policy
+        return verify_trust_policy(
+            Path(policy_path), Path(signature_path), Path(root_public_key),
+            expected_root_public_key_sha256=expected_root_public_key_sha256,
+            expected_policy_sha256=expected_policy_sha256,
+            expected_generation=expected_generation,
+            expected_sequence=expected_sequence,
+        )
+
+    def initialize(self, policy_path: Path, signature_path: Path,
+                   root_public_key: Path, *,
+                   expected_root_public_key_sha256: str,
+                   expected_policy_sha256: str,
+                   expected_generation: int,
+                   expected_sequence: int) -> dict:
+        """Initialize only from policy artifacts verified inside this module."""
+        verified = self._verify_policy_files(
+            policy_path, signature_path, root_public_key,
+            expected_root_public_key_sha256=expected_root_public_key_sha256,
+            expected_policy_sha256=expected_policy_sha256,
+            expected_generation=expected_generation,
+            expected_sequence=expected_sequence,
+        )
+        return self._initialize_verified_policy(verified)
+
+    def _initialize_verified_policy(self, verified_policy: dict) -> dict:
         generation, sequence, policy_digest, root_fingerprint = _verified_policy_fields(verified_policy)
         if sequence != 1:
             raise ValueError("initial monotonic policy sequence must be 1")
@@ -196,7 +229,31 @@ class MonotonicPolicyStore:
         finally:
             connection.close()
 
-    def advance(self, verified_policy: dict, *,
+    def advance(self, policy_path: Path, signature_path: Path,
+                root_public_key: Path, *,
+                expected_root_public_key_sha256: str,
+                expected_policy_sha256: str,
+                expected_generation: int,
+                expected_sequence: int,
+                expected_current_sequence: int,
+                expected_current_policy_sha256: str,
+                expected_checkpoint_sha256: str) -> dict:
+        """Advance only after in-module signature verification and transactional CAS."""
+        verified = self._verify_policy_files(
+            policy_path, signature_path, root_public_key,
+            expected_root_public_key_sha256=expected_root_public_key_sha256,
+            expected_policy_sha256=expected_policy_sha256,
+            expected_generation=expected_generation,
+            expected_sequence=expected_sequence,
+        )
+        return self._advance_verified_policy(
+            verified,
+            expected_sequence=expected_current_sequence,
+            expected_policy_sha256=expected_current_policy_sha256,
+            expected_checkpoint_sha256=expected_checkpoint_sha256,
+        )
+
+    def _advance_verified_policy(self, verified_policy: dict, *,
                 expected_sequence: int,
                 expected_policy_sha256: str,
                 expected_checkpoint_sha256: str) -> dict:
