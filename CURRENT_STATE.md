@@ -1722,3 +1722,15 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Strict unseal compares event-recorded witness identity, verifier ID/source digest, custody reference, timestamp-trust label, and public-key fingerprint against values re-read from the cryptographically verified signed receipt.
 - Added a test that modifies the witness identity in the local event and recomputes the event hash; strict unseal must reject the signed-receipt mismatch.
 - Newest code/test/doc changes are not yet covered by the earlier green CI #47653571137. Latest exact-head CI must be checked.
+
+
+## SEG-11 P1 — concurrent evaluator release and crash-state tests (validation pending)
+
+- Latest prior exact-head baseline 5f3ebd1f92c764cf4f91c7828f8493e10c8e5811 passed CI #47653873773: Python and Node jobs both SUCCESS.
+- Added process-level race test: two independent OS processes wait on a shared start event and call strict unseal for the same run. Required invariant: exactly one EVALUATOR_UNSEALED event and exactly one successful release; the competing request must fail closed.
+- Added simulated crash-state test after WITNESS_RECEIPT_VERIFIED but before evaluator unseal. A stale lifecycle lock must block release, remain present, and leave the event sequence unchanged. No automatic stale-lock cleanup or recovery.
+- Added retry-after-unseal test: if the unseal event was appended but the caller retries, a second release must not be issued.
+- Test commit: d8efd43d699a3c71d48978c9814e14b4b7ab9370.
+- At the time of this state update, the Actions API had not yet returned a workflow run associated with this exact commit. The new tests are therefore NOT validated by CI yet. Do not infer a pass from the preceding green baseline.
+- Crash semantics remain deliberately conservative: stale lock or ambiguous post-crash state means preserve the run, do not delete/repair event or lock files, and escalate for manual review; use a new run if safe recovery cannot be independently established.
+- No production custody guarantee, distributed lock, network-filesystem guarantee, real candidate, real corpus, threshold qualification, or Final Held-out access.
