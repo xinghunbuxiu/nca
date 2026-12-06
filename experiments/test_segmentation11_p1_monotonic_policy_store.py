@@ -68,9 +68,13 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
         self.assertNotEqual(advanced["checkpoint_sha256"], self.initial["checkpoint_sha256"])
 
     def test_stale_compare_and_swap_is_rejected(self):
-        self._advance()
+        advanced = self._advance()
         with self.assertRaisesRegex(StaleCheckpointError, "expected state is stale"):
-            self._advance()
+            self.store.advance(
+                self._verified(3, "3" * 64),
+                expected_sequence=1,
+                expected_policy_sha256=self.policy1["policy_sha256"],
+                expected_checkpoint_sha256=advanced["checkpoint_sha256"])
 
     def test_sequence_gap_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "exactly one"):
