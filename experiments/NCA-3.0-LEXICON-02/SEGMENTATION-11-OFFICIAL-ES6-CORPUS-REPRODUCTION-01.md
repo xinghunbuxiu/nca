@@ -50,3 +50,14 @@ The test does not authorize:
 - any cognition, learning, adjudication, calibration, or Final Held-out changes.
 
 CI result is pending when this record is created. Append the observed result and any failure/correction without rewriting this record.
+
+
+## 5.1. Append-only CI result
+
+CI run `47614750150`, head `ccf53ac2454a7f2370dd4d06236ac747ed7bda25`, completed with both jobs SUCCESS. Node 22.23.5 reproduced the three published checkpoints exactly:
+
+- 1,000 lines: 37,967 bytes; `be18b62b6f69cdab33a7e0dae0d9cfa869fda80ddc712221570f9f40a5878687`.
+- 10,000 lines: 399,022 bytes; `b9f7a8e75ef22a835685a52ccba7f7d6bdc99e34b010992cbc5864cd12be6892`.
+- 100,000 lines: 4,031,728 bytes; `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`.
+
+The full 100m corpus and the 1m checkpoint have not been run. Profile status remains PROVISIONAL.
