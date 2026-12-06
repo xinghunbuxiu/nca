@@ -41,5 +41,5 @@ jobs:
         run: npm install --no-save --package-lock=false canonicalize@5.1.0 jsonc-parser@3.3.1
       - name: Run Node golden-vector tests
         run: node experiments/segmentation11_jcs_vectors.mjs
-      - name: Reproduce official ES6 number corpus through 100,000 values
-        run: node experiments/segmentation11_official_es6_number_corpus.mjs 100000 /tmp/nca-es6-number-corpus.txt
+      - name: Reproduce official ES6 number corpus through 1,000,000 values
+        run: node experiments/segmentation11_official_es6_number_corpus.mjs 1000000 /tmp/nca-es6-number-corpus.txt
