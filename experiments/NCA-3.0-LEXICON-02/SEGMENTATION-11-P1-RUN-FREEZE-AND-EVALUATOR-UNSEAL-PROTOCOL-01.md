@@ -5,15 +5,15 @@ Status: IMPLEMENTED AS A LOCAL-FILESYSTEM PROTOTYPE; NOT A SECURE CUSTODY SERVIC
 ## Lifecycle
 
 1. Open a unique run ID bound to one candidate-package SHA-256.
-2. Store submissions in a run-dedicated intake directory. Intake is called with the opened run directory; it rejects package mismatch and rejects new submissions after a freeze event.
-3. Freeze scans the run's intake directory and verifies each raw submission against its receipt. It writes a frozen manifest containing the run ID, package digest, submission IDs, raw submission digests, exact receipt-file digests, byte lengths, and close-event sequence.
+2. Store submissions in a run-dedicated intake directory. The CLI requires the opened run directory (`--run-dir`); it rejects package mismatch and rejects new submissions after a freeze event. The Python function retains an optional argument for isolated legacy unit fixtures, but the supported CLI cannot omit the run binding.
+3. Freeze scans every immediate entry in the run's dedicated intake directory and refuses to proceed if any entry is a symlink, non-directory, partial submission, mismatched folder/receipt ID, wrong package, or receipt/submission digest mismatch. It verifies each raw submission against its receipt. It writes a frozen manifest containing the run ID, package digest, submission IDs, raw submission digests, exact receipt-file digests, byte lengths, and close-event sequence.
 4. The append-only event ledger records RUN_OPENED, RUN_FROZEN, and (only after freeze) EVALUATOR_UNSEALED. Events form a SHA-256 hash chain. The unseal event binds the exact frozen-manifest digest.
-5. Before unseal, the evaluator-side operation rechecks each frozen submission and receipt against the manifest. Mutation or deletion blocks unseal.
+5. Before unseal, the evaluator-side operation rechecks the exact frozen-manifest file digest, its canonical content digest, its package/run binding, and each frozen submission and receipt against the manifest. Mutation or deletion blocks unseal. The lifecycle state machine rejects unknown events and any transition sequence other than OPENED, OPENED→FROZEN, or OPENED→FROZEN→UNSEALED.
 
 ## CLI sketch
 
 - Open: `python experiments/segmentation11_p1_run_lifecycle.py open --run-id pilot-001 --package-sha256 <digest> --root <run-root>`
-- Intake: invoke `experiments/segmentation11_p1_intake.py` with `--run-dir <run-root>/pilot-001` and a run-dedicated `--store`.
+- Intake: invoke `experiments/segmentation11_p1_intake.py` with required `--run-dir <run-root>/pilot-001` and a run-dedicated `--store`.
 - Freeze: `python experiments/segmentation11_p1_run_lifecycle.py freeze --run-id pilot-001 --package-sha256 <digest> --intake-store <run-intake> --root <run-root>`
 - Unseal: `python experiments/segmentation11_p1_run_lifecycle.py unseal --run-id pilot-001 --manifest-sha256 <manifest-digest> --evaluator-identity <operator-asserted-id> --intake-store <same-run-intake> --root <run-root>`
 
@@ -34,6 +34,6 @@ Existing event files, manifests, receipts, and submissions are never intentional
 
 ## Tests
 
-Adversarial tests cover intake after freeze, duplicate freeze, unseal before freeze, post-freeze submission mutation, receipt mutation, wrong package binding, duplicate submission ID, and event-chain tampering. CI runs this test module in the Python job.
+Adversarial tests cover intake after freeze, duplicate freeze, unseal before freeze, post-freeze submission/receipt/manifest mutation, wrong package binding, duplicate submission ID, incomplete intake directories, directory/receipt ID mismatch, unknown lifecycle transitions, and event-chain tampering. CI runs this test module in the Python job.
 
 Scope remains nine synthetic fixtures only. No real corpus, human candidate, qualification assignment, threshold, SEG-10/SEG-06 mutation, production cognition/learning change, or Final Held-out access.
