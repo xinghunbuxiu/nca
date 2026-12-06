@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from segmentation11_p1_external_monotonic_anchor import (
-    AnchorConflict, AnchorError, ExternalMonotonicAnchorClient, SCHEMA, _canonical,
+    AnchorConflict, AnchorError, ExternalMonotonicAnchorClient, ExternalReleaseDecisionClient,\n    RELEASE_DECISION_SCHEMA, SCHEMA, _canonical,
     _sha,
 )
 
