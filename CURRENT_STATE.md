@@ -1752,3 +1752,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Code commits: 1ce1ab04a0502a06c5c5a6209df7000ab5944061 and dd9f56804045da9e3949ed7f96e0993ff04e4bb6; test commit: bfb4a68f848368885e456fde7a3f3cac138ea1b6.
 - Exact-head Push CI #47656305531 at bfb4a68f848368885e456fde7a3f3cac138ea1b6: Python and Node jobs SUCCESS; lifecycle test step SUCCESS.
 - Boundary: fsync requests durability from the OS/filesystem but cannot prove storage hardware honors flushes, protect against privileged tampering, or provide guarantees on arbitrary network filesystems. This remains a local-filesystem prototype; crash/power-loss fault injection is not performed.
+
+
+## SEG-11 P1 — fsync failure fail-closed behavior (exact-head CI PASS)
+
+- Added DurabilityError classification for file and directory fsync failures. A lifecycle operation that encounters a durability error now preserves its run lock instead of releasing it as if the operation completed normally.
+- Directory-open failures for fsync are also classified as durability errors.
+- Added fault-injection tests for failure while syncing the frozen manifest and while syncing the event ledger. Manifest-sync failure leaves the manifest artifact, no RUN_FROZEN event, and a retained lock. Event-sync failure may leave a readable appended event but retains the lock because durable commit is unconfirmed. Subsequent lifecycle operations are blocked.
+- Exact-head code/test commit: 15eafd0f59f34e8d5622d7bbc523b0a7182d367b; Push CI #47656598513, Python and Node SUCCESS. The lifecycle test step completed SUCCESS.
+- This is deterministic fsync-error injection, not physical power-loss testing. A stale lock remains an intentional manual-review boundary; no automatic repair or deletion.
