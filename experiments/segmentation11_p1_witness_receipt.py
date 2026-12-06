@@ -143,6 +143,8 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
         raise ValueError("witness identity and external custody reference are required")
     if private_key.is_symlink() or not private_key.is_file():
         raise ValueError("witness private key must be a regular non-symlink file")
+    if stat.S_IMODE(private_key.stat().st_mode) & 0o077:
+        raise ValueError("witness private key permissions must deny group and other access")
     if receipt_path.resolve(strict=False)==signature_path.resolve(strict=False):
         raise ValueError("receipt and signature must use distinct output paths")
     checked=verify_witness_archive(archive)
