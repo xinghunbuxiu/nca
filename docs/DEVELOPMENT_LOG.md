@@ -1727,3 +1727,8 @@ Added a strict witness-gated evaluator-unseal path. After freeze, the audit arch
 The supported lifecycle CLI now requires the archive, witness receipt, detached signature, and trusted public key. The previous unwitnessed behavior remains only as explicitly named unseal_for_evaluator_legacy() for historical synthetic tests; the CLI has no legacy bypass. Added four gate tests and a CI test step. Validation is pending at this entry; do not describe the new gate as CI-passing until exact-head Python and Node jobs finish.
 
 This is not hardened custody. The local hash-chained event ledger is not authenticated against a privileged filesystem writer; witness public-key fingerprint and identity binding remain out-of-band; timestamps and custody references remain untrusted assertions. No real pilot, real corpus, human candidate, qualification threshold, or Final Held-out access. Earlier experiment and failure records remain unchanged.
+
+
+#### Preserved failure — first witness-gate CI #47652581862
+
+The first exact-head run for the witness-gate implementation failed in the existing lifecycle compatibility suite at SHA `012bb57cb4e46fafab238ba2d2bf0b5aab6b06fb`. Seventeen of eighteen lifecycle tests passed. The remaining pre-freeze-unseal test expected the established `before freeze` diagnostic, but the newly named legacy wrapper rejected the state earlier with a generic legacy-path error. This was a compatibility/diagnostic regression; it did not demonstrate an unauthorized unseal. The wrapper was corrected in `c755c7334a822237c623e177bd4eebbccde47121` to delegate the one-event state to the existing frozen-state validator, preserving the precise pre-freeze rejection. The failed run remains unchanged; exact-head validation of the correction is pending.
