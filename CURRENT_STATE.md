@@ -1482,3 +1482,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - The Python job ran six test methods, including the 10,000-value cross-runtime differential. Exact results: input-word SHA-256 `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`; canonical-token SHA-256 `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`; `cross_runtime_exact_match=true`.
 - Runtime: Python 3.11.18 with `rfc8785==0.1.4`; Node v22.23.5 with `canonicalize@5.1.0`.
 - This is a deterministic 10,000-finite-value differential PASS, not full RFC conformance. The official 100-million-value corpus remains unrun. Profile remains PROVISIONAL.
+
+
+## NCA-3.0 SEGMENTATION-11 — official ES6 number corpus prefix verified
+
+- Reproduced the upstream cyberphone JSON Canonicalization Scheme number sequence locally in `experiments/segmentation11_official_es6_number_corpus.mjs`.
+- Generator contract: 200 fixed binary64 patterns; 2,000 consecutive positive subnormal bit patterns; then SHA-256 chained 32-byte blocks interpreted as little-endian uint64 values, skipping zero and non-finite values.
+- CI run `47614750150` on head `ccf53ac2454a7f2370dd4d06236ac747ed7bda25`: Python reference SUCCESS; Node reference SUCCESS.
+- Node 22.23.5 reproduced the exact official uncompressed prefix bytes and SHA-256 at 1,000, 10,000, and 100,000 lines. Final 100,000-line result: 4,031,728 bytes; SHA-256 `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`.
+- This verifies the local generator and the 100,000-line prefix. It is not a 1-million or 100-million line run and does not alone prove complete JCS conformance.
+- Report: `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-OFFICIAL-ES6-CORPUS-REPRODUCTION-01.md`.
+- JCS remains PROVISIONAL. SEG-10, cognition/learning, adjudication, calibration, and Final Held-out remain untouched.
