@@ -1779,3 +1779,11 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added tests for exclusive archive output, archive/parent fsync calls, archive-fsync failure preservation, witness receipt/signature fsync calls, and signature-fsync failure preservation.
 - Exact-head test commit 5ac53f50ee46c7a9e9d1bb72a714d90dc1f0e5ff passed Push CI #47657124196; Python and Node jobs SUCCESS. Audit-export, witness-receipt, lifecycle, intake, and witness-gate test steps SUCCESS.
 - Boundary: local filesystem fsync behavior only; no hardware flush, WORM, remote witness storage, or physical power-loss assurance. Audit ZIP inventory remains unsigned; authenticity still depends on the detached signed witness receipt and independently retained public-key trust anchor.
+
+
+## SEG-11 P1 — witness private-key permission enforcement (exact-head CI PASS)
+
+- Witness receipt creation now rejects a private key whose filesystem mode grants any group or other permissions; the key must deny group/other access.
+- Added a regression test that temporarily sets the test private key to mode 0644 and verifies rejection, then restores mode 0600.
+- Exact-head test commit 38d6b7740d29201e526870a2408a382aba5acdf9 passed Push CI #47657262987; Python and Node jobs SUCCESS, including the witness receipt and mandatory witness-gate steps.
+- This is a POSIX mode-bit check only. It does not verify key ownership, hardware protection, key provenance, revocation, or witness identity. Operators must still authenticate the public-key fingerprint out of band and keep private keys outside Git and candidate/intake hosts.
