@@ -1502,3 +1502,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - CI has been extended to 1,000,000 lines, including the published 1m checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`).
 - Run `47614822613` for the million-line change was queued at the time of this state update. No 1m result is claimed yet.
 - The 10m and 100m stages remain deliberately unrun. JCS remains PROVISIONAL.
+
+
+## SEGMENTATION-11 — official ES6 number corpus 1m checkpoint
+
+- Exact workflow run: [47614867347](https://github.com/xinghunbuxiu/nca/actions/runs/47614867347), head `3d1e7841657c6f2d0ee645a481ccd3ad7c3a772e`.
+- Both `node-reference` and `python-reference` jobs SUCCESS; the Node 1,000,000-line reproduction step SUCCESS.
+- Published checkpoints through 1,000,000 lines verified by generator assertions. 1m: 40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`.
+- 10m and 100m checkpoints remain unrun; full 4.04 GB corpus not generated. JCS profile remains PROVISIONAL.
+- This is a serialization/corpus reproduction result only, not cognition or learning evidence. SEG-10, production cognition/learning, calibration, adjudication, and Final Held-out remain untouched.
