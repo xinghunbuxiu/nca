@@ -1384,3 +1384,14 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Defines append-only promotion records referencing SEGMENTATION-10 event/manifest digests; SEGMENTATION-10 is not mutated.
 - Includes 15 minimum semantic validation cases and lists unresolved serialization, span-coordinate, access-control, dependency-disclosure, sampling, and interval-method decisions.
 - Status remains PROTOCOL DESIGN ONLY. No implementation, human data, CI PASS, source calibration update, or Final Held-out access.
+
+
+## SEGMENTATION-11 existing serialization/span convention audit (2026-12-06)
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-EXISTING-CONVENTIONS-AUDIT-01.md` after inspecting SEGMENTATION-10 ledger, cognition, candidate discovery, and article learning source.
+- Existing SEGMENTATION-10 digest profile is Python `json.dumps(ensure_ascii=False, sort_keys=True, separators=(",", ":"))` encoded UTF-8 and hashed with SHA-256. Raw text digests use exact UTF-8 bytes with no normalization. Preserve this behavior; do not rewrite old manifests/events.
+- The existing helper does not declare a cross-language canonicalization standard/profile and does not explicitly reject NaN/Infinity. A versioned new profile plus cross-runtime golden byte vectors is still required for future distributed use.
+- Existing text spans use zero-based, half-open Python Unicode code-point offsets over the exact decoded source string. This is explicitly documented in candidate discovery and enforced through Python slicing in cognition/article learning.
+- SEGMENTATION-11 should bind span coordinate system, exact source digest, and decoding contract; validate source slicing; preserve raw bytes where byte identity matters; and provide explicit UTF-16/byte offset adapters rather than silently reinterpreting indices.
+- Recommendation is to retain code-point offsets as the NCA text-span compatibility default. Astral-plane characters, combining marks, CRLF, and mixed Chinese/Latin must be included in cross-runtime test vectors.
+- This is source inspection only. No code or historical ledger changed; no CI PASS, calibration update, human data, or Final Held-out access.
