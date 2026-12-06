@@ -16,12 +16,23 @@ from pathlib import Path
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 
 
+class DurabilityError(OSError):
+    """An fsync failure leaves the lifecycle state uncertain; preserve its lock."""
+
+
+def _fsync_file(fd: int, artifact: str) -> None:
+    try:
+        os.fsync(fd)
+    except OSError as exc:
+        raise DurabilityError("fsync failed for " + artifact) from exc
+
+
 def _fsync_directory(path: Path) -> None:
     """Persist directory-entry changes on supported local POSIX filesystems."""
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
     fd = os.open(path, flags)
     try:
-        os.fsync(fd)
+        _fsync_file(fd, "directory " + str(path))
     finally:
         os.close(fd)
 
@@ -40,19 +51,25 @@ def lifecycle_lock(run_dir: Path):
         fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as exc:
         raise ValueError("run lifecycle lock is held or stale; preserve the run and do not remove the lock automatically") from exc
+    preserve_lock = False
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"pid": os.getpid(), "purpose": "SEG11_P1_INTAKE_FREEZE_EXCLUSION"}, sort_keys=True) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        _fsync_directory(run_dir)
-        yield
-    finally:
         try:
-            lock_path.unlink()
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps({"pid": os.getpid(), "purpose": "SEG11_P1_INTAKE_FREEZE_EXCLUSION"}, sort_keys=True) + "\n")
+                handle.flush()
+                _fsync_file(handle.fileno(), "lifecycle lock")
             _fsync_directory(run_dir)
-        except FileNotFoundError:
-            pass
+            yield
+        except DurabilityError:
+            preserve_lock = True
+            raise
+    finally:
+        if not preserve_lock:
+            try:
+                lock_path.unlink()
+                _fsync_directory(run_dir)
+            except FileNotFoundError:
+                pass
 
 
 def sha256(data: bytes) -> str:
@@ -108,7 +125,7 @@ def _append_event(run_dir: Path, kind: str, payload: dict) -> dict:
     with path.open("xb" if created else "ab") as handle:
         handle.write(canonical_bytes(event) + b"\n")
         handle.flush()
-        os.fsync(handle.fileno())
+        _fsync_file(handle.fileno(), "event ledger")
     if created:
         _fsync_directory(run_dir)
     return event
@@ -216,7 +233,7 @@ def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, roo
     with manifest_path.open("xb") as handle:
         handle.write(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
         handle.flush()
-        os.fsync(handle.fileno())
+        _fsync_file(handle.fileno(), "frozen manifest")
     _fsync_directory(run_dir)
     event = _append_event(run_dir, "RUN_FROZEN", {
         "manifest_sha256": manifest["manifest_sha256"],
