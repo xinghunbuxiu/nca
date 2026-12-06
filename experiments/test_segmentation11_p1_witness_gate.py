@@ -255,42 +255,59 @@ class WitnessGateTests(unittest.TestCase):
         policy_store = MonotonicPolicyStore(database)
         root_fingerprint = public_key_fingerprint(root_public)
         if not database.exists():
-            if sequence == 2:
+            if sequence == 1:
+                raw = write_signed_policy(status, 1)
+                initialized = policy_store.initialize(
+                    policy_path, signature_path, root_public,
+                    expected_root_public_key_sha256=root_fingerprint,
+                    expected_policy_sha256=_sha(raw),
+                    expected_generation=1, expected_sequence=1)
+                checkpoint = initialized["checkpoint_sha256"]
+                self._policy_checkpoint_sha256 = checkpoint
+            else:
                 bootstrap = write_signed_policy("ACTIVE", 1)
-                policy_store.initialize(
+                initialized = policy_store.initialize(
                     policy_path, signature_path, root_public,
                     expected_root_public_key_sha256=root_fingerprint,
                     expected_policy_sha256=_sha(bootstrap),
                     expected_generation=1, expected_sequence=1)
-                current_checkpoint = policy_store.read(
-                    expected_checkpoint_sha256=policy_store._verify_ledger(
-                        policy_store._connect())["checkpoint_sha256"])
+                current = policy_store.read(
+                    expected_checkpoint_sha256=initialized["checkpoint_sha256"])
+                raw = write_signed_policy(status, sequence)
+                advanced = policy_store.advance(
+                    policy_path, signature_path, root_public,
+                    expected_root_public_key_sha256=root_fingerprint,
+                    expected_policy_sha256=_sha(raw), expected_generation=1,
+                    expected_sequence=2, expected_current_sequence=1,
+                    expected_current_policy_sha256=current["policy_sha256"],
+                    expected_checkpoint_sha256=current["checkpoint_sha256"])
+                checkpoint = advanced["checkpoint_sha256"]
+                self._policy_checkpoint_sha256 = checkpoint
+        else:
+            current = policy_store.read(
+                expected_checkpoint_sha256=self._policy_checkpoint_sha256)
+            raw = write_signed_policy(status, sequence)
+            if sequence == 1 and current["sequence"] == 1:
+                if current["policy_sha256"] != _sha(raw):
+                    raise AssertionError("cannot replace an initialized sequence-1 policy")
+                checkpoint = current["checkpoint_sha256"]
+            elif sequence == 2 and current["sequence"] == 1:
+                advanced = policy_store.advance(
+                    policy_path, signature_path, root_public,
+                    expected_root_public_key_sha256=root_fingerprint,
+                    expected_policy_sha256=_sha(raw), expected_generation=1,
+                    expected_sequence=2, expected_current_sequence=1,
+                    expected_current_policy_sha256=current["policy_sha256"],
+                    expected_checkpoint_sha256=current["checkpoint_sha256"])
+                checkpoint = advanced["checkpoint_sha256"]
+            elif sequence == 2 and current["sequence"] == 2:
+                if current["policy_sha256"] != _sha(raw):
+                    raise AssertionError("cannot replace an initialized sequence-2 policy")
+                checkpoint = current["checkpoint_sha256"]
             else:
-                current_checkpoint = None
-        else:
-            current_checkpoint = None
+                raise AssertionError("unexpected policy checkpoint sequence")
+            self._policy_checkpoint_sha256 = checkpoint
 
-        raw = write_signed_policy(status, sequence)
-        if not database.exists():
-            raise AssertionError("monotonic policy store initialization failed")
-        current = policy_store.read(
-            expected_checkpoint_sha256=self._policy_checkpoint_sha256)
-        if sequence == 1 and current["sequence"] == 1:
-            checkpoint = current["checkpoint_sha256"]
-        elif sequence == 2 and current["sequence"] == 1:
-            advanced = policy_store.advance(
-                policy_path, signature_path, root_public,
-                expected_root_public_key_sha256=root_fingerprint,
-                expected_policy_sha256=_sha(raw), expected_generation=1,
-                expected_sequence=2, expected_current_sequence=1,
-                expected_current_policy_sha256=current["policy_sha256"],
-                expected_checkpoint_sha256=current["checkpoint_sha256"])
-            checkpoint = advanced["checkpoint_sha256"]
-        elif sequence == 2 and current["sequence"] == 2:
-            checkpoint = current["checkpoint_sha256"]
-        else:
-            raise AssertionError("unexpected policy checkpoint sequence")
-        self._policy_checkpoint_sha256 = checkpoint
         return {
             "trust_policy_path": policy_path,
             "trust_policy_signature_path": signature_path,
