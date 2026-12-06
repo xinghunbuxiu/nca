@@ -208,12 +208,13 @@ class WitnessGateTests(unittest.TestCase):
     def _signed_policy_kwargs(self, status="ACTIVE", sequence=1):
         from segmentation11_p1_witness_trust_policy import _canonical, _sha, public_key_fingerprint
         root_private, root_public = self.root / "trust-root-private.pem", self.root / "trust-root-public.pem"
-        subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
-                        "rsa_keygen_bits:2048", "-out", str(root_private)],
-                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        subprocess.run(["openssl", "pkey", "-in", str(root_private), "-pubout",
-                        "-out", str(root_public)], check=True,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if not root_private.exists():
+            subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
+                            "rsa_keygen_bits:2048", "-out", str(root_private)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            subprocess.run(["openssl", "pkey", "-in", str(root_private), "-pubout",
+                            "-out", str(root_public)], check=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         policy_path, signature_path = self.root / "trust-policy.json", self.root / "trust-policy.sig"
         policy = {"schema": "NCA-SEG11-P1-WITNESS-TRUST-POLICY-01",
                   "generation": 1, "sequence": sequence,
