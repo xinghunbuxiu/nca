@@ -87,5 +87,62 @@ class P1AppendOnlyIntakeTests(unittest.TestCase):
             self.assertFalse(store.exists())
             self.assertFalse((run / ".lifecycle.lock").exists())
 
+
+    def test_intake_fsync_failure_preserves_run_lock_and_partial_evidence(self):
+        from unittest.mock import patch
+        import segmentation11_p1_intake as intake_module
+        import segmentation11_p1_run_lifecycle as lifecycle
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run = initialize_run("pilot-intake-fsync", self.package["package_sha256"], root / "runs")
+            store = root / "intake"
+            real_fsync_file = intake_module._fsync_file
+
+            def fail_raw_submission(fd, artifact):
+                if artifact == "raw submission":
+                    raise lifecycle.DurabilityError("injected raw submission fsync failure")
+                return real_fsync_file(fd, artifact)
+
+            with patch.object(intake_module, "_fsync_file", side_effect=fail_raw_submission):
+                with self.assertRaisesRegex(lifecycle.DurabilityError, "raw submission fsync failure"):
+                    accept(self.package, self.submission_bytes("intake-fsync-candidate"), store, run)
+
+            submission_dir = store / "intake-fsync-candidate"
+            self.assertTrue((run / ".lifecycle.lock").exists())
+            self.assertTrue((submission_dir / "submission.json").is_file())
+            self.assertFalse((submission_dir / "receipt.json").exists())
+            with self.assertRaisesRegex(ValueError, "lock is held or stale"):
+                accept(self.package, self.submission_bytes("second-candidate"), store, run)
+
+    def test_successful_intake_fsyncs_raw_receipt_and_directories(self):
+        from unittest.mock import patch
+        import segmentation11_p1_intake as intake_module
+        import segmentation11_p1_run_lifecycle as lifecycle
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run = initialize_run("pilot-intake-fsync-ok", self.package["package_sha256"], root / "runs")
+            store = root / "intake"
+            file_artifacts = []
+            synced_directories = []
+            real_fsync_file = intake_module._fsync_file
+            real_fsync_directory = intake_module._fsync_directory
+
+            def track_file(fd, artifact):
+                file_artifacts.append(artifact)
+                return real_fsync_file(fd, artifact)
+
+            def track_directory(path):
+                synced_directories.append(Path(path))
+                return real_fsync_directory(path)
+
+            with patch.object(intake_module, "_fsync_file", side_effect=track_file), \
+                 patch.object(intake_module, "_fsync_directory", side_effect=track_directory):
+                accept(self.package, self.submission_bytes("intake-fsync-ok"), store, run)
+
+            self.assertIn("raw submission", file_artifacts)
+            self.assertIn("intake receipt", file_artifacts)
+            self.assertIn(store, synced_directories)
+            self.assertIn(store / "intake-fsync-ok", synced_directories)
+
 if __name__ == "__main__":
     unittest.main()
