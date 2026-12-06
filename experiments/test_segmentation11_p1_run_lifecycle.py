@@ -229,5 +229,33 @@ class P1RunLifecycleTests(unittest.TestCase):
                     assert_intake_open(run, "0" * 64)
             self.assertFalse((run / ".lifecycle.lock").exists())
 
+
+    def test_lifecycle_persists_files_and_directory_entries_with_fsync(self):
+        import os
+        import stat
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root = root / "runs"
+            intake = root / "intake"
+            intake.mkdir()
+            real_fsync = os.fsync
+            synced_kinds = []
+
+            def tracked_fsync(fd):
+                synced_kinds.append("directory" if stat.S_ISDIR(os.fstat(fd).st_mode) else "file")
+                return real_fsync(fd)
+
+            with patch("segmentation11_p1_run_lifecycle.os.fsync", side_effect=tracked_fsync):
+                run = initialize_run("durable-run", self.package["package_sha256"], run_root)
+                submission = self.submission("durable-candidate")
+                accept(self.package, submission, intake, run)
+                freeze_run("durable-run", self.package["package_sha256"], intake, run_root)
+
+            self.assertIn("file", synced_kinds)
+            self.assertIn("directory", synced_kinds)
+            self.assertGreaterEqual(synced_kinds.count("file"), 4)
+            self.assertGreaterEqual(synced_kinds.count("directory"), 4)
+
 if __name__ == "__main__":
     unittest.main()
