@@ -1653,3 +1653,8 @@ A code audit identified a crash-recovery edge: if the frozen manifest was create
 The unseal path now validates the submission list and every submission ID before constructing paths; rejects symlinked or non-directory intake roots/directories; and rejects symlinked or non-regular submission/receipt files. Three adversarial tests cover orphan-manifest preservation, symlink rejection, and path-traversal ID rejection.
 
 Implementation commits: `f294da7b6bac76920caee03f12d785d7b25dbe8c` (lifecycle code), `5e7da9182c995ee7826ae2760fee38d4c092ae31` (tests). Exact-head Actions run was not yet listed when this entry was written; validation remains pending. This change does not address the known concurrent intake/freeze race, and the prototype remains single-writer/local-filesystem only. Prior failures and experiment artifacts are retained.
+
+
+### 2026-12-06 — Retained test-fixture failure and correction for unseal path test
+
+CI #47647469718 failed in the newly added unsafe-manifest-submission-ID test. The fixture wrote literal backslash+n bytes instead of actual newline bytes into the reconstructed JSONL event ledger, so JSON parsing failed before the intended unsafe-path assertion. The other 15 lifecycle tests passed; the Node reference job passed. This is recorded as a test-fixture failure, not as evidence of a validator defect or a passing test. Corrected the newline byte literals in commit `18548bd4d8e66bcf4dcf261ae919de59db98f000`. Exact-head CI #47647583984 was queued when this entry was written. The failed run and correction remain visible in history.
