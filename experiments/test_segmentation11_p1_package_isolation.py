@@ -92,8 +92,11 @@ class P1CandidatePackageIsolationTests(unittest.TestCase):
         from segmentation11_p1_package import digest
         core = {k: v for k, v in package.items() if k != "package_sha256"}
         package["package_sha256"] = digest(core)
+        key = copy.deepcopy(self.key)
+        key["task_package_sha256"] = package["package_sha256"]
+        key["records"].append(copy.deepcopy(key["records"][0]))
         with self.assertRaisesRegex(ValueError, "task order/identity mismatch"):
-            evaluate_package(package, self.key, self.submission())
+            evaluate_package(package, key, self.submission(package))
 
 
 if __name__ == "__main__":
