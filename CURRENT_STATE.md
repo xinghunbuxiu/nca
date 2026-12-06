@@ -1349,3 +1349,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Different adjudicators disagreeing remain CONFLICT; UNSURE remains UNKNOWN; agreement is not promoted to truth; single adjudication is not verified gold.
 - Push [47539895811](https://github.com/xinghunbuxiu/nca/actions/runs/47539895811): SUCCESS, **202/202 tests passed**. PR [47539899825](https://github.com/xinghunbuxiu/nca/actions/runs/47539899825): SUCCESS, **202/202 tests passed**.
 - Synthetic runner validated a conflict and an UNSURE event; ledger hash chain valid. No source calibration update occurred, no real human feedback was used, and final-heldout remains sealed.
+
+
+## SEGMENTATION-11 adjudicator qualification and reference promotion — design opened (2026-12-06)
+
+- Design: experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-ADJUDICATOR-QUALIFICATION-DESIGN-01.md.
+- Research question: under what bounded conditions may SEGMENTATION-10 ledger responses become scoped adjudicated references for a later calibration experiment?
+- Separates UNVERIFIED_EXTERNAL_RESPONSE, QUALIFIED_ADJUDICATOR_RESPONSE, ADJUDICATED_REFERENCE, CONFLICT, and UNKNOWN. Reviewer agreement and distinct IDs are explicitly not truth or proof of independence.
+- Defines a qualification set isolated from Train, Validation, Target, and Final Held-out; blinded reference procedure; task/version-scoped qualification; class-wise metrics, ambiguity preservation, false-certainty, abstention, uncertainty intervals, and pre-registered thresholds.
+- Defines append-only promotion events and leakage/process-boundary tests. No real adjudicator data, implementation, source calibration update, or final-heldout access.
+- This is design-only; no CI or PASS claim. Next: review for circularity and leakage, then implement the isolated qualification/reference evaluator without changing SEGMENTATION-10 ledger semantics.
