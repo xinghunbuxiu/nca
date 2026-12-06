@@ -7,11 +7,40 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+
+
+@contextmanager
+def lifecycle_lock(run_dir: Path):
+    """Exclusive cross-process lock for intake/freeze on one local filesystem.
+
+    A crash may leave a stale lock. We deliberately fail closed; operators must
+    preserve the run and use a new run rather than deleting evidence blindly.
+    """
+    if not run_dir.is_dir() or run_dir.is_symlink():
+        raise ValueError("run directory must be an existing non-symlink directory")
+    lock_path = run_dir / ".lifecycle.lock"
+    try:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError as exc:
+        raise ValueError("run lifecycle lock is held or stale; preserve the run and do not remove the lock automatically") from exc
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"pid": os.getpid(), "purpose": "SEG11_P1_INTAKE_FREEZE_EXCLUSION"}, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        yield
+    finally:
+        try:
+            lock_path.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def sha256(data: bytes) -> str:
@@ -108,7 +137,7 @@ def assert_intake_open(run_dir: Path, package_sha256: str) -> None:
         raise ValueError("run is frozen; intake is closed")
 
 
-def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
+def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
     _safe_run_id(run_id)
     run_dir = root / run_id
     events, frozen, _ = _state(run_dir)
@@ -173,6 +202,12 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
         "submission_count": len(submissions),
     })
     return {"manifest": manifest, "freeze_event": event}
+
+
+def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
+    _safe_run_id(run_id)
+    with lifecycle_lock(root / run_id):
+        return _freeze_run_locked(run_id, package_sha256, intake_store, root)
 
 
 def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
