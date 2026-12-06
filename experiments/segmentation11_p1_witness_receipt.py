@@ -11,6 +11,7 @@ from zipfile import ZipFile
 from pathlib import PurePosixPath
 
 SCHEMA="NCA-SEG11-P1-WITNESS-RECEIPT-01"
+ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 def sha(data): return hashlib.sha256(data).hexdigest()
 def canonical(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
 def openssl(*args):
