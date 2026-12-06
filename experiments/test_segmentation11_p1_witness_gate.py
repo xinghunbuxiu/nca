@@ -190,7 +190,19 @@ class WitnessGateTests(unittest.TestCase):
     def test_missing_trust_anchor_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "independently pinned lowercase SHA-256"):
             record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
-                                   self.public, self.run_root, self.public_fingerprint)
+                                   self.public, self.run_root)
+
+
+    def test_final_unseal_rechecks_external_pin_not_only_recorded_event(self):
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+                               self.public, self.run_root, self.public_fingerprint)
+        with self.assertRaisesRegex(ValueError, "independently pinned trust anchor"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"],
+                                 self.run_root, self.store, "evaluator", self.archive,
+                                 self.receipt, self.signature, self.public, "0" * 64)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)],
+                         ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
 
 
 def _strict_unseal_worker(args, start_event, result_queue):
