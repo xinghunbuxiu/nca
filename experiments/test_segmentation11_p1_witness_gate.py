@@ -7,10 +7,10 @@ from pathlib import Path
 from generate_segmentation11_p1_fixtures import build as fixtures
 from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept
-from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator, canonical_bytes, sha256
+from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator, unseal_for_evaluator_witness_legacy, canonical_bytes, sha256
 from segmentation11_p1_audit_export import export
 from segmentation11_p1_witness_receipt import create_receipt, public_key_fingerprint
-from segmentation11_p1_witness_gate import record_witness_receipt
+from segmentation11_p1_witness_gate import record_witness_receipt, record_witness_receipt_legacy
 
 
 class WitnessGateTests(unittest.TestCase):
@@ -40,47 +40,47 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_unsafe_run_id_rejected_before_path_resolution(self):
         with self.assertRaisesRegex(ValueError, "safe non-empty identifier"):
-            record_witness_receipt_legacy("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+            record_witness_receipt("../outside", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
 
     def test_strict_unseal_rejects_run_without_witness_event(self):
         with self.assertRaisesRegex(ValueError, "requires a verified witness"):
-            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_verified_witness_event_is_mandatory_precondition(self):
-        recorded = record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        recorded = record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         self.assertEqual(recorded["event"]["event_type"], "WITNESS_RECEIPT_VERIFIED")
-        event = unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+        event = unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                      "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
         self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
 
     def test_wrong_signature_cannot_record_witness_event(self):
         self.signature.write_bytes(self.signature.read_bytes() + b"x")
         with self.assertRaisesRegex(ValueError, "signature length"):
-            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+            record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)], ["RUN_OPENED", "RUN_FROZEN"])
 
 
     def test_archive_mutation_after_witness_record_blocks_unseal(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         self.archive.write_bytes(self.archive.read_bytes() + b"tampered")
         with self.assertRaisesRegex(ValueError, "archive_sha256"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_signature_mutation_after_witness_record_blocks_unseal(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         self.signature.write_bytes(self.signature.read_bytes() + b"x")
         with self.assertRaisesRegex(ValueError, "signature length"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_receipt_mutation_after_witness_record_blocks_unseal(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         self.receipt.write_bytes(self.receipt.read_bytes() + b" ")
         with self.assertRaisesRegex(ValueError, "canonical"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
     def test_valid_receipt_from_another_run_is_rejected(self):
@@ -97,14 +97,14 @@ class WitnessGateTests(unittest.TestCase):
         create_receipt(other_archive, "other-witness", "offline-vault:other-run",
                        self.private, other_receipt, other_signature)
         with self.assertRaisesRegex(ValueError, "run ID mismatch"):
-            record_witness_receipt("gate-run", other_archive, other_receipt, other_signature,
+            record_witness_receipt_legacy("gate-run", other_archive, other_receipt, other_signature,
                                    self.public, self.run_root, self.public_fingerprint)
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)], ["RUN_OPENED", "RUN_FROZEN"])
 
 
     def test_rehashed_event_identity_tamper_is_detected_against_signed_receipt(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         events_path = self.run / "events.jsonl"
         lines = events_path.read_bytes().splitlines()
         event = json.loads(lines[-1].decode("utf-8"))
@@ -114,14 +114,14 @@ class WitnessGateTests(unittest.TestCase):
         lines[-1] = canonical_bytes(event)
         events_path.write_bytes(b"\n".join(lines) + b"\n")
         with self.assertRaisesRegex(ValueError, "differs from signed receipt"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                                  "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
 
 
     def test_two_processes_racing_to_unseal_only_release_once(self):
         import multiprocessing
         from segmentation11_p1_run_lifecycle import _load_events
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         ctx = multiprocessing.get_context("fork")
         start = ctx.Event()
         results = ctx.Queue()
@@ -150,38 +150,38 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_crash_after_witness_event_fails_closed_with_stale_lock(self):
         from segmentation11_p1_run_lifecycle import _load_events, unseal_for_evaluator
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         lock = self.run / ".lifecycle.lock"
         lock.write_text('{"pid":-1,"purpose":"simulated-crash"}\\n', encoding="utf-8")
         before = [e["event_type"] for e in _load_events(self.run)]
         self.assertEqual(before, ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
         with self.assertRaisesRegex(ValueError, "lock is held or stale"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
                                  self.store, "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
         self.assertTrue(lock.exists(), "stale lock must be preserved, never auto-cleared")
         self.assertEqual([e["event_type"] for e in _load_events(self.run)], before)
 
     def test_retry_after_unseal_event_does_not_issue_second_release(self):
         from segmentation11_p1_run_lifecycle import _load_events
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         kwargs = ("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
                   "evaluator", self.archive, self.receipt, self.signature, self.public, self.public_fingerprint)
-        first = unseal_for_evaluator(*kwargs)
+        first = unseal_for_evaluator_witness_legacy(*kwargs)
         self.assertEqual(first["event_type"], "EVALUATOR_UNSEALED")
         with self.assertRaisesRegex(ValueError, "verified witness receipt event"):
-            unseal_for_evaluator(*kwargs)
+            unseal_for_evaluator_witness_legacy(*kwargs)
         events = _load_events(self.run)
         self.assertEqual([e["event_type"] for e in events].count("EVALUATOR_UNSEALED"), 1)
 
     def test_witness_event_is_single_use_and_replay_rejected(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
         with self.assertRaisesRegex(ValueError, "not-yet-unsealed"):
-            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
+            record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root, self.public_fingerprint)
 
 
     def test_valid_signature_with_unpinned_or_wrong_key_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "independently pinned trust anchor"):
-            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+            record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature,
                                    self.public, self.run_root, "0" * 64)
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)],
@@ -189,15 +189,15 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_missing_trust_anchor_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "independently pinned lowercase SHA-256"):
-            record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+            record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature,
                                    self.public, self.run_root)
 
 
     def test_final_unseal_rechecks_external_pin_not_only_recorded_event(self):
-        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature,
+        record_witness_receipt_legacy("gate-run", self.archive, self.receipt, self.signature,
                                self.public, self.run_root, self.public_fingerprint)
         with self.assertRaisesRegex(ValueError, "independently pinned trust anchor"):
-            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"],
+            unseal_for_evaluator_witness_legacy("gate-run", self.frozen["manifest"]["manifest_sha256"],
                                  self.run_root, self.store, "evaluator", self.archive,
                                  self.receipt, self.signature, self.public, "0" * 64)
         from segmentation11_p1_run_lifecycle import _load_events
@@ -240,7 +240,7 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_signed_trust_policy_is_recorded_and_rechecked_at_unseal(self):
         policy_kwargs = self._signed_policy_kwargs()
-        recorded = record_witness_receipt(
+        recorded = record_witness_receipt_legacy(
             "gate-run", self.archive, self.receipt, self.signature, self.public,
             self.run_root, self.public_fingerprint, **policy_kwargs)
         payload = recorded["event"]["payload"]
@@ -254,12 +254,12 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_revocation_after_record_blocks_new_evaluator_release(self):
         active_kwargs = self._signed_policy_kwargs("ACTIVE", 1)
-        record_witness_receipt(
+        record_witness_receipt_legacy(
             "gate-run", self.archive, self.receipt, self.signature, self.public,
             self.run_root, self.public_fingerprint, **active_kwargs)
         revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
         with self.assertRaisesRegex(ValueError, "revoked witness key"):
-            unseal_for_evaluator(
+            unseal_for_evaluator_witness_legacy(
                 "gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
                 self.store, "evaluator", self.archive, self.receipt, self.signature,
                 self.public, self.public_fingerprint, **revoked_kwargs)
@@ -270,7 +270,7 @@ class WitnessGateTests(unittest.TestCase):
     def test_revoked_policy_cannot_be_recorded(self):
         revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
         with self.assertRaisesRegex(ValueError, "revoked witness key"):
-            record_witness_receipt(
+            record_witness_receipt_legacy(
                 "gate-run", self.archive, self.receipt, self.signature, self.public,
                 self.run_root, self.public_fingerprint, **revoked_kwargs)
         from segmentation11_p1_run_lifecycle import _load_events
@@ -284,7 +284,7 @@ def _strict_unseal_worker(args, start_event, result_queue):
     from segmentation11_p1_run_lifecycle import unseal_for_evaluator_witness_legacy
     start_event.wait(10)
     try:
-        event = unseal_for_evaluator(
+        event = unseal_for_evaluator_witness_legacy(
             args["run_id"], args["manifest_sha256"], Path(args["run_root"]),
             Path(args["store"]), args["identity"], Path(args["archive"]),
             Path(args["receipt"]), Path(args["signature"]), Path(args["public"]),
