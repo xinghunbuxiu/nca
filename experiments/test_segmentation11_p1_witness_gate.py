@@ -207,7 +207,7 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_formal_record_api_cannot_omit_trust_policy(self):
         with self.assertRaises(TypeError):
-            record_witness_receipt(
+            record_witness_receipt_legacy(
                 "gate-run", self.archive, self.receipt, self.signature,
                 self.public, self.run_root, self.public_fingerprint)
 
@@ -216,7 +216,7 @@ class WitnessGateTests(unittest.TestCase):
             "gate-run", self.archive, self.receipt, self.signature,
             self.public, self.run_root, self.public_fingerprint)
         with self.assertRaises(TypeError):
-            unseal_for_evaluator(
+            unseal_for_evaluator_witness_legacy(
                 "gate-run", self.frozen["manifest"]["manifest_sha256"],
                 self.run_root, self.store, "evaluator", self.archive,
                 self.receipt, self.signature, self.public, self.public_fingerprint)
@@ -270,12 +270,12 @@ class WitnessGateTests(unittest.TestCase):
 
     def test_revocation_after_record_blocks_new_evaluator_release(self):
         active_kwargs = self._signed_policy_kwargs("ACTIVE", 1)
-        record_witness_receipt_legacy(
+        record_witness_receipt(
             "gate-run", self.archive, self.receipt, self.signature, self.public,
             self.run_root, self.public_fingerprint, **active_kwargs)
         revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
         with self.assertRaisesRegex(ValueError, "revoked witness key"):
-            unseal_for_evaluator_witness_legacy(
+            unseal_for_evaluator(
                 "gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
                 self.store, "evaluator", self.archive, self.receipt, self.signature,
                 self.public, self.public_fingerprint, **revoked_kwargs)
@@ -286,7 +286,7 @@ class WitnessGateTests(unittest.TestCase):
     def test_revoked_policy_cannot_be_recorded(self):
         revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
         with self.assertRaisesRegex(ValueError, "revoked witness key"):
-            record_witness_receipt_legacy(
+            record_witness_receipt(
                 "gate-run", self.archive, self.receipt, self.signature, self.public,
                 self.run_root, self.public_fingerprint, **revoked_kwargs)
         from segmentation11_p1_run_lifecycle import _load_events
