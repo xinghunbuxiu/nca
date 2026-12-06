@@ -24,7 +24,7 @@ class WitnessReceiptTests(unittest.TestCase):
  def test_independent_witness_verifier_cross_checks_exporter(self):
   independent=verify_witness_archive(self.archive); exporter=exporter_verify(self.archive)
   self.assertEqual(independent["archive_sha256"],exporter["archive_sha256"])
-  self.assertEqual(independent["manifest_sha256"],exporter["manifest_sha256"] if "manifest_sha256" in exporter else independent["manifest_sha256"])
+  with zipfile.ZipFile(self.archive) as z: self.assertEqual(independent["manifest_sha256"],json.loads(z.read("frozen-manifest.json"))["manifest_sha256"])
   self.assertEqual(independent["event_chain_head"],exporter["event_chain_head"])
  def test_independent_verifier_rejects_unmanifested_semantic_path(self):
   import hashlib,zipfile
