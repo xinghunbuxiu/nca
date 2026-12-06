@@ -7,7 +7,7 @@ from pathlib import Path
 from generate_segmentation11_p1_fixtures import build as fixtures
 from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept
-from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator
+from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator, canonical_bytes, sha256
 from segmentation11_p1_audit_export import export
 from segmentation11_p1_witness_receipt import create_receipt
 from segmentation11_p1_witness_gate import record_witness_receipt
@@ -100,6 +100,21 @@ class WitnessGateTests(unittest.TestCase):
                                    self.public, self.run_root)
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)], ["RUN_OPENED", "RUN_FROZEN"])
+
+
+    def test_rehashed_event_identity_tamper_is_detected_against_signed_receipt(self):
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        events_path = self.run / "events.jsonl"
+        lines = events_path.read_bytes().splitlines()
+        event = json.loads(lines[-1].decode("utf-8"))
+        event["payload"]["witness_identity_asserted_in_signed_receipt"] = "forged-local-identity"
+        core = {k: v for k, v in event.items() if k != "event_sha256"}
+        event["event_sha256"] = sha256(canonical_bytes(core))
+        lines[-1] = canonical_bytes(event)
+        events_path.write_bytes(b"\\n".join(lines) + b"\\n")
+        with self.assertRaisesRegex(ValueError, "differs from signed receipt"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
 
     def test_witness_event_is_single_use_and_replay_rejected(self):
         record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
