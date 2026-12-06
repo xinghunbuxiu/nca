@@ -81,3 +81,36 @@ Ordering semantics: if revocation commits first, the release-decision request ag
 Do not implement this as a time-limited client-side lease unless the service provides durable fencing tokens, expiry semantics, renewal, crash recovery, and CAS enforcement of every token. A client-held HTTP connection or local SQLite transaction does not lock the remote anchor.
 
 Until this operation exists and is integrated through the actual evaluator-key release boundary, the external anchor client is not sufficient for production unseal authorization.
+
+## External atomic release-decision client contract (reference implementation)
+
+The client now exposes `ExternalReleaseDecisionClient.append_release_decision()`. The transport operation binds:
+- expected anchor revision, policy sequence, and checkpoint digest;
+- unique run ID and exact frozen-manifest SHA-256;
+- witness identity and witness public-key DER SHA-256 fingerprint;
+- fixed decision type `EVALUATOR_KEY_RELEASE`;
+- caller-generated 32-hex operation ID.
+
+A committed receipt is canonical UTF-8 JSON plus one LF and a detached RSA/SHA-256 signature. It binds every request identity field, the committed anchor revision, unchanged policy sequence/checkpoint, and a decision digest recomputed by the client from the exact decision fields. The committed decision increments anchor revision by exactly one. A signed conflict is fail-closed. The client independently pins the anchor ID and signing-key fingerprint and checks exact fields, signature length, canonical bytes, request binding, counters, checkpoint, and decision digest.
+
+**Server obligations are stronger than the client checks:** the service must evaluate ACTIVE status from its own authoritative, signature-verified policy state, not from a client-provided `active=true` assertion. The release append and policy revocation/advance CAS must share one durable transaction or consensus serialization order. The server must persist the append-only decision record, idempotency key/request binding, and signed receipt atomically. Same-ID/same-request retries return the original receipt; same-ID/different-request reuse is rejected.
+
+Ordering: revocation first means the old expected revision conflicts and no release is authorized. Release decision first means the decision is durably ordered before a later revocation. The caller must verify the committed receipt before crossing the actual evaluator-key release boundary. After a timeout, retry the exact same operation ID and request; do not mint a new ID or infer the outcome.
+
+Crash recovery rule: if the service committed the decision but the caller crashed before local key release, recovery must query/retry the same operation ID and verify the original signed receipt. The receipt proves the decision's order, but this client does not itself recover or release key material. The evaluator integration must separately prove that the exact run/manifest/witness tuple matches the frozen local run and that the release operation is idempotent and cannot release a different key or run.
+
+The service must authenticate/authorize the writer independently of response signing. The receipt signature authenticates the service response; it does not authenticate the caller. The service must also validate the witness identity/key against its authoritative active policy. This client sends identity and fingerprint only: it does **not** upload or independently verify the witness receipt, archive, or raw evidence. Unless the server separately verifies those artifacts, it must not claim independent verification of witness evidence.
+
+Implemented in this repository:
+- transport method contract for atomic release-decision append;
+- client-side request validation and strict signed receipt verification;
+- decision digest recomputation and exact request binding;
+- test-only fake service model and tests for revocation-before-decision, decision-before-revocation, stale revision, idempotent retry, operation-ID misuse, receipt tampering, timeout-after-commit recovery, and concurrent ordering.
+
+Still not implemented:
+- real remote service, transaction/consensus backend, durable decision log or idempotency database;
+- server-side authenticated writer identity, policy signature verification, authoritative witness registry, or service-side evidence verification;
+- production transport, HSM custody, backup/restore, operational recovery;
+- integration with local policy advance, witness registration, frozen-run lifecycle, or actual evaluator-key release.
+
+The fake model is deliberately in-memory and process-local. Its lock demonstrates the intended ordering in unit tests only. It is not evidence of distributed linearizability, durable commits, service authentication, production security, or consensus.
