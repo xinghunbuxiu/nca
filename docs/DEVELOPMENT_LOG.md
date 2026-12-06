@@ -1429,3 +1429,34 @@ The existing SEGMENTATION-10 digest helper uses compact sorted Python JSON (`ens
 The existing text-span convention is confirmed as zero-based, half-open Unicode code-point offsets over the exact decoded Python string. This is documented in candidate discovery and validated with Python slicing in cognition/article learning. Recommend carrying the coordinate-system identifier and exact source digest on span records, validating source slices, preserving raw bytes when needed, and implementing explicit UTF-16/byte conversion adapters. No normalization or offset reinterpretation is permitted.
 
 This was source inspection and documentation only. No code, old ledger, or CI workflow changed. No CI PASS, human adjudication, calibration update, or Final Held-out access is claimed.
+
+
+## 2026-12-06 — SEGMENTATION-11 canonicalization and qualification statistics decision record
+
+### Question
+How can new SEGMENTATION-11 records be hashed consistently across low-cost distributed nodes and languages, and how can adjudicator qualification avoid false precision from correlated items or circular expert consensus?
+
+### Repository and protocol review
+- Rechecked the SEGMENTATION-11 data contract, existing serialization/span audit, reference root-of-trust review, CURRENT_STATE, and DEVELOPMENT_LOG on the active adjudicator-qualification branch.
+- Confirmed SEG-10 uses Python compact sorted JSON with direct Unicode output and SHA-256; this is an observed legacy behavior, not a declared cross-language canonical standard.
+- Confirmed existing text spans use zero-based, half-open Python Unicode code-point offsets over the exact decoded source string.
+- Compared RFC 8785 JCS with RFC 8949 deterministic CBOR using the published RFC specifications. JCS offers a JSON-oriented deterministic representation; CBOR remains viable but adds a binary encoding/tooling surface.
+
+### Decision record
+- Added `SEGMENTATION-11-CANONICALIZATION-AND-QUALIFICATION-STATISTICS-DECISION-01.md`.
+- Named the existing SEG-10 behavior `NCA-JSON-PYTHON-LEGACY-01` and froze it for historical compatibility only. No ledger event or manifest is changed.
+- Proposed `NCA-JCS-SEG11-01` as the preferred new profile candidate, gated on independent Python/Node golden vectors and strict negative tests. It is not yet frozen or implemented.
+- Kept source-text digest and JSON record canonicalization as separate concepts; no Unicode normalization or line-ending rewrite is permitted.
+- Kept the span coordinate convention separate from JCS's UTF-16 property-key ordering; UTF-16 consumers must convert explicitly.
+- Defined separate qualification estimands for schema compliance, anchored task performance, expert-panel concordance, ambiguity preservation, and UNKNOWN abstention.
+- Specified source/context-family clustering, interval-method selection, precision/power planning, and non-confirmatory pilot handling. No arbitrary sample count or score threshold was selected.
+- Defined role separation and phase barriers for sampling, anchor/reference building, blind collection, submission closure, evaluation, target custody, and Final Held-out custody. Process separation is not represented as a security guarantee.
+
+### Limits and status
+- Design proposal only. No runtime implementation, multi-runtime conformance run, human adjudication data, sample-size calculation, CI run, or calibration update.
+- Final Held-out remains sealed.
+- SEG-10 historical hashes/events remain unchanged.
+- The RFC references support the standards comparison; they do not establish that a particular library or implementation is conformant.
+
+### Next
+Perform a branch/HEAD integrity check, then design the golden-vector corpus and exact digest envelope. Only after the protocol decisions are reviewed should the repository add isolated canonicalization code and tests. Do not touch production cognition or SEG-10 ledger code in that step.
