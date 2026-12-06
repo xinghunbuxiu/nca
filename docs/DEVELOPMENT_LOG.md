@@ -1847,3 +1847,13 @@ Added `authorize_new_evaluator_release()` as a separate authorization operation.
 Added isolated tests for valid policy, absent policy pin, byte tampering, old-policy replay, generation/sequence mismatch, wrong root pin, signature-length tampering, duplicate identities/keys, revoked-key release denial, and unknown fields. Added the test module to the SEG-11 CI workflow.
 
 Important scope boundary: this is an isolated protocol primitive. It is not yet integrated into `record_witness_receipt()` or strict `unseal_for_evaluator()`; those still use the existing independent witness-key fingerprint pin. There is no policy issuance CLI, authenticated distribution channel, persistent monotonic-state service, root rotation/revocation protocol, or production trust infrastructure. Exact-head CI is pending. Do not infer a pass from the prior green CI runs.
+
+
+
+### Exact-head trust-policy test correction and validation
+
+- First trust-policy workflow run #47662444159 failed in the newly added test module at import time: the test source contained a literal escaped newline between two statements. All preceding Python test steps passed; Node job passed. This was a test-source formatting defect, not a trust-policy assertion failure. The failed run is retained.
+- Corrected the source line break and tightened the revocation test so a policy update increments sequence from 1 to 2. The verifier requires callers to pin the new exact policy digest and expected sequence for the updated policy.
+- Corrected test commit: d4d389af2b3c32a404251f25351b7888cdfa02f7.
+- Exact-head Push CI #47662512995: Python SUCCESS and Node SUCCESS. The new witness trust-policy test step completed SUCCESS, as did the existing lifecycle, audit-export, receipt, and mandatory witness-gate steps. Node golden vectors, independent offset verifier, and one-million-value ES6 number corpus also completed SUCCESS.
+- Validation applies to the isolated policy primitive and test suite only. The trust policy is not yet wired into witness recording or strict evaluator unseal.
