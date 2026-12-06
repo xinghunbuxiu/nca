@@ -114,5 +114,49 @@ class P1RunLifecycleTests(unittest.TestCase):
                 _load_events(run)
 
 
+
+    def test_incomplete_intake_directory_blocks_freeze(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            partial = intake / "partial-write"
+            partial.mkdir()
+            (partial / "submission.json").write_bytes(self.submission("partial-write"))
+            with self.assertRaisesRegex(ValueError, "incomplete intake directory"):
+                freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            self.assertFalse((run_root / "pilot-01" / "frozen-manifest.json").exists())
+
+    def test_intake_directory_must_match_receipt_id(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            (intake / "candidate-01").rename(intake / "renamed-folder")
+            with self.assertRaisesRegex(ValueError, "directory name"):
+                freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+
+    def test_frozen_manifest_raw_file_mutation_blocks_unseal(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            manifest_path = run_root / "pilot-01" / "frozen-manifest.json"
+            manifest_path.write_bytes(manifest_path.read_bytes() + b" ")
+            with self.assertRaisesRegex(ValueError, "file bytes changed"):
+                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+
+    def test_unknown_lifecycle_transition_is_rejected(self):
+        from segmentation11_p1_run_lifecycle import canonical_bytes, sha256, _state
+        with tempfile.TemporaryDirectory() as td:
+            run_root = Path(td) / "runs"
+            run = initialize_run("pilot-01", self.package["package_sha256"], run_root)
+            event_path = run / "events.jsonl"
+            event = json.loads(event_path.read_text(encoding="utf-8"))
+            event["event_type"] = "UNRECOGNIZED_EVENT"
+            core = {k: v for k, v in event.items() if k != "event_sha256"}
+            event["event_sha256"] = sha256(canonical_bytes(core))
+            event_path.write_bytes(canonical_bytes(event) + b"\\n")
+            with self.assertRaisesRegex(ValueError, "transition sequence"):
+                _state(run)
+
 if __name__ == "__main__":
     unittest.main()
