@@ -107,5 +107,48 @@ class Segmentation11JCSGoldenVectorTests(unittest.TestCase):
                     strict_loads(case["json_text"])
 
 
+    def test_deterministic_binary64_cross_runtime_differential(self):
+        # xorshift64*: fixed seed and recurrence make the corpus reproducible.
+        mask = (1 << 64) - 1
+        state = 0x4E43415345473131
+        words = []
+        while len(words) < 10000:
+            state ^= state >> 12
+            state ^= (state << 25) & mask
+            state ^= state >> 27
+            state &= mask
+            word = (state * 0x2545F4914F6CDD1D) & mask
+            if ((word >> 52) & 0x7FF) == 0x7FF:
+                continue
+            words.append(word.to_bytes(8, "big").hex())
+
+        python_tokens = [
+            rfc8785.dumps(struct.unpack(">d", bytes.fromhex(word))[0]).decode("utf-8")
+            for word in words
+        ]
+        node_script = pathlib.Path(__file__).resolve().parent / "segmentation11_jcs_binary64_diff.mjs"
+        completed = subprocess.run(
+            ["node", str(node_script)],
+            input="\\n".join(words) + "\\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        node_tokens = json.loads(completed.stdout)
+        self.assertEqual(len(node_tokens), 10000)
+        self.assertEqual(node_tokens, python_tokens)
+
+        input_digest = hashlib.sha256("\\n".join(words).encode("ascii")).hexdigest()
+        output_digest = hashlib.sha256("\\n".join(python_tokens).encode("ascii")).hexdigest()
+        print(json.dumps({
+            "seed": "0x4E43415345473131",
+            "generator": "xorshift64star",
+            "finite_binary64_samples": len(words),
+            "input_words_sha256": input_digest,
+            "canonical_tokens_sha256": output_digest,
+            "cross_runtime_exact_match": True,
+        }, sort_keys=True))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
