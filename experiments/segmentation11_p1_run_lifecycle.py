@@ -9,7 +9,7 @@ import hashlib
 import json
 import os
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -311,8 +311,17 @@ def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root
 
 def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
     """Historical compatibility path only; never use for a new P1 pilot."""
+    if (policy_checkpoint_database is None) != (expected_policy_checkpoint_sha256 is None):
+        raise ValueError("policy checkpoint database and independent checkpoint pin are required together")
+    if policy_checkpoint_database is not None:
+        from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
+        lease = MonotonicPolicyStore(policy_checkpoint_database).head_lease(
+            expected_checkpoint_sha256=expected_policy_checkpoint_sha256)
+    else:
+        lease = nullcontext(None)
     run_dir = root / run_id
-    with lifecycle_lock(run_dir):
+    # Lock order is always run lifecycle lock, then the shared policy-head lease.
+    with lifecycle_lock(run_dir), lease as policy_head:
         events, frozen, unsealed = _state(run_dir)
         if len(events) == 1:
             # Preserve the historical, precise pre-freeze diagnostic.
@@ -332,7 +341,9 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
                           expected_trust_root_public_key_sha256: str | None = None,
                           expected_trust_policy_sha256: str | None = None,
                           expected_trust_policy_generation: int | None = None,
-                          expected_trust_policy_sequence: int | None = None) -> dict:
+                          expected_trust_policy_sequence: int | None = None,
+                          policy_checkpoint_database: Path | None = None,
+                          expected_policy_checkpoint_sha256: str | None = None) -> dict:
     """Strict P1 unseal: re-verifies signed witness artifacts at the point of evaluator release."""
     _safe_run_id(run_id)
     # Local import avoids a module cycle: the gate itself uses lifecycle primitives.
@@ -372,6 +383,16 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
                 expected_generation=expected_trust_policy_generation,
                 expected_sequence=expected_trust_policy_sequence,
             )
+            if policy_head is not None:
+                checkpoint_fields = {
+                    "generation": policy_head["generation"],
+                    "sequence": policy_head["sequence"],
+                    "policy_sha256": policy_head["policy_sha256"],
+                    "trust_root_public_key_sha256": policy_head["trust_root_public_key_sha256"],
+                }
+                for field, value in checkpoint_fields.items():
+                    if verified_policy.get(field) != value:
+                        raise ValueError("verified trust policy differs from leased monotonic checkpoint: " + field)
             authorization = authorize_new_evaluator_release(verified, verified_policy)
             expected_evidence = {
                 "trust_policy_sha256": verified_policy["policy_sha256"],
@@ -436,7 +457,9 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
                           expected_trust_root_public_key_sha256: str,
                           expected_trust_policy_sha256: str,
                           expected_trust_policy_generation: int,
-                          expected_trust_policy_sequence: int) -> dict:
+                          expected_trust_policy_sequence: int,
+                          policy_checkpoint_database: Path,
+                          expected_policy_checkpoint_sha256: str) -> dict:
     """Formal API: evaluator release always requires independently anchored Trust Policy."""
     return _unseal_for_evaluator_impl(
         run_id, expected_manifest_sha256, root, intake_store, evaluator_identity,
@@ -449,6 +472,8 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         expected_trust_policy_sha256=expected_trust_policy_sha256,
         expected_trust_policy_generation=expected_trust_policy_generation,
         expected_trust_policy_sequence=expected_trust_policy_sequence,
+        policy_checkpoint_database=policy_checkpoint_database,
+        expected_policy_checkpoint_sha256=expected_policy_checkpoint_sha256,
     )
 
 def main() -> None:
