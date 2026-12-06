@@ -220,7 +220,7 @@ class WitnessGateTests(unittest.TestCase):
                   "witnesses": [{"identity": "witness-gate-test",
                                  "public_key_sha256": self.public_fingerprint,
                                  "status": status}]}
-        raw = _canonical(policy) + b"\\n"
+        raw = _canonical(policy) + b"\n"
         policy_path.write_bytes(raw)
         unsigned = self.root / "trust-policy-unsigned.json"
         unsigned.write_bytes(raw)
