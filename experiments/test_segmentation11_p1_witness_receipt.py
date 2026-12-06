@@ -5,7 +5,7 @@ from segmentation11_p1_package import build
 from segmentation11_p1_run_lifecycle import initialize_run,freeze_run
 from segmentation11_p1_intake import accept
 from segmentation11_p1_audit_export import export,verify as exporter_verify
-from segmentation11_p1_witness_receipt import create_receipt,verify_receipt,verify_witness_archive
+from segmentation11_p1_witness_receipt import create_receipt,verify_receipt,verify_witness_archive,verifier_source_sha256
 
 class WitnessReceiptTests(unittest.TestCase):
  def setUp(self):
@@ -40,7 +40,7 @@ class WitnessReceiptTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,"unexpected or unmanifested"): verify_witness_archive(changed)
  def test_signed_receipt_round_trip(self):
   self.sign(); result=verify_receipt(self.archive,self.receipt,self.signature,self.public)
-  self.assertTrue(result["ok"]); self.assertEqual(result["custody_reference"],"offline-vault:case-001")
+  self.assertTrue(result["ok"]); self.assertEqual(result["custody_reference"],"offline-vault:case-001"); self.assertEqual(result["witness_verifier_source_sha256"],verifier_source_sha256())
  def test_modified_receipt_rejected(self):
   self.sign(); data=json.loads(self.receipt.read_text()); data["witness_identity"]="forged"
   self.receipt.write_text(json.dumps(data))
