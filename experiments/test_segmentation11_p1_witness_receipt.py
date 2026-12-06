@@ -28,6 +28,10 @@ class WitnessReceiptTests(unittest.TestCase):
   self.sign(); data=json.loads(self.receipt.read_text()); data["witness_identity"]="forged"
   self.receipt.write_text(json.dumps(data))
   with self.assertRaisesRegex(ValueError,"canonical|signature"): verify_receipt(self.archive,self.receipt,self.signature,self.public)
+ def test_signature_mutation_rejected(self):
+  self.sign(); self.signature.write_bytes(self.signature.read_bytes()+b"x")
+  with self.assertRaisesRegex(ValueError,"signature verification failed"):
+   verify_receipt(self.archive,self.receipt,self.signature,self.public)
  def test_archive_swap_rejected(self):
   self.sign(); other=self.root/"other.zip"; other.write_bytes(self.archive.read_bytes()+b"x")
   with self.assertRaisesRegex(ValueError,"binding mismatch: archive_sha256"): verify_receipt(other,self.receipt,self.signature,self.public)
