@@ -205,6 +205,78 @@ class WitnessGateTests(unittest.TestCase):
                          ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
 
 
+    def _signed_policy_kwargs(self, status="ACTIVE", sequence=1):
+        from segmentation11_p1_witness_trust_policy import _canonical, _sha, public_key_fingerprint
+        root_private, root_public = self.root / "trust-root-private.pem", self.root / "trust-root-public.pem"
+        subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
+                        "rsa_keygen_bits:2048", "-out", str(root_private)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        subprocess.run(["openssl", "pkey", "-in", str(root_private), "-pubout",
+                        "-out", str(root_public)], check=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        policy_path, signature_path = self.root / "trust-policy.json", self.root / "trust-policy.sig"
+        policy = {"schema": "NCA-SEG11-P1-WITNESS-TRUST-POLICY-01",
+                  "generation": 1, "sequence": sequence,
+                  "witnesses": [{"identity": "witness-gate-test",
+                                 "public_key_sha256": self.public_fingerprint,
+                                 "status": status}]}
+        raw = _canonical(policy) + b"\\n"
+        policy_path.write_bytes(raw)
+        unsigned = self.root / "trust-policy-unsigned.json"
+        unsigned.write_bytes(raw)
+        subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(root_private),
+                        "-out", str(signature_path), str(unsigned)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return {
+            "trust_policy_path": policy_path,
+            "trust_policy_signature_path": signature_path,
+            "trust_root_public_key": root_public,
+            "expected_trust_root_public_key_sha256": public_key_fingerprint(root_public),
+            "expected_trust_policy_sha256": _sha(raw),
+            "expected_trust_policy_generation": 1,
+            "expected_trust_policy_sequence": sequence,
+        }
+
+    def test_signed_trust_policy_is_recorded_and_rechecked_at_unseal(self):
+        policy_kwargs = self._signed_policy_kwargs()
+        recorded = record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature, self.public,
+            self.run_root, self.public_fingerprint, **policy_kwargs)
+        payload = recorded["event"]["payload"]
+        self.assertEqual(payload["authorization"], "ACTIVE_WITNESS_TRUST_POLICY_MATCH")
+        self.assertEqual(payload["trust_policy_sequence"], 1)
+        event = unseal_for_evaluator(
+            "gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
+            self.store, "evaluator", self.archive, self.receipt, self.signature,
+            self.public, self.public_fingerprint, **policy_kwargs)
+        self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
+
+    def test_revocation_after_record_blocks_new_evaluator_release(self):
+        active_kwargs = self._signed_policy_kwargs("ACTIVE", 1)
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature, self.public,
+            self.run_root, self.public_fingerprint, **active_kwargs)
+        revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
+        with self.assertRaisesRegex(ValueError, "revoked witness key"):
+            unseal_for_evaluator(
+                "gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root,
+                self.store, "evaluator", self.archive, self.receipt, self.signature,
+                self.public, self.public_fingerprint, **revoked_kwargs)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)],
+                         ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"])
+
+    def test_revoked_policy_cannot_be_recorded(self):
+        revoked_kwargs = self._signed_policy_kwargs("REVOKED", 2)
+        with self.assertRaisesRegex(ValueError, "revoked witness key"):
+            record_witness_receipt(
+                "gate-run", self.archive, self.receipt, self.signature, self.public,
+                self.run_root, self.public_fingerprint, **revoked_kwargs)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)],
+                         ["RUN_OPENED", "RUN_FROZEN"])
+
+
 def _strict_unseal_worker(args, start_event, result_queue):
     import sys
     sys.path.insert(0, str(args["repo_root"]))
