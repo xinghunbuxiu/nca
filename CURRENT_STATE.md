@@ -1798,3 +1798,17 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - First attempt CI #47661456719 FAILED because the missing-pin test accidentally passed the fixture pin. Failure preserved. Corrected test commit c7e96cf96759f3f7a87aeaf0f5d7d09aa72b6a22 passed exact-head Push CI #47661532175; Python and Node jobs SUCCESS.
 - Key rotation is currently an explicit operator procedure: authenticate/distribute the new fingerprint independently, use it for new runs, retain old keys for historical verification. There is no machine-enforced revocation registry, validity interval, HSM, or identity directory. Revocation must be communicated through the independent trust channel; a caller can still misuse a revoked key if they deliberately supply its old pin.
 - No real witness identity, candidate, corpus, production custody, or Final Held-out access is claimed.
+
+
+
+## SEG-11 P1 — externally anchored signed witness trust policy (initial isolated implementation)
+
+- Added `experiments/segmentation11_p1_witness_trust_policy.py` as a standalone module. It does not yet change the mandatory witness gate or strict unseal path.
+- Trust policy schema `NCA-SEG11-P1-WITNESS-TRUST-POLICY-01` contains exact fields: schema, generation, sequence, witnesses. Each witness entry binds a trimmed identity to one lowercase SHA-256 DER public-key fingerprint and status ACTIVE or REVOKED; duplicate identities/fingerprints and unsorted entries are rejected.
+- Policy bytes must be canonical JSON with one trailing newline. The verifier checks the exact policy-byte SHA-256 against an independently supplied pin, verifies the trust-root RSA signature, checks the trust-root DER fingerprint against a separately supplied independent pin, and requires exact externally supplied generation and sequence.
+- The external policy digest is the rollback barrier. A valid signature and a larger local generation are not sufficient by themselves. Callers must obtain the current root fingerprint, policy digest, generation, and sequence through an authenticated channel independent of the policy files.
+- Added a separate `authorize_new_evaluator_release()`: only an identity + key fingerprint pair with ACTIVE status can authorize a new release. Historical receipt verification remains separate; a revoked key may still verify an old receipt but cannot authorize a new evaluator release.
+- Added tests for successful verification, missing digest pin, policy-byte tampering, replayed older policy digest, generation/sequence mismatch, wrong root pin, signature length tampering, duplicate entries, revoked-key release denial, and unknown fields.
+- CI workflow now runs `test_segmentation11_p1_witness_trust_policy.py`. Exact-head CI is pending; do not claim these tests pass until the workflow for the resulting exact HEAD completes.
+- Not integrated yet: witness-record gate and strict unseal still use the prior independently pinned witness-key fingerprint parameter. No trust-policy CLI, policy issuance/rotation tool, authenticated policy distribution channel, root-key rotation/revocation protocol, or machine-enforced monotonic state store exists yet. The module is an isolated protocol primitive, not production trust infrastructure.
+- No real witness identity, real corpus, human candidate, qualification threshold, SEG-10/SEG-06 modification, or Final Held-out access is claimed.
