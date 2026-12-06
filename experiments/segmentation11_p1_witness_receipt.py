@@ -172,7 +172,7 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
 def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, public_key: Path) -> dict:
     if public_key.is_symlink() or not public_key.is_file() or receipt_path.is_symlink() or signature_path.is_symlink():
         raise ValueError("public key, receipt, and signature must be regular non-symlink files")
-    checked=verify_export(archive)
+    checked=verify_witness_archive(archive)
     raw=receipt_path.read_bytes()
     receipt=json.loads(raw.decode("utf-8","strict"))
     if not isinstance(receipt,dict) or receipt.get("schema")!=SCHEMA:
