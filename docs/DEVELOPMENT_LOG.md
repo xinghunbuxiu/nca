@@ -1516,3 +1516,10 @@ The upstream project's 100-million-number corpus was documented but not download
 ### 2026-12-06 — strict Node ingestion CI result
 
 Run `47613088841` completed successfully in both jobs. The Node harness's strict ingestion layer, using pinned `jsonc-parser@3.3.1`, rejected all seven current negative fixtures, including duplicate object keys and lone surrogate inputs. The parser is not used for canonicalization. This establishes only the current fixture-level behavior; it is not a general parser security proof or complete I-JSON conformance claim.
+
+
+### 2026-12-06 — exact-head two-runtime CI confirmation
+
+Workflow run `47613144335` completed at the documentation-synchronized branch head with both Python and Node jobs SUCCESS. The Node strict parser integration using `jsonc-parser@3.3.1` passed all seven negative fixtures. The JCS serializer remains `canonicalize@5.1.0`; the parser is only an input-validation layer.
+
+Current checked scope: seven hand-authored positive vectors, six pinned upstream input/output cases, 26 RFC 8785 Appendix B binary64 samples, four raw-source UTF-8 digest cases, and seven negative inputs. This is a bounded corpus, not full RFC conformance. No 100-million-value upstream number corpus, production helper, digest envelope, or profile freeze is claimed.
