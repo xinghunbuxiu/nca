@@ -1600,3 +1600,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Still not secure custody: no ACL enforcement, account authentication, encryption, WORM, independent timestamp, inter-process intake/freeze lock, or trusted witness service. No real corpus, human candidate, qualification, threshold, or Final Held-out access.
 
 - Final exact-head validation for this hardening batch: HEAD `78900a6f1c9baf42a3fded6b087633bf466d7234`, CI run [47645489535](https://github.com/xinghunbuxiu/nca/actions/runs/47645489535) completed SUCCESS; Python and Node jobs both SUCCESS, including all 13 lifecycle tests. Compare to research baseline: ahead 124 / behind 0. This run validates the code/documentation state at that exact SHA; the role-separation runbook remains operational guidance, not implemented ACL enforcement.
+
+
+## SEG-11 P1 lifecycle audit follow-up — validation pending
+
+- At commit `f294da7b6bac76920caee03f12d785d7b25dbe8c`, freeze now fails closed if a `frozen-manifest.json` exists without a corresponding `RUN_FROZEN` event. This treats a crash-interrupted freeze as an abandoned run: preserve its artifacts and open a new run; do not delete or overwrite the orphan.
+- Unseal now validates the manifest submission list shape, safe submission IDs, non-symlink intake root and submission directories, and regular non-symlink submission/receipt files before reading them.
+- Added three adversarial tests in `5e7da9182c995ee7826ae2760fee38d4c092ae31`: orphan manifest blocks retry without modifying evidence; symlinked submission file blocks unseal; path-traversal submission ID blocks unseal.
+- Exact-head CI for `5e7da9182c995ee7826ae2760fee38d4c092ae31` has not yet appeared in the Actions run listing at review time. Do not treat these changes as validated until the exact-head Python and Node jobs pass.
+- Known limitations remain: single-writer prototype, no inter-process lock, no authenticated identities/ACL, no trusted timestamp, no WORM or external witness custody. This patch does not close the concurrent intake/freeze race.
