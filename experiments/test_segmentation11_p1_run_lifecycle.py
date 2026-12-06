@@ -197,7 +197,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             core = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
             from segmentation11_p1_run_lifecycle import canonical_bytes, sha256
             manifest["manifest_sha256"] = sha256(canonical_bytes(core))
-            manifest_raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\\n"
+            manifest_raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n"
             manifest_path.write_bytes(manifest_raw)
             events_path = run_root / "pilot-01" / "events.jsonl"
             events = [json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines()]
@@ -205,7 +205,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             events[1]["payload"]["manifest_file_sha256"] = sha256(manifest_raw)
             event_core = {k: v for k, v in events[1].items() if k != "event_sha256"}
             events[1]["event_sha256"] = sha256(canonical_bytes(event_core))
-            events_path.write_bytes(canonical_bytes(events[0]) + b"\\n" + canonical_bytes(events[1]) + b"\\n")
+            events_path.write_bytes(canonical_bytes(events[0]) + b"\n" + canonical_bytes(events[1]) + b"\n")
             with self.assertRaisesRegex(ValueError, "unsafe submission ID"):
                 unseal_for_evaluator("pilot-01", manifest["manifest_sha256"], run_root, intake, "evaluator-A")
 
