@@ -17,7 +17,14 @@ def _digest_file(path: Path, label: str) -> str:
 
 def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
                            signature_path: Path, public_key: Path, root: Path,
-                           expected_public_key_sha256: str | None = None) -> dict:
+                           expected_public_key_sha256: str | None = None,
+                           *, trust_policy_path: Path | None = None,
+                           trust_policy_signature_path: Path | None = None,
+                           trust_root_public_key: Path | None = None,
+                           expected_trust_root_public_key_sha256: str | None = None,
+                           expected_trust_policy_sha256: str | None = None,
+                           expected_trust_policy_generation: int | None = None,
+                           expected_trust_policy_sequence: int | None = None) -> dict:
     """Verify witness artifacts and append their exact digests before evaluator access."""
     _safe_run_id(run_id)
     run_dir = root / run_id
@@ -28,6 +35,31 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
         checked = verify_witness_archive(archive)
         verified = verify_receipt(archive, receipt_path, signature_path, public_key)
         require_independently_pinned_fingerprint(verified, expected_public_key_sha256)
+        trust_policy_evidence = None
+        supplied = (trust_policy_path, trust_policy_signature_path, trust_root_public_key,
+                    expected_trust_root_public_key_sha256, expected_trust_policy_sha256,
+                    expected_trust_policy_generation, expected_trust_policy_sequence)
+        if any(value is not None for value in supplied):
+            if any(value is None for value in supplied):
+                raise ValueError("all seven independently anchored trust-policy inputs are required together")
+            from segmentation11_p1_witness_trust_policy import (
+                verify_trust_policy, authorize_new_evaluator_release,
+            )
+            verified_policy = verify_trust_policy(
+                trust_policy_path, trust_policy_signature_path, trust_root_public_key,
+                expected_root_public_key_sha256=expected_trust_root_public_key_sha256,
+                expected_policy_sha256=expected_trust_policy_sha256,
+                expected_generation=expected_trust_policy_generation,
+                expected_sequence=expected_trust_policy_sequence,
+            )
+            authorization = authorize_new_evaluator_release(verified, verified_policy)
+            trust_policy_evidence = {
+                "trust_policy_sha256": verified_policy["policy_sha256"],
+                "trust_root_public_key_sha256": verified_policy["trust_root_public_key_sha256"],
+                "trust_policy_generation": verified_policy["generation"],
+                "trust_policy_sequence": verified_policy["sequence"],
+                "authorization": authorization["authorization"],
+            }
         receipt = json.loads(receipt_path.read_bytes().decode("utf-8", errors="strict"))
         manifest_path = run_dir / "frozen-manifest.json"
         if manifest_path.is_symlink() or not manifest_path.is_file():
@@ -58,6 +90,8 @@ def record_witness_receipt(run_id: str, archive: Path, receipt_path: Path,
             "timestamp_trust": verified["timestamp_trust"],
             "verification": "SIGNATURE_AND_ARCHIVE_BINDINGS_VERIFIED_BEFORE_EVALUATOR_UNSEAL",
         }
+        if trust_policy_evidence is not None:
+            payload.update(trust_policy_evidence)
         event = _append_event(run_dir, "WITNESS_RECEIPT_VERIFIED", payload)
         return {"ok": True, "event": event, "witness_verification": verified,
                 "receipt_sha256": receipt_digest, "signature_sha256": signature_digest}
