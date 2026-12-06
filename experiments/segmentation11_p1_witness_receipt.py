@@ -11,6 +11,8 @@ from zipfile import ZipFile
 from pathlib import PurePosixPath
 
 SCHEMA="NCA-SEG11-P1-WITNESS-RECEIPT-01"
+VERIFIER_ID="NCA-SEG11-P1-INDEPENDENT-WITNESS-VERIFIER-01"
+def verifier_source_sha256(): return sha(Path(__file__).read_bytes())
 ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 def sha(data): return hashlib.sha256(data).hexdigest()
 def canonical(value): return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
@@ -151,6 +153,8 @@ def create_receipt(archive: Path, witness_identity: str, custody_reference: str,
             "event_chain_head":checked["event_chain_head"],
             "witness_identity":witness_identity.strip(),
             "witness_public_key_sha256":fingerprint,
+            "witness_verifier_id":VERIFIER_ID,
+            "witness_verifier_source_sha256":verifier_source_sha256(),
             "witnessed_at_utc_host_reported":datetime.now(timezone.utc).isoformat(),
             "timestamp_trust":"WITNESS_HOST_REPORTED_NOT_INDEPENDENTLY_TIMESTAMPED",
             "custody_reference":custody_reference.strip(),
@@ -183,6 +187,8 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
         raise ValueError("witness receipt is not in canonical encoding")
     if not isinstance(receipt.get("witness_identity"),str) or not receipt["witness_identity"].strip() or not isinstance(receipt.get("custody_reference"),str) or not receipt["custody_reference"].strip():
         raise ValueError("witness identity or custody reference is empty")
+    if receipt.get("witness_verifier_id")!=VERIFIER_ID or receipt.get("witness_verifier_source_sha256")!=verifier_source_sha256():
+        raise ValueError("witness verifier source/version digest mismatch")
     if receipt.get("timestamp_trust")!="WITNESS_HOST_REPORTED_NOT_INDEPENDENTLY_TIMESTAMPED":
         raise ValueError("unexpected witness timestamp trust claim")
     fingerprint=public_key_fingerprint(public_key)
@@ -213,7 +219,7 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
     if receipt.get("verification")!="ARCHIVE_VERIFIED_BEFORE_RECEIPT_SIGNING":
         raise ValueError("witness receipt verification assertion missing")
     return {"ok":True,"run_id":checked["run_id"],"witness_identity":receipt["witness_identity"],
-            "witness_public_key_sha256":fingerprint,"archive_sha256":checked["archive_sha256"],
+            "witness_public_key_sha256":fingerprint,"witness_verifier_source_sha256":verifier_source_sha256(),"archive_sha256":checked["archive_sha256"],
             "custody_reference":receipt["custody_reference"],
             "timestamp_trust":receipt["timestamp_trust"]}
 
