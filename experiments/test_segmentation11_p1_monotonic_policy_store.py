@@ -144,5 +144,61 @@ class MonotonicPolicyStoreTests(unittest.TestCase):
         self.assertEqual(current["sequence"], 2)
 
 
+    def test_head_lease_blocks_advance_until_decision_finishes(self):
+        import time
+        lease_entered = threading.Event()
+        advance_started = threading.Event()
+        advance_done = threading.Event()
+        outcomes = []
+
+        def contender():
+            advance_started.set()
+            try:
+                outcomes.append(self._advance())
+            except Exception as exc:
+                outcomes.append(exc)
+            finally:
+                advance_done.set()
+
+        with self.store.head_lease(
+                expected_checkpoint_sha256=self.initial["checkpoint_sha256"]) as head:
+            self.assertEqual(head["sequence"], 1)
+            with self.assertRaises(TypeError):
+                head["sequence"] = 99
+            lease_entered.set()
+            worker = threading.Thread(target=contender)
+            worker.start()
+            self.assertTrue(advance_started.wait(2))
+            # BEGIN IMMEDIATE in the lease owns the SQLite writer reservation.
+            self.assertFalse(advance_done.wait(0.35))
+            self.assertEqual(self.store._verify_ledger(self.store._connect())["sequence"], 1)
+        worker.join(timeout=20)
+        self.assertFalse(worker.is_alive())
+        self.assertTrue(advance_done.is_set())
+        self.assertEqual(len(outcomes), 1)
+        self.assertIsInstance(outcomes[0], dict)
+        self.assertEqual(outcomes[0]["sequence"], 2)
+
+    def test_head_lease_exception_rolls_back_and_releases_writer_lock(self):
+        with self.assertRaisesRegex(RuntimeError, "abort decision"):
+            with self.store.head_lease(
+                    expected_checkpoint_sha256=self.initial["checkpoint_sha256"]) as head:
+                self.assertEqual(head["checkpoint_sha256"], self.initial["checkpoint_sha256"])
+                raise RuntimeError("abort decision")
+        state = self.store.read(
+            expected_checkpoint_sha256=self.initial["checkpoint_sha256"])
+        self.assertEqual(state["sequence"], 1)
+        advanced = self._advance()
+        self.assertEqual(advanced["sequence"], 2)
+
+    def test_head_lease_rejects_stale_external_anchor(self):
+        advanced = self._advance()
+        with self.assertRaisesRegex(StaleCheckpointError, "possible rollback"):
+            with self.store.head_lease(
+                    expected_checkpoint_sha256=self.initial["checkpoint_sha256"]):
+                self.fail("stale lease must not yield")
+        self.assertEqual(advanced["sequence"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
