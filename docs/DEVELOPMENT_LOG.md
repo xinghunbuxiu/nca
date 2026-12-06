@@ -1532,3 +1532,12 @@ Added a reproducible xorshift64* sample generator (fixed seed `0x4E4341534547313
 The Python CI job now provisions Node.js 22 and the pinned Node implementation, allowing a true same-input differential comparison rather than merely observing two separate green jobs. The independent Node job remains unchanged. The implementation and protocol are recorded in `SEGMENTATION-11-DETERMINISTIC-BINARY64-DIFFERENTIAL-01.md`.
 
 The workflow result is pending and must be checked against the latest branch head before any pass claim. This is a bounded 10,000-value sample, not a full RFC conformance claim. The upstream 100-million-value corpus remains unrun. No profile freeze, production helper, SEG-10 rewrite, or cognition/learning change is made.
+
+
+### 2026-12-06 — binary64 differential failure retained and corrected
+
+The first differential attempt at `c686a74eca8d0490d8f82512a425a2e1fd072444` failed because the Python test sent literal backslash-n text rather than newline-delimited binary64 words to the Node runner. The failure is intentionally retained in Git history. The test input framing was corrected in `1bc2e3ca08556ed81b0bb84124e2166f21143577`.
+
+Corrected workflow run `47613507705` completed successfully in both jobs. The Python job ran all six test methods. The 10,000 finite binary64 values matched exactly between Python `rfc8785==0.1.4` and Node `canonicalize@5.1.0`. Fixed seed: `0x4E43415345473131`. Input-word SHA-256: `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`. Canonical-token SHA-256: `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`.
+
+This closes only the deterministic 10,000-value differential test. It is not full RFC conformance and does not authorize profile freeze. The upstream 100-million-value corpus remains unrun.
