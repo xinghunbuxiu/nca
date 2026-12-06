@@ -1,0 +1,118 @@
+from __future__ import annotations
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "experiments"))
+from generate_segmentation11_p1_fixtures import build as build_fixture_manifest
+from segmentation11_p1_package import build
+from segmentation11_p1_intake import accept, SUBMISSION_SCHEMA
+from segmentation11_p1_run_lifecycle import (
+    initialize_run, freeze_run, unseal_for_evaluator, assert_intake_open,
+    _load_events,
+)
+
+
+class P1RunLifecycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.package, cls.key = build(build_fixture_manifest())
+
+    def submission(self, sid="candidate-01"):
+        return json.dumps({
+            "schema_version": SUBMISSION_SCHEMA,
+            "submission_id": sid,
+            "task_package_sha256": self.package["package_sha256"],
+            "responses": [],
+        }, ensure_ascii=False, sort_keys=True).encode("utf-8")
+
+    def setup_run(self, root):
+        run_root = root / "runs"
+        intake = root / "intake"
+        run = initialize_run("pilot-01", self.package["package_sha256"], run_root)
+        accept(self.package, self.submission(), intake, run)
+        return run_root, intake, run
+
+    def test_freeze_binds_submission_and_receipt_digests_then_unseals(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            item = frozen["manifest"]["submissions"][0]
+            self.assertEqual(item["submission_id"], "candidate-01")
+            self.assertEqual(item["raw_submission_sha256"], frozen["manifest"]["submissions"][0]["raw_submission_sha256"])
+            event = unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+            self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
+            self.assertEqual([e["event_type"] for e in _load_events(run)], ["RUN_OPENED", "RUN_FROZEN", "EVALUATOR_UNSEALED"])
+
+    def test_intake_after_freeze_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            with self.assertRaisesRegex(ValueError, "intake is closed"):
+                accept(self.package, self.submission("candidate-02"), intake, run)
+
+    def test_duplicate_freeze_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            run_root, intake, _ = self.setup_run(Path(td))
+            freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            with self.assertRaisesRegex(ValueError, "already frozen"):
+                freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+
+    def test_unseal_before_freeze_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            run_root = Path(td) / "runs"
+            initialize_run("pilot-01", self.package["package_sha256"], run_root)
+            with self.assertRaisesRegex(ValueError, "before freeze"):
+                unseal_for_evaluator("pilot-01", "0" * 64, run_root, Path(td) / "intake", "evaluator-A")
+
+    def test_submission_mutation_after_freeze_blocks_unseal(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            (intake / "candidate-01" / "submission.json").write_bytes(self.submission("tampered"))
+            with self.assertRaisesRegex(ValueError, "changed after freeze"):
+                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+
+    def test_receipt_mutation_after_freeze_blocks_unseal(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            frozen = freeze_run("pilot-01", self.package["package_sha256"], intake, run_root)
+            receipt = intake / "candidate-01" / "receipt.json"
+            receipt.write_text(receipt.read_text() + " ", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "receipt changed"):
+                unseal_for_evaluator("pilot-01", frozen["manifest"]["manifest_sha256"], run_root, intake, "evaluator-A")
+
+    def test_wrong_run_package_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            run_root = Path(td) / "runs"
+            run = initialize_run("pilot-01", self.package["package_sha256"], run_root)
+            with self.assertRaisesRegex(ValueError, "package digest mismatch"):
+                assert_intake_open(run, "0" * 64)
+
+    def test_duplicate_submission_id_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            with self.assertRaises(FileExistsError):
+                accept(self.package, self.submission(), intake, run)
+            self.assertEqual(len(list(intake.glob("*/submission.json"))), 1)
+
+    def test_tampered_event_chain_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            run_root = Path(td) / "runs"
+            run = initialize_run("pilot-01", self.package["package_sha256"], run_root)
+            path = run / "events.jsonl"
+            path.write_bytes(path.read_bytes().replace(b"RUN_OPENED", b"RUN_CLOSED"))
+            with self.assertRaisesRegex(ValueError, "event digest mismatch"):
+                _load_events(run)
+
+
+if __name__ == "__main__":
+    unittest.main()
