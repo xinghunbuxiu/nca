@@ -1735,3 +1735,6 @@ The first exact-head run for the witness-gate implementation failed in the exist
 
 
 Exact-head correction validation: code commit `c755c7334a822237c623e177bd4eebbccde47121` passed Push CI #47652634718. Python and Node jobs both completed SUCCESS. The lifecycle suite passed 18/18, audit export 4/4, independent witness receipt 10/10, and mandatory witness-gate 4/4. The new strict path rejects unseal without a witness event, accepts a valid signed receipt, rejects a malformed signature without appending an event, and rejects replay. This validates the tested local prototype only. The subsequent documentation status update is not itself claimed to have an exact-head CI run.
+
+
+The documentation-updated exact HEAD `1e039ea7a3a5251f78ffc019f200d8076bc0889a` also passed Push CI #47652743034 with Python and Node jobs SUCCESS. The state/protocol/log documentation and witness-gate implementation were therefore validated together at that exact HEAD. This later documentation-only commit records the result; its own CI run is checked separately.
