@@ -1511,3 +1511,13 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Published checkpoints through 1,000,000 lines verified by generator assertions. 1m: 40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`.
 - 10m and 100m checkpoints remain unrun; full 4.04 GB corpus not generated. JCS profile remains PROVISIONAL.
 - This is a serialization/corpus reproduction result only, not cognition or learning evidence. SEG-10, production cognition/learning, calibration, adjudication, and Final Held-out remain untouched.
+
+
+## SEGMENTATION-11 — anchored task taxonomy and pilot design
+
+- Added `experiments/NCA-3.0-LEXICON-02/SEGMENTATION-11-ANCHORED-TASK-TAXONOMY-AND-PILOT-DESIGN-01.md`.
+- Separates P0 protocol mechanics, P1 natural-text source alignment with exact-source/offset anchors, P2 linguistic segmentation judgment as expert-reviewed non-gold, and P3 ambiguity/UNKNOWN handling.
+- P1 anchors entail source identity and exact code-point offsets only; they do not establish semantic segmentation correctness.
+- Recommends separate P0/P1 anchored and P2/P3 descriptive tracks; no pooled accuracy score, threshold, sample size, human data, or qualification assignment.
+- Pilot remains design-only/EXPLORATORY_ONLY until sampling frame, source-family clustering, access controls, and precision/power plan are frozen.
+- No SEG-10, SEG-06, production cognition/learning, or Final Held-out changes/access.
