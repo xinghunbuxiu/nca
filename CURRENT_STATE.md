@@ -1761,3 +1761,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Added fault-injection tests for failure while syncing the frozen manifest and while syncing the event ledger. Manifest-sync failure leaves the manifest artifact, no RUN_FROZEN event, and a retained lock. Event-sync failure may leave a readable appended event but retains the lock because durable commit is unconfirmed. Subsequent lifecycle operations are blocked.
 - Exact-head code/test commit: 15eafd0f59f34e8d5622d7bbc523b0a7182d367b; Push CI #47656598513, Python and Node SUCCESS. The lifecycle test step completed SUCCESS.
 - This is deterministic fsync-error injection, not physical power-loss testing. A stale lock remains an intentional manual-review boundary; no automatic repair or deletion.
+
+
+## SEG-11 P1 — durable append-only intake (exact-head CI PASS)
+
+- Intake now flushes and fsyncs exact raw submission bytes and the generated receipt before returning; it fsyncs the submission directory after both file entries are created, and fsyncs the store directory after creating the per-submission directory.
+- If the store root itself is newly created, its parent directory is fsynced. The supported intake path runs under the shared lifecycle lock, so any DurabilityError preserves the run lock.
+- Added tests for successful fsync coverage of raw submission, receipt, store directory, and submission directory; added a raw-submission fsync failure test proving partial evidence is preserved and the lifecycle lock blocks subsequent intake.
+- Exact-head test commit d42d43f1945e1c3663cd56df723a23505bc2f620 passed Push CI #47656831180; Python and Node jobs SUCCESS. Intake test step and lifecycle/witness-gate steps SUCCESS.
+- Limitation: this remains a local-filesystem prototype. Parent-directory creation chains beyond the configured store root, network filesystems, hardware cache guarantees, and actual power-loss recovery are not certified. Do not use the legacy no-run_dir Python API for a real pilot.
