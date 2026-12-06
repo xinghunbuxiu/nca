@@ -107,3 +107,8 @@ The witness utility does not call the exporter-side verifier. Its own verify_wit
 Exact-head CI #47650807940 passed both Python and Node jobs; the independent witness test module passed 9/9, including cross-checking the exporter result and rejecting an unexpected path even when that path is added consistently to the inventory. The initial missing-ID-regex failure is retained in the development log.
 
 This is code-path independence, not independent authorship or organizational separation. The witness should separately review or maintain its verifier and retain its source/build digest with the signed receipt. The same repository and protocol design can still contain common-mode assumptions.
+### Witness verifier version binding
+
+Each signed witness receipt records a stable verifier ID and the SHA-256 of the exact witness verifier source file used to create it. Verification checks that the recorded digest is well-formed and returns both the recorded digest and the currently running verifier digest, plus a match indicator. A mismatch does not invalidate an otherwise valid historical signature: it signals that the verifier version differs and the historical source/build should be retrieved and reviewed when exact reproduction is required.
+
+This source digest is a traceability field signed into the receipt, not a software supply-chain attestation. The witness should preserve the exact verifier source/build and establish its provenance independently. The current verifier is still in the same research repository, so the witness should not treat repository presence alone as proof of trusted authorship.
