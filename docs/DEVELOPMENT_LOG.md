@@ -1752,3 +1752,6 @@ Residual trust boundary: a privileged local writer able to rewrite the event led
 
 
 First adversarial-hardening exact-head CI: commit `89c39a9ede147f39528a52d3d6bba889f3a8057a`, workflow run #47653571137, Python SUCCESS and Node SUCCESS. Witness gate tests passed 8/8, witness receipt tests 10/10, audit export tests 4/4. A subsequent path review found that record_witness_receipt joined the supplied run ID to the root before applying the lifecycle safe-ID validator. Added early validation and a path-traversal test in `436c8d57fab28f08603849987871d8ff2bf110d4` and `e3c6aa32f3fb5e04624ad99f247734715c1b0a80`. The follow-up exact-head CI is pending; the earlier green run does not cover these later commits.
+
+
+Follow-up adversarial checks: witness-gate now validates safe run IDs before path construction (rejecting traversal identifiers). Strict unseal now cross-checks event-recorded witness identity, verifier ID/source digest, custody reference, timestamp trust label, and public-key fingerprint against the verified signed receipt. Added a regression test that modifies the local event identity and recomputes its event hash; the signature-derived identity must still win and unseal must fail. The test writes actual newline-delimited event bytes. These additional commits are not covered by CI #47653571137; latest exact-head CI is pending.
