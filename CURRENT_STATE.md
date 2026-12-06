@@ -1531,3 +1531,12 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Defines license/permission eligibility, source provenance metadata, deterministic unique/repeated/absent excerpt generation, context-window restrictions, blinding, custody manifests, and reporting fields.
 - Leaves language/genre approval, license policy, family-similarity method, per-family item cap, source-size/window fallback, pilot budget/stopping rule, and evaluator separation OPEN for a later versioned approval.
 - No performance threshold, sample size, qualification result, SEG-10 mutation, SEG-06 update, production cognition/learning change, or Final Held-out access.
+
+
+## SEGMENTATION-11 — P1 synthetic source-alignment harness (implementation; CI pending)
+
+- Added deterministic synthetic fixture generator: `experiments/generate_segmentation11_p1_fixtures.py`.
+- Added Python independent integrity/mutation tests: `experiments/test_segmentation11_p1_fixtures.py`; covers unique/repeated/absent, overlapping matches, combining marks, astral characters, CRLF, source/excerpt digests, wrong offsets, wrong class, and source mutation/normalization detection.
+- Added independent Node verifier: `experiments/segmentation11_p1_verify.mjs`; converts JavaScript UTF-16 indices to Unicode code-point offsets and checks digests, exact occurrences, classes, and span slices.
+- Wired both into `.github/workflows/segmentation11-jcs.yml`; exact-head CI is pending. Synthetic fixtures are protocol-mechanics evidence only, not natural-text language competence.
+- No external corpus acquisition, human/candidate data, qualification, SEG-10 mutation, SEG-06 update, production cognition/learning change, or Final Held-out access.
