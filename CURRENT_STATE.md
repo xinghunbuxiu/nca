@@ -1679,7 +1679,7 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - This is code-path separation only. The exporter and witness verifier remain in one repository and share protocol assumptions; independent authorship and an external organization are still required for stronger assurance.
 - No real corpus, human candidate, qualification, threshold, SEG-10/SEG-06 change, production cognition/learning change, or Final Held-out access.
 
-## SEG-11 P1 — mandatory witness receipt gate (code validated; docs update pending exact-head CI)
+## SEG-11 P1 — mandatory witness receipt gate (latest exact-head CI passed)
 
 - Added `experiments/segmentation11_p1_witness_gate.py`: under the run lifecycle lock it independently verifies the witness archive and signed receipt, checks run ID / frozen-manifest / frozen event-chain bindings against the local run, and appends `WITNESS_RECEIPT_VERIFIED`.
 - Strict `unseal_for_evaluator()` now requires OPENED→FROZEN→WITNESS_RECEIPT_VERIFIED; the supported lifecycle CLI requires archive, signed receipt, detached signature, and trusted public key, records the witness event, then unseals.
@@ -1696,3 +1696,5 @@ Create a validation-only complete/incomplete candidate-inventory fixture and com
 - Lifecycle tests: 18/18; audit export tests: 4/4; independent witness receipt tests: 10/10; new mandatory witness-gate tests: 4/4.
 - The earlier first attempt #47652581862 failed only because the legacy pre-freeze test diagnostic changed; correction is in the validated code head and the original failure remains in DEVELOPMENT_LOG.
 - Subsequent documentation-only commits record this result; those later docs commits do not have their own exact-head CI claim.
+
+- Latest documentation-updated HEAD: `1e039ea7a3a5251f78ffc019f200d8076bc0889a`; exact-head Push CI #47652743034 passed both Python and Node jobs.
