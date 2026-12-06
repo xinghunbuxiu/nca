@@ -1685,3 +1685,14 @@ Added a witness-side workflow that verifies a frozen audit archive and signs a c
 The first CI run #47649911011 passed Python and Node. Its witness test module ran 11 tests because the initial test class inherited the audit-export test class; four inherited tests were redundantly rerun. The test module was refactored to isolate four witness-specific tests in commit `c9a43829bf2b7783149babec6813fae8d64d7c2f`; exact-head CI is pending. The protocol document includes key setup and use.
 
 A signature authenticates the key operation, not the claimed human/organization identity; public-key fingerprint and identity binding must be authenticated independently. Timestamp remains host-reported, and custody reference is not proof of WORM. No HSM, revocation, trusted timestamp, or remote witness infrastructure is implemented. No real pilot or Final Held-out access.
+
+
+### 2026-12-06 — signed witness receipt hardening: preserved failure and exact-head pass
+
+The initial signed witness receipt implementation passed CI #47649911011. Its test class initially inherited the audit-export test suite, so the module ran redundant inherited cases; the suite was refactored to standalone witness tests and passed in #47650013705. Output-path hardening (exclusive create, no output overwrite/symlink following, distinct receipt/signature paths, regular key-file checks) passed in #47650128639.
+
+A new signature mutation test exposed a genuine issue in CI #47650191247: OpenSSL's RSA digest verification accepted a valid signature with an extra trailing byte. Added an exact RSA signature-length check derived from the public modulus before invoking OpenSSL. The first CI after this code change, #47650323885, failed only because the test expected the OpenSSL verification error while the stricter implementation correctly rejected the malformed length earlier. Updated the assertion to accept the intended length rejection.
+
+Exact-head CI #47650377083 at `4b7b9919d07476860080806056b78993c889b72d` passed both Python and Node jobs. The witness-specific module passed 7/7 tests: archive substitution, receipt mutation, same output path, signature mutation, signed round trip, symlink output protection, and wrong public key. All earlier failed runs remain recorded; they are not overwritten.
+
+The signature proves possession/use of a key, not real-world witness identity. The public-key fingerprint must be authenticated out of band. Timestamp remains witness-host-reported, custody reference is not proof of WORM, and no HSM, key revocation, trusted timestamp authority, or remote witness identity service exists. No real pilot or Final Held-out access.
