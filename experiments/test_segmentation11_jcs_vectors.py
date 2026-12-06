@@ -1,11 +1,15 @@
 import hashlib
 import json
 import pathlib
+import struct
 import unittest
 
 import rfc8785
 
-FIXTURE = pathlib.Path(__file__).resolve().parents[0] / "NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json"
+FIXTURE_DIR = pathlib.Path(__file__).resolve().parents[0] / "NCA-3.0-LEXICON-02/fixtures/segmentation11"
+FIXTURE = FIXTURE_DIR / "NCA-JCS-SEG11-GOLDEN-VECTORS-01.json"
+UPSTREAM_FIXTURE = FIXTURE_DIR / "NCA-SEG11-UPSTREAM-CORPUS-01.json"
+APPENDIX_B_FIXTURE = FIXTURE_DIR / "NCA-SEG11-RFC8785-APPENDIX-B-01.json"
 
 
 def reject_constant(value):
@@ -73,6 +77,27 @@ class Segmentation11JCSGoldenVectorTests(unittest.TestCase):
                 raw = case["text"].encode("utf-8")
                 self.assertEqual(raw.hex(), case["utf8_hex"])
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), case["sha256"])
+
+    def test_pinned_upstream_corpus(self):
+        corpus = json.loads(UPSTREAM_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(corpus["upstream_commit"], "32a48195b9b20fe67b1795e39e4509f14d860b45")
+        for case in corpus["cases"]:
+            with self.subTest(case=case["id"]):
+                value = json.loads(case["input_json"], object_pairs_hook=unique_object)
+                actual = rfc8785.dumps(value)
+                self.assertEqual(actual, case["canonical_json"].encode("utf-8"))
+
+    def test_rfc8785_appendix_b_binary64_samples(self):
+        corpus = json.loads(APPENDIX_B_FIXTURE.read_text(encoding="utf-8"))
+        for sample in corpus["samples"]:
+            with self.subTest(ieee754=sample["ieee754"], comment=sample["comment"]):
+                value = struct.unpack(">d", bytes.fromhex(sample["ieee754"]))[0]
+                if sample["expected_error"]:
+                    with self.assertRaises(rfc8785.CanonicalizationError):
+                        rfc8785.dumps(value)
+                else:
+                    actual = rfc8785.dumps(value).decode("utf-8")
+                    self.assertEqual(actual, sample["expected"])
 
     def test_invalid_inputs_rejected(self):
         for case in self.fixture["invalid_inputs"]:
