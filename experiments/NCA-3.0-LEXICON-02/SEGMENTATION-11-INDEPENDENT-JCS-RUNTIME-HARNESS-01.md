@@ -49,3 +49,10 @@ The next acceptance step is to inspect both job results at the exact workflow HE
 ## 6. Scientific and project boundaries
 
 This experiment establishes, at most, deterministic data interchange for the tested serialization cases. It does not establish semantic correctness, language understanding, learning, adjudicator competence, source independence, or truth. Final Held-out remains sealed. SEG-10 historical bytes and events remain unchanged.
+
+
+## 7. Wiring correction and first dispatch
+
+A static review found that the first Python harness revision pointed to a non-existent repository-root `fixtures/` directory. That incorrect commit remains in Git history; the fixture path was corrected in a subsequent commit before any test result was claimed. The corrected path resolves under `experiments/NCA-3.0-LEXICON-02/fixtures/segmentation11/`.
+
+The corrected harness HEAD `02d5aa991436fe7a97af143b808afe92de39d6e7` triggered Push workflow run `47611498604`. Both jobs were QUEUED at the time of the status check. No PASS or FAIL is yet available.
