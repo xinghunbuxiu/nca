@@ -82,16 +82,20 @@ def initialize_run(run_id: str, package_sha256: str, root: Path) -> Path:
 
 def _state(run_dir: Path) -> tuple[list[dict], dict | None, dict | None]:
     events = _load_events(run_dir)
-    opened = [e for e in events if e["event_type"] == "RUN_OPENED"]
-    freezes = [e for e in events if e["event_type"] == "RUN_FROZEN"]
-    unseals = [e for e in events if e["event_type"] == "EVALUATOR_UNSEALED"]
-    if len(opened) != 1 or len(freezes) > 1 or len(unseals) > 1:
-        raise ValueError("invalid run lifecycle event cardinality")
-    if freezes and events.index(freezes[0]) < events.index(opened[0]):
-        raise ValueError("freeze precedes run opening")
-    if unseals and (not freezes or events.index(unseals[0]) < events.index(freezes[0])):
-        raise ValueError("unseal precedes freeze")
-    return events, freezes[0] if freezes else None, unseals[0] if unseals else None
+    kinds = [event.get("event_type") for event in events]
+    allowed = [
+        ["RUN_OPENED"],
+        ["RUN_OPENED", "RUN_FROZEN"],
+        ["RUN_OPENED", "RUN_FROZEN", "EVALUATOR_UNSEALED"],
+    ]
+    if kinds not in allowed:
+        raise ValueError("invalid run lifecycle transition sequence")
+    opened = events[0] if events else None
+    frozen = events[1] if len(events) >= 2 else None
+    unsealed = events[2] if len(events) == 3 else None
+    if not opened or opened.get("payload", {}).get("run_id") != run_dir.name:
+        raise ValueError("run opening event does not match run directory")
+    return events, frozen, unsealed
 
 
 def assert_intake_open(run_dir: Path, package_sha256: str) -> None:
@@ -115,27 +119,36 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
         raise ValueError("run/package binding mismatch")
 
     submissions = []
-    if intake_store.exists():
-        for receipt_path in sorted(intake_store.glob("*/receipt.json")):
-            receipt_raw = receipt_path.read_bytes()
-            receipt = json.loads(receipt_raw.decode("utf-8", errors="strict"))
-            if receipt.get("task_package_sha256") != package_sha256:
-                raise ValueError("intake receipt package mismatch")
-            raw_path = receipt_path.parent / "submission.json"
-            raw = raw_path.read_bytes()
-            if sha256(raw) != receipt.get("raw_submission_sha256") or len(raw) != receipt.get("byte_length"):
-                raise ValueError("submission bytes do not match intake receipt")
-            envelope = json.loads(raw.decode("utf-8", errors="strict"))
-            if envelope.get("submission_id") != receipt.get("submission_id"):
-                raise ValueError("submission/receipt ID mismatch")
-            if envelope.get("task_package_sha256") != package_sha256:
-                raise ValueError("submission package mismatch")
-            submissions.append({
-                "submission_id": receipt["submission_id"],
-                "raw_submission_sha256": sha256(raw),
-                "receipt_sha256": sha256(receipt_raw),
-                "byte_length": len(raw),
-            })
+    if not intake_store.is_dir() or intake_store.is_symlink():
+        raise ValueError("run intake store must be an existing non-symlink directory")
+    for submission_dir in sorted(intake_store.iterdir()):
+        if submission_dir.is_symlink() or not submission_dir.is_dir():
+            raise ValueError("unexpected non-directory or symlink in run intake store")
+        receipt_path = submission_dir / "receipt.json"
+        raw_path = submission_dir / "submission.json"
+        if receipt_path.is_symlink() or raw_path.is_symlink() or not receipt_path.is_file() or not raw_path.is_file():
+            raise ValueError("incomplete intake directory; refusing to freeze")
+        receipt_raw = receipt_path.read_bytes()
+        receipt = json.loads(receipt_raw.decode("utf-8", errors="strict"))
+        sid = receipt.get("submission_id")
+        if not isinstance(sid, str) or not RUN_ID_RE.fullmatch(sid) or sid != submission_dir.name:
+            raise ValueError("intake directory name does not match safe receipt submission ID")
+        if receipt.get("task_package_sha256") != package_sha256:
+            raise ValueError("intake receipt package mismatch")
+        raw = raw_path.read_bytes()
+        if sha256(raw) != receipt.get("raw_submission_sha256") or len(raw) != receipt.get("byte_length"):
+            raise ValueError("submission bytes do not match intake receipt")
+        envelope = json.loads(raw.decode("utf-8", errors="strict"))
+        if envelope.get("submission_id") != sid:
+            raise ValueError("submission/receipt ID mismatch")
+        if envelope.get("task_package_sha256") != package_sha256:
+            raise ValueError("submission package mismatch")
+        submissions.append({
+            "submission_id": sid,
+            "raw_submission_sha256": sha256(raw),
+            "receipt_sha256": sha256(receipt_raw),
+            "byte_length": len(raw),
+        })
     ids = [s["submission_id"] for s in submissions]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate submission IDs in frozen intake")
@@ -169,7 +182,15 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         raise ValueError("cannot unseal before freeze")
     if unsealed:
         raise ValueError("evaluator already unsealed")
-    manifest = json.loads((run_dir / "frozen-manifest.json").read_text(encoding="utf-8"))
+    manifest_path = run_dir / "frozen-manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("frozen manifest is missing or not a regular file")
+    manifest_raw = manifest_path.read_bytes()
+    manifest = json.loads(manifest_raw.decode("utf-8", errors="strict"))
+    if manifest.get("schema") != "NCA-SEG11-P1-FROZEN-MANIFEST-01" or manifest.get("run_id") != run_id:
+        raise ValueError("frozen manifest schema or run ID mismatch")
+    if manifest.get("package_sha256") != next(e for e in _load_events(run_dir) if e["event_type"] == "RUN_OPENED")["payload"]["package_sha256"]:
+        raise ValueError("frozen manifest package binding mismatch")
     if manifest.get("manifest_sha256") != expected_manifest_sha256:
         raise ValueError("frozen manifest digest mismatch")
     core = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
@@ -177,6 +198,10 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         raise ValueError("frozen manifest integrity failure")
     if frozen["payload"].get("manifest_sha256") != expected_manifest_sha256:
         raise ValueError("freeze event does not bind requested manifest")
+    if frozen["payload"].get("manifest_file_sha256") != sha256(manifest_raw):
+        raise ValueError("frozen manifest file bytes changed after freeze")
+    if manifest.get("submission_count") != len(manifest.get("submissions", [])):
+        raise ValueError("frozen manifest submission count mismatch")
     for item in manifest["submissions"]:
         sid = item["submission_id"]
         submission_path = intake_store / sid / "submission.json"
