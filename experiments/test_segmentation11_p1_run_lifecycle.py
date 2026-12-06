@@ -154,7 +154,7 @@ class P1RunLifecycleTests(unittest.TestCase):
             event["event_type"] = "UNRECOGNIZED_EVENT"
             core = {k: v for k, v in event.items() if k != "event_sha256"}
             event["event_sha256"] = sha256(canonical_bytes(core))
-            event_path.write_bytes(canonical_bytes(event) + b"\\n")
+            event_path.write_bytes(canonical_bytes(event) + b"\n")
             with self.assertRaisesRegex(ValueError, "transition sequence"):
                 _state(run)
 
