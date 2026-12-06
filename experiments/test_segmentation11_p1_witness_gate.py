@@ -44,13 +44,55 @@ class WitnessGateTests(unittest.TestCase):
     def test_verified_witness_event_is_mandatory_precondition(self):
         recorded = record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
         self.assertEqual(recorded["event"]["event_type"], "WITNESS_RECEIPT_VERIFIED")
-        event = unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store, "evaluator")
+        event = unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                     "evaluator", self.archive, self.receipt, self.signature, self.public)
         self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
 
     def test_wrong_signature_cannot_record_witness_event(self):
         self.signature.write_bytes(self.signature.read_bytes() + b"x")
         with self.assertRaisesRegex(ValueError, "signature length"):
             record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual([e["event_type"] for e in _load_events(self.run)], ["RUN_OPENED", "RUN_FROZEN"])
+
+
+    def test_archive_mutation_after_witness_record_blocks_unseal(self):
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        self.archive.write_bytes(self.archive.read_bytes() + b"tampered")
+        with self.assertRaisesRegex(ValueError, "archive_sha256"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
+
+    def test_signature_mutation_after_witness_record_blocks_unseal(self):
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        self.signature.write_bytes(self.signature.read_bytes() + b"x")
+        with self.assertRaisesRegex(ValueError, "signature length"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
+
+    def test_receipt_mutation_after_witness_record_blocks_unseal(self):
+        record_witness_receipt("gate-run", self.archive, self.receipt, self.signature, self.public, self.run_root)
+        self.receipt.write_bytes(self.receipt.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            unseal_for_evaluator("gate-run", self.frozen["manifest"]["manifest_sha256"], self.run_root, self.store,
+                                 "evaluator", self.archive, self.receipt, self.signature, self.public)
+
+    def test_valid_receipt_from_another_run_is_rejected(self):
+        other_run = initialize_run("other-gate-run", self.package["package_sha256"], self.run_root)
+        other_store = self.root / "other-intake"
+        other_store.mkdir()
+        submission = {"schema_version": "NCA-SEG11-P1-SUBMISSION-02", "submission_id": "candidate-other",
+                      "task_package_sha256": self.package["package_sha256"], "responses": []}
+        accept(self.package, json.dumps(submission).encode("utf-8"), other_store, other_run)
+        freeze_run("other-gate-run", self.package["package_sha256"], other_store, self.run_root)
+        other_archive = self.root / "other-audit.zip"
+        export(other_run, other_store, other_archive)
+        other_receipt, other_signature = self.root / "other-receipt.json", self.root / "other-receipt.sig"
+        create_receipt(other_archive, "other-witness", "offline-vault:other-run",
+                       self.private, other_receipt, other_signature)
+        with self.assertRaisesRegex(ValueError, "run ID mismatch"):
+            record_witness_receipt("gate-run", other_archive, other_receipt, other_signature,
+                                   self.public, self.run_root)
         from segmentation11_p1_run_lifecycle import _load_events
         self.assertEqual([e["event_type"] for e in _load_events(self.run)], ["RUN_OPENED", "RUN_FROZEN"])
 
