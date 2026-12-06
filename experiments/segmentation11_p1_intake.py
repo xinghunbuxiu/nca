@@ -90,7 +90,7 @@ def main() -> None:
     parser.add_argument("--package", required=True, type=Path)
     parser.add_argument("--submission", required=True, type=Path)
     parser.add_argument("--store", required=True, type=Path)
-    parser.add_argument("--run-dir", type=Path, help="Optional opened run directory; enables freeze enforcement")
+    parser.add_argument("--run-dir", required=True, type=Path, help="Required opened run directory; enforces run/package binding and freeze closure")
     args = parser.parse_args()
     package = load_and_validate_package(args.package)
     receipt = accept(package, args.submission.read_bytes(), args.store, args.run_dir)
