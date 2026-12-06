@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from segmentation11_p1_package import PACKAGE_SCHEMA, digest
-from segmentation11_p1_run_lifecycle import assert_intake_open
+from segmentation11_p1_run_lifecycle import assert_intake_open, lifecycle_lock
 
 SUBMISSION_SCHEMA = "NCA-SEG11-P1-SUBMISSION-02"
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -34,7 +34,7 @@ def load_and_validate_package(path: Path) -> dict:
     return package
 
 
-def accept(package: dict, raw_submission: bytes, store: Path, run_dir: Path | None = None) -> dict:
+def _accept_unlocked(package: dict, raw_submission: bytes, store: Path, run_dir: Path | None = None) -> dict:
     try:
         submission = json.loads(raw_submission.decode("utf-8", errors="strict"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -83,6 +83,14 @@ def accept(package: dict, raw_submission: bytes, store: Path, run_dir: Path | No
         # Preserve partial intake artifacts for forensic review; never auto-delete.
         raise
     return receipt
+
+
+def accept(package: dict, raw_submission: bytes, store: Path, run_dir: Path | None = None) -> dict:
+    if run_dir is None:
+        # Legacy isolated unit fixtures only; the supported CLI requires run_dir.
+        return _accept_unlocked(package, raw_submission, store, None)
+    with lifecycle_lock(run_dir):
+        return _accept_unlocked(package, raw_submission, store, run_dir)
 
 
 def main() -> None:
