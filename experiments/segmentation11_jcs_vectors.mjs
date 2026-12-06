@@ -2,6 +2,56 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import canonicalize from "canonicalize";
+import { parseTree } from "jsonc-parser";
+
+function parseStrictJson(text) {
+  const errors = [];
+  const tree = parseTree(text, errors, { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false });
+  if (!tree || errors.length) throw new Error("invalid JSON syntax");
+
+  function inspectTree(node) {
+    if (node.type === "object") {
+      const keys = new Set();
+      for (const property of node.children ?? []) {
+        const keyNode = property.children?.[0];
+        const key = keyNode?.value;
+        if (keys.has(key)) throw new Error("duplicate object key: " + key);
+        keys.add(key);
+        if (property.children?.[1]) inspectTree(property.children[1]);
+      }
+    } else if (node.type === "array") {
+      for (const child of node.children ?? []) inspectTree(child);
+    }
+  }
+  inspectTree(tree);
+
+  const value = JSON.parse(text);
+  function inspectValue(item) {
+    if (typeof item === "string") {
+      for (let i = 0; i < item.length; i++) {
+        const code = item.charCodeAt(i);
+        if (code >= 0xD800 && code <= 0xDBFF) {
+          const next = item.charCodeAt(i + 1);
+          if (!(next >= 0xDC00 && next <= 0xDFFF)) throw new Error("lone high surrogate");
+          i++;
+        } else if (code >= 0xDC00 && code <= 0xDFFF) {
+          throw new Error("lone low surrogate");
+        }
+      }
+    } else if (typeof item === "number" && Number.isInteger(item) && !Number.isSafeInteger(item)) {
+      throw new Error("integer outside IEEE-754 safe range");
+    } else if (Array.isArray(item)) {
+      for (const child of item) inspectValue(child);
+    } else if (item && typeof item === "object") {
+      for (const [key, child] of Object.entries(item)) {
+        inspectValue(key);
+        inspectValue(child);
+      }
+    }
+  }
+  inspectValue(value);
+  return value;
+}
 
 const fixturePath = new URL("./NCA-3.0-LEXICON-02/fixtures/segmentation11/NCA-JCS-SEG11-GOLDEN-VECTORS-01.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
@@ -58,4 +108,11 @@ console.log(JSON.stringify({
   upstreamCorpusCasesPassed: upstream.cases.length,
   rfc8785AppendixBSamplesPassed: appendix.samples.length,
   runtime: process.version
+}, null, 2));
+
+for (const item of fixture.invalid_inputs) {
+  assert.throws(() => parseStrictJson(item.json_text), undefined, item.id + " strict JSON rejection");
+}
+console.log(JSON.stringify({
+  strictNegativeInputsRejected: fixture.invalid_inputs.length
 }, null, 2));
