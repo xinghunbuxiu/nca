@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Append-only SEG-11 P1 run freeze and evaluator-unseal lifecycle.
+
+This is a local-filesystem protocol prototype, not a secure custody service.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical_bytes(value: object) -> bytes:
+    # Local protocol encoding only; explicitly not RFC 8785 JCS.
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _safe_run_id(run_id: str) -> None:
+    if not isinstance(run_id, str) or not RUN_ID_RE.fullmatch(run_id) or run_id in {".", ".."}:
+        raise ValueError("run_id must be a safe non-empty identifier")
+
+
+def _load_events(run_dir: Path) -> list[dict]:
+    path = run_dir / "events.jsonl"
+    if not path.exists():
+        return []
+    events = []
+    previous = "0" * 64
+    for index, line in enumerate(path.read_bytes().splitlines(), 1):
+        event = json.loads(line.decode("utf-8", errors="strict"))
+        if not isinstance(event, dict) or event.get("sequence") != index:
+            raise ValueError("event sequence is invalid")
+        if event.get("previous_event_sha256") != previous:
+            raise ValueError("event chain predecessor mismatch")
+        claimed = event.get("event_sha256")
+        core = {k: v for k, v in event.items() if k != "event_sha256"}
+        actual = sha256(canonical_bytes(core))
+        if claimed != actual:
+            raise ValueError("event digest mismatch")
+        previous = claimed
+        events.append(event)
+    return events
+
+
+def _append_event(run_dir: Path, kind: str, payload: dict) -> dict:
+    events = _load_events(run_dir)
+    core = {
+        "schema": "NCA-SEG11-P1-RUN-EVENT-01",
+        "sequence": len(events) + 1,
+        "event_type": kind,
+        "payload": payload,
+        "recorded_at_utc_by_host": datetime.now(timezone.utc).isoformat(),
+        "timestamp_trust": "HOST_REPORTED_NOT_INDEPENDENTLY_ATTESTED",
+        "previous_event_sha256": events[-1]["event_sha256"] if events else "0" * 64,
+    }
+    event = {**core, "event_sha256": sha256(canonical_bytes(core))}
+    path = run_dir / "events.jsonl"
+    with path.open("xb" if not path.exists() else "ab") as handle:
+        handle.write(canonical_bytes(event) + b"\n")
+        handle.flush()
+    return event
+
+
+def initialize_run(run_id: str, package_sha256: str, root: Path) -> Path:
+    _safe_run_id(run_id)
+    if not re.fullmatch(r"[0-9a-f]{64}", package_sha256 or ""):
+        raise ValueError("package digest must be lowercase SHA-256")
+    root.mkdir(parents=True, exist_ok=True)
+    run_dir = root / run_id
+    run_dir.mkdir(mode=0o700)
+    _append_event(run_dir, "RUN_OPENED", {"run_id": run_id, "package_sha256": package_sha256})
+    return run_dir
+
+
+def _state(run_dir: Path) -> tuple[list[dict], dict | None, dict | None]:
+    events = _load_events(run_dir)
+    opened = [e for e in events if e["event_type"] == "RUN_OPENED"]
+    freezes = [e for e in events if e["event_type"] == "RUN_FROZEN"]
+    unseals = [e for e in events if e["event_type"] == "EVALUATOR_UNSEALED"]
+    if len(opened) != 1 or len(freezes) > 1 or len(unseals) > 1:
+        raise ValueError("invalid run lifecycle event cardinality")
+    if freezes and events.index(freezes[0]) < events.index(opened[0]):
+        raise ValueError("freeze precedes run opening")
+    if unseals and (not freezes or events.index(unseals[0]) < events.index(freezes[0])):
+        raise ValueError("unseal precedes freeze")
+    return events, freezes[0] if freezes else None, unseals[0] if unseals else None
+
+
+def assert_intake_open(run_dir: Path, package_sha256: str) -> None:
+    _, frozen, _ = _state(run_dir)
+    events = _load_events(run_dir)
+    opened = next(e for e in events if e["event_type"] == "RUN_OPENED")
+    if opened["payload"]["package_sha256"] != package_sha256:
+        raise ValueError("run package digest mismatch")
+    if frozen:
+        raise ValueError("run is frozen; intake is closed")
+
+
+def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
+    _safe_run_id(run_id)
+    run_dir = root / run_id
+    events, frozen, _ = _state(run_dir)
+    if frozen:
+        raise ValueError("run already frozen")
+    opened = next(e for e in events if e["event_type"] == "RUN_OPENED")
+    if opened["payload"] != {"run_id": run_id, "package_sha256": package_sha256}:
+        raise ValueError("run/package binding mismatch")
+
+    submissions = []
+    if intake_store.exists():
+        for receipt_path in sorted(intake_store.glob("*/receipt.json")):
+            receipt_raw = receipt_path.read_bytes()
+            receipt = json.loads(receipt_raw.decode("utf-8", errors="strict"))
+            if receipt.get("task_package_sha256") != package_sha256:
+                raise ValueError("intake receipt package mismatch")
+            raw_path = receipt_path.parent / "submission.json"
+            raw = raw_path.read_bytes()
+            if sha256(raw) != receipt.get("raw_submission_sha256") or len(raw) != receipt.get("byte_length"):
+                raise ValueError("submission bytes do not match intake receipt")
+            envelope = json.loads(raw.decode("utf-8", errors="strict"))
+            if envelope.get("submission_id") != receipt.get("submission_id"):
+                raise ValueError("submission/receipt ID mismatch")
+            if envelope.get("task_package_sha256") != package_sha256:
+                raise ValueError("submission package mismatch")
+            submissions.append({
+                "submission_id": receipt["submission_id"],
+                "raw_submission_sha256": sha256(raw),
+                "receipt_sha256": sha256(receipt_raw),
+                "byte_length": len(raw),
+            })
+    ids = [s["submission_id"] for s in submissions]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate submission IDs in frozen intake")
+    manifest_core = {
+        "schema": "NCA-SEG11-P1-FROZEN-MANIFEST-01",
+        "run_id": run_id,
+        "package_sha256": package_sha256,
+        "submission_count": len(submissions),
+        "submissions": submissions,
+        "intake_close_event_sequence": len(events) + 1,
+    }
+    manifest = {**manifest_core, "manifest_sha256": sha256(canonical_bytes(manifest_core))}
+    manifest_path = run_dir / "frozen-manifest.json"
+    with manifest_path.open("xb") as handle:
+        handle.write(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
+    event = _append_event(run_dir, "RUN_FROZEN", {
+        "manifest_sha256": manifest["manifest_sha256"],
+        "manifest_file_sha256": sha256(manifest_path.read_bytes()),
+        "submission_count": len(submissions),
+    })
+    return {"manifest": manifest, "freeze_event": event}
+
+
+def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path, evaluator_identity: str) -> dict:
+    _safe_run_id(run_id)
+    if not isinstance(evaluator_identity, str) or not evaluator_identity.strip():
+        raise ValueError("evaluator identity is required")
+    run_dir = root / run_id
+    _, frozen, unsealed = _state(run_dir)
+    if not frozen:
+        raise ValueError("cannot unseal before freeze")
+    if unsealed:
+        raise ValueError("evaluator already unsealed")
+    manifest = json.loads((run_dir / "frozen-manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("manifest_sha256") != expected_manifest_sha256:
+        raise ValueError("frozen manifest digest mismatch")
+    core = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+    if sha256(canonical_bytes(core)) != expected_manifest_sha256:
+        raise ValueError("frozen manifest integrity failure")
+    if frozen["payload"].get("manifest_sha256") != expected_manifest_sha256:
+        raise ValueError("freeze event does not bind requested manifest")
+    return _append_event(run_dir, "EVALUATOR_UNSEALED", {
+        "manifest_sha256": expected_manifest_sha256,
+        "evaluator_identity_asserted_by_operator": evaluator_identity,
+        "answer_key_location": "OUT_OF_BAND_EVALUATOR_CONTROLLED_STORAGE",
+    })
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="command", required=True)
+    op = sub.add_parser("open")
+    op.add_argument("--run-id", required=True)
+    op.add_argument("--package-sha256", required=True)
+    op.add_argument("--root", required=True, type=Path)
+    fr = sub.add_parser("freeze")
+    fr.add_argument("--run-id", required=True)
+    fr.add_argument("--package-sha256", required=True)
+    fr.add_argument("--intake-store", required=True, type=Path)
+    fr.add_argument("--root", required=True, type=Path)
+    un = sub.add_parser("unseal")
+    un.add_argument("--run-id", required=True)
+    un.add_argument("--manifest-sha256", required=True)
+    un.add_argument("--evaluator-identity", required=True)
+    un.add_argument("--root", required=True, type=Path)
+    args = parser.parse_args()
+    if args.command == "open":
+        result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
+    elif args.command == "freeze":
+        result = freeze_run(args.run_id, args.package_sha256, args.intake_store, args.root)
+    else:
+        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.evaluator_identity)
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
