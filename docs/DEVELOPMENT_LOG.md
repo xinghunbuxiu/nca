@@ -1569,3 +1569,10 @@ This is a prefix generator reproduction and checksum match, not a 1m/100m run or
 The official ES6 number corpus generator now flushes output in bounded 4,096-line buffers. This avoids holding the full generated corpus in memory and prepares for larger reproducible runs. CI was expanded to 1,000,000 lines, with the published 1m checkpoint (40,357,417 bytes; SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`) included in the generator's runtime checks.
 
 The 100,000-line prefix already passed all published checkpoints at 1k, 10k, and 100k in run `47614750150`. The 1m run `47614822613` was queued when this entry was written; its result remains pending. No 10m/100m run or JCS profile freeze is claimed.
+
+
+### 2026-12-06 — official ES6 number corpus: 1,000,000-line prefix reproduced
+
+Workflow run [47614867347](https://github.com/xinghunbuxiu/nca/actions/runs/47614867347), exact head `3d1e7841657c6f2d0ee645a481ccd3ad7c3a772e`, completed successfully. Both `node-reference` and `python-reference` jobs reported SUCCESS. The Node step “Reproduce official ES6 number corpus through 1,000,000 values” also succeeded. Its in-process assertions verified the published checkpoints at 1k, 10k, 100k, and 1m. The 1m checkpoint is 40,357,417 bytes with SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`.
+
+This supersedes only the earlier pending status; that pending note remains preserved. The 10m and 100m checkpoints remain unrun, and the 4.04 GB full corpus was not generated. This is not full RFC 8785 conformance and does not authorize JCS profile freeze. No SEG-10, cognition/learning, calibration, adjudication, or Final Held-out changes/access occurred.
