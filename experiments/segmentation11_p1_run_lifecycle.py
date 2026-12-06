@@ -104,9 +104,13 @@ def _append_event(run_dir: Path, kind: str, payload: dict) -> dict:
     }
     event = {**core, "event_sha256": sha256(canonical_bytes(core))}
     path = run_dir / "events.jsonl"
-    with path.open("xb" if not path.exists() else "ab") as handle:
+    created = not path.exists()
+    with path.open("xb" if created else "ab") as handle:
         handle.write(canonical_bytes(event) + b"\n")
         handle.flush()
+        os.fsync(handle.fileno())
+    if created:
+        _fsync_directory(run_dir)
     return event
 
 
@@ -211,6 +215,9 @@ def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, roo
     manifest_path = run_dir / "frozen-manifest.json"
     with manifest_path.open("xb") as handle:
         handle.write(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    _fsync_directory(run_dir)
     event = _append_event(run_dir, "RUN_FROZEN", {
         "manifest_sha256": manifest["manifest_sha256"],
         "manifest_file_sha256": sha256(manifest_path.read_bytes()),
