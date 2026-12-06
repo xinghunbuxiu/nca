@@ -6,7 +6,7 @@ on:
       - research/nca-3-0-segmentation11-adjudicator-qualification
   pull_request:
     branches:
-      - research/nca-3-0-segmentation11-adjudicator-qualification
+      - research/nca-3-0-learning-to-solution-model
   workflow_dispatch:
 
 permissions:
