@@ -1933,7 +1933,7 @@ Critical boundary: the new client and fake service do not constitute a deployed 
 - [x] Request binds exact expected anchor revision, policy sequence/checkpoint, run ID, frozen manifest digest, witness identity/key fingerprint, fixed evaluator-key release decision type, and operation ID.
 - [x] Signed receipt verification checks independent anchor/signing-key pins, canonical bytes, detached RSA signature, exact fields, request binding, revision/sequence/checkpoint, and recomputed decision digest.
 - [x] Test fake models authoritative active-witness matching and serializes release append/revocation using one in-process lock.
-- [x] Added tests for revocation-before-decision denial, decision-before-revocation ordering, stale revision, idempotent retry, operation-ID misuse, receipt tampering, timeout-after-commit reconciliation with the same ID, and concurrent release/revocation ordering.
+- [x] Added tests for revocation-before-decision denial, decision-before-revocation ordering, stale revision, current-head revoked-witness denial, idempotent retry, operation-ID misuse, receipt tampering, signed-but-incorrect decision-digest rejection, timeout-after-commit reconciliation with the same ID, and concurrent release/revocation ordering.
 - [ ] Run exact-head CI and fix any failures.
 - [ ] Implement independently administered remote service with durable append-only decisions, durable idempotency, authenticated writers, and authoritative signed-policy verification.
 - [ ] Integrate the verified decision receipt into the frozen-run lifecycle and actual evaluator-key release boundary, including crash recovery.
