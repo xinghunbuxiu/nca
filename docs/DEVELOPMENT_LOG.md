@@ -1912,3 +1912,26 @@ Code commit `05bbb7be43dba3bda6023fdde51c49fbac14cfd9`; formal-boundary tests co
 
 Scope boundary: this closes the obvious public store API acceptance of caller-forged verification dictionaries. It does not yet provide a transaction/lease spanning policy-head verification and the full witness evaluator-release decision, and the private fixture helpers remain callable by deliberate imports. The SQLite store is still a local reference adapter, not an independently authenticated remote monotonic service. Witness record/unseal integration remains pending.
 
+
+
+## SEG-11 P1 — transactional policy-head lease and formal gate integration
+
+The local SQLite monotonic policy store now exposes \`head_lease(expected_checkpoint_sha256=...)\`. It begins a \`BEGIN IMMEDIATE\` transaction, validates the full checkpoint event chain and current head against the independently pinned checkpoint digest, and yields an immutable state snapshot. The transaction remains open for the caller's complete decision critical section. Cooperating writers using the same database cannot advance the policy head until the lease exits. A normal exit revalidates the head and commits; an exception rolls back. This is a local SQLite writer-exclusion primitive, not a distributed lock or remote trust service.
+
+The formal witness receipt API now requires a checkpoint database path and an independently pinned checkpoint digest in addition to all seven signed Trust Policy inputs. It acquires the run lifecycle lock first and the policy-head lease second. It verifies that the cryptographically verified policy generation, sequence, exact policy digest, and trust-root fingerprint match the leased checkpoint, performs ACTIVE witness identity/key authorization, and retains the lease until the \`WITNESS_RECEIPT_VERIFIED\` event has been appended.
+
+The formal evaluator-unseal API has the same mandatory checkpoint inputs and lock order. It re-verifies the current signed policy under the lease, confirms the policy matches the leased checkpoint, rechecks ACTIVE witness identity/key authorization and the policy evidence bound into the witness event, and retains the lease through the final frozen-run revalidation and \`EVALUATOR_UNSEALED\` event append. The lifecycle CLI now requires \`--policy-checkpoint-database\` and \`--expected-policy-checkpoint-sha256\`; the formal CLI flow cannot use policy files without a monotonic checkpoint pin.
+
+Tests added:
+- immutable lease snapshot and rejection of mutation attempts;
+- concurrent policy advance blocks while a lease is active, then proceeds after lease exit;
+- exception rollback and writer-lock release;
+- stale independent checkpoint rejection;
+- formal witness record and evaluator unseal using real signed policy files and the checkpoint store;
+- revocation advance is serialized behind an in-progress evaluator-unseal decision, so it cannot enter between ACTIVE authorization and the release event append.
+
+Exact-head validation: Push CI #47668826874 (run 290), commit \`2b499161783906418ca4296e4f10d8a43b9f3b1f\), completed with Python SUCCESS and Node SUCCESS. All Python workflow steps passed, including lifecycle, witness receipt, mandatory witness gate, trust-policy and monotonic checkpoint suites. All Node steps passed, including golden vectors, independent offset verification and the one-million-value ES6 number corpus.
+
+Failed intermediate runs were retained as evidence. Runs #47668615383 and #47668687087 exposed a lease-scope edit accidentally applied to the historical legacy unseal function; run #47668734168 exposed a test-fixture newline that was escaped twice and therefore produced invalid JSON. The code scope and fixture encoding were corrected before exact-head run #47668826874.
+
+Limitations remain explicit: SQLite is only a local reference adapter; the lease excludes cooperating writers on the same database but is not a distributed or network-filesystem guarantee. The external checkpoint digest and trust-root fingerprint must be held in an independently authenticated channel. A party able to rewrite both the database and external pin can still defeat rollback detection. A crash after a committed database advance but before external anchor publication fails closed and requires manual reconciliation. This work does not create an independent witness organization, identity directory, HSM custody, dual-control root rotation, or production custody boundary. Legacy compatibility functions remain importable and are not a security sandbox. No real witness identity, human candidate, real corpus, qualification threshold or Final Held-out access is claimed.
