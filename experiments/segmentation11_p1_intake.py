@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from segmentation11_p1_package import PACKAGE_SCHEMA, digest
-from segmentation11_p1_run_lifecycle import assert_intake_open, lifecycle_lock
+from segmentation11_p1_run_lifecycle import assert_intake_open, lifecycle_lock, _fsync_file, _fsync_directory
 
 SUBMISSION_SCHEMA = "NCA-SEG11-P1-SUBMISSION-02"
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -56,16 +56,22 @@ def _accept_unlocked(package: dict, raw_submission: bytes, store: Path, run_dir:
     if not isinstance(submission["responses"], list):
         raise ValueError("responses must be an array")
 
+    store_existed = store.exists()
     store.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not store_existed:
+        _fsync_directory(store.parent)
     run_dir = store / sid
     # Exclusive directory creation makes duplicate IDs fail closed.
     run_dir.mkdir(mode=0o700)
+    _fsync_directory(store)
     raw_digest = hashlib.sha256(raw_submission).hexdigest()
     submission_path = run_dir / "submission.json"
     receipt_path = run_dir / "receipt.json"
     try:
         with submission_path.open("xb") as handle:
             handle.write(raw_submission)
+            handle.flush()
+            _fsync_file(handle.fileno(), "raw submission")
         receipt = {
             "receipt_schema": "NCA-SEG11-P1-INTAKE-RECEIPT-01",
             "submission_id": sid,
@@ -79,6 +85,9 @@ def _accept_unlocked(package: dict, raw_submission: bytes, store: Path, run_dir:
         with receipt_path.open("x", encoding="utf-8", newline="\n") as handle:
             json.dump(receipt, handle, ensure_ascii=False, sort_keys=True, indent=2)
             handle.write("\n")
+            handle.flush()
+            _fsync_file(handle.fileno(), "intake receipt")
+        _fsync_directory(run_dir)
     except Exception:
         # Preserve partial intake artifacts for forensic review; never auto-delete.
         raise
