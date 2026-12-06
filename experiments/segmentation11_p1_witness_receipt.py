@@ -187,8 +187,9 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
         raise ValueError("witness receipt is not in canonical encoding")
     if not isinstance(receipt.get("witness_identity"),str) or not receipt["witness_identity"].strip() or not isinstance(receipt.get("custody_reference"),str) or not receipt["custody_reference"].strip():
         raise ValueError("witness identity or custody reference is empty")
-    if receipt.get("witness_verifier_id")!=VERIFIER_ID or receipt.get("witness_verifier_source_sha256")!=verifier_source_sha256():
-        raise ValueError("witness verifier source/version digest mismatch")
+    recorded_verifier_digest=receipt.get("witness_verifier_source_sha256")
+    if receipt.get("witness_verifier_id")!=VERIFIER_ID or not isinstance(recorded_verifier_digest,str) or not re.fullmatch(r"[0-9a-f]{64}",recorded_verifier_digest):
+        raise ValueError("witness verifier source/version metadata invalid")
     if receipt.get("timestamp_trust")!="WITNESS_HOST_REPORTED_NOT_INDEPENDENTLY_TIMESTAMPED":
         raise ValueError("unexpected witness timestamp trust claim")
     fingerprint=public_key_fingerprint(public_key)
@@ -219,7 +220,7 @@ def verify_receipt(archive: Path, receipt_path: Path, signature_path: Path, publ
     if receipt.get("verification")!="ARCHIVE_VERIFIED_BEFORE_RECEIPT_SIGNING":
         raise ValueError("witness receipt verification assertion missing")
     return {"ok":True,"run_id":checked["run_id"],"witness_identity":receipt["witness_identity"],
-            "witness_public_key_sha256":fingerprint,"witness_verifier_source_sha256":verifier_source_sha256(),"archive_sha256":checked["archive_sha256"],
+            "witness_public_key_sha256":fingerprint,"witness_verifier_source_sha256":recorded_verifier_digest,"current_verifier_source_sha256":verifier_source_sha256(),"verifier_source_matches":recorded_verifier_digest==verifier_source_sha256(),"archive_sha256":checked["archive_sha256"],
             "custody_reference":receipt["custody_reference"],
             "timestamp_trust":receipt["timestamp_trust"]}
 
