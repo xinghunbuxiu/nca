@@ -44,6 +44,8 @@ jobs:
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_audit_export.py" -v
       - name: Run SEG-11 P1 independent witness receipt tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_receipt.py" -v
+      - name: Run SEG-11 P1 mandatory witness gate tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_gate.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
