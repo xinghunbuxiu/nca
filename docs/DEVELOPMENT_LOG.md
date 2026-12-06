@@ -1511,3 +1511,8 @@ Run `47613042532` passed in both runtimes for the upstream corpus and Appendix B
 A separate Node strict-ingestion check was added using pinned `jsonc-parser@3.3.1` for duplicate-aware syntax inspection, plus checks for lone surrogate values and unsafe integer input. This parser is not a canonicalizer. Run `47613088841` was queued/in progress when recorded. No result is claimed until its two jobs complete.
 
 The upstream project's 100-million-number corpus was documented but not downloaded or run. No profile freeze, production digest helper, SEG-10 rewrite, cognition/learning change, calibration update, or Final Held-out access occurred.
+
+
+### 2026-12-06 — strict Node ingestion CI result
+
+Run `47613088841` completed successfully in both jobs. The Node harness's strict ingestion layer, using pinned `jsonc-parser@3.3.1`, rejected all seven current negative fixtures, including duplicate object keys and lone surrogate inputs. The parser is not used for canonicalization. This establishes only the current fixture-level behavior; it is not a general parser security proof or complete I-JSON conformance claim.
