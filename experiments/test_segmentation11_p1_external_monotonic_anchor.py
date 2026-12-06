@@ -166,6 +166,57 @@ class ExternalMonotonicAnchorTests(unittest.TestCase):
             client.read(expected_revision=1, expected_sequence=1,
                         expected_checkpoint_sha256="1" * 64)
 
+    def test_two_concurrent_cas_requests_have_one_winner(self):
+        barrier = threading.Barrier(2)
+        results = []
+        lock = threading.Lock()
+
+        def contender(operation_id, digest):
+            barrier.wait()
+            try:
+                result = self.client.compare_and_swap(
+                    expected_revision=1, expected_sequence=1,
+                    expected_checkpoint_sha256="1" * 64,
+                    new_sequence=2, new_checkpoint_sha256=digest,
+                    operation_id=operation_id)
+                outcome = ("committed", result)
+            except AnchorConflict as exc:
+                outcome = ("conflict", exc.state)
+            with lock:
+                results.append(outcome)
+
+        threads = [
+            threading.Thread(target=contender, args=("1" * 32, "2" * 64)),
+            threading.Thread(target=contender, args=("2" * 32, "3" * 64)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(kind == "committed" for kind, _ in results), 1)
+        self.assertEqual(sum(kind == "conflict" for kind, _ in results), 1)
+        self.assertEqual(self.service.revision, 2)
+
+    def test_non_object_signed_envelope_is_rejected_cleanly(self):
+        class Malformed:
+            def read_anchor(inner):
+                raw = b"[]\\n"
+                with tempfile.TemporaryDirectory() as td:
+                    body, sig = Path(td) / "body", Path(td) / "sig"
+                    body.write_bytes(raw)
+                    subprocess.run(["openssl", "dgst", "-sha256", "-sign",
+                                    str(self.private), "-out", str(sig), str(body)],
+                                   check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    return raw, sig.read_bytes()
+            def compare_and_swap(inner, **kwargs):
+                return self.service.compare_and_swap(**kwargs)
+        client = ExternalMonotonicAnchorClient(
+            Malformed(), self.public, expected_signing_key_sha256=self.pin,
+            expected_anchor_id="test-anchor")
+        with self.assertRaisesRegex(AnchorError, "JSON object"):
+            client.read(expected_revision=1, expected_sequence=1,
+                        expected_checkpoint_sha256="1" * 64)
     def test_invalid_sequence_transition_is_rejected_before_transport(self):
         with self.assertRaisesRegex(AnchorError, "exactly once"):
             self.client.compare_and_swap(
