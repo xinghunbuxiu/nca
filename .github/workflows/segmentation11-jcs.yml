@@ -29,6 +29,8 @@ jobs:
           npm install --no-save --package-lock=false canonicalize@5.1.0
       - name: Run Python golden-vector, strict-ingestion, and cross-runtime tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_jcs_vectors.py" -v
+      - name: Run NCA knowledge record validation and integrity tests
+        run: python -m unittest discover -s tests -p "test_knowledge_records.py" -v
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
