@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from nca.capability_registry import InMemoryCapabilityRegistry
+from nca.capability_registry import CapabilityNotFound, InMemoryCapabilityRegistry
 from nca.in_process_dispatcher import (
     HandlerAlreadyRegistered, HandlerNotFound, InProcessDispatcher,
     InactiveCapability, DispatcherError,
@@ -50,7 +50,7 @@ class InProcessDispatcherTests(unittest.TestCase):
 
     def test_exact_version_is_required(self):
         self.dispatcher.register_handler("text.normalize", "1.0.0", lambda data: data)
-        with self.assertRaises(HandlerNotFound):
+        with self.assertRaises(CapabilityNotFound):
             self.dispatcher.invoke("text.normalize", "2.0.0", {})
 
     def test_only_active_capability_can_execute(self):
