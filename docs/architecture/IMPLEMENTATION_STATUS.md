@@ -26,11 +26,17 @@
 - [x] Added DAG tests to the CI workflow.
 - [x] Documented Capability Registry and dependency graph performance/limitations.
 
+## Latest workflow executor increment (2026-12-07)
+
+- Added `nca/in_process_workflow.py`, `tests/test_in_process_workflow.py`, and `docs/architecture/NCA_IN_PROCESS_WORKFLOW_V0_1.md`.
+- Added the workflow executor test command to CI. Commit `a862d28` triggers the current validation run; result pending.
+- Workflow execution is serial and fail-fast. Explicit direct-dependency output-to-input bindings are required. No retries, parallel execution, durable resume, remote workers, or Brain feedback loop are claimed.
+
 ## Latest dispatcher increment (2026-12-07)
 
 - Added `nca/in_process_dispatcher.py`, `tests/test_in_process_dispatcher.py`, and `docs/architecture/NCA_IN_PROCESS_DISPATCHER_V0_1.md`.
 - Added the dispatcher test command to the Python CI job.
-- Initial Run #399 exposed one test expectation mismatch: an unregistered exact version correctly raises `CapabilityNotFound`, while the test expected `HandlerNotFound`. The test was corrected in commit `4dad56d`; rerun CI is pending. No local checkout was available, so no local test result is claimed.
+- Run #400 confirmed all 10 Dispatcher tests passed. The overall workflow still failed in the separate legacy SEG-11 signed external monotonic anchor protocol test. No local checkout was available, so no local test result is claimed.
 - Default object storage is ephemeral in-memory only. No schema-ref resolution, durable execution ledger integration, DAG input mapping, hard timeout, sandbox, process Worker, or remote execution is claimed.
 
 ## Validation status
