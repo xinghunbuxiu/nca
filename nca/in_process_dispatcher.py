@@ -9,7 +9,6 @@ import hashlib
 import json
 import threading
 import time
-import traceback
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -122,6 +121,8 @@ class InProcessDispatcher:
                trace_id: str | None = None, parent_execution_id: str | None = None,
                workflow_id: str | None = None, config: dict[str, Any] | None = None,
                timeout_ms: int | None = None) -> ExecutionResult:
+        if timeout_ms is not None and (isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or timeout_ms <= 0):
+            raise ValueError("timeout_ms must be a positive integer")
         if not isinstance(payload, dict):
             raise DispatcherError("capability input must be a JSON object")
         input_bytes = _canonical_json(payload)
@@ -188,8 +189,6 @@ class InProcessDispatcher:
                 "code": "HANDLER_FAILED" if not isinstance(exc, DispatcherError) else "DISPATCH_FAILED",
                 "message": error_text[:2000], "retryable": False,
             }
-            # Keep a bounded diagnostic digest, never a raw traceback in the envelope.
-            envelope["metrics"] = {"output_bytes": len(traceback.format_exc().encode("utf-8"))}
         finally:
             if acquired:
                 semaphore.release()
@@ -200,10 +199,8 @@ class InProcessDispatcher:
             metrics["input_bytes"] = len(input_bytes)
             if output is not None and envelope["status"] == "SUCCEEDED":
                 metrics["output_bytes"] = len(_canonical_json(output))
-        if timeout_ms is not None and (isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or timeout_ms <= 0):
-            raise ValueError("timeout_ms must be a positive integer")
-        if timeout_ms is not None and elapsed_ms > timeout_ms and self.timeout_advisory:
-            envelope.setdefault("metrics", {})["timeout_advisory_exceeded_ms"] = elapsed_ms - timeout_ms
+        # A synchronous Python handler cannot be safely pre-empted. The timeout
+        # is advisory only; exceeding it is observable through wall_time_ms.
         validate_execution_envelope(envelope)
         return ExecutionResult(envelope=envelope, output=output if error_text is None else None,
                                error=error_text)
