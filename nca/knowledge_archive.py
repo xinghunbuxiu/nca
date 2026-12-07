@@ -108,15 +108,16 @@ class KnowledgeArchive:
   for digest in sorted(object_digests):
    h=_valid_digest(digest); data=self.get_object(digest); path=f"objects/sha256/{h}"; members[path]=data
    object_entries.append({"digest":digest,"path":path,"byte_length":len(data)})
-  object_lengths={e["digest"]:e["byte_length"] for e in object_entries}
+  object_lengths={e["digest"]:e["byte_length"] for e in object_entries}; referenced_objects=set()
   for digest in record_blob_digests:
    record=self.get_record(digest)
    if record["access"]["classification"] not in {"PUBLIC","INTERNAL"}:
     raise KnowledgeArchiveError(f"plaintext export denied for {record['access']['classification']} record: {record['record_id']}")
    if record["record_type"]=="source":
-    source_digest=record["payload"]["object_digest"]
+    source_digest=record["payload"]["object_digest"]; referenced_objects.add(source_digest)
     if source_digest not in object_set: raise KnowledgeArchiveError(f"source object missing from export: {source_digest}")
     if object_lengths[source_digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
+  if object_set!=referenced_objects: raise KnowledgeArchiveError("export contains unreferenced objects or omits referenced objects")
   manifest={"schema":ARCHIVE_SCHEMA,"schema_version":ARCHIVE_VERSION,"records":record_entries,"objects":object_entries}
   manifest_bytes=canonical_json_bytes(manifest); target=Path(destination); target.parent.mkdir(parents=True,exist_ok=True)
   with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as archive:
@@ -193,9 +194,11 @@ class KnowledgeArchive:
     object_lengths[e["digest"]]=e["byte_length"]; expected.add(path)
    if set(names)!=expected:
     raise KnowledgeArchiveError(f"ZIP member set mismatch; unexpected={sorted(set(names)-expected)}, missing={sorted(expected-set(names))}")
+   referenced_objects=set()
    for e in manifest["records"]:
     if e["record_type"]=="source":
-     record=loads_record(archive.read(e["path"])); digest=record["payload"]["object_digest"]
+     record=loads_record(archive.read(e["path"])); digest=record["payload"]["object_digest"]; referenced_objects.add(digest)
      if digest not in object_digests: raise KnowledgeArchiveError(f"source object not included: {record['record_id']}")
      if object_lengths[digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
+   if referenced_objects!=object_digests: raise KnowledgeArchiveError("archive contains unreferenced objects")
    return {"valid":True,"record_count":len(manifest["records"]),"object_count":len(manifest["objects"]),"manifest_digest":"sha256:"+sha256_hex(manifest_bytes),"archive_digest":"sha256:"+sha256_hex(raw),"byte_length":len(raw)}
