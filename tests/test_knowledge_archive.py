@@ -1,10 +1,14 @@
 import hashlib, tempfile, unittest, warnings, zipfile
 from pathlib import Path
-from nca.knowledge_archive import KnowledgeArchive, KnowledgeArchiveError
+from nca.knowledge_archive import KnowledgeArchive, KnowledgeArchiveError, validate_record_set
 from nca.knowledge_records import seal_record
 
 def make_source_record(data,classification="INTERNAL"):
  return {"schema":"NCA-KNOWLEDGE-RECORD","schema_version":"1.0.0","record_id":"source:archive-fixture","record_type":"source","created_at":"2026-12-07T10:00:00Z","origin_node":"worker:test","producer":{"name":"archive-test","version":"1"},"provenance":{"method":"test-upload"},"access":{"classification":classification},"retention":{"class":"STANDARD"},"lifecycle":{"state":"INGESTED"},"content_digest":"sha256:"+"0"*64,"payload":{"media_type":"text/plain","byte_length":len(data),"object_digest":"sha256:"+hashlib.sha256(data).hexdigest(),"acquisition_method":"test"}}
+
+def generic_record(record_id,record_type,payload,parents=None):
+ row={"schema":"NCA-KNOWLEDGE-RECORD","schema_version":"1.0.0","record_id":record_id,"record_type":record_type,"created_at":"2026-12-07T10:00:00Z","origin_node":"worker:test","producer":{"name":"archive-test","version":"1"},"provenance":{"method":"test","parents":parents or []},"access":{"classification":"INTERNAL"},"retention":{"class":"STANDARD"},"lifecycle":{"state":"UNDER_REVIEW"},"content_digest":"sha256:"+"0"*64,"payload":payload}
+ return seal_record(row)
 
 class KnowledgeArchiveTests(unittest.TestCase):
  def setUp(self):
@@ -45,6 +49,29 @@ class KnowledgeArchiveTests(unittest.TestCase):
  def test_unreferenced_object_export_is_denied(self):
   referenced=self.archive.put_object(self.source_bytes); orphan=self.archive.put_object(b"unreferenced private object"); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes)))
   with self.assertRaisesRegex(KnowledgeArchiveError,"unreferenced objects"): self.archive.export_zip([rd],[referenced,orphan],self.root/"orphan.zip")
+ def test_record_set_resolves_typed_and_digest_pinned_references(self):
+  source=seal_record(make_source_record(self.source_bytes)); sr={"record_id":source["record_id"],"record_type":"source","digest":source["content_digest"]}
+  evidence=generic_record("evidence:one","evidence",{"evidence_kind":"TEST","source_ref":sr,"locator":{"byte_start":0,"byte_end":1}})
+  er={"record_id":evidence["record_id"],"record_type":"evidence","digest":evidence["content_digest"]}
+  claim=generic_record("claim:one","claim",{"proposition":"source supports claim","claim_kind":"HYPOTHESIS","scope":"test","supporting_evidence":[er]})
+  result=validate_record_set([source,evidence,claim]); self.assertEqual(result["record_count"],3); self.assertEqual(result["reference_count"],2)
+ def test_record_set_rejects_dangling_reference(self):
+  row=generic_record("evidence:bad","evidence",{"evidence_kind":"TEST","source_ref":{"record_id":"source:missing","record_type":"source"},"locator":{}})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"dangling reference"): validate_record_set([row])
+ def test_record_set_rejects_reference_type_or_digest_mismatch(self):
+  source=seal_record(make_source_record(self.source_bytes))
+  wrong=generic_record("evidence:wrong","evidence",{"evidence_kind":"TEST","source_ref":{"record_id":source["record_id"],"record_type":"claim"},"locator":{}})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"reference type mismatch"): validate_record_set([source,wrong])
+  bad_digest=generic_record("evidence:digest","evidence",{"evidence_kind":"TEST","source_ref":{"record_id":source["record_id"],"record_type":"source","digest":"sha256:"+"b"*64},"locator":{}})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"reference digest mismatch"): validate_record_set([source,bad_digest])
+ def test_record_set_rejects_provenance_parent_cycles(self):
+  a=generic_record("concept:a","concept",{"preferred_label":"A","language":"en"},parents=[{"record_id":"concept:b","record_type":"concept"}])
+  b=generic_record("concept:b","concept",{"preferred_label":"B","language":"en"},parents=[{"record_id":"concept:a","record_type":"concept"}])
+  with self.assertRaisesRegex(KnowledgeArchiveError,"provenance parent cycle"): validate_record_set([a,b])
+ def test_record_set_rejects_duplicate_record_ids(self):
+  a=generic_record("concept:same","concept",{"preferred_label":"A","language":"en"})
+  b=generic_record("concept:same","concept",{"preferred_label":"B","language":"en"})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"duplicate record_id"): validate_record_set([a,b])
  def test_record_blob_corruption_is_detected(self):
   rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes))); h=rd.split(":")[1]
   (self.root/"store"/"records"/"sha256"/(h+".json")).write_bytes(b"corrupt")
