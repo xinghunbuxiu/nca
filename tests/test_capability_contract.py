@@ -1,5 +1,8 @@
 import json
 import unittest
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
 
 from nca.capability_contract import (
     CapabilityManifestError, loads_manifest, validate_manifest,
@@ -50,6 +53,20 @@ class CapabilityContractTests(unittest.TestCase):
     def test_valid_manifest(self):
         row = manifest()
         self.assertIs(validate_manifest(row), row)
+
+    def test_json_schema_is_valid_and_accepts_reference_manifest(self):
+        schema_path = Path(__file__).resolve().parents[1] / "schemas" / "nca-capability-manifest.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema).validate(manifest())
+
+    def test_json_schema_rejects_unknown_fields(self):
+        schema_path = Path(__file__).resolve().parents[1] / "schemas" / "nca-capability-manifest.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        row = manifest()
+        row["unexpected"] = True
+        errors = list(Draft202012Validator(schema).iter_errors(row))
+        self.assertTrue(errors)
 
     def test_optional_fields_can_be_omitted(self):
         row = manifest()
