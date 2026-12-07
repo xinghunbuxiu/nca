@@ -1,0 +1,201 @@
+"""Portable content-addressed archive for NCA knowledge records.
+
+This is a local reference adapter and export/verification utility only. It is
+not an authoritative Anchor, distributed lock, or transactional coordinator.
+"""
+from __future__ import annotations
+import hashlib, io, json, os, re, stat, zipfile
+from pathlib import Path
+from typing import Any
+from .knowledge_records import KnowledgeRecordError, canonical_record_bytes, loads_record, validate_record
+
+ARCHIVE_SCHEMA="NCA-KNOWLEDGE-ARCHIVE"
+ARCHIVE_VERSION="1.0.0"
+HEX64=re.compile(r"^[0-9a-f]{64}$")
+
+class KnowledgeArchiveError(ValueError): pass
+
+def sha256_hex(data: bytes) -> str:
+ return hashlib.sha256(data).hexdigest()
+
+def canonical_json_bytes(value: Any) -> bytes:
+ try:
+  return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+ except (TypeError,ValueError) as exc:
+  raise KnowledgeArchiveError(f"cannot serialize JSON: {exc}") from exc
+
+def _strict_json(data: bytes) -> Any:
+ def pairs_hook(pairs):
+  result={}
+  for key,value in pairs:
+   if key in result: raise KnowledgeArchiveError(f"duplicate JSON key: {key!r}")
+   result[key]=value
+  return result
+ try:
+  def reject_constant(value): raise KnowledgeArchiveError(f"non-finite JSON number: {value}")
+  return json.loads(data,object_pairs_hook=pairs_hook,parse_constant=reject_constant)
+ except KnowledgeArchiveError: raise
+ except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+  raise KnowledgeArchiveError(f"invalid JSON: {exc}") from exc
+
+def _valid_digest(value: str) -> str:
+ if not isinstance(value,str) or not value.startswith("sha256:") or not HEX64.fullmatch(value[7:]):
+  raise KnowledgeArchiveError("invalid SHA-256 digest")
+ return value[7:]
+
+def _safe_member(name: str) -> None:
+ if not isinstance(name,str) or not name or name.startswith(("/","\\")) or "\\" in name:
+  raise KnowledgeArchiveError(f"unsafe archive path: {name!r}")
+ if any(part in {"",".",".."} for part in name.split("/")):
+  raise KnowledgeArchiveError(f"unsafe archive path: {name!r}")
+
+class KnowledgeArchive:
+ """Immutable object/record storage with deterministic ZIP export.
+
+ The root is a disposable local adapter. Production authority and concurrent
+ writes must be provided by the separately specified coordinator.
+ """
+ def __init__(self,root: str|Path):
+  self.root=Path(root); self.objects=self.root/"objects"/"sha256"; self.records=self.root/"records"/"sha256"
+  self.objects.mkdir(parents=True,exist_ok=True); self.records.mkdir(parents=True,exist_ok=True)
+
+ def _put_immutable(self,path: Path,data: bytes,expected_hex: str) -> None:
+  if sha256_hex(data)!=expected_hex: raise KnowledgeArchiveError("internal digest mismatch before write")
+  path.parent.mkdir(parents=True,exist_ok=True)
+  try: fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+  except FileExistsError:
+   existing=path.read_bytes()
+   if existing!=data or sha256_hex(existing)!=expected_hex: raise KnowledgeArchiveError(f"immutable object collision or corruption: {path.name}")
+   return
+  with os.fdopen(fd,"wb") as stream:
+   stream.write(data); stream.flush(); os.fsync(stream.fileno())
+
+ def put_object(self,data: bytes) -> str:
+  if not isinstance(data,bytes): raise TypeError("object data must be bytes")
+  h=sha256_hex(data); self._put_immutable(self.objects/h,data,h)
+  return "sha256:"+h
+
+ def get_object(self,digest: str) -> bytes:
+  h=_valid_digest(digest); path=self.objects/h
+  try: data=path.read_bytes()
+  except FileNotFoundError as exc: raise KnowledgeArchiveError(f"object not found: {digest}") from exc
+  if sha256_hex(data)!=h: raise KnowledgeArchiveError(f"object digest mismatch: {digest}")
+  return data
+
+ def put_record(self,record: dict) -> str:
+  validate_record(record); data=canonical_record_bytes(record); h=sha256_hex(data)
+  self._put_immutable(self.records/(h+".json"),data,h)
+  return "sha256:"+h
+
+ def get_record(self,blob_digest: str) -> dict:
+  h=_valid_digest(blob_digest); path=self.records/(h+".json")
+  try: data=path.read_bytes()
+  except FileNotFoundError as exc: raise KnowledgeArchiveError(f"record blob not found: {blob_digest}") from exc
+  if sha256_hex(data)!=h: raise KnowledgeArchiveError(f"record blob digest mismatch: {blob_digest}")
+  try: return loads_record(data)
+  except KnowledgeRecordError as exc: raise KnowledgeArchiveError(f"invalid stored record: {exc}") from exc
+
+ def export_zip(self,record_blob_digests: list[str],object_digests: list[str],destination: str|Path) -> dict:
+  if len(record_blob_digests)!=len(set(record_blob_digests)): raise KnowledgeArchiveError("duplicate record blob digest")
+  if len(object_digests)!=len(set(object_digests)): raise KnowledgeArchiveError("duplicate object digest")
+  record_entries=[]; members={}; seen_ids=set()
+  for digest in sorted(record_blob_digests):
+   h=_valid_digest(digest); record=self.get_record(digest)
+   if record["record_id"] in seen_ids: raise KnowledgeArchiveError(f"duplicate record_id: {record['record_id']}")
+   seen_ids.add(record["record_id"]); data=canonical_record_bytes(record); path=f"records/sha256/{h}.json"; members[path]=data
+   record_entries.append({"record_id":record["record_id"],"record_type":record["record_type"],"content_digest":record["content_digest"],"path":path,"byte_length":len(data),"blob_digest":"sha256:"+h})
+  object_entries=[]; object_set=set(object_digests)
+  for digest in sorted(object_digests):
+   h=_valid_digest(digest); data=self.get_object(digest); path=f"objects/sha256/{h}"; members[path]=data
+   object_entries.append({"digest":digest,"path":path,"byte_length":len(data)})
+  object_lengths={e["digest"]:e["byte_length"] for e in object_entries}
+  for digest in record_blob_digests:
+   record=self.get_record(digest)
+   if record["access"]["classification"] not in {"PUBLIC","INTERNAL"}:
+    raise KnowledgeArchiveError(f"plaintext export denied for {record['access']['classification']} record: {record['record_id']}")
+   if record["record_type"]=="source":
+    source_digest=record["payload"]["object_digest"]
+    if source_digest not in object_set: raise KnowledgeArchiveError(f"source object missing from export: {source_digest}")
+    if object_lengths[source_digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
+  manifest={"schema":ARCHIVE_SCHEMA,"schema_version":ARCHIVE_VERSION,"records":record_entries,"objects":object_entries}
+  manifest_bytes=canonical_json_bytes(manifest); target=Path(destination); target.parent.mkdir(parents=True,exist_ok=True)
+  with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as archive:
+   self._write_zip_member(archive,"export-manifest.json",manifest_bytes)
+   for name in sorted(members): self._write_zip_member(archive,name,members[name])
+  return {"path":str(target),"record_count":len(record_entries),"object_count":len(object_entries),"manifest_digest":"sha256:"+sha256_hex(manifest_bytes),"archive_digest":"sha256:"+sha256_hex(target.read_bytes()),"byte_length":target.stat().st_size}
+
+ def restore_zip(self,source: str|Path|bytes) -> dict:
+  """Verify then restore immutable objects/records into this local adapter."""
+  verified=self.verify_zip(source); raw=source if isinstance(source,bytes) else Path(source).read_bytes()
+  with zipfile.ZipFile(io.BytesIO(raw),"r") as archive:
+   manifest=_strict_json(archive.read("export-manifest.json")); restored_objects=[]; restored_records=[]
+   for entry in manifest["objects"]:
+    digest=self.put_object(archive.read(entry["path"]))
+    if digest!=entry["digest"]: raise KnowledgeArchiveError(f"restored object digest changed: {entry['path']}")
+    restored_objects.append(digest)
+   for entry in manifest["records"]:
+    record=loads_record(archive.read(entry["path"])); digest=self.put_record(record)
+    if digest!=entry["blob_digest"]: raise KnowledgeArchiveError(f"restored record blob digest changed: {entry['path']}")
+    restored_records.append(digest)
+  return {"valid":True,"restored_record_count":len(restored_records),"restored_object_count":len(restored_objects),"archive_digest":verified["archive_digest"],"record_blob_digests":restored_records,"object_digests":restored_objects}
+
+ @staticmethod
+ def _write_zip_member(archive: zipfile.ZipFile,name: str,data: bytes) -> None:
+  info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0)); info.compress_type=zipfile.ZIP_STORED; info.create_system=3; info.external_attr=(stat.S_IFREG|0o644)<<16
+  archive.writestr(info,data)
+
+ @staticmethod
+ def verify_zip(source: str|Path|bytes) -> dict:
+  raw=source if isinstance(source,bytes) else Path(source).read_bytes()
+  try: archive=zipfile.ZipFile(io.BytesIO(raw),"r")
+  except (zipfile.BadZipFile,OSError) as exc: raise KnowledgeArchiveError(f"invalid ZIP archive: {exc}") from exc
+  with archive:
+   infos=archive.infolist(); names=[x.filename for x in infos]
+   if len(names)!=len(set(names)): raise KnowledgeArchiveError("duplicate ZIP member names")
+   for item in infos:
+    _safe_member(item.filename); mode=item.external_attr>>16
+    if stat.S_ISLNK(mode): raise KnowledgeArchiveError(f"symlink member rejected: {item.filename}")
+    if item.compress_type!=zipfile.ZIP_STORED: raise KnowledgeArchiveError(f"unexpected compression method: {item.filename}")
+   if not names or names[0]!="export-manifest.json": raise KnowledgeArchiveError("manifest must be the first ZIP member")
+   try: manifest_bytes=archive.read("export-manifest.json")
+   except KeyError as exc: raise KnowledgeArchiveError("manifest missing") from exc
+   manifest=_strict_json(manifest_bytes)
+   if canonical_json_bytes(manifest)!=manifest_bytes: raise KnowledgeArchiveError("manifest is not in canonical byte form")
+   if not isinstance(manifest,dict) or set(manifest)!={"schema","schema_version","records","objects"}: raise KnowledgeArchiveError("manifest has invalid fields")
+   if manifest["schema"]!=ARCHIVE_SCHEMA or manifest["schema_version"]!=ARCHIVE_VERSION: raise KnowledgeArchiveError("unsupported archive schema/version")
+   if not isinstance(manifest["records"],list) or not isinstance(manifest["objects"],list): raise KnowledgeArchiveError("manifest records/objects must be arrays")
+   expected={"export-manifest.json"}; record_ids=set()
+   for i,e in enumerate(manifest["records"]):
+    if not isinstance(e,dict) or set(e)!={"record_id","record_type","content_digest","path","byte_length","blob_digest"}: raise KnowledgeArchiveError(f"invalid record manifest entry {i}")
+    h=_valid_digest(e["blob_digest"]); path=f"records/sha256/{h}.json"
+    if e["path"]!=path: raise KnowledgeArchiveError(f"record path does not match digest: {e['path']}")
+    _safe_member(path)
+    if e["record_id"] in record_ids: raise KnowledgeArchiveError(f"duplicate record_id: {e['record_id']}")
+    record_ids.add(e["record_id"])
+    try: data=archive.read(path)
+    except KeyError as exc: raise KnowledgeArchiveError(f"record member missing: {path}") from exc
+    if len(data)!=e["byte_length"] or sha256_hex(data)!=h: raise KnowledgeArchiveError(f"record blob integrity failure: {path}")
+    try: record=loads_record(data)
+    except KnowledgeRecordError as exc: raise KnowledgeArchiveError(f"invalid record {path}: {exc}") from exc
+    if (record["record_id"]!=e["record_id"] or record["record_type"]!=e["record_type"] or record["content_digest"]!=e["content_digest"]): raise KnowledgeArchiveError(f"record metadata mismatch: {path}")
+    expected.add(path)
+   object_digests=set(); object_lengths={}
+   for i,e in enumerate(manifest["objects"]):
+    if not isinstance(e,dict) or set(e)!={"digest","path","byte_length"}: raise KnowledgeArchiveError(f"invalid object manifest entry {i}")
+    h=_valid_digest(e["digest"]); path=f"objects/sha256/{h}"
+    if e["path"]!=path: raise KnowledgeArchiveError(f"object path does not match digest: {e['path']}")
+    _safe_member(path)
+    if e["digest"] in object_digests: raise KnowledgeArchiveError(f"duplicate object digest: {e['digest']}")
+    object_digests.add(e["digest"])
+    try: data=archive.read(path)
+    except KeyError as exc: raise KnowledgeArchiveError(f"object member missing: {path}") from exc
+    if len(data)!=e["byte_length"] or sha256_hex(data)!=h: raise KnowledgeArchiveError(f"object integrity failure: {path}")
+    object_lengths[e["digest"]]=e["byte_length"]; expected.add(path)
+   if set(names)!=expected:
+    raise KnowledgeArchiveError(f"ZIP member set mismatch; unexpected={sorted(set(names)-expected)}, missing={sorted(expected-set(names))}")
+   for e in manifest["records"]:
+    if e["record_type"]=="source":
+     record=loads_record(archive.read(e["path"])); digest=record["payload"]["object_digest"]
+     if digest not in object_digests: raise KnowledgeArchiveError(f"source object not included: {record['record_id']}")
+     if object_lengths[digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
+   return {"valid":True,"record_count":len(manifest["records"]),"object_count":len(manifest["objects"]),"manifest_digest":"sha256:"+sha256_hex(manifest_bytes),"archive_digest":"sha256:"+sha256_hex(raw),"byte_length":len(raw)}
