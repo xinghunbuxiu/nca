@@ -84,6 +84,16 @@
 - v0.1 currently returns a validated decision projection; persistence to KnowledgeArchive and append-only ledger, and explicit Brain transition integration, remain unimplemented.
 - CI test step added; run result pending.
 
+## Article interpretation to knowledge archive projection v0.1 (2026-12-08)
+
+- Added `nca/article_knowledge_projection.py` to project one validated article interpretation into a closed portable record set: immutable source object, source record, byte-addressed evidence records, concept candidates, claim candidates, relation candidates, and an extraction learning event.
+- Python character offsets are converted to UTF-8 byte offsets before writing evidence locators. The original UTF-8 article bytes are stored by content digest.
+- All projected records are validated together with `validate_record_set` before archive writes. Claim-to-concept derivation is retained through provenance parent references; concepts, claims, and relations retain evidence references.
+- Candidate concepts, claims, and relations remain `UNDER_REVIEW`. The projection explicitly performs no truth assessment and does not promote records to `ACCEPTED`.
+- Exact retry with the same article, interpretation, timestamp, and archive is tested as idempotent. The tests also verify UTF-8 byte slicing and rejection of a mismatched article.
+- Added `tests/test_article_knowledge_projection.py` to CI. Run #453 (ID `47875818151`) confirms the focused projection tests pass; overall workflow completion is still being checked.
+- Important limitation: the test interpreter is deterministic fixture data. This closes the interpretation-to-archive persistence gap, but it does not demonstrate natural-language understanding, model reasoning, evidence assessment, old/new knowledge comparison, or cognitive revision. The archive remains a local reference adapter, not a distributed authoritative store.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
