@@ -13,7 +13,7 @@
 - [x] Added dependency-free Python Capability manifest validator.
 - [x] Added strict JSON duplicate-key and non-finite-number rejection for manifest ingestion.
 - [x] Added focused Capability contract tests, including JSON Schema parity checks.
-- [x] Added CI steps for learning-event ledger tests, Capability contract tests, and Capability JSON Schema validation.
+- [x] Added CI steps for learning-event ledger, Capability contract, and Execution Trace tests plus their JSON Schema checks.
 - [x] Documented Capability v0.1 semantics and explicit non-goals.
 - [x] Added Execution Envelope JSON Schema Draft 2020-12 v0.1.
 - [x] Added dependency-free Execution Envelope validator, strict JSON ingestion, lifecycle invariants, and focused tests.
@@ -35,7 +35,7 @@
 
 - [ ] Capability registry and version/status lifecycle.
 - [x] Execution Envelope schema and validator (v0.1 reference implementation; CI pending).
-- [ ] Execution trace/event linkage and parent-child lineage.
+- [ ] Persistent execution trace/event linkage and parent-child lineage (envelope references are defined; ledger integration and queryable lineage are not implemented).
 - [ ] Capability dependency graph and DAG cycle validation.
 - [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
 - [ ] In-process registry/dispatcher.
