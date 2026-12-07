@@ -1,0 +1,119 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from nca.article_interpretation import (
+    ArticleEvidenceSpan, ArticleInterpretation, ClaimCandidate,
+    ConceptCandidate, RelationCandidate, interpret_article,
+)
+from nca.article_knowledge_projection import project_article_interpretation
+from nca.cognition import Observation
+from nca.knowledge_archive import KnowledgeArchive
+
+
+class FixedInterpreter:
+    interpreter_id = "fixture-interpreter"
+    interpreter_version = "test-1"
+
+    def interpret(self, article):
+        first = ArticleEvidenceSpan.create(article, 0, 2)
+        second = ArticleEvidenceSpan.create(article, 2, len(article.content))
+        whole = ArticleEvidenceSpan.create(article, 0, len(article.content))
+        return ArticleInterpretation(
+            article_id=article.observation_id,
+            interpreter_id=self.interpreter_id,
+            interpreter_version=self.interpreter_version,
+            spans=(first, second, whole),
+            concepts=(
+                ConceptCandidate("concept-model", "模型", "被讨论的系统", (first.span_id,)),
+                ConceptCandidate("concept-feedback", "反馈", "用于调整系统的信息", (second.span_id,)),
+            ),
+            claims=(
+                ClaimCandidate(
+                    "claim-feedback", "反馈可以用于修正模型。", "descriptive",
+                    ("concept-model", "concept-feedback"), (whole.span_id,),
+                ),
+            ),
+            relations=(
+                RelationCandidate(
+                    "relation-feedback", "concept-feedback", "用于修正",
+                    "concept-model", (whole.span_id,),
+                ),
+            ),
+        )
+
+
+class ArticleKnowledgeProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.article = Observation.create(
+            "article-projection-1", "模型通过反馈修正自身。", "uploaded-source-1"
+        )
+        self.interpretation = interpret_article(self.article, FixedInterpreter())
+
+    def test_projects_closed_source_evidence_and_candidate_record_set(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            result = project_article_interpretation(
+                archive=archive, article=self.article,
+                interpretation=self.interpretation,
+                created_at="2026-12-08T00:00:00Z", language="zh",
+            )
+            self.assertEqual(result["record_count"], 8)
+            self.assertEqual(result["validation"]["record_count"], 8)
+            self.assertEqual(result["lifecycle_state"], "UNDER_REVIEW")
+            self.assertFalse(result["truth_assessment_performed"])
+            stored = [
+                archive.get_record(digest)
+                for digest in result["record_blob_digests"]
+            ]
+            by_type = {}
+            for row in stored:
+                by_type.setdefault(row["record_type"], []).append(row)
+            self.assertEqual(len(by_type["source"]), 1)
+            self.assertEqual(len(by_type["evidence"]), 3)
+            self.assertEqual(len(by_type["concept"]), 2)
+            self.assertEqual(len(by_type["claim"]), 1)
+            self.assertEqual(len(by_type["relation"]), 1)
+            self.assertEqual(len(by_type["learning_event"]), 1)
+            self.assertTrue(all(row["lifecycle"]["state"] != "ACCEPTED" for row in stored))
+
+            source = by_type["source"][0]
+            self.assertEqual(
+                archive.get_object(source["payload"]["object_digest"]),
+                self.article.content.encode("utf-8"),
+            )
+            evidence = by_type["evidence"][0]
+            start = evidence["payload"]["locator"]["byte_start"]
+            end = evidence["payload"]["locator"]["byte_end"]
+            raw = archive.get_object(source["payload"]["object_digest"])
+            excerpt = raw[start:end].decode("utf-8")
+            self.assertTrue(excerpt)
+            self.assertEqual(
+                evidence["payload"]["excerpt_digest"],
+                "sha256:" + __import__("hashlib").sha256(excerpt.encode("utf-8")).hexdigest(),
+            )
+
+    def test_exact_retry_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            args = dict(
+                archive=archive, article=self.article,
+                interpretation=self.interpretation,
+                created_at="2026-12-08T00:00:00Z", language="zh",
+            )
+            first = project_article_interpretation(**args)
+            second = project_article_interpretation(**args)
+            self.assertEqual(first, second)
+
+    def test_interpretation_for_another_article_is_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            other = Observation.create("other-article", "不同内容", "source-2")
+            with self.assertRaisesRegex(ValueError, "different article"):
+                project_article_interpretation(
+                    archive=KnowledgeArchive(root), article=other,
+                    interpretation=self.interpretation,
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
