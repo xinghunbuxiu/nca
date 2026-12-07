@@ -94,6 +94,15 @@
 - Added `tests/test_article_knowledge_projection.py` to CI. Run #453 (ID `47875818151`) confirms the focused projection tests pass; overall workflow completion is still being checked.
 - Important limitation: the test interpreter is deterministic fixture data. This closes the interpretation-to-archive persistence gap, but it does not demonstrate natural-language understanding, model reasoning, evidence assessment, old/new knowledge comparison, or cognitive revision. The archive remains a local reference adapter, not a distributed authoritative store.
 
+## Evidence-grounded knowledge comparison and revision proposal v0.1 (2026-12-08)
+
+- Added `nca/knowledge_comparison.py`: compares an explicitly selected pair of claim records using an injected comparator; it does not infer contradiction from lexical similarity.
+- Requires both claims to resolve in a closed, validated record set, to carry source provenance, and to originate from distinct source records. Substantive relations (`SUPPORTS`, `CONTRADICTS`, `REFINES`) must cite evidence attached to both claims.
+- Emits append-only `relation` records for comparison outcomes. `CONTRADICTS` additionally emits an `uncertainty` record and a `correction` record with action `DISPUTE`; `UNCERTAIN` emits missing-information detail without a dispute action.
+- Every emitted record remains `UNDER_REVIEW`. Existing claim records and lifecycle states are not mutated. The comparison event is marked `PENDING`; no truth assessment is performed.
+- Added tests for contradiction/dispute proposal, uncertainty without dispute, evidence from both claims, source distinction, and exact retry idempotency; added the focused test to CI.
+- Limitation: comparator is injected and currently tested with deterministic fixtures. This validates provenance and revision mechanics, not natural-language semantic comparison or empirical truth. No automatic ACCEPTED/SUPERSEDED transition is implemented.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
