@@ -254,3 +254,18 @@ The archive suite's 11 passing tests cover deduplication, object/record tamperin
 The archive adapter now requires the exported object set to equal the set of source objects referenced by the exported source records. This prevents an unreferenced object from being smuggled into an otherwise valid package, including an object that may belong to a private source whose record was omitted. Verification independently enforces the same relationship and checks source byte length against the archived object.
 
 The additional orphan-object regression test passes. Exact commit `387941657efb3f1d2a23b9c3a588c6eeaf4f6cdf`, Push Run #47744995430 / workflow #344: archive tests 12/12, record tests 20/20 and schema tests 6/6 passed. The full workflow remains red only at the same separate SEG-11 `FakeAnchorService.decision_log` test failure.
+
+
+### Closed archive reference validation amendment
+
+The archive builder and verifier now validate the complete selected record set before accepting an export:
+
+- record IDs must be unique;
+- every declared record reference must resolve within the same archive;
+- referenced record type and optional pinned content digest must match;
+- typed fields such as evidence-to-source and claim-to-evidence must target the permitted record kind;
+- provenance parent relationships must form an acyclic graph.
+
+The current portable archive is therefore a **closed record set**. External references are not silently accepted; a future format revision must declare them explicitly in the manifest. This validator does not yet enforce event sequence continuity, learning-event append-only head semantics or lifecycle transition authorization.
+
+Exact commit `c5acb21301c996e97915889d07505d18ddcedd59`, Push Run #47745377883: archive tests passed 17/17, knowledge record tests 20/20 and schema tests 6/6. Node reference job passed. Full workflow remains red at the separate SEG-11 external monotonic anchor test.
