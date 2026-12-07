@@ -78,9 +78,15 @@ class LearningPersistenceTests(unittest.TestCase):
         self.assertEqual(event["payload"]["evaluation_status"], "PARTIAL")
 
     def test_restore_rejects_non_claim_archive_entry(self):
-        with self.assertRaises(LearningPersistenceError):
+        candidate_ledger, report = self._run()
+        stored = persist_learning_cycle(
+            session_id="session-003", training_observations=self.training,
+            candidate_ledger=candidate_ledger, report=report,
+            archive=self.archive, event_ledger=self.event_ledger,
+        )
+        with self.assertRaisesRegex(LearningPersistenceError, "must be a claim"):
             restore_candidate_ledger(
-                candidate_record_blob_digests=["sha256:" + "0" * 64],
+                candidate_record_blob_digests=[stored["source_record_blob_digest"]],
                 archive=self.archive,
             )
 
