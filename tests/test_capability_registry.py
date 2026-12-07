@@ -6,7 +6,38 @@ from nca.capability_registry import (
     CapabilityNotFound, CapabilityRegistryError, CapabilityVersionConflict,
     InMemoryCapabilityRegistry, InvalidCapabilityTransition,
 )
-from tests.test_capability_contract import manifest
+
+
+def manifest():
+    return {
+        "schema": "NCA-CAPABILITY-MANIFEST",
+        "schema_version": "0.1.0",
+        "capability_id": "knowledge.retrieve",
+        "capability_type": "retrieval",
+        "version": "0.1.0",
+        "contract_version": "0.1.0",
+        "title": "Knowledge retrieval",
+        "description": "Retrieve relevant immutable knowledge records.",
+        "inputs": {"schema_ref": "schemas/retrieval-input.schema.json"},
+        "outputs": {"schema_ref": "schemas/retrieval-output.schema.json"},
+        "execution": {
+            "determinism": "CONDITIONALLY_DETERMINISTIC",
+            "side_effects": "READ_ONLY",
+            "retry_safety": "SAFE",
+            "default_timeout_ms": 5000,
+        },
+        "resources": {"max_memory_mb": 256, "max_parallelism": 4},
+        "security": {
+            "data_classification": "INTERNAL",
+            "network_access": "NONE",
+            "filesystem_access": "READ_ONLY",
+        },
+        "runtime": {
+            "language": "python",
+            "version_range": ">=3.11,<4",
+            "entrypoint": "nca.retrieval:retrieve",
+        },
+    }
 
 
 class CapabilityRegistryTests(unittest.TestCase):
