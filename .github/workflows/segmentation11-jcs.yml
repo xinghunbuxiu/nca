@@ -51,6 +51,8 @@ jobs:
         run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-execution-envelope.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
       - name: Run NCA in-process capability dispatcher tests
         run: python -m unittest discover -s tests -p "test_in_process_dispatcher.py" -v
+      - name: Run NCA in-process workflow executor tests
+        run: python -m unittest discover -s tests -p "test_in_process_workflow.py" -v
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
