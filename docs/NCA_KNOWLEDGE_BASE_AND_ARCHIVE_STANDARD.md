@@ -208,3 +208,17 @@ A knowledge base is acceptable only when NCA can answer: **what does it currentl
 ## 14. Record digest scope clarification
 
 To avoid a self-referential digest, `content_digest` is SHA-256 over the declared canonical UTF-8 serialization of the record with the `content_digest` property omitted. A signature, if present, covers a separately specified complete byte sequence. The schema file is a structural contract only: it does not implement canonicalization, digest calculation, signature verification, cross-record referential integrity, or transaction semantics. These require executable validators and conformance tests.
+
+
+## 15. Reference canonical byte profile (implementation baseline)
+
+The current Python reference implementation uses the provisional profile identifier `NCA-CJSON-1`:
+
+- Input is one JSON object; serialize with object keys sorted lexicographically by Unicode code point.
+- UTF-8 output; preserve Unicode characters directly (do not ASCII-escape them).
+- Use compact separators with no optional whitespace: comma `,` and colon `:`.
+- Reject NaN and positive/negative infinity; preserve input Unicode code points without normalization.
+- For `content_digest`, omit that property before serialization, then compute lowercase SHA-256 and prefix it with `sha256:`.
+- The complete record, including `content_digest`, is serialized separately when a future signature profile is defined.
+
+This is a deterministic Python reference profile with a pinned fixture digest, **not yet a cross-language canonicalization standard**. Floating-point number formatting and cross-runtime equivalence still require explicit conformance vectors and review. Do not use this profile for cross-language signatures, trust decisions or irreversible distributed identifiers until those tests exist. The current digest detects accidental or deliberate byte-level changes only when the expected digest is trusted; it does not authenticate the source or prove truth.
