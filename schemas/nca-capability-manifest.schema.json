@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nca.dev/schemas/nca-capability-manifest.schema.json",
+  "$id": "urn:nca:schema:capability-manifest:0.1.0",
   "title": "NCA Capability Manifest",
   "description": "Versioned logical capability contract; it does not prescribe process or machine placement.",
   "type": "object",
