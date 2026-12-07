@@ -50,7 +50,11 @@
 - Existing `nca/learning_cycle.py` and `tests/test_learning_cycle.py` implement a finite numeric-rule experiment: structured observations, modulo/threshold candidate induction, discriminating probes, explicit environment execution, and append-only candidate revisions.
 - Added `docs/architecture/NCA_LEARNING_CYCLE_V0_1.md` to document the real scope and non-goals. This is not open-domain article learning and does not prove candidate truth.
 - Added the focused Learning Cycle test command to `.github/workflows/segmentation11-jcs.yml` (commit `d8768b2`). The workflow run triggered by that commit must be checked before claiming CI success.
-- Candidate revision snapshot/restore exists, but automatic persistence into KnowledgeArchive and AppendOnlyLearningLedger is not integrated. Provenance-root grouping and independence-aware evidence adjudication are not yet implemented.
+- Added `nca/learning_persistence.py` and `tests/test_learning_persistence.py`: raw observations are stored as content-addressed objects/source records; each candidate's full revision history is stored in a validated claim record; a learning_event record links source and candidate claims; an append-only ledger event records archive digests and snapshot digest.
+- Added replay-based recovery with global revision event ordering and consistency checks. Persistence retries with the same session ID and identical source/snapshot digests return the original records; changed content under the same session ID is rejected.
+- Added `docs/architecture/NCA_LEARNING_PERSISTENCE_V0_1.md`. The archive and JSONL ledger remain separate local reference stores, not a distributed atomic transaction or cloud anchor.
+- Added `tests/test_learning_persistence.py` to CI. Run triggered by commit `c0fbcc8` predates the persistence test step; run triggered by commit `069df0b` also predates the workflow edit. A later run must confirm the persistence step before it is marked CI-verified.
+- Provenance-root grouping and independence-aware evidence adjudication are not yet implemented.
 
 ## Validation status
 
@@ -74,8 +78,9 @@
 - [x] Capability dependency graph and DAG cycle validation (structural compiler; execution scheduler pending).
 - [x] Brain cognitive state controller v0.1 with bounded execution cycles and append-before-mutate event sink (no autonomous hypothesis/evidence policy).
 - [x] In-process dispatcher v0.1 (explicit handler injection, exact-version ACTIVE gate, JSON-object I/O, content-addressed references, validated success/failure envelopes, per-version concurrency limit; ephemeral default store only).
-- [x] Bounded Learning Cycle v0.1 experiment harness (finite numeric grammar only; CI validation pending).
-- [ ] Learning Cycle snapshot persistence into KnowledgeArchive and AppendOnlyLearningLedger.
+- [x] Bounded Learning Cycle v0.1 experiment harness (finite numeric grammar only; focused tests passed in CI run #421).
+- [x] Learning persistence bridge v0.1 implementation and focused recovery/idempotency tests (CI confirmation pending).
+- [x] Learning Cycle candidate revision persistence and restore through KnowledgeArchive plus append-only ledger linkage (local single-writer reference adapters; cross-store atomicity pending).
 - [ ] Provenance-aware evidence independence and adjudication contract.
 - [ ] Benchmark harness and first B0/B1 measurements.
 - [ ] Local Worker process adapter.
