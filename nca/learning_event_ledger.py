@@ -91,13 +91,13 @@ def validate_event_chain(events: list[dict]) -> dict:
     event_ids = set()
     for index, event in enumerate(events, start=1):
         validate_event(event, expected_sequence=index, expected_previous=previous)
-        if event["event_id"] in event_ids:
-            raise LearningLedgerError(f"duplicate event_id: {event['event_id']}")
-        event_ids.add(event["event_id"])
         operation = event["operation_id"]
         if operation in operations:
             raise LearningLedgerError(f"duplicate operation_id: {operation}")
+        if event["event_id"] in event_ids:
+            raise LearningLedgerError(f"duplicate event_id: {event['event_id']}")
         operations[operation] = event["event_digest"]
+        event_ids.add(event["event_id"])
         previous = event["event_digest"]
     return {
         "event_count": len(events),
