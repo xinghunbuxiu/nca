@@ -35,9 +35,9 @@
   - Node reference job: passed;
   - Python job: failed at the separate SEG-11 test `test_concurrent_revocation_and_release_have_one_linearized_order`, because the test accesses missing `FakeAnchorService.decision_log`.
 - The learning-event ledger tests were not included in that run.
-- Workflow run #383 (ID `47778533610`) completed: Node reference job passed; Python reference job failed at the learning-event ledger test `test_duplicate_operation_id_in_chain_is_rejected`. The validator reported `duplicate event_id` before the more specific `duplicate operation_id` expected by the test. Knowledge record (20), knowledge Schema (6), and archive (17) tests passed in that run. Capability, Registry, and Execution Trace steps were skipped because the earlier ledger step failed.
-- Corrected duplicate-identity validation order in commit `59839ae`; the fix has not yet been confirmed by a subsequent CI run.
-- DAG tests were added after run #383 started and were not covered by it. Capability, Registry, Execution Trace, and DAG tests remain **pending remote CI**.
+- Workflow run #383 (ID `47778533610`) exposed a ledger validation-order mismatch. Commit `59839ae` corrected it.
+- Workflow run #392 (ID `47779062559`) subsequently passed all NCA-specific steps: JCS golden vectors; knowledge record tests; knowledge Schema tests; archive tests; learning-event ledger tests; Capability contract tests; Capability Registry lifecycle/concurrency tests; Capability DAG tests; Capability JSON Schema validation; Execution Trace tests; and Execution Envelope JSON Schema validation.
+- At last check, the overall #392 workflow was still running through the separate legacy SEG-11 P1 adversarial and witness test steps. Node reference job had passed. Therefore the NCA-specific steps above are confirmed green, but the entire workflow is not yet reported green.
 - No local checkout was available in this execution context; no local test result is claimed.
 
 ## Not implemented yet
