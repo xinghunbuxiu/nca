@@ -247,3 +247,10 @@ On exact commit `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`, Push Run #4774461444
 - the full Python job still failed only at the separate SEG-11 external monotonic anchor test `test_concurrent_revocation_and_release_have_one_linearized_order`, which raised `AttributeError: FakeAnchorService has no attribute decision_log`.
 
 The archive suite's 11 passing tests cover deduplication, object/record tampering, deterministic export, missing source objects, duplicate ZIP members, path traversal, cross-root restore, private plaintext-export denial and source byte-length mismatch.
+
+
+### Archive export hardening amendment
+
+The archive adapter now requires the exported object set to equal the set of source objects referenced by the exported source records. This prevents an unreferenced object from being smuggled into an otherwise valid package, including an object that may belong to a private source whose record was omitted. Verification independently enforces the same relationship and checks source byte length against the archived object.
+
+The additional orphan-object regression test passes. Exact commit `387941657efb3f1d2a23b9c3a588c6eeaf4f6cdf`, Push Run #47744995430 / workflow #344: archive tests 12/12, record tests 20/20 and schema tests 6/6 passed. The full workflow remains red only at the same separate SEG-11 `FakeAnchorService.decision_log` test failure.
