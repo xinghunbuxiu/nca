@@ -55,6 +55,8 @@ def _fail(path: str, message: str) -> None:
 def _object(value: Any, path: str, required: set[str], allowed: set[str]) -> dict:
     if not isinstance(value, dict):
         _fail(path, "must be an object")
+    if any(not isinstance(key, str) for key in value):
+        _fail(path, "object keys must be strings")
     missing = required - value.keys()
     extra = value.keys() - allowed
     if missing:
@@ -154,7 +156,7 @@ def validate_manifest(value: Any) -> dict:
     if not re.fullmatch(r"[a-z][a-z0-9+#.-]{0,31}", runtime["language"]):
         _fail("runtime.language", "invalid language identifier")
     _string(runtime["version_range"], "runtime.version_range", maximum=100)
-    if not ENTRYPOINT_RE.fullmatch(runtime["entrypoint"]):
+    if not isinstance(runtime["entrypoint"], str) or not ENTRYPOINT_RE.fullmatch(runtime["entrypoint"]):
         _fail("runtime.entrypoint", "must use module.path:callable syntax")
     if "implementation_digest" in runtime and (
         not isinstance(runtime["implementation_digest"], str)
