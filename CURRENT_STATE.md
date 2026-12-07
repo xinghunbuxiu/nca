@@ -1959,3 +1959,22 @@ Critical limitation: this is a client contract and in-memory test model only. Th
 - [ ] Define and implement NCA Brain API integration with git-evo-agent.
 
 Important: this is an architecture decision and documentation commit only. No cloud Anchor, distributed training cluster, remote transaction service or complete NCA Brain is claimed as deployed.
+
+
+## NCA Knowledge Base and Archive (design baseline recorded; implementation pending)
+
+- [x] Added `docs/NCA_KNOWLEDGE_BASE_AND_ARCHIVE_STANDARD.md`.
+- [x] Separated the logical knowledge base, durable archive and rebuildable indexes/caches.
+- [x] Defined explicit knowledge lifecycle states: RECEIVED, INGESTED, EXTRACTED, UNDER_REVIEW, ACCEPTED, DISPUTED, REJECTED, SUPERSEDED and RETRACTED.
+- [x] Defined logical collections for sources, concepts, claims, relations, evidence, uncertainties, learning events, experiments, snapshots and model artifacts.
+- [x] Specified minimum portable record envelopes and record-specific fields for SourceMaterialRef, Concept, Claim, Relation, EvidenceRef, Uncertainty, LearningEvent, Correction and KnowledgeSnapshot.
+- [x] Defined archive tiers, access classification, privacy/retention controls, content-addressed source storage, provenance-aware retrieval, deduplication, correction history and growth controls.
+- [x] Defined import/export validation and fail-closed cases for duplicate IDs, missing references, digest mismatch, unsupported schema, stale/forked snapshots and unauthorized private-data export.
+- [ ] Implement strict versioned schemas and validators.
+- [ ] Implement content-addressed object storage adapter and portable manifest verification.
+- [ ] Implement append-only learning events and deterministic knowledge snapshot projection.
+- [ ] Add adversarial archive/import/recovery tests.
+- [ ] Implement provenance- and uncertainty-aware retrieval.
+- [ ] Integrate the NCA learning loop with the knowledge archive.
+
+This commit records the knowledge-base/archive design only. No production knowledge database, object archive, vector index, remote sync service or cross-machine recovery implementation is claimed.
