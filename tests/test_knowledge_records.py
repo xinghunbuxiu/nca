@@ -7,6 +7,11 @@ def source_record():
 
 class KnowledgeRecordTests(unittest.TestCase):
  def test_valid_source_record_seals_and_verifies(self): self.assertEqual(validate_record(source_record())["record_type"],"source")
+ def test_canonical_digest_golden_vector(self):
+  self.assertEqual(source_record()["content_digest"],"sha256:8daa9158235cefdefbfe47b7a7f04633674a2bb50c977e52b047d0a83c548dd3")
+ def test_duplicate_uncertainty_items_rejected(self):
+  r=source_record(); r["record_type"]="uncertainty"; r["payload"]={"target_ref":{"record_id":"claim:one","record_type":"claim"},"uncertainty_kind":"AMBIGUITY","reason":"ambiguous","missing_information":["x","x"]}; r["content_digest"]=calculate_content_digest(r)
+  with self.assertRaisesRegex(KnowledgeRecordError,"duplicate values"): validate_record(r)
  def test_digest_detects_tampering(self):
   r=source_record(); r["payload"]["title"]="Tampered"
   with self.assertRaisesRegex(KnowledgeRecordError,"content_digest"): validate_record(r)
