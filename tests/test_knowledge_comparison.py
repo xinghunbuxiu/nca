@@ -104,6 +104,7 @@ class KnowledgeComparisonTests(unittest.TestCase):
             self.assertEqual(result["relation"], "CONTRADICTS")
             self.assertEqual(result["revision_proposal"], "DISPUTE")
             self.assertTrue(result["old_claim_lifecycle_unchanged"])
+            self.assertFalse(result["distinct_sources_are_proven_independent"])
             self.assertEqual(claims[0], old_before)
             output_records = [archive.get_record(x) for x in result["record_blob_digests"]]
             by_type = {row["record_type"]: row for row in output_records if row["record_type"] != "learning_event"}
