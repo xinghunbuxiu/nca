@@ -7,6 +7,9 @@ from nca.knowledge_comparison import (
     KnowledgeComparisonError, compare_claims_and_propose_revision,
 )
 from nca.knowledge_records import seal_record
+from nca.article_interpretation import ArticleEvidenceSpan, ArticleInterpretation, ClaimCandidate, ConceptCandidate
+from nca.article_knowledge_projection import project_article_interpretation
+from nca.cognition import Observation
 
 
 def base_record(record_id, record_type, payload, *, parents=None, source_refs=None, state="UNDER_REVIEW"):
@@ -159,6 +162,69 @@ class KnowledgeComparisonTests(unittest.TestCase):
                     comparator=lambda *_: {}, comparator_id="fixture-comparator",
                     comparator_version="1", created_at="2026-12-08T00:00:00Z",
                 )
+
+    def test_end_to_end_two_articles_create_conflict_proposal(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            articles = [
+                Observation.create("article-old", "在条件C下，A导致B。", "paper-old"),
+                Observation.create("article-new", "在条件C下，A不导致B。", "paper-new"),
+            ]
+            claim_ids = ["claim-old-article", "claim-new-article"]
+            projected_records = []
+            evidence_by_claim = {}
+            for article, claim_id, concept_id, claim_text in zip(
+                articles, claim_ids, ["concept-old", "concept-new"],
+                ["A causes B under condition C.", "A does not cause B under condition C."],
+            ):
+                span = ArticleEvidenceSpan.create(article, 0, len(article.content))
+                interpretation = ArticleInterpretation(
+                    article_id=article.observation_id,
+                    interpreter_id="fixture-article-interpreter",
+                    interpreter_version="1",
+                    spans=(span,),
+                    concepts=(ConceptCandidate(
+                        concept_id, "A-B causal relation", "Candidate concept from source",
+                        (span.span_id,),
+                    ),),
+                    claims=(ClaimCandidate(
+                        claim_id, claim_text, "descriptive", (concept_id,),
+                        (span.span_id,),
+                    ),),
+                    relations=(),
+                )
+                projection = project_article_interpretation(
+                    archive=archive, article=article, interpretation=interpretation,
+                    created_at="2026-12-08T00:00:00Z", language="en",
+                )
+                projected_records.extend(
+                    archive.get_record(digest)
+                    for digest in projection["record_blob_digests"]
+                )
+                claim = next(
+                    row for row in projected_records
+                    if row["record_id"] == claim_id
+                )
+                evidence_by_claim[claim_id] = [
+                    ref["record_id"] for ref in claim["payload"]["supporting_evidence"]
+                ]
+
+            result = compare_claims_and_propose_revision(
+                archive=archive, records=projected_records,
+                older_claim_id=claim_ids[0], newer_claim_id=claim_ids[1],
+                comparator=lambda old, new, evidence: {
+                    "relation": "CONTRADICTS",
+                    "rationale": "The two source-grounded propositions disagree under the same stated condition.",
+                    "evidence_refs": evidence_by_claim[claim_ids[0]] + evidence_by_claim[claim_ids[1]],
+                    "missing_information": [],
+                },
+                comparator_id="fixture-semantic-comparator",
+                comparator_version="1",
+                created_at="2026-12-08T00:00:00Z",
+            )
+            self.assertEqual(result["relation"], "CONTRADICTS")
+            self.assertEqual(result["revision_proposal"], "DISPUTE")
+            self.assertEqual(result["validation"]["record_count"], len(projected_records) + 4)
 
     def test_exact_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as root:
