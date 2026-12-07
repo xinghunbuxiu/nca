@@ -51,4 +51,24 @@ class KnowledgeRecordTests(unittest.TestCase):
   r=source_record(); r["record_type"]="evidence"; r["payload"]={"evidence_kind":"TEST","source_ref":{"record_id":"src:article-001","record_type":"source"},"locator":{"byte_start":1,"unexpected":"x"}}; r["content_digest"]=calculate_content_digest(r)
   with self.assertRaisesRegex(KnowledgeRecordError,"unknown fields"): validate_record(r)
 
+
+ def test_all_nine_record_types_validate(self):
+  d="sha256:"+"a"*64
+  ref={"record_id":"ref:one","record_type":"source","digest":d}
+  payloads={
+   "source":{"media_type":"text/plain","byte_length":0,"object_digest":d,"acquisition_method":"test"},
+   "concept":{"preferred_label":"cognition","language":"en","aliases":["thinking"]},
+   "claim":{"proposition":"A is B","claim_kind":"HYPOTHESIS","scope":"test scope"},
+   "relation":{"subject":ref,"predicate":"related_to","object":{"record_id":"concept:one","record_type":"concept"}},
+   "evidence":{"evidence_kind":"TEST","source_ref":ref,"locator":{"byte_start":0,"byte_end":1}},
+   "uncertainty":{"target_ref":{"record_id":"claim:one","record_type":"claim"},"uncertainty_kind":"INSUFFICIENT_EVIDENCE","reason":"No independent evidence yet"},
+   "learning_event":{"event_type":"EXTRACT","input_digests":[d],"output_refs":[{"record_id":"concept:one","record_type":"concept"}],"method":"test-extractor"},
+   "correction":{"target_ref":{"record_id":"claim:one","record_type":"claim"},"action":"DISPUTE","reason":"Counter-evidence found"},
+   "snapshot":{"anchor_revision":0,"event_head":d,"included_records":[ref],"filter_policy":"include accepted records"}
+  }
+  for kind,payload in payloads.items():
+   with self.subTest(record_type=kind):
+    row={"schema":"NCA-KNOWLEDGE-RECORD","schema_version":"1.0.0","record_id":kind+":record-1","record_type":kind,"created_at":"2026-12-07T10:00:00Z","origin_node":"worker:test","producer":{"name":"unit-test","version":"1"},"provenance":{"method":"test"},"access":{"classification":"INTERNAL"},"retention":{"class":"STANDARD"},"lifecycle":{"state":"UNDER_REVIEW"},"content_digest":"sha256:"+"0"*64,"payload":payload}
+    self.assertEqual(validate_record(seal_record(row))["record_type"],kind)
+
 if __name__=="__main__": unittest.main()
