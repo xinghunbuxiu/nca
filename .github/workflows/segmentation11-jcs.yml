@@ -41,6 +41,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_capability_contract.py" -v
       - name: Run NCA capability registry lifecycle and concurrency tests
         run: python -m unittest discover -s tests -p "test_capability_registry.py" -v
+      - name: Run NCA capability dependency DAG tests
+        run: python -m unittest discover -s tests -p "test_capability_graph.py" -v
       - name: Validate NCA capability manifest JSON Schema Draft 2020-12
         run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-capability-manifest.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
       - name: Run NCA execution envelope and trace tests
