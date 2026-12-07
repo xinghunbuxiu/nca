@@ -203,3 +203,8 @@ Use temporary directories only as disposable test fixtures. Do not create a loca
 ## 13. Acceptance principle
 
 A knowledge base is acceptable only when NCA can answer: **what does it currently believe, why does it believe it, where did the evidence come from, what is uncertain or contradictory, what changed, and can another machine reconstruct the same view from the archive?**
+
+
+## 14. Record digest scope clarification
+
+To avoid a self-referential digest, `content_digest` is SHA-256 over the declared canonical UTF-8 serialization of the record with the `content_digest` property omitted. A signature, if present, covers a separately specified complete byte sequence. The schema file is a structural contract only: it does not implement canonicalization, digest calculation, signature verification, cross-record referential integrity, or transaction semantics. These require executable validators and conformance tests.
