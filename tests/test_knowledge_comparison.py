@@ -170,7 +170,8 @@ class KnowledgeComparisonTests(unittest.TestCase):
                 Observation.create("article-old", "在条件C下，A导致B。", "paper-old"),
                 Observation.create("article-new", "在条件C下，A不导致B。", "paper-new"),
             ]
-            claim_ids = ["claim-old-article", "claim-new-article"]
+            candidate_claim_ids = ["claim-old-article", "claim-new-article"]
+            actual_claim_ids = []
             projected_records = []
             evidence_by_claim = {}
             for article, claim_id, concept_id, claim_text in zip(
@@ -203,19 +204,21 @@ class KnowledgeComparisonTests(unittest.TestCase):
                 )
                 claim = next(
                     row for row in projected_records
-                    if row["record_id"] == claim_id
+                    if row["record_type"] == "claim"
+                    and row["payload"]["proposition"] == claim_text
                 )
-                evidence_by_claim[claim_id] = [
+                actual_claim_ids.append(claim["record_id"])
+                evidence_by_claim[claim["record_id"]] = [
                     ref["record_id"] for ref in claim["payload"]["supporting_evidence"]
                 ]
 
             result = compare_claims_and_propose_revision(
                 archive=archive, records=projected_records,
-                older_claim_id=claim_ids[0], newer_claim_id=claim_ids[1],
+                older_claim_id=actual_claim_ids[0], newer_claim_id=actual_claim_ids[1],
                 comparator=lambda old, new, evidence: {
                     "relation": "CONTRADICTS",
                     "rationale": "The two source-grounded propositions disagree under the same stated condition.",
-                    "evidence_refs": evidence_by_claim[claim_ids[0]] + evidence_by_claim[claim_ids[1]],
+                    "evidence_refs": evidence_by_claim[actual_claim_ids[0]] + evidence_by_claim[actual_claim_ids[1]],
                     "missing_information": [],
                 },
                 comparator_id="fixture-semantic-comparator",
