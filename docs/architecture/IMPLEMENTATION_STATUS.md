@@ -15,6 +15,9 @@
 - [x] Added focused Capability contract tests, including JSON Schema parity checks.
 - [x] Added CI steps for learning-event ledger tests, Capability contract tests, and Capability JSON Schema validation.
 - [x] Documented Capability v0.1 semantics and explicit non-goals.
+- [x] Added Execution Envelope JSON Schema Draft 2020-12 v0.1.
+- [x] Added dependency-free Execution Envelope validator, strict JSON ingestion, lifecycle invariants, and focused tests.
+- [x] Documented Execution Trace v0.1 semantics and explicit non-goals.
 
 ## Validation status
 
@@ -25,13 +28,13 @@
   - Node reference job: passed;
   - Python job: failed at the separate SEG-11 test `test_concurrent_revocation_and_release_have_one_linearized_order`, because the test accesses missing `FakeAnchorService.decision_log`.
 - The learning-event ledger tests were not included in that run.
-- New commits adding the ledger and Capability test steps are present on the branch. The GitHub workflow-run lookup for the newest Capability test commit returned no run at the time of this update. Therefore the new tests and schema checks are **pending remote CI**, not reported as passed.
+- New commits adding the ledger, Capability, and Execution Trace test steps are present on the branch. GitHub workflow-run lookups for the newest commits returned no associated run at the time of this update. Therefore these newly added tests and schema checks are **pending remote CI**, not reported as passed.
 - No local checkout was available in this execution context; no local test result is claimed.
 
 ## Not implemented yet
 
 - [ ] Capability registry and version/status lifecycle.
-- [ ] Execution Envelope schema and validator.
+- [x] Execution Envelope schema and validator (v0.1 reference implementation; CI pending).
 - [ ] Execution trace/event linkage and parent-child lineage.
 - [ ] Capability dependency graph and DAG cycle validation.
 - [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
