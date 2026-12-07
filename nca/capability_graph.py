@@ -6,12 +6,17 @@ backtracking belong to the Brain state machine, not this DAG.
 from __future__ import annotations
 
 import heapq
+import re
 from copy import deepcopy
 from typing import Any, Iterable
 
 from nca.capability_registry import (
     CapabilityNotFound, InMemoryCapabilityRegistry,
 )
+
+
+CAPABILITY_ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$")
+SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$")
 
 
 class CapabilityGraphError(ValueError):
@@ -61,10 +66,12 @@ def validate_and_order(
             raise CapabilityGraphError(f"tasks[{index}].task_id is invalid")
         if task_id in by_id:
             raise CapabilityGraphError(f"duplicate task_id: {task_id}")
-        for field in ("capability_id", "version"):
-            value = task[field]
-            if not isinstance(value, str) or not value.strip():
-                raise CapabilityGraphError(f"tasks[{index}].{field} is invalid")
+        if (not isinstance(task["capability_id"], str)
+                or not CAPABILITY_ID_RE.fullmatch(task["capability_id"])):
+            raise CapabilityGraphError(f"tasks[{index}].capability_id is invalid")
+        if (not isinstance(task["version"], str)
+                or not SEMVER_RE.fullmatch(task["version"])):
+            raise CapabilityGraphError(f"tasks[{index}].version must be semantic version")
         dependencies = task.get("depends_on", [])
         if (not isinstance(dependencies, list)
                 or any(not isinstance(dep, str) or not dep.strip() for dep in dependencies)):
@@ -135,5 +142,5 @@ def normalized_graph(tasks: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             "version": by_id[task_id]["version"],
             "depends_on": sorted(by_id[task_id].get("depends_on", [])),
         }
-        for task_id in sorted(order)
+        for task_id in order
     ]
