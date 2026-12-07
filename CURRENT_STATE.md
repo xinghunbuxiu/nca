@@ -2033,3 +2033,13 @@ The first CI attempt (#335) also exposed an indentation defect in the validator;
 - [ ] Replace local reference adapter with a remote object-store adapter plus a transactional coordinator; no production remote storage is claimed.
 
 Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #340 is overall red because of the separate SEG-11 `FakeAnchorService.decision_log` failure; all three knowledge-base test steps passed. Local filesystem storage remains a disposable adapter, not an authoritative Anchor.
+
+
+### Archive object-set binding hardening
+
+- [x] Export now rejects unreferenced objects and requires every exported object to be referenced by an included source record.
+- [x] Verifier independently checks exact object-set binding and source byte-length equality.
+- [x] Added orphan-object regression test; exact Push Run #47744995430 passed 12/12 archive tests.
+- [x] Same run passed 20/20 record tests and 6/6 schema tests.
+- [ ] Whole-archive cross-record reference resolution and append-only learning-event continuity remain next.
+- [ ] Full workflow remains red on the unrelated SEG-11 FakeAnchorService `decision_log` AttributeError; knowledge-base test steps are green.
