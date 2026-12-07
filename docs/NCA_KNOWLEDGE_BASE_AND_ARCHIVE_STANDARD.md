@@ -1,0 +1,205 @@
+# NCA Knowledge Base and Archive Standard
+
+Status: design baseline for implementation. This document defines a knowledge-management contract; it does not claim that a production knowledge database, remote archive, or distributed retrieval service is deployed.
+
+## 1. Purpose and boundary
+
+NCA needs a durable knowledge base, not an ever-growing folder of training files. The knowledge base organizes material learned from sources, preserves provenance and revision history, distinguishes candidate knowledge from accepted knowledge, and makes archived knowledge retrievable across machines.
+
+Keep three concerns distinct:
+
+- **Knowledge base**: logical records and relationships used by cognition and retrieval.
+- **Archive**: durable preservation of source material, learning events, evidence, decisions and historical versions.
+- **Indexes/caches**: rebuildable projections that accelerate search. They are never the only copy or authority.
+
+The experiment archive standard remains in force for research experiments. A knowledge record is not automatically an experiment, and an experiment result is not automatically accepted knowledge.
+
+## 2. Knowledge lifecycle
+
+Every item moves through explicit states; state changes are appended as events rather than silently overwriting prior content.
+
+1. **RECEIVED** — material or candidate record arrived; provenance is incomplete until checked.
+2. **INGESTED** — source bytes and metadata are archived or referenced by verified content digest.
+3. **EXTRACTED** — candidate concepts, claims, relations or questions were proposed.
+4. **UNDER_REVIEW** — evidence, scope, ambiguity, contradictions and duplicate candidates are being evaluated.
+5. **ACCEPTED** — accepted for a stated scope and evidence basis; this is not a universal truth guarantee.
+6. **DISPUTED** — credible conflicting evidence or unresolved adjudication exists.
+7. **REJECTED** — candidate is not accepted for the stated reason; preserve it and its evidence.
+8. **SUPERSEDED** — a later version or replacement is preferred; retain the earlier version and link both.
+9. **RETRACTED** — withdrawn from active use under an explicit correction/retraction event; preserve history subject to privacy/legal deletion rules.
+
+Do not collapse DISPUTED, REJECTED, RETRACTED and SUPERSEDED into a generic deleted flag. Retrieval defaults to current eligible records but can expose historical states when requested.
+
+## 3. Logical archive collections
+
+Use collections as logical namespaces, not mandatory physical databases:
+
+- **sources** — original documents, captures, datasets and source metadata.
+- **concepts** — concept identity, labels, definitions, aliases and scope.
+- **claims** — propositions with subject, predicate, object/value, qualifiers and scope.
+- **relations** — typed links between concepts/claims/sources; relation vocabulary is extensible and not hard-coded to a single domain.
+- **evidence** — exact source references, quotations or byte ranges, observations, tests and provenance.
+- **uncertainties** — ambiguity, missing evidence, confidence rationale and open questions.
+- **learning-events** — append-only ingest, extraction, review, correction and evaluation events.
+- **experiments** — links to the permanent experiment archive; do not duplicate or rewrite experiment results.
+- **snapshots** — portable, verifiable point-in-time knowledge projections with their input event/head references.
+- **model-artifacts** — optional embeddings, adapters, weights and checkpoints with format, version and reproducibility metadata.
+
+## 4. Minimum portable record envelope
+
+Every portable knowledge object must carry an envelope with:
+
+- `schema`: stable schema identifier.
+- `schema_version`: explicit version; unknown major versions fail closed.
+- `record_id`: stable globally unique identifier, never reused.
+- `record_type`: source, concept, claim, relation, evidence, uncertainty, learning_event, correction or snapshot.
+- `created_at` and optional `observed_at`: informational timestamps, not trusted time proofs.
+- `origin_node` and `producer`: declared origin and software identity/version; these are claims unless authenticated separately.
+- `content_digest`: digest of the exact canonical record bytes under a declared byte profile.
+- `provenance`: references to parent records, source digests, extraction method/version and relevant offsets.
+- `access`: classification and permitted audiences.
+- `retention`: retention class and deletion/expiry requirements.
+- `lifecycle`: current projection state plus the event that produced it.
+
+The byte profile must be specified and tested before signing or hashing records. Do not call it RFC 8785/JCS unless a conforming implementation and test vectors are added. A digest proves byte identity, not source authenticity or truth.
+
+## 5. Record-specific minimum fields
+
+### SourceMaterialRef
+- source ID, media type, byte length, digest algorithm and content digest;
+- origin URI or user-supplied provenance description, acquisition method and acquisition timestamp;
+- language when known, title when available, access classification and retention policy;
+- storage object reference, not an assumed local filesystem path.
+
+Raw content is stored once as an immutable content-addressed object when retention is permitted. Derived records reference its digest and exact byte/character range where the extraction format supports stable offsets. Do not embed a full article into every claim.
+
+### Concept
+- concept ID, preferred label, language, aliases, definition candidate and domain/scope;
+- supporting and contradicting evidence references;
+- lifecycle state and links to prior/successor concept versions.
+
+Concept labels and domain taxonomies are data, not hard-coded schema branches.
+
+### Claim
+- claim ID, normalized proposition representation, natural-language rendering, scope and qualifiers;
+- evidence references, counter-evidence references, status, uncertainty and evaluation method;
+- explicit distinction between source assertion, NCA inference and independently observed result.
+
+A claim without supporting evidence may be retained as a hypothesis or question, but must not be promoted to ACCEPTED merely because a model generated it.
+
+### Relation
+- relation ID, subject/object record IDs, relation type, direction and scope;
+- evidence and provenance references; lifecycle state.
+- Relation types are extensible values. Validation checks structural integrity without baking domain facts into code.
+
+### EvidenceRef
+- evidence ID, source/object digest, locator (byte range, page/paragraph, timestamp or structured path), excerpt digest if applicable;
+- evidence kind (source statement, direct observation, computation, test, human review, etc.);
+- collector/producer and method version; independence is UNKNOWN unless separately established.
+
+### Uncertainty
+- uncertainty ID, target record, uncertainty kind, reason, missing information and resolution criteria;
+- competing interpretations and evidence needed to discriminate them.
+- Numeric confidence is optional and must include calibration/method metadata; never treat an uncalibrated model score as probability of truth.
+
+### LearningEvent and Correction
+- event ID, event type, actor/worker, input digests, output record IDs, method/model version, parameters and evaluation outcome;
+- correction events identify the exact prior record/version, reason, replacement or retraction, supporting evidence and reviewer/authority.
+- Events are append-only. Corrections amend the active projection; they do not erase the original record.
+
+### KnowledgeSnapshot
+- snapshot ID, authoritative Anchor revision/event head, included record IDs/digests, excluded states/filter policy, schema versions and index-build metadata;
+- snapshot digest and optional signature; source objects remain separately addressable.
+- A snapshot is a reproducible view, not a substitute for event history.
+
+## 6. Archive tiers and storage placement
+
+Use a storage policy based on size, access frequency, sensitivity and durability:
+
+- **Hot metadata**: current record envelopes, heads and small active projections; served by the coordinator/transactional metadata service.
+- **Immutable object archive**: original source bytes, attachments, large evidence and model artifacts; content-addressed object storage with retention and access controls.
+- **Versioned review repository**: schemas, documentation, selected text knowledge bundles, experiment protocols and human-reviewed snapshots in GitHub/Gitee.
+- **Rebuildable indexes**: full-text, vector and graph indexes; rebuild from archived records and event history.
+- **Local worker cache**: bounded working set and explicitly pinned offline bundles; disposable and never authoritative.
+
+GitHub/Gitee are not the sole archive for large/high-volume binaries and are not the live coordinator. Object storage is not automatically a transaction coordinator. The coordinator commits authoritative references and state transitions under its atomicity contract.
+
+## 7. Classification, privacy and retention
+
+Every source and derived record inherits or explicitly narrows the source access classification. At minimum support PUBLIC, INTERNAL, PRIVATE and RESTRICTED, with policy-defined audience and export rules.
+
+- Do not mirror private user material into public GitHub/Gitee repositories.
+- Encrypt restricted objects in transit and at rest; keep encryption keys outside the archive package.
+- Record consent, purpose, retention deadline and deletion obligations where applicable.
+- Deduplication must not cause one user's deletion request to be ignored because another record references identical bytes. Use per-tenant access references or equivalent lifecycle controls.
+- Deletion must remove eligible content and replicas according to policy while preserving only legally permitted minimal tombstone/audit metadata. Immutability is not an excuse to retain personal content indefinitely.
+- Replication scope is policy-driven; not every node receives every object.
+
+## 8. Retrieval contract
+
+Retrieval returns records with provenance, state and uncertainty—not just unqualified text.
+
+A retrieval result should include:
+- record ID/type/version and lifecycle state;
+- relevance/ranking explanation or retrieval method version;
+- supporting and contradicting evidence references;
+- source digests and locators;
+- scope, uncertainty and unresolved conflict indicators;
+- snapshot/head revision from which the result was read.
+
+Default retrieval excludes REJECTED and RETRACTED records from active answers, labels DISPUTED records clearly, and may include SUPERSEDED records only as history or when explicitly requested. Retrieval must never silently turn a source statement into an NCA-verified fact.
+
+## 9. Deduplication, revision and conflict handling
+
+- Source-object deduplication uses exact content digest and declared digest algorithm; provenance records remain distinct even when bytes match.
+- Semantic similarity may suggest duplicate concepts/claims but cannot merge them automatically without a reviewable decision.
+- Conflicting claims coexist with explicit scope, evidence and conflict links until resolved.
+- A correction creates a new record/event and links to the prior version. No in-place historical rewrite.
+- Multiple workers may submit candidates offline. The coordinator assigns authoritative event order and resolves stale-head conflicts; workers do not independently rewrite the trusted knowledge head.
+- Preserve alternative interpretations where evidence does not decide between them.
+
+## 10. Export, import and recovery
+
+A portable knowledge export includes a manifest, schema versions, record envelopes, referenced object digests, event range/head, snapshot metadata and signatures where configured.
+
+Import must validate:
+- safe paths and no duplicate object paths or record IDs;
+- supported schema versions and exact required/allowed fields;
+- byte lengths and content digests for every object;
+- all referenced objects exist or are explicitly declared external/unavailable;
+- provenance references are structurally valid and do not create forbidden cycles;
+- event sequence/parent continuity and snapshot-to-head binding;
+- access and retention policy before copying or exposing data;
+- independently provisioned trust pins and a fresh authoritative head check.
+
+Import is not allowed to make an older or forked snapshot authoritative merely because its internal timestamp is newer. Missing objects, digest mismatch, unsupported major schema, duplicate IDs or stale/forked head must fail closed or enter an explicit quarantine workflow.
+
+## 11. Indexing and growth control
+
+Indexes are derived, versioned and rebuildable. Store the index engine/version, tokenizer/embedding model version, configuration, source head and build digest. An index result is not evidence that the underlying claim is true.
+
+Control growth with:
+- immutable object deduplication;
+- tiered retention and archival;
+- per-worker cache quotas, LRU/age eviction and explicit pinning;
+- index compaction/rebuild and stale-index detection;
+- selective replication and lazy fetch;
+- separate quotas for raw sources, derived artifacts, logs and model artifacts.
+
+Do not delete the only authoritative source object as a cache-eviction action.
+
+## 12. First implementation milestones
+
+1. Define strict versioned schemas for the common envelope and the eight core record types.
+2. Implement validators for exact fields, references, lifecycle states, access/retention metadata and digest syntax.
+3. Implement content-addressed object write/read plus portable manifest generation and verification.
+4. Implement append-only learning-event records and a deterministic knowledge snapshot projection.
+5. Add adversarial tests: duplicate IDs, missing references, digest mismatch, unsupported schema, tampered event order, stale snapshot, private-data export denial and correction-history preservation.
+6. Add retrieval over the validated snapshot with provenance and uncertainty in every result.
+7. Integrate a learning loop only after archive and retrieval semantics are testable.
+
+Use temporary directories only as disposable test fixtures. Do not create a local SQLite authority. No production cloud database, archive service, vector database or cross-machine synchronization is claimed until implemented and verified.
+
+## 13. Acceptance principle
+
+A knowledge base is acceptable only when NCA can answer: **what does it currently believe, why does it believe it, where did the evidence come from, what is uncertain or contradictory, what changed, and can another machine reconstruct the same view from the archive?**
