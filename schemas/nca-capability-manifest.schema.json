@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nca.dev/schemas/nca-capability-manifest.schema.json",
+  "title": "NCA Capability Manifest",
+  "description": "Versioned logical capability contract; it does not prescribe process or machine placement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "capability_id",
+    "capability_type",
+    "version",
+    "contract_version",
+    "title",
+    "description",
+    "inputs",
+    "outputs",
+    "execution",
+    "resources",
+    "security",
+    "runtime"
+  ],
+  "properties": {
+    "schema": {
+      "const": "NCA-CAPABILITY-MANIFEST"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "capability_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "maxLength": 120
+    },
+    "capability_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "contract_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "maxItems": 32
+    },
+    "inputs": {
+      "$ref": "#/$defs/ioContract"
+    },
+    "outputs": {
+      "$ref": "#/$defs/ioContract"
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "determinism",
+        "side_effects",
+        "retry_safety",
+        "default_timeout_ms"
+      ],
+      "properties": {
+        "determinism": {
+          "enum": [
+            "DETERMINISTIC",
+            "CONDITIONALLY_DETERMINISTIC",
+            "NONDETERMINISTIC"
+          ]
+        },
+        "side_effects": {
+          "enum": [
+            "PURE",
+            "READ_ONLY",
+            "IDEMPOTENT_WRITE",
+            "NON_IDEMPOTENT_WRITE"
+          ]
+        },
+        "retry_safety": {
+          "enum": [
+            "SAFE",
+            "SAFE_WITH_IDEMPOTENCY_KEY",
+            "UNSAFE"
+          ]
+        },
+        "default_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_memory_mb",
+        "max_parallelism"
+      ],
+      "properties": {
+        "max_memory_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "max_cpu_cores": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1024
+        },
+        "max_parallelism": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "requires_gpu": {
+          "type": "boolean"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_classification",
+        "network_access",
+        "filesystem_access"
+      ],
+      "properties": {
+        "data_classification": {
+          "enum": [
+            "PUBLIC",
+            "INTERNAL",
+            "PRIVATE",
+            "RESTRICTED"
+          ]
+        },
+        "network_access": {
+          "enum": [
+            "NONE",
+            "ALLOWLISTED",
+            "UNRESTRICTED"
+          ]
+        },
+        "filesystem_access": {
+          "enum": [
+            "NONE",
+            "READ_ONLY",
+            "READ_WRITE"
+          ]
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "version_range",
+        "entrypoint"
+      ],
+      "properties": {
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9+#.-]{0,31}$"
+        },
+        "version_range": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entrypoint": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$",
+          "maxLength": 240
+        },
+        "implementation_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ioContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_ref"
+      ],
+      "properties": {
+        "schema_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    }
+  }
+}
