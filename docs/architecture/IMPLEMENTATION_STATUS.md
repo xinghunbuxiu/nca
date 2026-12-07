@@ -57,6 +57,15 @@
 - Added `nca/evidence_provenance.py`, focused tests, and `docs/architecture/NCA_EVIDENCE_PROVENANCE_V0_1.md`: same declared roots and transitive derivation dependencies are grouped; cycles and dangling parents are rejected.
 - Distinct roots are labelled `DECLARED_SEPARATE_UNVERIFIED`, never "independent"; hidden shared data and undisclosed upstream dependencies are not detectable by this contract. The module is not yet wired into Learning Cycle adjudication.
 
+## Source-grounded article interpretation contract v0.1 (2026-12-08)
+
+- Added `nca/article_interpretation.py`: a replaceable `ArticleInterpreter` protocol plus typed concept, claim, relation, and exact source-span candidates.
+- Every candidate must cite span IDs whose offsets and text are revalidated against the immutable raw article. Claims and relations must reference known concepts; all outputs remain `CANDIDATE`.
+- Interpreter identity and version are checked against the returned result. No model provider, domain ontology, truth scorer, semantic parser, or automatic knowledge promotion is embedded in the core.
+- Added deterministic fake-adapter tests for valid interpretation, source tampering, dangling references, prohibited promotion, and adapter version mismatch. These tests validate the contract only; they do not demonstrate actual language understanding.
+- Added the new test module to the active GitHub Actions workflow.
+- Next: connect these candidates to existing evidence assessment/adjudication and append-only knowledge archive, then run a real, separately identified model adapter experiment on a held-out article. Keep model-generated interpretation distinct from verified knowledge.
+
 ## Article observation and structural learning status (2026-12-08)
 
 - Existing `nca/article_learning.py` accepts raw article Observations, performs heuristic sentence segmentation, preserves exact character offsets and source IDs, and discovers repeated surface substrings as CANDIDATE patterns.
