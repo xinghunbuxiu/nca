@@ -85,6 +85,13 @@ class BrainStateTests(unittest.TestCase):
         self.assertEqual(len(sink.events), 1)
         self.assertEqual(sink.events[0]["event_type"], "BRAIN_STATE_TRANSITION")
 
+    def test_invalid_transition_argument_types_rejected(self):
+        session = BrainSession("objective", ["criterion"])
+        with self.assertRaises(BrainStateError):
+            session.transition([], reason="bad target")
+        with self.assertRaisesRegex(BrainStateError, "evidence_refs must be an array"):
+            session.transition("OBSERVING", reason="bad refs", evidence_refs="not-an-array")
+
     def test_snapshot_is_detached(self):
         session = BrainSession("objective", ["criterion"])
         session.transition("OBSERVING", reason="input")
