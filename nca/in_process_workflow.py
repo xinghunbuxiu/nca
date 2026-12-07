@@ -63,9 +63,9 @@ class InProcessWorkflowExecutor:
         rows = list(tasks)
         order = validate_and_order(rows, self.dispatcher.registry)
         by_id = {row["task_id"]: row for row in rows}
-        base_inputs = {} if inputs is None else copy.deepcopy(inputs)
-        if not isinstance(base_inputs, dict):
+        if inputs is not None and not isinstance(inputs, dict):
             raise WorkflowError("inputs must be an object keyed by task_id")
+        base_inputs = {} if inputs is None else copy.deepcopy(inputs)
         unknown_inputs = set(base_inputs) - set(by_id)
         if unknown_inputs:
             raise WorkflowError("inputs contain unknown task IDs: " + ", ".join(sorted(unknown_inputs)))
@@ -73,9 +73,9 @@ class InProcessWorkflowExecutor:
             if not isinstance(payload, dict):
                 raise WorkflowError(f"input for task {task_id!r} must be an object")
 
-        rows_bindings = [] if bindings is None else copy.deepcopy(bindings)
-        if not isinstance(rows_bindings, list):
+        if bindings is not None and not isinstance(bindings, list):
             raise WorkflowError("bindings must be an array")
+        rows_bindings = [] if bindings is None else copy.deepcopy(bindings)
         by_target: dict[str, list[dict[str, Any]]] = {task_id: [] for task_id in by_id}
         occupied: set[tuple[str, str]] = set()
         for index, binding in enumerate(rows_bindings):
