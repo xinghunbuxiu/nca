@@ -1978,3 +1978,15 @@ Important: this is an architecture decision and documentation commit only. No cl
 - [ ] Integrate the NCA learning loop with the knowledge archive.
 
 This commit records the knowledge-base/archive design only. No production knowledge database, object archive, vector index, remote sync service or cross-machine recovery implementation is claimed.
+
+
+### Knowledge record schema v1 — structural contract added
+
+- [x] Added `schemas/knowledge/v1/knowledge-record.schema.json` using JSON Schema Draft 2020-12.
+- [x] Added strict top-level envelope fields and payload structures for source, concept, claim, relation, evidence, uncertainty, learning_event, correction and snapshot records.
+- [x] Clarified non-self-referential digest scope: SHA-256 covers the canonical UTF-8 record with `content_digest` omitted; signature coverage is a separate byte contract.
+- [ ] Validate the schema with an independent Draft 2020-12 validator and add positive/negative fixtures.
+- [ ] Implement canonical-byte serialization and digest verification; do not infer this capability from the schema alone.
+- [ ] Implement cross-record reference, event-order, lifecycle and access-policy validators.
+
+The schema is a first structural contract, not yet an executable archive implementation. Canonicalization, referential integrity, signatures, persistence and coordinator transactions remain unimplemented in this milestone.
