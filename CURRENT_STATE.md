@@ -2003,3 +2003,16 @@ The schema is a first structural contract, not yet an executable archive impleme
 - [ ] Add whole-archive validators for duplicate IDs, dangling references, cycles, event continuity, privacy policy and retention.
 
 Local isolated test result: 21 tests passed against the working-copy implementation. This is not GitHub CI evidence and does not establish full JSON Schema Draft 2020-12 conformance or production archive behavior.
+
+
+### Knowledge Base schema/validator CI evidence (exact commit)
+
+- [x] Expanded the Draft 2020-12 schema so all optional fields accepted by the Python validator are represented, with strict payload/locator field sets and unique-array constraints.
+- [x] Added `tests/test_knowledge_schema.py` using `jsonschema==4.25.1`; schema self-check and six tests passed.
+- [x] Added both knowledge test suites to the existing GitHub Actions Python job.
+- [x] Exact commit `7e1388bc072e8e3946a4613637afb10d707ccd70`, Push Run #47743827556 / workflow run #336: `test_knowledge_records.py` passed 20 tests; `test_knowledge_schema.py` passed 6 tests.
+- [x] In the same run, Node reference job passed; SEG-11 Python tests through monotonic-policy checkpoint passed.
+- [ ] Full workflow is not green: the final existing SEG-11 external monotonic anchor test failed in `test_concurrent_revocation_and_release_have_one_linearized_order` with `AttributeError: 'FakeAnchorService' object has no attribute 'decision_log'`. This is separate from the knowledge-base tests and remains preserved for follow-up.
+- [ ] Re-run the exact latest code head after any further validator/schema changes.
+
+The first CI attempt (#335) also exposed an indentation defect in the validator; that defect was corrected before #336. Keep both runs as development history. Do not report the whole workflow as passed.
