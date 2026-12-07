@@ -209,10 +209,12 @@
             ],
             "properties": {
               "title": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 1000
               },
               "language": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 35
               },
               "media_type": {
                 "type": "string",
@@ -231,6 +233,10 @@
               "acquisition_method": {
                 "type": "string",
                 "minLength": 1
+              },
+              "provenance_note": {
+                "type": "string",
+                "maxLength": 4000
               }
             }
           }
@@ -269,8 +275,10 @@
               "aliases": {
                 "type": "array",
                 "items": {
-                  "type": "string"
-                }
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
               },
               "definition": {
                 "type": "string"
@@ -282,7 +290,15 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
+              },
+              "successor_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reference"
+                },
+                "uniqueItems": true
               }
             }
           }
@@ -331,19 +347,30 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
               },
               "counter_evidence": {
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
               },
               "uncertainty_refs": {
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
+              },
+              "qualifiers": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "evaluation_method": {
+                "type": "string",
+                "maxLength": 200
               }
             }
           }
@@ -389,7 +416,8 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
               }
             }
           }
@@ -432,7 +460,33 @@
                 "$ref": "#/$defs/reference"
               },
               "locator": {
-                "type": "object"
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "byte_start": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "byte_end": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "paragraph": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "timestamp": {
+                    "$ref": "#/$defs/timestamp"
+                  },
+                  "structured_path": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
               },
               "excerpt_digest": {
                 "$ref": "#/$defs/digest"
@@ -446,6 +500,10 @@
                   "SUPPORTED",
                   "DISPROVEN"
                 ]
+              },
+              "method_version": {
+                "type": "string",
+                "maxLength": 200
               }
             }
           }
@@ -495,12 +553,44 @@
                 "type": "array",
                 "items": {
                   "type": "string"
-                }
+                },
+                "uniqueItems": true
               },
               "resolution_criteria": {
                 "type": "array",
                 "items": {
                   "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "competing_interpretations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "confidence": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "method"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "calibration_ref": {
+                    "$ref": "#/$defs/reference"
+                  }
                 }
               }
             }
@@ -546,13 +636,15 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/digest"
-                }
+                },
+                "uniqueItems": true
               },
               "output_refs": {
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
               },
               "method": {
                 "type": "string",
@@ -572,6 +664,12 @@
                   "INCONCLUSIVE",
                   "PENDING"
                 ]
+              },
+              "parameters_digest": {
+                "$ref": "#/$defs/digest"
+              },
+              "result_ref": {
+                "$ref": "#/$defs/reference"
               }
             }
           }
@@ -622,7 +720,12 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
+              },
+              "reviewer_ref": {
+                "type": "string",
+                "maxLength": 500
               }
             }
           }
@@ -663,7 +766,8 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/reference"
-                }
+                },
+                "uniqueItems": true
               },
               "filter_policy": {
                 "type": "string",
@@ -673,6 +777,27 @@
                 "type": "array",
                 "items": {
                   "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "index_build": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "engine": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "version": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "config_digest": {
+                    "$ref": "#/$defs/digest"
+                  },
+                  "source_head": {
+                    "$ref": "#/$defs/digest"
+                  }
                 }
               }
             }
