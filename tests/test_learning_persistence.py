@@ -53,6 +53,15 @@ class LearningPersistenceTests(unittest.TestCase):
         self.assertEqual(
             stored["ledger_event"]["payload"]["truth_status"], "NOT_ESTABLISHED"
         )
+        replay = persist_learning_cycle(
+            session_id="session-001", training_observations=self.training,
+            candidate_ledger=candidate_ledger, report=report,
+            archive=self.archive, event_ledger=self.event_ledger,
+        )
+        self.assertTrue(replay["idempotent_replay"])
+        self.assertEqual(replay["candidate_record_blob_digests"],
+                         stored["candidate_record_blob_digests"])
+        self.assertEqual(len(self.event_ledger.read_events()), 1)
 
     def test_archive_records_are_valid_and_linked(self):
         candidate_ledger, report = self._run()
