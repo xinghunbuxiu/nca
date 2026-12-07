@@ -175,7 +175,7 @@ class KnowledgeComparisonTests(unittest.TestCase):
             projected_records = []
             evidence_by_claim = {}
             for article, claim_id, concept_id, claim_text in zip(
-                articles, claim_ids, ["concept-old", "concept-new"],
+                articles, candidate_claim_ids, ["concept-old", "concept-new"],
                 ["A causes B under condition C.", "A does not cause B under condition C."],
             ):
                 span = ArticleEvidenceSpan.create(article, 0, len(article.content))
