@@ -1,0 +1,60 @@
+import hashlib, tempfile, unittest, warnings, zipfile
+from pathlib import Path
+from nca.knowledge_archive import KnowledgeArchive, KnowledgeArchiveError
+from nca.knowledge_records import seal_record
+
+def make_source_record(data,classification="INTERNAL"):
+ return {"schema":"NCA-KNOWLEDGE-RECORD","schema_version":"1.0.0","record_id":"source:archive-fixture","record_type":"source","created_at":"2026-12-07T10:00:00Z","origin_node":"worker:test","producer":{"name":"archive-test","version":"1"},"provenance":{"method":"test-upload"},"access":{"classification":classification},"retention":{"class":"STANDARD"},"lifecycle":{"state":"INGESTED"},"content_digest":"sha256:"+"0"*64,"payload":{"media_type":"text/plain","byte_length":len(data),"object_digest":"sha256:"+hashlib.sha256(data).hexdigest(),"acquisition_method":"test"}}
+
+class KnowledgeArchiveTests(unittest.TestCase):
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory(); self.root=Path(self.temp.name); self.archive=KnowledgeArchive(self.root/"store"); self.source_bytes=b"NCA archive source fixture"
+ def tearDown(self): self.temp.cleanup()
+ def build_export(self,dest):
+  od=self.archive.put_object(self.source_bytes); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes)))
+  return self.archive.export_zip([rd],[od],dest),rd,od
+ def test_object_put_is_deduplicated_and_verified(self):
+  a=self.archive.put_object(self.source_bytes); b=self.archive.put_object(self.source_bytes); self.assertEqual(a,b); self.assertEqual(self.archive.get_object(a),self.source_bytes)
+ def test_object_corruption_is_detected(self):
+  d=self.archive.put_object(self.source_bytes); (self.root/"store"/"objects"/"sha256"/d.split(":")[1]).write_bytes(b"tampered")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"digest mismatch"): self.archive.get_object(d)
+ def test_export_is_deterministic_and_verifiable(self):
+  a,_,_=self.build_export(self.root/"one.zip"); b,_,_=self.build_export(self.root/"two.zip")
+  self.assertEqual((self.root/"one.zip").read_bytes(),(self.root/"two.zip").read_bytes()); v=self.archive.verify_zip(self.root/"one.zip")
+  self.assertTrue(v["valid"]); self.assertEqual(v["record_count"],1); self.assertEqual(v["object_count"],1); self.assertEqual(a["archive_digest"],b["archive_digest"])
+ def test_export_fails_when_source_object_not_included(self):
+  self.archive.put_object(self.source_bytes); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes)))
+  with self.assertRaisesRegex(KnowledgeArchiveError,"missing from export"): self.archive.export_zip([rd],[],self.root/"missing.zip")
+ def test_archive_byte_tampering_is_detected(self):
+  self.build_export(self.root/"archive.zip"); data=bytearray((self.root/"archive.zip").read_bytes()); data[-20]^=1
+  with self.assertRaises(KnowledgeArchiveError): self.archive.verify_zip(bytes(data))
+ def test_duplicate_zip_member_rejected(self):
+  self.build_export(self.root/"base.zip")
+  with zipfile.ZipFile(self.root/"base.zip") as src: members=[(n,src.read(n)) for n in src.namelist()]
+  target=self.root/"duplicate.zip"
+  with warnings.catch_warnings():
+   warnings.simplefilter("ignore")
+   with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as out:
+    for n,d in members: out.writestr(n,d)
+    out.writestr(members[-1][0],members[-1][1])
+  with self.assertRaisesRegex(KnowledgeArchiveError,"duplicate ZIP member"): self.archive.verify_zip(target)
+ def test_path_traversal_member_rejected(self):
+  target=self.root/"bad.zip"
+  with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as out: out.writestr("export-manifest.json",b"{}"); out.writestr("../escape",b"x")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"unsafe archive path"): self.archive.verify_zip(target)
+ def test_record_blob_corruption_is_detected(self):
+  rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes))); h=rd.split(":")[1]
+  (self.root/"store"/"records"/"sha256"/(h+".json")).write_bytes(b"corrupt")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"blob digest mismatch"): self.archive.get_record(rd)
+ def test_restore_rebuilds_records_and_objects_on_another_root(self):
+  self.build_export(self.root/"portable.zip"); restored=KnowledgeArchive(self.root/"new-machine"); result=restored.restore_zip(self.root/"portable.zip")
+  self.assertEqual(result["restored_record_count"],1); self.assertEqual(result["restored_object_count"],1); self.assertEqual(restored.get_object(result["object_digests"][0]),self.source_bytes)
+  self.assertEqual(restored.get_record(result["record_blob_digests"][0])["record_id"],"source:archive-fixture")
+ def test_plaintext_export_denied_for_private_record(self):
+  od=self.archive.put_object(self.source_bytes); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes,"PRIVATE")))
+  with self.assertRaisesRegex(KnowledgeArchiveError,"plaintext export denied"): self.archive.export_zip([rd],[od],self.root/"private.zip")
+ def test_source_object_length_mismatch_denied(self):
+  oversized=self.source_bytes+b"extra"; od=self.archive.put_object(oversized); row=make_source_record(oversized); row["payload"]["byte_length"]=len(self.source_bytes); rd=self.archive.put_record(seal_record(row))
+  with self.assertRaisesRegex(KnowledgeArchiveError,"source object length mismatch"): self.archive.export_zip([rd],[od],self.root/"bad-length.zip")
+
+if __name__=="__main__": unittest.main()
