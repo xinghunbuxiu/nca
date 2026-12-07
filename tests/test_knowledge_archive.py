@@ -42,6 +42,9 @@ class KnowledgeArchiveTests(unittest.TestCase):
   target=self.root/"bad.zip"
   with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as out: out.writestr("export-manifest.json",b"{}"); out.writestr("../escape",b"x")
   with self.assertRaisesRegex(KnowledgeArchiveError,"unsafe archive path"): self.archive.verify_zip(target)
+ def test_unreferenced_object_export_is_denied(self):
+  referenced=self.archive.put_object(self.source_bytes); orphan=self.archive.put_object(b"unreferenced private object"); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes)))
+  with self.assertRaisesRegex(KnowledgeArchiveError,"unreferenced objects"): self.archive.export_zip([rd],[referenced,orphan],self.root/"orphan.zip")
  def test_record_blob_corruption_is_detected(self):
   rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes))); h=rd.split(":")[1]
   (self.root/"store"/"records"/"sha256"/(h+".json")).write_bytes(b"corrupt")
