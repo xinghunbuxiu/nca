@@ -1940,3 +1940,22 @@ Critical boundary: the new client and fake service do not constitute a deployed 
 - [ ] Define and test whether the remote service verifies witness receipt/archive evidence or only records identity and digest claims.
 
 Critical limitation: this is a client contract and in-memory test model only. The client does not upload or verify witness receipt/archive bytes. The service must independently validate ACTIVE status from its authoritative signed policy state; it must not trust client-supplied status. No production remote linearizability or evaluator-key release security is claimed.
+
+
+## NCA distributed knowledge / Cloud Node architecture (decision recorded; implementation pending)
+
+- [x] Recorded provider-neutral distributed architecture in `docs/NCA_DISTRIBUTED_KNOWLEDGE_CLOUD_NODE_ARCHITECTURE.md`.
+- [x] Explicitly rejected a local SQLite database as the authoritative NCA Anchor.
+- [x] Separated source materials, learning artifacts, cognitive state, model artifacts and operational evidence.
+- [x] Defined logical Local Worker, Knowledge Repository, Cloud Coordinator, Memory/Index and Agent Gateway roles.
+- [x] Defined portable JSON export layout, content-addressed immutable objects, append-only decisions/events, idempotency records, snapshots and independent trust pins.
+- [x] Defined cross-machine migration/recovery and bounded disposable local caches.
+- [x] Clarified GitHub/Gitee are versioned repository, review, replication and backup channels—not live transaction coordinators.
+- [ ] Specify versioned JSON schemas and exact canonical-byte rules; do not claim RFC 8785/JCS until implemented and conformance-tested.
+- [ ] Implement portable export/import validation and content-addressed object references.
+- [ ] Define and test coordinator/storage-adapter atomicity, consistency, crash recovery and multi-client concurrency.
+- [ ] Select and verify a cloud provider only after its current documented capabilities satisfy the coordinator contract.
+- [ ] Deploy a real remote coordinator and verify cross-machine recovery.
+- [ ] Define and implement NCA Brain API integration with git-evo-agent.
+
+Important: this is an architecture decision and documentation commit only. No cloud Anchor, distributed training cluster, remote transaction service or complete NCA Brain is claimed as deployed.
