@@ -88,6 +88,8 @@ def _nonnegative_integer(value: Any, path: str, *, minimum: int = 0) -> None:
 def _object_refs(value: Any, path: str) -> None:
     if not isinstance(value, list):
         _fail(path, "must be an array")
+    if len(value) > 100_000:
+        _fail(path, "must contain at most 100000 references")
     seen = set()
     for index, item in enumerate(value):
         ref_path = f"{path}[{index}]"
@@ -107,6 +109,8 @@ def _object_refs(value: Any, path: str) -> None:
 def _event_refs(value: Any, path: str) -> None:
     if not isinstance(value, list):
         _fail(path, "must be an array")
+    if len(value) > 100_000:
+        _fail(path, "must contain at most 100000 references")
     seen = set()
     for index, item in enumerate(value):
         ref_path = f"{path}[{index}]"
@@ -129,7 +133,8 @@ def validate_execution_envelope(value: Any) -> dict:
 
     for field in ("execution_id", "trace_id"):
         _identifier(row[field], field)
-    if not isinstance(row["capability_id"], str) or not CAPABILITY_ID_RE.fullmatch(row["capability_id"]):
+    if (not isinstance(row["capability_id"], str) or len(row["capability_id"]) > 120
+            or not CAPABILITY_ID_RE.fullmatch(row["capability_id"])):
         _fail("capability_id", "invalid capability identifier")
     for field in ("capability_version", "contract_version"):
         if not isinstance(row[field], str) or not SEMVER_RE.fullmatch(row[field]):
