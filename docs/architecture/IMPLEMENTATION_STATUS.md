@@ -30,7 +30,7 @@
 
 - Added `nca/in_process_dispatcher.py`, `tests/test_in_process_dispatcher.py`, and `docs/architecture/NCA_IN_PROCESS_DISPATCHER_V0_1.md`.
 - Added the dispatcher test command to the Python CI job.
-- Implementation is committed; CI for this increment is pending. No local checkout was available, so no local test result is claimed.
+- Initial Run #399 exposed one test expectation mismatch: an unregistered exact version correctly raises `CapabilityNotFound`, while the test expected `HandlerNotFound`. The test was corrected in commit `4dad56d`; rerun CI is pending. No local checkout was available, so no local test result is claimed.
 - Default object storage is ephemeral in-memory only. No schema-ref resolution, durable execution ledger integration, DAG input mapping, hard timeout, sandbox, process Worker, or remote execution is claimed.
 
 ## Validation status
