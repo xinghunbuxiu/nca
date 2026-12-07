@@ -152,6 +152,9 @@ def project_article_interpretation(
             producer_version=interpretation.interpreter_version,
             source_ref=source_ref,
         )
+        claim["provenance"]["parents"] = [
+            _ref(concepts_by_id[key]) for key in candidate.concept_ids
+        ]
         claim["payload"] = {
             "proposition": candidate.text,
             "claim_kind": "SOURCE_ASSERTION",
