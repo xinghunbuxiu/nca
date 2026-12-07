@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +70,13 @@ def validate_event(event: Any, *, expected_sequence: int,
         )
     if event["previous_event_digest"] != expected_previous:
         raise LearningLedgerError("previous event digest does not match ledger head")
+    timestamp = event["occurred_at"]
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise LearningLedgerError("occurred_at must be an ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise LearningLedgerError("occurred_at must include a timezone offset")
     if not isinstance(event["payload"], dict):
         raise LearningLedgerError("payload must be an object")
     expected = event_digest(event)
@@ -80,8 +88,12 @@ def validate_event(event: Any, *, expected_sequence: int,
 def validate_event_chain(events: list[dict]) -> dict:
     previous = GENESIS
     operations = {}
+    event_ids = set()
     for index, event in enumerate(events, start=1):
         validate_event(event, expected_sequence=index, expected_previous=previous)
+        if event["event_id"] in event_ids:
+            raise LearningLedgerError(f"duplicate event_id: {event['event_id']}")
+        event_ids.add(event["event_id"])
         operation = event["operation_id"]
         if operation in operations:
             raise LearningLedgerError(f"duplicate operation_id: {operation}")
