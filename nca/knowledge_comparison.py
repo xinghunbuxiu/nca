@@ -261,5 +261,6 @@ def compare_claims_and_propose_revision(
         "validation": validation,
         "revision_proposal": "DISPUTE" if correction_record else "NONE",
         "old_claim_lifecycle_unchanged": True,
+        "distinct_sources_are_proven_independent": False,
         "truth_assessment_performed": False,
     }
