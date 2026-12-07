@@ -53,8 +53,9 @@
 - Added `nca/learning_persistence.py` and `tests/test_learning_persistence.py`: raw observations are stored as content-addressed objects/source records; each candidate's full revision history is stored in a validated claim record; a learning_event record links source and candidate claims; an append-only ledger event records archive digests and snapshot digest.
 - Added replay-based recovery with global revision event ordering and consistency checks. Persistence retries with the same session ID and identical source/snapshot digests return the original records; changed content under the same session ID is rejected.
 - Added `docs/architecture/NCA_LEARNING_PERSISTENCE_V0_1.md`. The archive and JSONL ledger remain separate local reference stores, not a distributed atomic transaction or cloud anchor.
-- Added `tests/test_learning_persistence.py` to CI. Run triggered by commit `c0fbcc8` predates the persistence test step; run triggered by commit `069df0b` also predates the workflow edit. A later run must confirm the persistence step before it is marked CI-verified.
-- Provenance-root grouping and independence-aware evidence adjudication are not yet implemented.
+- Added `tests/test_learning_persistence.py` to CI. Run #429 exposed a test fixture mismatch in the negative case; the fixture was corrected. Run #432 confirms the Learning Cycle, persistence/recovery, and evidence provenance focused steps all pass; overall Python job final status is still being checked.
+- Added `nca/evidence_provenance.py`, focused tests, and `docs/architecture/NCA_EVIDENCE_PROVENANCE_V0_1.md`: same declared roots and transitive derivation dependencies are grouped; cycles and dangling parents are rejected.
+- Distinct roots are labelled `DECLARED_SEPARATE_UNVERIFIED`, never "independent"; hidden shared data and undisclosed upstream dependencies are not detectable by this contract. The module is not yet wired into Learning Cycle adjudication.
 
 ## Validation status
 
@@ -81,7 +82,8 @@
 - [x] Bounded Learning Cycle v0.1 experiment harness (finite numeric grammar only; focused tests passed in CI run #421).
 - [x] Learning persistence bridge v0.1 implementation and focused recovery/idempotency tests (CI confirmation pending).
 - [x] Learning Cycle candidate revision persistence and restore through KnowledgeArchive plus append-only ledger linkage (local single-writer reference adapters; cross-store atomicity pending).
-- [ ] Provenance-aware evidence independence and adjudication contract.
+- [x] Evidence provenance lineage grouping v0.1 (declaration-based only; not a proof of independence and not yet integrated into claim adjudication).
+- [ ] Evidence records and provenance-aware adjudication integrated into Learning Cycle.
 - [ ] Benchmark harness and first B0/B1 measurements.
 - [ ] Local Worker process adapter.
 - [ ] Remote Worker protocol.
