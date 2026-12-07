@@ -98,9 +98,9 @@ def validate_manifest(value: Any) -> dict:
     if row["schema_version"] != SCHEMA_VERSION:
         _fail("schema_version", f"unsupported version: {row['schema_version']!r}")
 
-    for field in ("capability_id", "capability_type"):
+    for field, maximum in (("capability_id", 120), ("capability_type", 80)):
         text = row[field]
-        if not isinstance(text, str) or len(text) > 120 or not ID_RE.fullmatch(text):
+        if not isinstance(text, str) or len(text) > maximum or not ID_RE.fullmatch(text):
             _fail(field, "must be a lowercase capability identifier")
     for field in ("version", "contract_version"):
         text = row[field]
@@ -156,8 +156,9 @@ def validate_manifest(value: Any) -> dict:
     if not re.fullmatch(r"[a-z][a-z0-9+#.-]{0,31}", runtime["language"]):
         _fail("runtime.language", "invalid language identifier")
     _string(runtime["version_range"], "runtime.version_range", maximum=100)
-    if not isinstance(runtime["entrypoint"], str) or not ENTRYPOINT_RE.fullmatch(runtime["entrypoint"]):
-        _fail("runtime.entrypoint", "must use module.path:callable syntax")
+    if (not isinstance(runtime["entrypoint"], str) or len(runtime["entrypoint"]) > 240
+            or not ENTRYPOINT_RE.fullmatch(runtime["entrypoint"])):
+        _fail("runtime.entrypoint", "must use module.path:callable syntax (max 240 characters)")
     if "implementation_digest" in runtime and (
         not isinstance(runtime["implementation_digest"], str)
         or not DIGEST_RE.fullmatch(runtime["implementation_digest"])
