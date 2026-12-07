@@ -19,6 +19,8 @@ proof of truth.
 
 ## Recovery
 
+The focused test suite also verifies that a source record cannot be restored as a candidate claim.
+
 `restore_candidate_ledger()` loads the candidate claim records, restores the
 CandidateRevisionLedger from the archived event stream, and compares the
 replayed revision history against each archived projection. It preserves
