@@ -189,7 +189,9 @@ def _validate_payload(k: str,p: dict) -> None:
  elif k=="uncertainty":
   _ref(p["target_ref"],path+".target_ref"); _enum(p["uncertainty_kind"],path+".uncertainty_kind",{"AMBIGUITY","INSUFFICIENT_EVIDENCE","CONFLICT","SCOPE_UNCLEAR","SOURCE_QUALITY","OTHER"}); _str(p["reason"],path+".reason",True,5000)
   for key in ("missing_information","resolution_criteria","competing_interpretations"):
-   if key in p and (not isinstance(p[key],list) or any(not isinstance(x,str) for x in p[key])): _fail(path+"."+key,"must be an array of strings")
+   if key in p:
+   if not isinstance(p[key],list) or any(not isinstance(x,str) for x in p[key]): _fail(path+"."+key,"must be an array of strings")
+   if len(p[key])!=len(set(p[key])): _fail(path+"."+key,"duplicate values are not allowed")
   if "confidence" in p:
    c=_obj(p["confidence"],path+".confidence",{"value","method"},{"value","method","calibration_ref"})
    if isinstance(c["value"],bool) or not isinstance(c["value"],(int,float)) or not 0<=c["value"]<=1: _fail(path+".confidence.value","must be a number in [0,1]")
