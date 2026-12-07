@@ -26,6 +26,13 @@
 - [x] Added DAG tests to the CI workflow.
 - [x] Documented Capability Registry and dependency graph performance/limitations.
 
+## Latest dispatcher increment (2026-12-07)
+
+- Added `nca/in_process_dispatcher.py`, `tests/test_in_process_dispatcher.py`, and `docs/architecture/NCA_IN_PROCESS_DISPATCHER_V0_1.md`.
+- Added the dispatcher test command to the Python CI job.
+- Implementation is committed; CI for this increment is pending. No local checkout was available, so no local test result is claimed.
+- Default object storage is ephemeral in-memory only. No schema-ref resolution, durable execution ledger integration, DAG input mapping, hard timeout, sandbox, process Worker, or remote execution is claimed.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
@@ -37,7 +44,7 @@
 - The learning-event ledger tests were not included in that run.
 - Workflow run #383 (ID `47778533610`) exposed a ledger validation-order mismatch. Commit `59839ae` corrected it.
 - Workflow run #392 (ID `47779062559`) subsequently passed all NCA-specific steps: JCS golden vectors; knowledge record tests; knowledge Schema tests; archive tests; learning-event ledger tests; Capability contract tests; Capability Registry lifecycle/concurrency tests; Capability DAG tests; Capability JSON Schema validation; Execution Trace tests; and Execution Envelope JSON Schema validation.
-- At last check, the overall #392 workflow was still running through the separate legacy SEG-11 P1 adversarial and witness test steps. Node reference job had passed. Therefore the NCA-specific steps above are confirmed green, but the entire workflow is not yet reported green.
+- Run #393 (ID `47779141003`) completed with Node reference job passed. All NCA-specific steps and the legacy SEG-11 steps before external monotonic anchor passed; the final `test_concurrent_revocation_and_release_have_one_linearized_order` test failed with `AttributeError: FakeAnchorService has no attribute decision_log`. This is a separate existing SEG-11 test-fixture failure, not an NCA dispatcher failure. The dispatcher CI result is pending in the newly triggered run.
 - No local checkout was available in this execution context; no local test result is claimed.
 
 ## Not implemented yet
@@ -47,7 +54,7 @@
 - [ ] Persistent execution trace/event linkage and parent-child lineage (envelope references are defined; ledger integration and queryable lineage are not implemented).
 - [x] Capability dependency graph and DAG cycle validation (structural compiler; execution scheduler pending).
 - [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
-- [ ] In-process registry/dispatcher.
+- [x] In-process dispatcher v0.1 (explicit handler injection, exact-version ACTIVE gate, JSON-object I/O, content-addressed references, validated success/failure envelopes, per-version concurrency limit; ephemeral default store only).
 - [ ] Benchmark harness and first B0/B1 measurements.
 - [ ] Local Worker process adapter.
 - [ ] Remote Worker protocol.
