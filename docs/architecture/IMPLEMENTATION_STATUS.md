@@ -45,6 +45,13 @@
 - Run #400 confirmed all 10 Dispatcher tests passed. The overall workflow still failed in the separate legacy SEG-11 signed external monotonic anchor protocol test. No local checkout was available, so no local test result is claimed.
 - Default object storage is ephemeral in-memory only. No schema-ref resolution, durable execution ledger integration, DAG input mapping, hard timeout, sandbox, process Worker, or remote execution is claimed.
 
+## Bounded Learning Cycle v0.1 increment (2026-12-07)
+
+- Existing `nca/learning_cycle.py` and `tests/test_learning_cycle.py` implement a finite numeric-rule experiment: structured observations, modulo/threshold candidate induction, discriminating probes, explicit environment execution, and append-only candidate revisions.
+- Added `docs/architecture/NCA_LEARNING_CYCLE_V0_1.md` to document the real scope and non-goals. This is not open-domain article learning and does not prove candidate truth.
+- Added the focused Learning Cycle test command to `.github/workflows/segmentation11-jcs.yml` (commit `d8768b2`). The workflow run triggered by that commit must be checked before claiming CI success.
+- Candidate revision snapshot/restore exists, but automatic persistence into KnowledgeArchive and AppendOnlyLearningLedger is not integrated. Provenance-root grouping and independence-aware evidence adjudication are not yet implemented.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
@@ -65,8 +72,11 @@
 - [x] Execution Envelope schema and validator (v0.1 reference implementation; CI pending).
 - [ ] Persistent execution trace/event linkage and parent-child lineage (envelope references are defined; ledger integration and queryable lineage are not implemented).
 - [x] Capability dependency graph and DAG cycle validation (structural compiler; execution scheduler pending).
-- [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
+- [x] Brain cognitive state controller v0.1 with bounded execution cycles and append-before-mutate event sink (no autonomous hypothesis/evidence policy).
 - [x] In-process dispatcher v0.1 (explicit handler injection, exact-version ACTIVE gate, JSON-object I/O, content-addressed references, validated success/failure envelopes, per-version concurrency limit; ephemeral default store only).
+- [x] Bounded Learning Cycle v0.1 experiment harness (finite numeric grammar only; CI validation pending).
+- [ ] Learning Cycle snapshot persistence into KnowledgeArchive and AppendOnlyLearningLedger.
+- [ ] Provenance-aware evidence independence and adjudication contract.
 - [ ] Benchmark harness and first B0/B1 measurements.
 - [ ] Local Worker process adapter.
 - [ ] Remote Worker protocol.
