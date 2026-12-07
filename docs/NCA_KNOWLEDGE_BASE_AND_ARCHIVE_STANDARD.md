@@ -222,3 +222,28 @@ The current Python reference implementation uses the provisional profile identif
 - The complete record, including `content_digest`, is serialized separately when a future signature profile is defined.
 
 This is a deterministic Python reference profile with a pinned fixture digest, **not yet a cross-language canonicalization standard**. Floating-point number formatting and cross-runtime equivalence still require explicit conformance vectors and review. Do not use this profile for cross-language signatures, trust decisions or irreversible distributed identifiers until those tests exist. The current digest detects accidental or deliberate byte-level changes only when the expected digest is trusted; it does not authenticate the source or prove truth.
+
+
+## 16. First local archive adapter implementation
+
+The repository now includes `nca/knowledge_archive.py` as a local reference adapter:
+
+- Raw objects are stored under content-addressed SHA-256 paths and verified on every read.
+- Knowledge records are validated, serialized and stored as immutable record blobs.
+- Deterministic ZIP export uses ZIP_STORED, a fixed member timestamp, sorted member order and a canonical manifest.
+- Verification rejects duplicate ZIP members, path traversal, symlink members, unexpected compression, missing/unexpected members, record/object digest mismatch, duplicate record IDs, source-object omission and source byte-length mismatch.
+- Restore verifies the complete package before writing immutable objects and records into a new local archive root.
+- Plaintext export is denied for PRIVATE and RESTRICTED records. An encrypted private-export format is not implemented.
+
+This adapter is intentionally not the production storage layer. It has no cross-process transaction coordinator, no distributed CAS, no remote sync, no encryption-at-rest, no retention/deletion orchestration and no multi-tenant authorization. Its filesystem root is a local reference/test adapter only. Do not treat successful ZIP verification as authenticity: the manifest is not signed and an attacker able to replace both data and manifest can recompute hashes. A future signed export must use independently provisioned trust pins and a separately reviewed signature profile.
+
+### Archive adapter CI evidence
+
+On exact commit `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`, Push Run #47744614441 / workflow run #340:
+- knowledge record tests: 20 passed;
+- Draft 2020-12 schema tests: 6 passed;
+- archive export/recovery tests: 11 passed;
+- Node reference job: passed;
+- the full Python job still failed only at the separate SEG-11 external monotonic anchor test `test_concurrent_revocation_and_release_have_one_linearized_order`, which raised `AttributeError: FakeAnchorService has no attribute decision_log`.
+
+The archive suite's 11 passing tests cover deduplication, object/record tampering, deterministic export, missing source objects, duplicate ZIP members, path traversal, cross-root restore, private plaintext-export denial and source byte-length mismatch.
