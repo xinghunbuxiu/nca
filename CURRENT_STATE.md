@@ -2016,3 +2016,20 @@ Local isolated test result: 21 tests passed against the working-copy implementat
 - [ ] Re-run the exact latest code head after any further validator/schema changes.
 
 The first CI attempt (#335) also exposed an indentation defect in the validator; that defect was corrected before #336. Keep both runs as development history. Do not report the whole workflow as passed.
+
+
+### Knowledge archive adapter — local reference implementation
+
+- [x] Added `nca/knowledge_archive.py`: immutable SHA-256 object storage and immutable record blobs.
+- [x] Added deterministic ZIP export with a canonical manifest, fixed timestamps, sorted members and ZIP_STORED entries.
+- [x] Added fail-closed archive verification for duplicate entries, unsafe paths, symlinks, unexpected members, record/object digests, duplicate record IDs and source object/length binding.
+- [x] Added verified restore into a second local archive root to exercise cross-machine portability semantics.
+- [x] Denied plaintext export for PRIVATE and RESTRICTED records; encrypted export remains unimplemented.
+- [x] Added 11 archive tests; exact CI run #340 passed all 11.
+- [x] Exact CI run #340 also passed 20 knowledge-record tests and 6 JSON Schema Draft 2020-12 tests.
+- [ ] Add signed export manifests with independently provisioned trust pins.
+- [ ] Add whole-archive cross-record reference, duplicate-ID, event-chain and lifecycle validators.
+- [ ] Add retention/deletion policy enforcement, encryption and tenant-aware authorization.
+- [ ] Replace local reference adapter with a remote object-store adapter plus a transactional coordinator; no production remote storage is claimed.
+
+Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #340 is overall red because of the separate SEG-11 `FakeAnchorService.decision_log` failure; all three knowledge-base test steps passed. Local filesystem storage remains a disposable adapter, not an authoritative Anchor.
