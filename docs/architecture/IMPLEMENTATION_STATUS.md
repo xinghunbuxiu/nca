@@ -29,7 +29,7 @@
 ## Latest workflow executor increment (2026-12-07)
 
 - Added `nca/in_process_workflow.py`, `tests/test_in_process_workflow.py`, and `docs/architecture/NCA_IN_PROCESS_WORKFLOW_V0_1.md`.
-- Added the workflow executor test command to CI. Commit `a862d28` triggers the current validation run; result pending.
+- Added the workflow executor test command to CI. Run #407 (ID `47804691388`) confirms the Workflow Executor test step passed. Node reference passed. The Python job still fails only at the separate SEG-11 external monotonic anchor test because its `FakeAnchorService` fixture lacks `decision_log`; all NCA steps, including Dispatcher and Workflow Executor, completed before that failure.
 - Workflow execution is serial and fail-fast. Explicit direct-dependency output-to-input bindings are required. No retries, parallel execution, durable resume, remote workers, or Brain feedback loop are claimed.
 
 ## Latest dispatcher increment (2026-12-07)
