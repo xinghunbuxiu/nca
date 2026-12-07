@@ -57,6 +57,15 @@
 - Added `nca/evidence_provenance.py`, focused tests, and `docs/architecture/NCA_EVIDENCE_PROVENANCE_V0_1.md`: same declared roots and transitive derivation dependencies are grouped; cycles and dangling parents are rejected.
 - Distinct roots are labelled `DECLARED_SEPARATE_UNVERIFIED`, never "independent"; hidden shared data and undisclosed upstream dependencies are not detectable by this contract. The module is not yet wired into Learning Cycle adjudication.
 
+## Evidence assessment and claim adjudication v0.1 increment (2026-12-07)
+
+- Added `nca/claim_adjudication.py` with explicit injected evidence evaluators and adjudication policies.
+- Every evidence item must receive exactly one validated assessment. The adjudicator must return one of ACCEPTED / REJECTED / UNCERTAIN / NEEDS_MORE_EVIDENCE with rationale and valid evidence references.
+- Provenance grouping is passed into the adjudication policy; same-root and declared-derivation evidence is grouped, while distinct groups remain unverified rather than proven independent.
+- Added deterministic fake-evaluator tests and documentation. This is an orchestration/validation contract, not an autonomous AI evaluator or truth oracle.
+- v0.1 currently returns a validated decision projection; persistence to KnowledgeArchive and append-only ledger, and explicit Brain transition integration, remain unimplemented.
+- CI test step added; run result pending.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
