@@ -113,19 +113,16 @@ class WorkflowExecutorTests(unittest.TestCase):
         with self.assertRaisesRegex(WorkflowError, "unknown task IDs"):
             self.executor.run(self.tasks(), inputs={"missing": {}})
 
-    def test_missing_source_path_rejected_before_downstream_call(self):
+    def test_missing_source_path_is_reported_as_workflow_error(self):
         tasks = [
             {"task_id": "read", "capability_id": "text.read", "version": "1.0.0"},
             {"task_id": "clean", "capability_id": "text.clean", "version": "1.0.0",
              "depends_on": ["read"]},
         ]
-        result = self.executor.run(tasks, inputs={"read": {"source": "hello"}},
-                                   bindings=[{"from_task": "read", "from_path": ["absent"],
-                                              "to_task": "clean", "to_field": "text"}])
-        # Mapping errors are configuration errors and must not be disguised as handler failures.
-        self.assertEqual(result.executions["read"].envelope["status"], "SUCCEEDED")
-        # The source-path error occurs before clean dispatch; it propagates to the caller.
-        # This case is asserted separately by the exception context below.
+        with self.assertRaisesRegex(WorkflowError, "source output path"):
+            self.executor.run(tasks, inputs={"read": {"source": "hello"}},
+                              bindings=[{"from_task": "read", "from_path": ["absent"],
+                                         "to_task": "clean", "to_field": "text"}])
 
     def test_invalid_container_types_rejected(self):
         with self.assertRaises(WorkflowError):
