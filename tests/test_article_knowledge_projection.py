@@ -73,6 +73,9 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
             self.assertEqual(len(by_type["evidence"]), 3)
             self.assertEqual(len(by_type["concept"]), 2)
             self.assertEqual(len(by_type["claim"]), 1)
+            self.assertEqual(
+                len(by_type["claim"][0]["provenance"]["parents"]), 2
+            )
             self.assertEqual(len(by_type["relation"]), 1)
             self.assertEqual(len(by_type["learning_event"]), 1)
             self.assertTrue(all(row["lifecycle"]["state"] != "ACCEPTED" for row in stored))
