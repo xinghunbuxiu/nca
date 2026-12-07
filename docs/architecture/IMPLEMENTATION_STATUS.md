@@ -57,6 +57,15 @@
 - Added `nca/evidence_provenance.py`, focused tests, and `docs/architecture/NCA_EVIDENCE_PROVENANCE_V0_1.md`: same declared roots and transitive derivation dependencies are grouped; cycles and dangling parents are rejected.
 - Distinct roots are labelled `DECLARED_SEPARATE_UNVERIFIED`, never "independent"; hidden shared data and undisclosed upstream dependencies are not detectable by this contract. The module is not yet wired into Learning Cycle adjudication.
 
+## Article observation and structural learning status (2026-12-08)
+
+- Existing `nca/article_learning.py` accepts raw article Observations, performs heuristic sentence segmentation, preserves exact character offsets and source IDs, and discovers repeated surface substrings as CANDIDATE patterns.
+- Existing `nca/article_context.py` groups those occurrences by exact left/right character context and computes append-only context deltas.
+- These components establish traceable article ingestion and structural observation only. They do not tokenize reliably, infer word meaning, extract semantic concepts or claims, resolve coreference, detect argument structure, assess truth, or revise semantic knowledge.
+- The tests existed but were absent from the active GitHub Actions workflow. Added dedicated CI steps for `test_article_learning.py` and `test_article_context.py`.
+- Next core objective: build a bounded, replaceable semantic interpretation adapter and a complete article-to-knowledge experiment. Keep raw text and source spans immutable; treat extracted concepts/claims as candidates; require evidence-linked evaluation and explicit revision. Do not reuse the hard-coded sentence templates in `nca/facts.py` as a general article understanding solution.
+- No claim of general natural-language understanding or autonomous article learning is made.
+
 ## Evidence assessment and claim adjudication v0.1 increment (2026-12-07)
 
 - Added `nca/claim_adjudication.py` with explicit injected evidence evaluators and adjudication policies.
