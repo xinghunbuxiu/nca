@@ -8,6 +8,7 @@ distributed transaction; operation IDs make ledger retries idempotent.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -98,7 +99,36 @@ def persist_learning_cycle(*, session_id: str, training_observations: Iterable[O
     }
     raw_bytes = json.dumps(observation_payload, ensure_ascii=False, sort_keys=True,
                            separators=(",", ":"), allow_nan=False).encode("utf-8")
-    source_object_digest = archive.put_object(raw_bytes)
+    snapshot_bytes = json.dumps(snapshot, ensure_ascii=False, sort_keys=True,
+                                separators=(",", ":"), allow_nan=False).encode("utf-8")
+    candidate_snapshot_digest = "sha256:" + hashlib.sha256(snapshot_bytes).hexdigest()
+    operation_id = f"learning-cycle:{session_id}"
+    existing = next((item for item in event_ledger.read_events()
+                     if item["operation_id"] == operation_id), None)
+    source_object_digest = "sha256:" + hashlib.sha256(raw_bytes).hexdigest()
+    if existing is not None:
+        prior = existing["payload"]
+        if (prior.get("session_id") != session_id
+                or prior.get("source_object_digest") != source_object_digest
+                or prior.get("candidate_snapshot_digest") != candidate_snapshot_digest):
+            raise LearningPersistenceError("session_id already exists with different learning content")
+        source_blob = prior["source_record_blob_digest"]
+        candidate_blobs = prior["candidate_record_blob_digests"]
+        event_blob = prior["learning_event_record_blob_digest"]
+        return {
+            "session_id": session_id,
+            "source_object_digest": source_object_digest,
+            "source_record": archive.get_record(source_blob),
+            "source_record_blob_digest": source_blob,
+            "candidate_records": [archive.get_record(item) for item in candidate_blobs],
+            "candidate_record_blob_digests": candidate_blobs,
+            "learning_event_record": archive.get_record(event_blob),
+            "learning_event_record_blob_digest": event_blob,
+            "ledger_event": existing,
+            "idempotent_replay": True,
+        }
+
+    archive.put_object(raw_bytes)
     source_record = _record(
         record_id=f"source:{session_id}", record_type="source",
         origin_node=origin_node,
@@ -170,7 +200,7 @@ def persist_learning_cycle(*, session_id: str, training_observations: Iterable[O
 
     occurred_at = _now()
     ledger_event = event_ledger.append(
-        operation_id=f"learning-cycle:{session_id}",
+        operation_id=operation_id,
         event_id=f"learning-cycle-event:{session_id}",
         event_type="LEARNING_CYCLE_PERSISTED",
         occurred_at=occurred_at,
@@ -181,10 +211,7 @@ def persist_learning_cycle(*, session_id: str, training_observations: Iterable[O
             "source_record_blob_digest": source_blob_digest,
             "candidate_record_blob_digests": claim_blobs,
             "learning_event_record_blob_digest": event_blob_digest,
-            "candidate_snapshot_digest": "sha256:" + __import__("hashlib").sha256(
-                json.dumps(snapshot, ensure_ascii=False, sort_keys=True,
-                           separators=(",", ":"), allow_nan=False).encode("utf-8")
-            ).hexdigest(),
+            "candidate_snapshot_digest": candidate_snapshot_digest,
             "truth_status": "NOT_ESTABLISHED",
         },
     )
