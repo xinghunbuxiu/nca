@@ -69,6 +69,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_article_context.py" -v
       - name: Run NCA source-grounded article interpretation tests
         run: python -m unittest discover -s tests -p "test_article_interpretation.py" -v
+      - name: Run NCA article-to-knowledge archive projection tests
+        run: python -m unittest discover -s tests -p "test_article_knowledge_projection.py" -v
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
