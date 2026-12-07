@@ -69,6 +69,21 @@ class LearningEventLedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(LearningLedgerError, "previous event digest"):
             validate_event_chain([first, second])
 
+    def test_timestamp_requires_timezone_aware_iso8601(self):
+        event = self.append_one()
+        event["occurred_at"] = "2026-12-07T12:00:00"
+        event = seal_event(event)
+        with self.assertRaisesRegex(LearningLedgerError, "timezone offset"):
+            validate_event_chain([event])
+
+    def test_duplicate_event_id_is_rejected(self):
+        first = self.append_one()
+        duplicate = dict(first, operation_id="op:2", sequence=2,
+                         previous_event_digest=first["event_digest"])
+        duplicate = seal_event(duplicate)
+        with self.assertRaisesRegex(LearningLedgerError, "duplicate event_id"):
+            validate_event_chain([first, duplicate])
+
     def test_duplicate_operation_id_in_chain_is_rejected(self):
         first = self.append_one()
         duplicate = dict(first, sequence=2, previous_event_digest=first["event_digest"])
