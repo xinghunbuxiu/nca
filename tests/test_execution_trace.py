@@ -5,7 +5,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from nca.execution_trace import (
-    ExecutionEnvelopeError, validate_execution_envelope,
+    ExecutionEnvelopeError, loads_execution_envelope, validate_execution_envelope,
 )
 
 
@@ -60,6 +60,22 @@ class ExecutionEnvelopeTests(unittest.TestCase):
     def test_valid_success_envelope(self):
         row = envelope()
         self.assertIs(validate_execution_envelope(row), row)
+
+    def test_strict_json_bytes_round_trip(self):
+        raw = json.dumps(envelope(), ensure_ascii=False).encode("utf-8")
+        self.assertEqual(loads_execution_envelope(raw)["execution_id"], "exec:0001")
+
+    def test_duplicate_json_keys_rejected(self):
+        raw = json.dumps(envelope())
+        raw = raw.replace('"schema_version": "0.1.0",',
+                          '"schema_version": "0.1.0", "schema_version": "0.1.0",')
+        with self.assertRaisesRegex(ExecutionEnvelopeError, "duplicate object key"):
+            loads_execution_envelope(raw)
+
+    def test_non_finite_json_number_rejected(self):
+        raw = json.dumps(envelope()).replace('"wall_time_ms": 1000', '"wall_time_ms": NaN')
+        with self.assertRaisesRegex(ExecutionEnvelopeError, "non-finite"):
+            loads_execution_envelope(raw)
 
     def test_json_schema_is_valid_and_accepts_fixture(self):
         path = Path(__file__).resolve().parents[1] / "schemas" / "nca-execution-envelope.schema.json"
