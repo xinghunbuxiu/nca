@@ -26,6 +26,12 @@
 - [x] Added DAG tests to the CI workflow.
 - [x] Documented Capability Registry and dependency graph performance/limitations.
 
+## Latest Brain state controller increment (2026-12-07)
+
+- Added `nca/brain_state.py`, `tests/test_brain_state.py`, and `docs/architecture/NCA_BRAIN_STATE_CONTROLLER_V0_1.md`.
+- Added Brain state controller tests to CI. Commit `9af6384` triggers validation; result pending.
+- This is a deterministic control-flow skeleton. It does not generate hypotheses, assess evidence, or autonomously learn. The optional event sink uses the existing append interface; distributed session CAS and durable recovery remain future work.
+
 ## Latest workflow executor increment (2026-12-07)
 
 - Added `nca/in_process_workflow.py`, `tests/test_in_process_workflow.py`, and `docs/architecture/NCA_IN_PROCESS_WORKFLOW_V0_1.md`.
