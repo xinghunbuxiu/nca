@@ -5,6 +5,7 @@ embeds large payloads and does not itself provide a trusted clock or ledger.
 """
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 from typing import Any
@@ -189,3 +190,27 @@ def validate_execution_envelope(value: Any) -> dict:
             _nonnegative_integer(metric, "metrics." + key)
 
     return row
+
+
+
+def loads_execution_envelope(data: str | bytes) -> dict:
+    """Parse strict JSON and validate an execution envelope."""
+    def pairs_no_duplicates(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ExecutionEnvelopeError(f"duplicate object key: {key}")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ExecutionEnvelopeError(f"non-finite JSON number is forbidden: {value}")
+
+    try:
+        parsed = json.loads(data, object_pairs_hook=pairs_no_duplicates,
+                            parse_constant=reject_constant)
+    except ExecutionEnvelopeError:
+        raise
+    except (TypeError, ValueError, UnicodeDecodeError) as exc:
+        raise ExecutionEnvelopeError(f"invalid JSON: {exc}") from exc
+    return validate_execution_envelope(parsed)
