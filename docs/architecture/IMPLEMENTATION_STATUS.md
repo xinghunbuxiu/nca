@@ -18,6 +18,11 @@
 - [x] Added Execution Envelope JSON Schema Draft 2020-12 v0.1.
 - [x] Added dependency-free Execution Envelope validator, strict JSON ingestion, lifecycle invariants, and focused tests.
 - [x] Documented Execution Trace v0.1 semantics and explicit non-goals.
+- [x] Added thread-safe in-memory Capability Registry with immutable version registration and explicit lifecycle.
+- [x] Added Capability Registry lifecycle, duplicate-version, detached-read, and concurrency tests.
+- [x] Added version-pinned Capability dependency DAG validation and deterministic topological ordering.
+- [x] Added optional exact-version ACTIVE registry check during DAG compilation.
+- [x] Documented Capability Registry and dependency graph performance/limitations.
 
 ## Validation status
 
@@ -28,15 +33,16 @@
   - Node reference job: passed;
   - Python job: failed at the separate SEG-11 test `test_concurrent_revocation_and_release_have_one_linearized_order`, because the test accesses missing `FakeAnchorService.decision_log`.
 - The learning-event ledger tests were not included in that run.
-- New commits adding the ledger, Capability, and Execution Trace test steps are present on the branch. GitHub workflow-run lookups for the newest commits returned no associated run at the time of this update. Therefore these newly added tests and schema checks are **pending remote CI**, not reported as passed.
+- Workflow run #383 (ID `47778533610`) was observed after Registry implementation: Node reference job passed; Python job was still running at last check. Its step list included the new Ledger, Capability, Registry, and Execution Trace tests, all pending at that observation.
+- DAG test step was added after run #383 started; it is not covered by that run. New Registry/DAG tests and schema checks remain **pending remote CI** until a run containing the latest commits completes.
 - No local checkout was available in this execution context; no local test result is claimed.
 
 ## Not implemented yet
 
-- [ ] Capability registry and version/status lifecycle.
+- [x] Capability registry and version/status lifecycle (in-memory reference implementation; durable coordination pending).
 - [x] Execution Envelope schema and validator (v0.1 reference implementation; CI pending).
 - [ ] Persistent execution trace/event linkage and parent-child lineage (envelope references are defined; ledger integration and queryable lineage are not implemented).
-- [ ] Capability dependency graph and DAG cycle validation.
+- [x] Capability dependency graph and DAG cycle validation (structural compiler; execution scheduler pending).
 - [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
 - [ ] In-process registry/dispatcher.
 - [ ] Benchmark harness and first B0/B1 measurements.
