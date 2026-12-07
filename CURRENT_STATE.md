@@ -2043,3 +2043,14 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - [x] Same run passed 20/20 record tests and 6/6 schema tests.
 - [ ] Whole-archive cross-record reference resolution and append-only learning-event continuity remain next.
 - [ ] Full workflow remains red on the unrelated SEG-11 FakeAnchorService `decision_log` AttributeError; knowledge-base test steps are green.
+
+
+### Closed archive reference validation
+
+- [x] Added whole-record-set validation for duplicate IDs, dangling references, type mismatch, optional digest-pin mismatch and provenance-parent cycles.
+- [x] Export builder and ZIP verifier both run the same closed-set validator.
+- [x] Archive is explicitly closed: all record references must resolve inside the export; external references require a future explicit manifest declaration.
+- [x] Added five reference-integrity tests; exact Push Run #47745377883 passed archive suite 17/17, record suite 20/20 and schema suite 6/6.
+- [ ] Add append-only learning-event sequence/head validation and deterministic snapshot projection.
+- [ ] Add lifecycle transition authorization and explicit external-reference manifest support.
+- [ ] Full combined workflow remains red only at the separate SEG-11 external monotonic anchor test failure.
