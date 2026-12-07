@@ -58,8 +58,8 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                 interpretation=self.interpretation,
                 created_at="2026-12-08T00:00:00Z", language="zh",
             )
-            self.assertEqual(result["record_count"], 8)
-            self.assertEqual(result["validation"]["record_count"], 8)
+            self.assertEqual(result["record_count"], 9)
+            self.assertEqual(result["validation"]["record_count"], 9)
             self.assertEqual(result["lifecycle_state"], "UNDER_REVIEW")
             self.assertFalse(result["truth_assessment_performed"])
             stored = [
