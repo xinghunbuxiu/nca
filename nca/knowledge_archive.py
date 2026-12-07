@@ -49,6 +49,61 @@ def _safe_member(name: str) -> None:
  if any(part in {"",".",".."} for part in name.split("/")):
   raise KnowledgeArchiveError(f"unsafe archive path: {name!r}")
 
+def validate_record_set(records: list[dict]) -> dict:
+ """Require a closed record set with unique IDs, valid typed/digested refs and acyclic provenance parents."""
+ by_id={}
+ for record in records:
+  validate_record(record); rid=record["record_id"]
+  if rid in by_id: raise KnowledgeArchiveError(f"duplicate record_id: {rid}")
+  by_id[rid]=record
+ refs=[]; parents={}
+ def add(ref,path,allowed=None):
+  if ref is not None: refs.append((ref,path,allowed))
+ for r in records:
+  rid=r["record_id"]; prov=r["provenance"]; parents[rid]=[x["record_id"] for x in prov.get("parents",[])]
+  for x in prov.get("parents",[]): add(x,rid+".provenance.parents")
+  for x in prov.get("source_refs",[]): add(x,rid+".provenance.source_refs",{"source"})
+  if r["lifecycle"].get("event_ref"): add(r["lifecycle"]["event_ref"],rid+".lifecycle.event_ref",{"learning_event"})
+  p=r["payload"]; k=r["record_type"]
+  if k=="concept":
+   for x in p.get("evidence_refs",[]): add(x,rid+".evidence_refs",{"evidence"})
+   for x in p.get("successor_refs",[]): add(x,rid+".successor_refs",{"concept"})
+  elif k=="claim":
+   for key in ("supporting_evidence","counter_evidence"):
+    for x in p.get(key,[]): add(x,rid+"."+key,{"evidence"})
+   for x in p.get("uncertainty_refs",[]): add(x,rid+".uncertainty_refs",{"uncertainty"})
+  elif k=="relation":
+   add(p["subject"],rid+".subject"); add(p["object"],rid+".object")
+   for x in p.get("evidence_refs",[]): add(x,rid+".evidence_refs",{"evidence"})
+  elif k=="evidence": add(p["source_ref"],rid+".source_ref",{"source"})
+  elif k=="uncertainty":
+   add(p["target_ref"],rid+".target_ref")
+   if p.get("confidence",{}).get("calibration_ref"): add(p["confidence"]["calibration_ref"],rid+".confidence.calibration_ref")
+  elif k=="learning_event":
+   for x in p.get("output_refs",[]): add(x,rid+".output_refs")
+   if p.get("result_ref"): add(p["result_ref"],rid+".result_ref")
+  elif k=="correction":
+   add(p["target_ref"],rid+".target_ref")
+   if p.get("replacement_ref"): add(p["replacement_ref"],rid+".replacement_ref")
+   for x in p.get("supporting_evidence",[]): add(x,rid+".supporting_evidence",{"evidence"})
+  elif k=="snapshot":
+   for x in p.get("included_records",[]): add(x,rid+".included_records")
+ for ref,path,allowed in refs:
+  target=by_id.get(ref["record_id"])
+  if target is None: raise KnowledgeArchiveError(f"dangling reference at {path}: {ref['record_id']}")
+  if target["record_type"]!=ref["record_type"]: raise KnowledgeArchiveError(f"reference type mismatch at {path}: {ref['record_id']}")
+  if allowed and target["record_type"] not in allowed: raise KnowledgeArchiveError(f"reference target type not allowed at {path}: {target['record_type']}")
+  if ref.get("digest") and ref["digest"]!=target["content_digest"]: raise KnowledgeArchiveError(f"reference digest mismatch at {path}: {ref['record_id']}")
+ visiting=set(); visited=set()
+ def visit(rid):
+  if rid in visiting: raise KnowledgeArchiveError(f"provenance parent cycle detected at {rid}")
+  if rid in visited: return
+  visiting.add(rid)
+  for parent in parents.get(rid,[]): visit(parent)
+  visiting.remove(rid); visited.add(rid)
+ for rid in by_id: visit(rid)
+ return {"record_count":len(by_id),"reference_count":len(refs)}
+
 class KnowledgeArchive:
  """Immutable object/record storage with deterministic ZIP export.
 
@@ -98,11 +153,11 @@ class KnowledgeArchive:
  def export_zip(self,record_blob_digests: list[str],object_digests: list[str],destination: str|Path) -> dict:
   if len(record_blob_digests)!=len(set(record_blob_digests)): raise KnowledgeArchiveError("duplicate record blob digest")
   if len(object_digests)!=len(set(object_digests)): raise KnowledgeArchiveError("duplicate object digest")
-  record_entries=[]; members={}; seen_ids=set()
+  record_entries=[]; members={}; seen_ids=set(); selected_records=[]
   for digest in sorted(record_blob_digests):
    h=_valid_digest(digest); record=self.get_record(digest)
    if record["record_id"] in seen_ids: raise KnowledgeArchiveError(f"duplicate record_id: {record['record_id']}")
-   seen_ids.add(record["record_id"]); data=canonical_record_bytes(record); path=f"records/sha256/{h}.json"; members[path]=data
+   seen_ids.add(record["record_id"]); selected_records.append(record); data=canonical_record_bytes(record); path=f"records/sha256/{h}.json"; members[path]=data
    record_entries.append({"record_id":record["record_id"],"record_type":record["record_type"],"content_digest":record["content_digest"],"path":path,"byte_length":len(data),"blob_digest":"sha256:"+h})
   object_entries=[]; object_set=set(object_digests)
   for digest in sorted(object_digests):
@@ -118,6 +173,7 @@ class KnowledgeArchive:
     if source_digest not in object_set: raise KnowledgeArchiveError(f"source object missing from export: {source_digest}")
     if object_lengths[source_digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
   if object_set!=referenced_objects: raise KnowledgeArchiveError("export contains unreferenced objects or omits referenced objects")
+  validate_record_set(selected_records)
   manifest={"schema":ARCHIVE_SCHEMA,"schema_version":ARCHIVE_VERSION,"records":record_entries,"objects":object_entries}
   manifest_bytes=canonical_json_bytes(manifest); target=Path(destination); target.parent.mkdir(parents=True,exist_ok=True)
   with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_STORED) as archive:
@@ -165,7 +221,7 @@ class KnowledgeArchive:
    if not isinstance(manifest,dict) or set(manifest)!={"schema","schema_version","records","objects"}: raise KnowledgeArchiveError("manifest has invalid fields")
    if manifest["schema"]!=ARCHIVE_SCHEMA or manifest["schema_version"]!=ARCHIVE_VERSION: raise KnowledgeArchiveError("unsupported archive schema/version")
    if not isinstance(manifest["records"],list) or not isinstance(manifest["objects"],list): raise KnowledgeArchiveError("manifest records/objects must be arrays")
-   expected={"export-manifest.json"}; record_ids=set()
+   expected={"export-manifest.json"}; record_ids=set(); verified_records=[]
    for i,e in enumerate(manifest["records"]):
     if not isinstance(e,dict) or set(e)!={"record_id","record_type","content_digest","path","byte_length","blob_digest"}: raise KnowledgeArchiveError(f"invalid record manifest entry {i}")
     h=_valid_digest(e["blob_digest"]); path=f"records/sha256/{h}.json"
@@ -179,7 +235,7 @@ class KnowledgeArchive:
     try: record=loads_record(data)
     except KnowledgeRecordError as exc: raise KnowledgeArchiveError(f"invalid record {path}: {exc}") from exc
     if (record["record_id"]!=e["record_id"] or record["record_type"]!=e["record_type"] or record["content_digest"]!=e["content_digest"]): raise KnowledgeArchiveError(f"record metadata mismatch: {path}")
-    expected.add(path)
+    verified_records.append(record); expected.add(path)
    object_digests=set(); object_lengths={}
    for i,e in enumerate(manifest["objects"]):
     if not isinstance(e,dict) or set(e)!={"digest","path","byte_length"}: raise KnowledgeArchiveError(f"invalid object manifest entry {i}")
@@ -201,4 +257,5 @@ class KnowledgeArchive:
      if digest not in object_digests: raise KnowledgeArchiveError(f"source object not included: {record['record_id']}")
      if object_lengths[digest]!=record["payload"]["byte_length"]: raise KnowledgeArchiveError(f"source object length mismatch: {record['record_id']}")
    if referenced_objects!=object_digests: raise KnowledgeArchiveError("archive contains unreferenced objects")
+   validate_record_set(verified_records)
    return {"valid":True,"record_count":len(manifest["records"]),"object_count":len(manifest["objects"]),"manifest_digest":"sha256:"+sha256_hex(manifest_bytes),"archive_digest":"sha256:"+sha256_hex(raw),"byte_length":len(raw)}
