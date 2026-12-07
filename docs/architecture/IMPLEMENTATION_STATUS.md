@@ -22,6 +22,8 @@
 - [x] Added Capability Registry lifecycle, duplicate-version, detached-read, and concurrency tests.
 - [x] Added version-pinned Capability dependency DAG validation and deterministic topological ordering.
 - [x] Added optional exact-version ACTIVE registry check during DAG compilation.
+- [x] Added deterministic topological ordering and cycle/unknown-dependency validation tests.
+- [x] Added DAG tests to the CI workflow.
 - [x] Documented Capability Registry and dependency graph performance/limitations.
 
 ## Validation status
@@ -33,8 +35,9 @@
   - Node reference job: passed;
   - Python job: failed at the separate SEG-11 test `test_concurrent_revocation_and_release_have_one_linearized_order`, because the test accesses missing `FakeAnchorService.decision_log`.
 - The learning-event ledger tests were not included in that run.
-- Workflow run #383 (ID `47778533610`) was observed after Registry implementation: Node reference job passed; Python job was still running at last check. Its step list included the new Ledger, Capability, Registry, and Execution Trace tests, all pending at that observation.
-- DAG test step was added after run #383 started; it is not covered by that run. New Registry/DAG tests and schema checks remain **pending remote CI** until a run containing the latest commits completes.
+- Workflow run #383 (ID `47778533610`) completed: Node reference job passed; Python reference job failed at the learning-event ledger test `test_duplicate_operation_id_in_chain_is_rejected`. The validator reported `duplicate event_id` before the more specific `duplicate operation_id` expected by the test. Knowledge record (20), knowledge Schema (6), and archive (17) tests passed in that run. Capability, Registry, and Execution Trace steps were skipped because the earlier ledger step failed.
+- Corrected duplicate-identity validation order in commit `59839ae`; the fix has not yet been confirmed by a subsequent CI run.
+- DAG tests were added after run #383 started and were not covered by it. Capability, Registry, Execution Trace, and DAG tests remain **pending remote CI**.
 - No local checkout was available in this execution context; no local test result is claimed.
 
 ## Not implemented yet
