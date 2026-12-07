@@ -1,0 +1,54 @@
+# NCA Layered Architecture Implementation Status
+
+- Branch: `research/nca-3-0-segmentation11-adjudicator-qualification`
+- Updated: 2026-12-07
+- Architecture baseline: ADR-0001 Layered Cognitive Computing Architecture
+
+## Completed in this architecture increment
+
+- [x] Adopted layered architecture: Brain, Capability, Execution, Worker, Coordinator, Knowledge Store, and Workflow.
+- [x] Defined placement policy: in-process first; batch where useful; local/remote Worker only when measured benefits or isolation justify it.
+- [x] Defined performance measurement dimensions and baseline matrix.
+- [x] Added Capability Manifest JSON Schema Draft 2020-12 v0.1.
+- [x] Added dependency-free Python Capability manifest validator.
+- [x] Added strict JSON duplicate-key and non-finite-number rejection for manifest ingestion.
+- [x] Added focused Capability contract tests, including JSON Schema parity checks.
+- [x] Added CI steps for learning-event ledger tests, Capability contract tests, and Capability JSON Schema validation.
+- [x] Documented Capability v0.1 semantics and explicit non-goals.
+
+## Validation status
+
+- Existing observed workflow run #47747327008:
+  - knowledge-record tests: passed;
+  - knowledge JSON Schema tests: passed;
+  - archive tests: passed;
+  - Node reference job: passed;
+  - Python job: failed at the separate SEG-11 test `test_concurrent_revocation_and_release_have_one_linearized_order`, because the test accesses missing `FakeAnchorService.decision_log`.
+- The learning-event ledger tests were not included in that run.
+- New commits adding the ledger and Capability test steps are present on the branch. The GitHub workflow-run lookup for the newest Capability test commit returned no run at the time of this update. Therefore the new tests and schema checks are **pending remote CI**, not reported as passed.
+- No local checkout was available in this execution context; no local test result is claimed.
+
+## Not implemented yet
+
+- [ ] Capability registry and version/status lifecycle.
+- [ ] Execution Envelope schema and validator.
+- [ ] Execution trace/event linkage and parent-child lineage.
+- [ ] Capability dependency graph and DAG cycle validation.
+- [ ] Cognitive State Machine with bounded feedback, retry, backtrack, and stop semantics.
+- [ ] In-process registry/dispatcher.
+- [ ] Benchmark harness and first B0/B1 measurements.
+- [ ] Local Worker process adapter.
+- [ ] Remote Worker protocol.
+- [ ] Coordinator with production atomicity, idempotency, leases, and authoritative heads.
+- [ ] Remote content-addressed object storage and multi-host recovery.
+
+## Architectural guardrails
+
+- A Capability is a logical contract, not a process or machine.
+- A Worker is an execution environment and may host multiple Capabilities.
+- No network hop is introduced merely to enforce modularity.
+- The Brain owns cognitive decisions; the Coordinator owns distributed coordination.
+- DAG represents task dependencies; the Cognitive State Machine owns feedback loops.
+- Existing knowledge archive and learning ledger remain persistence primitives; do not rewrite them as part of Capability work.
+- GitHub/Gitee are versioned collaboration and replication nodes, not distributed transaction coordinators.
+- No claim of general intelligence, production distributed execution, or validated performance gain follows from schema/architecture work alone.
