@@ -33,6 +33,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_knowledge_records.py" -v
       - name: Run NCA knowledge JSON Schema Draft 2020-12 tests
         run: python -m unittest discover -s tests -p "test_knowledge_schema.py" -v
+      - name: Run NCA content-addressed archive export and recovery tests
+        run: python -m unittest discover -s tests -p "test_knowledge_archive.py" -v
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
