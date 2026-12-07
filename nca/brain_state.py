@@ -89,12 +89,14 @@ class BrainSession:
             raise BrainStateError(
                 f"revision conflict: expected {expected_revision}, current {self.revision}"
             )
-        if target not in STATES:
+        if not isinstance(target, str) or target not in STATES:
             raise BrainStateError(f"unknown cognitive state: {target}")
         if target not in TRANSITIONS[self.state]:
             raise BrainStateError(f"illegal transition: {self.state} -> {target}")
         if not isinstance(reason, str) or not reason.strip():
             raise BrainStateError("transition reason must be non-blank")
+        if evidence_refs is not None and not isinstance(evidence_refs, list):
+            raise BrainStateError("evidence_refs must be an array")
         refs = [] if evidence_refs is None else list(evidence_refs)
         if any(not isinstance(ref, str) or not ref.strip() for ref in refs):
             raise BrainStateError("evidence_refs must contain non-blank strings")
