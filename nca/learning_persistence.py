@@ -115,7 +115,11 @@ def persist_learning_cycle(*, session_id: str, training_observations: Iterable[O
     for candidate in snapshot["candidates"]:
         cid = candidate["candidate_id"]
         history = [entry for entry in candidate_ledger.history(cid)]
-        event_rows = [event for event in snapshot["events"] if event["candidate_id"] == cid]
+        event_rows = [
+            {"sequence": index, "event": event}
+            for index, event in enumerate(snapshot["events"])
+            if event["candidate_id"] == cid
+        ]
         current = candidate_ledger.current(cid)
         payload = {
             "proposition": f"Candidate rule {cid}",
@@ -214,14 +218,23 @@ def restore_candidate_ledger(*, candidate_record_blob_digests: Iterable[str],
         if not isinstance(spec, dict) or not isinstance(history, list) or not isinstance(rows, list):
             raise LearningPersistenceError("candidate claim snapshot is incomplete")
         candidates.append(spec)
-        for row in rows:
-            event_id = row.get("event_id") if isinstance(row, dict) else None
+        for wrapped in rows:
+            if not isinstance(wrapped, dict) or set(wrapped) != {"sequence", "event"}:
+                raise LearningPersistenceError("invalid ordered revision event")
+            sequence = wrapped["sequence"]
+            row = wrapped["event"]
+            if type(sequence) is not int or sequence < 0 or not isinstance(row, dict):
+                raise LearningPersistenceError("invalid revision event sequence or payload")
+            event_id = row.get("event_id")
             if event_id in seen:
                 raise LearningPersistenceError(f"duplicate archived revision event: {event_id}")
             seen.add(event_id)
-            events.append(row)
+            events.append((sequence, row))
+    events.sort(key=lambda item: item[0])
+    if [item[0] for item in events] != list(range(len(events))):
+        raise LearningPersistenceError("revision event sequence has gaps or duplicates")
     restored = CandidateRevisionLedger.restore({
-        "schema_version": 1, "candidates": candidates, "events": events,
+        "schema_version": 1, "candidates": candidates, "events": [row for _, row in events],
     })
     # Verify that replay reproduces every archived revision projection.
     for digest in candidate_record_blob_digests:
