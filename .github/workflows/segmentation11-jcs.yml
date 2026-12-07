@@ -59,6 +59,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_learning_cycle.py" -v
       - name: Run NCA learning persistence and recovery tests
         run: python -m unittest discover -s tests -p "test_learning_persistence.py" -v
+      - name: Run NCA evidence provenance grouping tests
+        run: python -m unittest discover -s tests -p "test_evidence_provenance.py" -v
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
