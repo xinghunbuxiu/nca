@@ -1990,3 +1990,16 @@ This commit records the knowledge-base/archive design only. No production knowle
 - [ ] Implement cross-record reference, event-order, lifecycle and access-policy validators.
 
 The schema is a first structural contract, not yet an executable archive implementation. Canonicalization, referential integrity, signatures, persistence and coordinator transactions remain unimplemented in this milestone.
+
+
+### Knowledge record validator — first executable milestone
+
+- [x] Added dependency-free `nca/knowledge_records.py` for strict envelope/payload validation, duplicate-key-safe JSON parsing, digest calculation and verification, and record sealing.
+- [x] Added tests covering all nine record types plus unknown/missing fields, unsupported schema version, invalid digest, duplicate JSON keys, non-finite numbers, malformed references, duplicate labels, timestamp shape and digest tampering.
+- [x] Defined provisional `NCA-CJSON-1` reference serialization: UTF-8, sorted object keys, compact separators, direct Unicode, no Unicode normalization, reject non-finite numbers; content digest omits its own field.
+- [x] Added a pinned source-record digest fixture to detect accidental serializer drift.
+- [ ] Run the exact committed test file and full repository test suite on this branch/commit in CI.
+- [ ] Add cross-language canonicalization conformance vectors; current Python profile is not yet approved for cross-language signatures or trusted distributed identifiers.
+- [ ] Add whole-archive validators for duplicate IDs, dangling references, cycles, event continuity, privacy policy and retention.
+
+Local isolated test result: 21 tests passed against the working-copy implementation. This is not GitHub CI evidence and does not establish full JSON Schema Draft 2020-12 conformance or production archive behavior.
