@@ -11,8 +11,8 @@ from typing import Any
 
 from nca.article_interpretation import ArticleInterpretation
 from nca.cognition import Observation
-from nca.knowledge_archive import KnowledgeArchive
-from nca.knowledge_records import seal_record, validate_record_set
+from nca.knowledge_archive import KnowledgeArchive, validate_record_set
+from nca.knowledge_records import seal_record
 
 
 def _stable_id(kind: str, value: str) -> str:
