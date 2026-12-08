@@ -294,3 +294,12 @@
 - Existing single-frame prediction records remain scoreable for archived-run continuity.
 - Added tests for multi-claim output, unsupported extra claims, missing claims, and duplicate-match prevention.
 - Limitation: the six-case annotation set is still a draft, and exact annotation agreement is not truth. The current backend tests remain fixture-only; no live model comprehension has been demonstrated.
+
+
+## Article claim-relation contract v0.1 (2026-12-08)
+
+- Added an article-local directed relation graph connecting claim IDs rather than only concept IDs.
+- Supported generic discourse relations: SUPPORTS, CONTRADICTS, CAUSES, CONDITIONAL_ON, QUALIFIES, and ELABORATES. Relation modality is explicit and defaults to UNKNOWN.
+- Every candidate must cite one or more known source evidence spans, resolve both claim endpoints, avoid self-reference and duplicate directed edges, and remain CANDIDATE.
+- The contract validates traceability and graph structure only. It does not infer relations, prove that cited text entails a relation, or treat adjacent sentences as evidence of causality/support.
+- This increment is intentionally a standalone contract; integration into the semantic backend response, ArticleInterpretation archive projection, and relation benchmark scoring remains pending. Fixture tests establish protocol behavior only, not language understanding.
