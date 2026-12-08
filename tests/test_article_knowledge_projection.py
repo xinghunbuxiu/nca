@@ -12,6 +12,7 @@ from nca.article_knowledge_projection import project_article_interpretation
 from nca.cognition import Observation
 from nca.claim_frame import ClaimFrame
 from nca.knowledge_archive import KnowledgeArchive
+from nca.semantic_inference import interpret_article_with_backend
 
 
 class FixedInterpreter:
@@ -105,6 +106,65 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                 "sha256:" + __import__("hashlib").sha256(excerpt.encode("utf-8")).hexdigest(),
             )
 
+
+
+    def test_real_in_process_inference_result_round_trips_into_archive(self):
+        class DeterministicBackend:
+            backend_id = "deterministic-test-backend"
+            backend_version = "test-2"
+
+            def infer(self, request):
+                span_id = request.evidence_spans[0].span_id
+                import json
+                return json.dumps({
+                    "schema_version": 1,
+                    "claim_frames": [{
+                        "claim_id": "claim-e2e",
+                        "subject": "反馈",
+                        "predicate": "修正",
+                        "object": "模型",
+                        "polarity": "POSITIVE",
+                        "modality": "ASSERTED",
+                        "conditions": [],
+                        "population_scope": None,
+                        "temporal_scope": None,
+                        "quantitative_qualifiers": [],
+                        "relation_kind": "UNKNOWN",
+                        "evidence_span_ids": [span_id],
+                        "unresolved_questions": [],
+                    }],
+                }, ensure_ascii=False)
+
+        span = ArticleEvidenceSpan.create(self.article, 0, len(self.article.content))
+        interpretation, inference = interpret_article_with_backend(
+            self.article, (span,), DeterministicBackend()
+        )
+        self.assertEqual(interpretation.claims[0].claim_id, "claim-e2e")
+        self.assertEqual(inference.backend_id, "deterministic-test-backend")
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            result = project_article_interpretation(
+                archive=archive, article=self.article,
+                interpretation=interpretation,
+                created_at="2026-12-08T00:00:00Z", language="zh",
+                inference_result=inference,
+            )
+            self.assertEqual(
+                archive.get_object(result["inference_output_digest"]),
+                inference.raw_output.encode("utf-8"),
+            )
+            stored = [archive.get_record(x) for x in result["record_blob_digests"]]
+            audit = next(
+                row for row in stored
+                if row["record_type"] == "evidence"
+                and row["payload"].get("locator", {}).get("structured_path")
+                    == "semantic_inference.raw_backend_output"
+            )
+            event = next(row for row in stored if row["record_type"] == "learning_event")
+            self.assertEqual(event["payload"]["result_ref"]["record_id"], audit["record_id"])
+            self.assertEqual(event["payload"]["model_version"], "test-2")
+            self.assertEqual(result["lifecycle_state"], "UNDER_REVIEW")
+            self.assertFalse(result["truth_assessment_performed"])
 
     def test_persists_raw_semantic_inference_output_and_links_learning_event(self):
         raw = '{"schema_version":1,"claim_frames":[{"claim_id":"claim-feedback"}]}'
