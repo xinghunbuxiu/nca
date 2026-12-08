@@ -83,7 +83,9 @@ jobs:
         run: python -m unittest discover -s tests -p "test_comparison_evaluation.py" -v
       - name: Run NCA blind article interpretation benchmark runner and scoring tests
         run: python -m unittest discover -s tests -p "test_article_evaluation.py" -v
-      - name: Run NCA article claim-relation contract tests\n        run: python -m unittest discover -s tests -p "test_article_relations.py" -v\n      - name: Run NCA semantic ClaimFrame contract tests
+      - name: Run NCA article claim-relation contract tests
+        run: python -m unittest discover -s tests -p "test_article_relations.py" -v
+      - name: Run NCA semantic ClaimFrame contract tests
         run: python -m unittest discover -s tests -p "test_claim_frame.py" -v
       - name: Run NCA structured semantic inference boundary tests
         run: python -m unittest discover -s tests -p "test_semantic_inference.py" -v
