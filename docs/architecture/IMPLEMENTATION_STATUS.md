@@ -169,3 +169,13 @@
 - Article interpretation serialization emits the ClaimFrame's explicit schema version. Knowledge archive projection preserves the full semantic frame under claim payload qualifiers without changing the knowledge-record envelope version.
 - Added integration coverage for matching claim IDs, source evidence binding, explicit unknown scope, and archive round-trip projection.
 - This remains an injected-interpreter output contract. No production semantic model or provider connector is included.
+
+
+## Structured semantic inference boundary v0.1 (2026-12-08)
+
+- Added `nca/semantic_inference.py`: model/provider-neutral request and backend protocol, strict JSON ClaimFrame decoder, explicit unavailable/backend-failure semantics, backend identity/version, and raw-output digest.
+- Requests carry immutable article text and exact evidence spans; spans are revalidated against source before any backend call.
+- Decoder rejects duplicate JSON keys, unknown/missing fields, duplicate claim IDs, invalid frame values, and evidence IDs not present in the supplied article.
+- Added fixture-backend tests to CI. These tests validate the boundary only; they do not demonstrate real model comprehension.
+- No production provider adapter, network transport, API credential, retry, or enforced timeout is configured. There is no fake/heuristic fallback when backend is absent.
+- Next: bind decoded frames to ArticleInterpretation ClaimCandidate records and preserve the same claim/evidence invariants through archive projection.
