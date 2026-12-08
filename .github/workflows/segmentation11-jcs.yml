@@ -75,6 +75,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_knowledge_comparison.py" -v
       - name: Run NCA annotated comparison benchmark scoring tests
         run: python -m unittest discover -s tests -p "test_comparison_evaluation.py" -v
+      - name: Run NCA semantic ClaimFrame contract tests
+        run: python -m unittest discover -s tests -p "test_claim_frame.py" -v
+      - name: Validate NCA ClaimFrame JSON Schema Draft 2020-12
+        run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-claim-frame.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
       - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
       - name: Run SEG-11 P1 candidate evaluator adversarial tests
