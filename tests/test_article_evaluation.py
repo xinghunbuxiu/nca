@@ -44,7 +44,7 @@ class ArticleEvaluationTests(unittest.TestCase):
                             and not hasattr(req, "phenomenon") for req in backend.requests))
         self.assertTrue(all(req.article_id.startswith("blind-") for req in backend.requests))
 
-    def test_blind_runner_rejects_multiple_claims_instead_of_picking_one(self):
+    def test_blind_runner_preserves_all_validated_claims(self):
         class MultiClaimBackend:
             backend_id = "multi"
             backend_version = "1"
@@ -58,8 +58,10 @@ class ArticleEvaluationTests(unittest.TestCase):
         run = run_article_interpretation_benchmark(
             {"benchmark_id":"one","version":"1","cases":[{"id":"X","article_text":"甲。"}]},
             MultiClaimBackend())
-        self.assertEqual(run.predictions, {})
-        self.assertIn("one claim frame per case", run.errors["X"])
+        self.assertEqual(run.errors, {})
+        self.assertEqual(len(run.predictions["X"]["frames"]), 2)
+        self.assertFalse(run.predictions["X"]["abstained"])
+        self.assertEqual([item["frame"]["subject"] for item in run.predictions["X"]["frames"]], ["x", "x"])
 
     def test_perfect_predictions_score_one_with_full_coverage(self):
         result = score_article_interpretation(self.cases, self.perfect_predictions())
@@ -127,6 +129,38 @@ class ArticleEvaluationTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(ArticleEvaluationError, "must not include"):
             score_article_interpretation(self.cases, predictions)
+
+
+    def test_multi_claim_scoring_penalizes_unsupported_and_missing_claims(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        extra = self.cases[2]["expected_frame"].copy()
+        cases = [{"id": "MULTI", "article_text": "甲乙丙丁戊己庚辛", "expected_frames": [gold_a, gold_b], "phenomenon": "multi_claim"}]
+        predictions = {"MULTI": {"abstained": False, "frames": [
+            {"frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+            {"frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            {"frame": extra, "evidence_spans": [{"start": 4, "end": 6}]},
+        ]}}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["gold_claim_count"], 2)
+        self.assertEqual(result["predicted_claim_count"], 3)
+        self.assertEqual(result["matched_claim_count"], 2)
+        self.assertEqual(result["unsupported_claim_count"], 1)
+        self.assertEqual(result["missed_claim_count"], 0)
+        self.assertAlmostEqual(result["claim_precision"], 2 / 3)
+        self.assertEqual(result["claim_recall"], 1.0)
+        self.assertAlmostEqual(result["claim_f1"], 0.8)
+
+    def test_duplicate_predictions_cannot_match_one_gold_claim_twice(self):
+        gold = self.cases[0]["expected_frame"].copy()
+        cases = [{"id": "DUP", "article_text": "甲乙丙", "expected_frames": [gold]}]
+        predictions = {"DUP": {"abstained": False, "frames": [
+            {"frame": gold, "evidence_spans": [{"start": 0, "end": 1}]},
+            {"frame": gold, "evidence_spans": [{"start": 1, "end": 2}]},
+        ]}}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["matched_claim_count"], 1)
+        self.assertEqual(result["unsupported_claim_count"], 1)
 
     def test_gold_evidence_must_match_source(self):
         cases = [dict(case) for case in self.cases]
