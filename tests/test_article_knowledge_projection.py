@@ -92,7 +92,6 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                 archive.get_object(source["payload"]["object_digest"]),
                 self.article.content.encode("utf-8"),
             )
-            whole_span_id = self.interpretation.claims[0].evidence_span_ids[0]
             evidence = by_type["evidence"][0]
             start = evidence["payload"]["locator"]["byte_start"]
             end = evidence["payload"]["locator"]["byte_end"]
