@@ -155,7 +155,7 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                     interpretation=self.interpretation,
                     inference_result=inference,
                 )
-            self.assertEqual(archive.list_records(), [])
+            self.assertEqual(list(Path(root).rglob("*.json")), [])
 
     def test_exact_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as root:
