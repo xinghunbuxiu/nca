@@ -33,7 +33,7 @@ PAYLOAD_ALLOWED = {
  "claim":PAYLOAD_REQUIRED["claim"]|{"qualifiers","supporting_evidence","counter_evidence","uncertainty_refs","evaluation_method"},
  "relation":PAYLOAD_REQUIRED["relation"]|{"scope","evidence_refs"},
  "evidence":PAYLOAD_REQUIRED["evidence"]|{"excerpt_digest","collector","method_version","independence_status"},
- "uncertainty":PAYLOAD_REQUIRED["uncertainty"]|{"missing_information","resolution_criteria","competing_interpretations","confidence"},
+ "uncertainty":PAYLOAD_REQUIRED["uncertainty"]|{"missing_information","resolution_criteria","competing_interpretations","confidence","verification_plan"},
  "learning_event":PAYLOAD_REQUIRED["learning_event"]|{"method_version","model_version","parameters_digest","evaluation_status","result_ref"},
  "correction":PAYLOAD_REQUIRED["correction"]|{"replacement_ref","supporting_evidence","reviewer_ref"},
  "snapshot":PAYLOAD_REQUIRED["snapshot"]|{"schema_versions","index_build"},
@@ -192,6 +192,24 @@ def _validate_payload(k: str,p: dict) -> None:
    if key in p:
     if not isinstance(p[key],list) or any(not isinstance(x,str) for x in p[key]): _fail(path+"."+key,"must be an array of strings")
     if len(p[key])!=len(set(p[key])): _fail(path+"."+key,"duplicate values are not allowed")
+  if "verification_plan" in p:
+   plan=_obj(p["verification_plan"],path+".verification_plan",{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints"},{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints"})
+   if plan["plan_version"]!="1.0": _fail(path+".verification_plan.plan_version","unsupported plan version")
+   _enum(plan["experiment_type"],path+".verification_plan.experiment_type",{"OBSERVATIONAL","INTERVENTIONAL","COMPUTATIONAL","SIMULATION"})
+   hs=plan["hypotheses"]
+   if not isinstance(hs,list) or not 2<=len(hs)<=12: _fail(path+".verification_plan.hypotheses","must contain 2 to 12 hypotheses")
+   ids=set(); predictions=set()
+   for i,h in enumerate(hs):
+    h=_obj(h,f"{path}.verification_plan.hypotheses[{i}]",{"hypothesis_id","proposition","expected_observation"},{"hypothesis_id","proposition","expected_observation"})
+    for field,limit in (("hypothesis_id",100),("proposition",2000),("expected_observation",2000)): _str(h[field],f"{path}.verification_plan.hypotheses[{i}].{field}",True,limit)
+    if h["hypothesis_id"] in ids: _fail(path+".verification_plan.hypotheses","duplicate hypothesis_id")
+    ids.add(h["hypothesis_id"]); predictions.add(h["expected_observation"].strip().casefold())
+   if len(predictions)<2: _fail(path+".verification_plan.hypotheses","hypotheses must predict distinguishable observations")
+   for field,minimum in (("independent_variables",1),("dependent_variables",1),("controlled_variables",0),("protocol",2),("safety_constraints",0)):
+    values=plan[field]
+    if not isinstance(values,list) or len(values)<minimum or any(not isinstance(x,str) or not x.strip() for x in values): _fail(path+".verification_plan."+field,"invalid array")
+    if len(values)!=len(set(values)): _fail(path+".verification_plan."+field,"duplicate values")
+   _str(plan["decision_rule"],path+".verification_plan.decision_rule",True,3000)
   if "confidence" in p:
    c=_obj(p["confidence"],path+".confidence",{"value","method"},{"value","method","calibration_ref"})
    if isinstance(c["value"],bool) or not isinstance(c["value"],(int,float)) or not 0<=c["value"]<=1: _fail(path+".confidence.value","must be a number in [0,1]")

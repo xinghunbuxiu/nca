@@ -592,6 +592,114 @@
                     "$ref": "#/$defs/reference"
                   }
                 }
+              },
+              "verification_plan": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "plan_version",
+                  "experiment_type",
+                  "hypotheses",
+                  "independent_variables",
+                  "dependent_variables",
+                  "controlled_variables",
+                  "protocol",
+                  "decision_rule",
+                  "safety_constraints"
+                ],
+                "properties": {
+                  "plan_version": {
+                    "const": "1.0"
+                  },
+                  "experiment_type": {
+                    "enum": [
+                      "OBSERVATIONAL",
+                      "INTERVENTIONAL",
+                      "COMPUTATIONAL",
+                      "SIMULATION"
+                    ]
+                  },
+                  "hypotheses": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "hypothesis_id",
+                        "proposition",
+                        "expected_observation"
+                      ],
+                      "properties": {
+                        "hypothesis_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "proposition": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "expected_observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        }
+                      }
+                    }
+                  },
+                  "independent_variables": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "dependent_variables": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "controlled_variables": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "protocol": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    }
+                  },
+                  "decision_rule": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 3000
+                  },
+                  "safety_constraints": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  }
+                }
               }
             }
           }

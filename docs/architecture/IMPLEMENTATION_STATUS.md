@@ -224,3 +224,12 @@
 - Both paths append a learning event and preserve prior records. Effective state is a derived projection; no old claim lifecycle field is overwritten.
 - Requires an open dispute proposal, a resolvable contradictory relation, eligible claims, reviewer identity, rationale, and evidence from both claims.
 - This is a review protocol, not a truth oracle. Reviewer identity is provenance metadata, not authentication; production identity verification and concurrent compare-and-swap remain unimplemented.
+
+
+## Evidence-grounded conflict diagnosis and verification plan v0.1 (2026-12-08)
+
+- Extended the v1 uncertainty record with optional structured `verification_plan`; updated the Python record validator and Draft 2020-12 JSON Schema together.
+- Added `nca/conflict_diagnosis.py`: it accepts only an archived `CONTRADICTS` relation with resolvable claim endpoints and evidence, then calls an injected planner.
+- The plan requires competing hypotheses with distinguishable predicted observations, independent/dependent variables, controls, protocol, decision rule, and safety constraints.
+- Persists an `UNDER_REVIEW` uncertainty record and learning event. Existing claims and comparison records remain unchanged.
+- It does not execute experiments, determine truth, promote claims, or provide a production semantic model. Tests use a fixture planner.
