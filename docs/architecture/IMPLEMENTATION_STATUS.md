@@ -179,3 +179,12 @@
 - Added fixture-backend tests to CI. These tests validate the boundary only; they do not demonstrate real model comprehension.
 - No production provider adapter, network transport, API credential, retry, or enforced timeout is configured. There is no fake/heuristic fallback when backend is absent.
 - Next: bind decoded frames to ArticleInterpretation ClaimCandidate records and preserve the same claim/evidence invariants through archive projection.
+
+## Semantic backend to ArticleInterpretation integration v0.1 (2026-12-08)
+
+- Added `interpret_article_with_backend`: validated ClaimFrames are bound to `ClaimCandidate` records using exact claim IDs and the same evidence span IDs.
+- Claim candidate text is copied from the cited source excerpt(s), not invented by the adapter. Concepts and relations remain empty because the current semantic response contract does not extract them.
+- The helper returns both the validated `ArticleInterpretation` and `SemanticInferenceResult`, retaining backend identity/version and raw-output digest for subsequent audit persistence.
+- Added tests for successful binding, candidate validation, and rejection of evidence IDs outside the supplied source spans.
+- Fixture backend tests are contract tests only. No real provider adapter, credentials, or live semantic model are configured.
+- Remaining gap: persist the inference raw-output digest and backend execution metadata as a dedicated archive audit record linked to the source, claims, and extraction event.
