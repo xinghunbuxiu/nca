@@ -5,7 +5,7 @@ from nca.article_interpretation import ArticleEvidenceSpan
 from nca.cognition import Observation
 from nca.semantic_inference import (
     SemanticInferenceError, SemanticInferenceUnavailable,
-    decode_claim_frames, run_semantic_inference,
+    decode_claim_frames, run_semantic_inference, interpret_article_with_backend,
 )
 
 
@@ -49,6 +49,30 @@ class SemanticInferenceTests(unittest.TestCase):
         self.assertEqual(result.frames[0].evidence_span_ids, (self.span.span_id,))
         self.assertEqual(backend.request.article_text, self.article.content)
         self.assertEqual(len(result.raw_output_sha256), 64)
+
+
+    def test_backend_frames_are_bound_into_validated_article_interpretation(self):
+        backend = FixtureBackend(self.raw())
+        interpretation, inference = interpret_article_with_backend(
+            self.article, (self.span,), backend
+        )
+        self.assertEqual(interpretation.interpreter_id, "fixture-backend")
+        self.assertEqual(interpretation.interpreter_version, "0.1")
+        self.assertEqual(len(interpretation.claims), 1)
+        claim = interpretation.claims[0]
+        self.assertEqual(claim.claim_id, "claim-1")
+        self.assertEqual(claim.semantic_frame, inference.frames[0])
+        self.assertEqual(claim.evidence_span_ids, (self.span.span_id,))
+        self.assertEqual(claim.text, self.span.text)
+        self.assertEqual(interpretation.concepts, ())
+        self.assertEqual(interpretation.relations, ())
+        interpretation.validate(self.article)
+
+    def test_backend_frame_cannot_escape_supplied_evidence(self):
+        self.payload["claim_frames"][0]["evidence_span_ids"] = ["foreign-span"]
+        backend = FixtureBackend(self.raw())
+        with self.assertRaisesRegex(SemanticInferenceError, "unknown evidence"):
+            interpret_article_with_backend(self.article, (self.span,), backend)
 
     def test_missing_backend_fails_explicitly(self):
         with self.assertRaises(SemanticInferenceUnavailable):
