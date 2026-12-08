@@ -4,10 +4,10 @@ from nca.verification_execution import VerificationExecutionError, execute_verif
 from test_conflict_diagnosis import ConflictDiagnosisTests, plan
 
 class VerificationExecutionTests(unittest.TestCase):
- def _plan_records(self,archive):
+ def _plan_records(self,archive,planner_fn=plan):
   helper=ConflictDiagnosisTests(); rows,_,rel=helper._fixture(archive)
   from nca.conflict_diagnosis import diagnose_conflict
-  result=diagnose_conflict(archive=archive,records=rows,contradiction_relation_id=rel["record_id"],planner=plan,planner_id="fixture-planner",planner_version="1",created_at="2026-12-08T02:00:00Z")
+  result=diagnose_conflict(archive=archive,records=rows,contradiction_relation_id=rel["record_id"],planner=planner_fn,planner_id="fixture-planner",planner_version="1",created_at="2026-12-08T02:00:00Z")
   return rows+[archive.get_record(x) for x in result["record_blob_digests"]],result["uncertainty_id"]
  def test_records_raw_observation_and_separate_assessment(self):
   with tempfile.TemporaryDirectory() as root:
@@ -27,14 +27,22 @@ class VerificationExecutionTests(unittest.TestCase):
  def test_rejects_interventional_plan_before_adapter_runs(self):
   with tempfile.TemporaryDirectory() as root:
    archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
-   u=next(x for x in records if x["record_id"]==plan_id); u["payload"]["verification_plan"]["experiment_type"]="INTERVENTIONAL"
-   from nca.knowledge_records import calculate_verification_plan_digest,seal_record
-   u["payload"]["verification_plan"]["plan_digest"]=calculate_verification_plan_digest(u["payload"]["verification_plan"]); u=seal_record(u)
-   records=[x for x in records if x["record_id"]!=plan_id]+[u]
+   def interventional(*args):
+    value=plan(*args); value["experiment_type"]="INTERVENTIONAL"; return value
+   records,plan_id=self._plan_records(archive,interventional)
    called=[]
    with self.assertRaisesRegex(VerificationExecutionError,"only permits"):
     execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="run-002",executor_id="fixture",executor_version="1",executor=lambda p:called.append(p),evaluator=lambda p,o:{"outcome":"INCONCLUSIVE","rationale":"x"})
    self.assertEqual(called,[])
+ def test_discriminated_outcome_must_name_a_frozen_hypothesis(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   def executor(_):
+    return {"observations":[{"observation_id":"obs-2","raw_output":b"result=1","summary":"Observed result","observed_at":"2026-12-08T02:02:00Z"}],"environment":{},"started_at":"2026-12-08T02:02:00Z","finished_at":"2026-12-08T02:02:01Z"}
+   result=execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="run-support",executor_id="fixture",executor_version="1",executor=executor,
+    evaluator=lambda p,o:{"outcome":"SUPPORTS_HYPOTHESIS","hypothesis_id":"H1","rationale":"Observed pattern matches H1 and not H2."})
+   event=archive.get_record(result["record_blob_digests"][-1])
+   self.assertEqual(event["payload"]["verification"]["hypothesis_id"],"H1"); validate_record_set(records+[archive.get_record(x) for x in result["record_blob_digests"]])
  def test_execution_failure_is_not_a_refutation(self):
   with tempfile.TemporaryDirectory() as root:
    archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)

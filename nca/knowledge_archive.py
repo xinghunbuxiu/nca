@@ -91,6 +91,13 @@ def validate_record_set(records: list[dict]) -> dict:
    for x in p.get("supporting_evidence",[]): add(x,rid+".supporting_evidence",{"evidence"})
   elif k=="snapshot":
    for x in p.get("included_records",[]): add(x,rid+".included_records")
+ for r in records:
+  if r["record_type"]=="learning_event" and r["payload"].get("verification"):
+   v=r["payload"]["verification"]; target=by_id[v["plan_ref"]["record_id"]]
+   plan=target["payload"].get("verification_plan")
+   if plan is None or plan["plan_digest"]!=v["plan_digest"]: raise KnowledgeArchiveError(f"verification plan commitment mismatch at {r['record_id']}")
+   if v["outcome"] in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"} and v["hypothesis_id"] not in {h["hypothesis_id"] for h in plan["hypotheses"]}:
+    raise KnowledgeArchiveError(f"unknown hypothesis_id in verification result: {v['hypothesis_id']}")
  for ref,path,allowed in refs:
   target=by_id.get(ref["record_id"])
   if target is None: raise KnowledgeArchiveError(f"dangling reference at {path}: {ref['record_id']}")

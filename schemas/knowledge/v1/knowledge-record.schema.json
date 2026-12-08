@@ -850,6 +850,11 @@
                       "$ref": "#/$defs/reference"
                     },
                     "uniqueItems": true
+                  },
+                  "hypothesis_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
                   }
                 }
               }

@@ -84,6 +84,9 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
   if not isinstance(assessment,dict) or set(assessment)!={"outcome","rationale"} or assessment["outcome"] not in OUTCOMES or not isinstance(assessment["rationale"],str) or not assessment["rationale"].strip() or len(assessment["rationale"])>3000:
    raise VerificationExecutionError("evaluator returned an invalid assessment")
   outcome=assessment["outcome"]; rationale=assessment["rationale"]
+  if outcome in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"}:
+   if set(assessment)!={"outcome","hypothesis_id","rationale"} or assessment["hypothesis_id"] not in {h["hypothesis_id"] for h in plan["hypotheses"]}: raise VerificationExecutionError("evaluator must identify a hypothesis present in the frozen plan")
+  elif set(assessment)!={"outcome","rationale"}: raise VerificationExecutionError("inconclusive evaluator result must not select a hypothesis")
  except Exception as exc:
   execution_error=exc; env_digest=_digest(b"{}"); finished=_now(); outcome="EXECUTION_FAILED"
   rationale=(f"{type(exc).__name__}: {exc}")[:3000] or "Execution failed"
@@ -91,10 +94,11 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  plan_ref=_ref(plan_record)
  verification={"run_id":run_id,"plan_ref":plan_ref,"plan_digest":plan["plan_digest"],"executor_id":executor_id,"executor_version":executor_version,
   "environment_digest":env_digest,"started_at":started,"finished_at":finished,"outcome":outcome,"rationale":rationale,"observation_refs":observation_refs}
+ if outcome in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"}: verification["hypothesis_id"]=assessment["hypothesis_id"]
  parents=[plan_ref]+[_ref(x) for x in outputs]
  event=_record(event_id,"learning_event",finished,{"name":"nca.verification_execution","version":"0.1"},"verification_execution",
   {"event_type":"VERIFY","input_digests":[plan_record["content_digest"],plan["plan_digest"],env_digest],"output_refs":[_ref(x) for x in outputs],
-   "method":"verification_execution","method_version":"0.1","evaluation_status":"FAIL" if outcome=="EXECUTION_FAILED" else "PENDING","verification":verification},
+   "method":"verification_execution","method_version":"0.1","evaluation_status":"FAIL" if outcome=="EXECUTION_FAILED" else ("PASS" if outcome=="SUPPORTS_HYPOTHESIS" else ("FAIL" if outcome=="REFUTES_HYPOTHESIS" else "INCONCLUSIVE")),"verification":verification},
   parents,reason="Execution outcome recorded; no claim is automatically promoted")
  outputs.append(event)
  try: validation=validate_record_set(records+outputs)

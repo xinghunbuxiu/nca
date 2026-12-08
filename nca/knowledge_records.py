@@ -233,12 +233,14 @@ def _validate_payload(k: str,p: dict) -> None:
   if "evaluation_status" in p: _enum(p["evaluation_status"],path+".evaluation_status",{"PASS","FAIL","PARTIAL","INCONCLUSIVE","PENDING"})
   if "result_ref" in p: _ref(p["result_ref"],path+".result_ref")
   if "verification" in p:
-   v=_obj(p["verification"],path+".verification",{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs"},{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs"})
+   v=_obj(p["verification"],path+".verification",{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs","hypothesis_id"},{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs","hypothesis_id"})
    _str(v["run_id"],path+".verification.run_id",True,200); _ref(v["plan_ref"],path+".verification.plan_ref")
    if v["plan_ref"]["record_type"]!="uncertainty": _fail(path+".verification.plan_ref","must reference an uncertainty record")
    _digest(v["plan_digest"],path+".verification.plan_digest"); _str(v["executor_id"],path+".verification.executor_id",True,200); _str(v["executor_version"],path+".verification.executor_version",True,100)
    _digest(v["environment_digest"],path+".verification.environment_digest"); _timestamp(v["started_at"],path+".verification.started_at"); _timestamp(v["finished_at"],path+".verification.finished_at")
    _enum(v["outcome"],path+".verification.outcome",{"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS","INCONCLUSIVE","EXECUTION_FAILED"})
+   if v["outcome"] in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"}: _str(v.get("hypothesis_id"),path+".verification.hypothesis_id",True,100)
+   elif "hypothesis_id" in v: _fail(path+".verification.hypothesis_id","only valid for a discriminated hypothesis outcome")
    _str(v["rationale"],path+".verification.rationale",True,3000); _refs(v["observation_refs"],path+".verification.observation_refs")
    if any(x["record_type"]!="evidence" for x in v["observation_refs"]): _fail(path+".verification.observation_refs","must reference evidence records")
  elif k=="correction":
