@@ -13,6 +13,7 @@ from typing import Protocol, runtime_checkable
 from nca.cognition import Observation
 from nca.article_interpretation import ArticleEvidenceSpan
 from nca.claim_frame import ClaimFrame, QuantitativeQualifier
+from nca.article_relations import ClaimRelationCandidate, ClaimRelationGraph
 
 
 class SemanticInferenceError(RuntimeError):
@@ -52,6 +53,7 @@ class SemanticInferenceResult:
     backend_version: str
     article_id: str
     frames: tuple[ClaimFrame, ...]
+    claim_relations: tuple[ClaimRelationCandidate, ...]
     raw_output_sha256: str
     raw_output: str
 
@@ -113,7 +115,7 @@ def _string_tuple(value, name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def decode_claim_frames(raw_output: str, known_evidence_span_ids: set[str]) -> tuple[ClaimFrame, ...]:
+def decode_semantic_response(raw_output: str, known_evidence_span_ids: set[str]) -> tuple[tuple[ClaimFrame, ...], tuple[ClaimRelationCandidate, ...]]:
     """Strictly decode model JSON; reject schema drift and dangling source references."""
     if not isinstance(raw_output, str) or not raw_output.strip():
         raise SemanticInferenceError("backend output must be non-empty JSON text")
@@ -124,7 +126,7 @@ def decode_claim_frames(raw_output: str, known_evidence_span_ids: set[str]) -> t
     except (json.JSONDecodeError, TypeError) as exc:
         raise SemanticInferenceError("backend output is not valid JSON") from exc
 
-    payload = _object(payload, "response", {"schema_version", "claim_frames"})
+    payload = _object(payload, "response", {"schema_version", "claim_frames"}, {"claim_relations"})
     if type(payload["schema_version"]) is not int or payload["schema_version"] != 1:
         raise SemanticInferenceError("unsupported semantic response schema_version")
     if not isinstance(payload["claim_frames"], list):
@@ -174,7 +176,41 @@ def decode_claim_frames(raw_output: str, known_evidence_span_ids: set[str]) -> t
         except (TypeError, ValueError) as exc:
             raise SemanticInferenceError(f"invalid ClaimFrame {claim_id}: {exc}") from exc
         frames.append(frame)
-    return tuple(frames)
+    relations = []
+    claim_ids = {frame.claim_id for frame in frames}
+    raw_relations = payload.get("claim_relations", [])
+    if not isinstance(raw_relations, list):
+        raise SemanticInferenceError("claim_relations must be a JSON array")
+    for index, item in enumerate(raw_relations):
+        item = _object(
+            item, f"claim_relations[{index}]",
+            {"relation_id", "source_claim_id", "target_claim_id", "relation_kind",
+             "evidence_span_ids", "modality"},
+        )
+        try:
+            relation = ClaimRelationCandidate(
+                relation_id=_string(item["relation_id"], "relation_id"),
+                source_claim_id=_string(item["source_claim_id"], "source_claim_id"),
+                target_claim_id=_string(item["target_claim_id"], "target_claim_id"),
+                relation_kind=_string(item["relation_kind"], "relation_kind"),
+                evidence_span_ids=_string_tuple(item["evidence_span_ids"], "relation evidence_span_ids"),
+                modality=_string(item["modality"], "relation modality"),
+            )
+            relation.validate(claim_ids, known_evidence_span_ids)
+        except (TypeError, ValueError) as exc:
+            raise SemanticInferenceError(f"invalid claim relation at index {index}: {exc}") from exc
+        relations.append(relation)
+    try:
+        ClaimRelationGraph(tuple(relations)).validate(claim_ids, known_evidence_span_ids)
+    except (TypeError, ValueError) as exc:
+        raise SemanticInferenceError(f"invalid claim relation graph: {exc}") from exc
+    return tuple(frames), tuple(relations)
+
+
+def decode_claim_frames(raw_output: str, known_evidence_span_ids: set[str]) -> tuple[ClaimFrame, ...]:
+    """Backward-compatible ClaimFrame-only decoder."""
+    frames, _ = decode_semantic_response(raw_output, known_evidence_span_ids)
+    return frames
 
 
 def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEvidenceSpan, ...],
@@ -189,12 +225,13 @@ def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEv
         raw_output = backend.infer(request)
     except Exception as exc:
         raise SemanticInferenceError(f"semantic backend {backend.backend_id} failed") from exc
-    frames = decode_claim_frames(raw_output, {span.span_id for span in request.evidence_spans})
+    frames, claim_relations = decode_semantic_response(raw_output, {span.span_id for span in request.evidence_spans})
     return SemanticInferenceResult(
         backend_id=_string(backend.backend_id, "backend_id"),
         backend_version=_string(backend.backend_version, "backend_version"),
         article_id=article.observation_id,
         frames=frames,
+        claim_relations=claim_relations,
         raw_output_sha256=hashlib.sha256(raw_output.encode("utf-8")).hexdigest(),
         raw_output=raw_output,
     )
@@ -234,6 +271,7 @@ def interpret_article_with_backend(
         concepts=(),
         claims=claims,
         relations=(),
+        claim_relations=inference.claim_relations,
     )
     interpretation.validate(article)
     return interpretation, inference

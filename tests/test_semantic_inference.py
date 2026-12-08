@@ -47,6 +47,7 @@ class SemanticInferenceTests(unittest.TestCase):
         self.assertEqual(result.article_id, self.article.observation_id)
         self.assertEqual(result.frames[0].claim_id, "claim-1")
         self.assertEqual(result.frames[0].evidence_span_ids, (self.span.span_id,))
+        self.assertEqual(result.claim_relations, ())
         self.assertEqual(backend.request.article_text, self.article.content)
         self.assertEqual(len(result.raw_output_sha256), 64)
 
@@ -66,9 +67,49 @@ class SemanticInferenceTests(unittest.TestCase):
         self.assertEqual(claim.text, self.span.text)
         self.assertEqual(interpretation.concepts, ())
         self.assertEqual(interpretation.relations, ())
+        self.assertEqual(interpretation.claim_relations, ())
         interpretation.validate(self.article)
 
-    def test_backend_frame_cannot_escape_supplied_evidence(self):
+    def test_semantic_backend_relations_bind_to_claim_graph_and_keep_candidate_status(self):
+        self.payload["claim_frames"].append({
+            "claim_id": "claim-2", "subject": "反馈", "predicate": "调整", "object": "参数",
+            "polarity": "POSITIVE", "modality": "POSSIBLE", "conditions": [],
+            "population_scope": None, "temporal_scope": None, "quantitative_qualifiers": [],
+            "relation_kind": "UNKNOWN", "evidence_span_ids": [self.span.span_id],
+            "unresolved_questions": [],
+        })
+        self.payload["claim_relations"] = [{
+            "relation_id": "rel-1", "source_claim_id": "claim-1",
+            "target_claim_id": "claim-2", "relation_kind": "SUPPORTS",
+            "evidence_span_ids": [self.span.span_id], "modality": "POSSIBLE",
+        }]
+        interpretation, inference = interpret_article_with_backend(
+            self.article, (self.span,), FixtureBackend(self.raw())
+        )
+        self.assertEqual(len(inference.claim_relations), 1)
+        self.assertEqual(interpretation.claim_relations[0].relation_kind, "SUPPORTS")
+        self.assertEqual(interpretation.claim_relations[0].status, "CANDIDATE")
+        self.assertEqual(interpretation.to_dict()["claim_relations"][0]["source_claim_id"], "claim-1")
+
+    def test_semantic_relation_with_unknown_claim_is_rejected(self):
+        self.payload["claim_relations"] = [{
+            "relation_id": "rel-1", "source_claim_id": "claim-1",
+            "target_claim_id": "missing", "relation_kind": "CAUSES",
+            "evidence_span_ids": [self.span.span_id], "modality": "UNKNOWN",
+        }]
+        with self.assertRaisesRegex(SemanticInferenceError, "unknown claim"):
+            run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
+
+    def test_semantic_relation_cannot_be_self_referential(self):
+        self.payload["claim_relations"] = [{
+            "relation_id": "rel-1", "source_claim_id": "claim-1",
+            "target_claim_id": "claim-1", "relation_kind": "SUPPORTS",
+            "evidence_span_ids": [self.span.span_id], "modality": "UNKNOWN",
+        }]
+        with self.assertRaisesRegex(SemanticInferenceError, "self-reference"):
+            run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
+
+    def test_backend_frame_cannot_escape_supplied_evidence):
         self.payload["claim_frames"][0]["evidence_span_ids"] = ["foreign-span"]
         backend = FixtureBackend(self.raw())
         with self.assertRaisesRegex(SemanticInferenceError, "unknown evidence"):

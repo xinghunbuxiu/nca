@@ -13,6 +13,7 @@ from typing import Protocol, runtime_checkable
 
 from nca.cognition import Observation
 from nca.claim_frame import ClaimFrame
+from nca.article_relations import ClaimRelationCandidate, ClaimRelationGraph
 
 
 def _required(value: str, field: str) -> None:
@@ -153,6 +154,7 @@ class ArticleInterpretation:
     concepts: tuple[ConceptCandidate, ...]
     claims: tuple[ClaimCandidate, ...]
     relations: tuple[RelationCandidate, ...]
+    claim_relations: tuple[ClaimRelationCandidate, ...] = ()
 
     def validate(self, article: Observation) -> None:
         article.validate()
@@ -164,6 +166,7 @@ class ArticleInterpretation:
         for name, values in (
             ("spans", self.spans), ("concepts", self.concepts),
             ("claims", self.claims), ("relations", self.relations),
+            ("claim_relations", self.claim_relations),
         ):
             if not isinstance(values, tuple):
                 raise ValueError(f"{name} must be a tuple")
@@ -191,6 +194,9 @@ class ArticleInterpretation:
                 raise ValueError("relation references an unknown concept")
             if set(relation.evidence_span_ids) - spans.keys():
                 raise ValueError("relation references an unknown evidence span")
+        ClaimRelationGraph(self.claim_relations).validate(
+            set(_unique_ids(self.claims, "claim_id")), set(spans)
+        )
 
     def to_dict(self) -> dict:
         return {
@@ -207,6 +213,7 @@ class ArticleInterpretation:
                 for item in self.claims
             ],
             "relations": [asdict(item) for item in self.relations],
+            "claim_relations": [asdict(item) for item in self.claim_relations],
         }
 
 

@@ -186,6 +186,7 @@ def project_article_interpretation(
         concepts_by_id[candidate.concept_id] = concept
         records.append(concept)
 
+    claim_records_by_id: dict[str, dict] = {}
     for candidate in interpretation.claims:
         refs = [_ref(evidence_by_span[key]) for key in candidate.evidence_span_ids]
         claim = _base_record(
@@ -210,7 +211,9 @@ def project_article_interpretation(
             "supporting_evidence": refs,
             "evaluation_method": "pending_evidence_assessment",
         }
-        records.append(seal_record(claim))
+        sealed_claim = seal_record(claim)
+        claim_records_by_id[candidate.claim_id] = sealed_claim
+        records.append(sealed_claim)
 
     for candidate in interpretation.relations:
         relation = _base_record(
@@ -224,6 +227,23 @@ def project_article_interpretation(
             "subject": _ref(concepts_by_id[candidate.subject_concept_id]),
             "predicate": candidate.predicate,
             "object": _ref(concepts_by_id[candidate.object_concept_id]),
+            "evidence_refs": [_ref(evidence_by_span[key]) for key in candidate.evidence_span_ids],
+        }
+        records.append(seal_record(relation))
+
+    for candidate in interpretation.claim_relations:
+        relation = _base_record(
+            record_id=_stable_id("relation", candidate.relation_id),
+            record_type="relation", created_at=timestamp,
+            producer_name=interpretation.interpreter_id,
+            producer_version=interpretation.interpreter_version,
+            source_ref=source_ref,
+        )
+        relation["payload"] = {
+            "subject": _ref(claim_records_by_id[candidate.source_claim_id]),
+            "predicate": candidate.relation_kind,
+            "object": _ref(claim_records_by_id[candidate.target_claim_id]),
+            "scope": candidate.modality,
             "evidence_refs": [_ref(evidence_by_span[key]) for key in candidate.evidence_span_ids],
         }
         records.append(seal_record(relation))

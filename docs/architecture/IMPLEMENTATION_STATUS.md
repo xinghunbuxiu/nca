@@ -303,3 +303,12 @@
 - Every candidate must cite one or more known source evidence spans, resolve both claim endpoints, avoid self-reference and duplicate directed edges, and remain CANDIDATE.
 - The contract validates traceability and graph structure only. It does not infer relations, prove that cited text entails a relation, or treat adjacent sentences as evidence of causality/support.
 - This increment is intentionally a standalone contract; integration into the semantic backend response, ArticleInterpretation archive projection, and relation benchmark scoring remains pending. Fixture tests establish protocol behavior only, not language understanding.
+
+
+## Article claim-relation semantic integration v0.2 (2026-12-08)
+
+- Extended the strict semantic response with optional `claim_relations`; existing ClaimFrame-only payloads remain readable.
+- Each relation must resolve both claim IDs produced in the same response, use a supported directed relation kind, cite known article evidence spans, and declare modality. Duplicate edges, self-edges, invalid kinds, and dangling references are rejected.
+- Semantic inference results retain relation candidates, and ArticleInterpretation serializes and validates the claim relation graph separately from the legacy concept relation list.
+- Archive projection writes claim-to-claim relation records using the actual persisted claim record references, relation kind, modality in the relation scope field, and source evidence references. Records remain UNDER_REVIEW; no semantic relation is auto-accepted.
+- This is protocol integration, not evidence that the model correctly inferred the relation. Fixture tests validate decoding, binding, and persistence only. Relation benchmark precision/recall/F1 remains pending.

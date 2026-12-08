@@ -13,6 +13,7 @@ from nca.cognition import Observation
 from nca.claim_frame import ClaimFrame
 from nca.knowledge_archive import KnowledgeArchive
 from nca.semantic_inference import interpret_article_with_backend
+from nca.article_relations import ClaimRelationCandidate
 
 
 class FixedInterpreter:
@@ -216,6 +217,39 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                     inference_result=inference,
                 )
             self.assertEqual(list(Path(root).rglob("*.json")), [])
+
+    def test_claim_relations_are_projected_between_claim_records(self):
+        from dataclasses import replace
+        first = self.interpretation.claims[0]
+        second = replace(
+            first, claim_id="claim-feedback-followup",
+            semantic_frame=replace(first.semantic_frame, claim_id="claim-feedback-followup"),
+        )
+        relation = ClaimRelationCandidate(
+            "claim-relation-1", first.claim_id, second.claim_id, "QUALIFIES",
+            (first.evidence_span_ids[0],), modality="POSSIBLE",
+        )
+        interpretation = replace(
+            self.interpretation, claims=(first, second), claim_relations=(relation,)
+        )
+        interpretation.validate(self.article)
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            result = project_article_interpretation(
+                archive=archive, article=self.article, interpretation=interpretation,
+                created_at="2026-12-08T00:00:00Z", language="zh",
+            )
+            stored = [archive.get_record(x) for x in result["record_blob_digests"]]
+            claim_records = {r["record_id"]: r for r in stored if r["record_type"] == "claim"}
+            relation_record = next(
+                r for r in stored
+                if r["record_type"] == "relation"
+                and r["payload"]["predicate"] == "QUALIFIES"
+            )
+            self.assertEqual(relation_record["payload"]["scope"], "POSSIBLE")
+            self.assertIn(relation_record["payload"]["subject"]["record_id"], claim_records)
+            self.assertIn(relation_record["payload"]["object"]["record_id"], claim_records)
+            self.assertTrue(relation_record["payload"]["evidence_refs"])
 
     def test_exact_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as root:
