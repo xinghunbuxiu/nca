@@ -8,6 +8,7 @@ from nca.article_interpretation import (
 )
 from nca.article_knowledge_projection import project_article_interpretation
 from nca.cognition import Observation
+from nca.claim_frame import ClaimFrame
 from nca.knowledge_archive import KnowledgeArchive
 
 
@@ -32,6 +33,12 @@ class FixedInterpreter:
                 ClaimCandidate(
                     "claim-feedback", "反馈可以用于修正模型。", "descriptive",
                     ("concept-model", "concept-feedback"), (whole.span_id,),
+                    semantic_frame=ClaimFrame(
+                        claim_id="claim-feedback", subject="反馈", predicate="修正", object="模型",
+                        polarity="POSITIVE", modality="ASSERTED", conditions=(),
+                        population_scope=None, temporal_scope=None, quantitative_qualifiers=(),
+                        relation_kind="UNKNOWN", evidence_span_ids=(whole.span_id,),
+                    ),
                 ),
             ),
             relations=(
@@ -85,6 +92,7 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                 archive.get_object(source["payload"]["object_digest"]),
                 self.article.content.encode("utf-8"),
             )
+            whole_span_id = self.interpretation.claims[0].evidence_span_ids[0]
             evidence = by_type["evidence"][0]
             start = evidence["payload"]["locator"]["byte_start"]
             end = evidence["payload"]["locator"]["byte_end"]
