@@ -30,7 +30,7 @@ class ArticleBenchmarkRun:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "schema_version": 3,
+            "schema_version": 4,
             "benchmark_id": self.benchmark_id,
             "benchmark_version": self.benchmark_version,
             "backend_id": self.backend_id,
@@ -133,8 +133,23 @@ def run_article_interpretation_benchmark(
             }
             for relation in interpretation.claim_relations
         ]
+        argument_nodes = [
+            {"node_id": node.node_id, "claim_id": node.claim_id, "roles": list(node.roles),
+             "attribution": node.attribution,
+             "evidence_spans": [{"start": span_by_id[sid].start, "end": span_by_id[sid].end}
+                                for sid in node.evidence_span_ids]}
+            for node in interpretation.argument_structure.nodes
+        ]
+        argument_links = [
+            {"link_id": link.link_id, "source_claim_id": link.source_claim_id,
+             "target_claim_id": link.target_claim_id, "link_kind": link.link_kind,
+             "evidence_spans": [{"start": span_by_id[sid].start, "end": span_by_id[sid].end}
+                                for sid in link.evidence_span_ids]}
+            for link in interpretation.argument_structure.links
+        ]
         predictions[case_id] = {
-            "abstained": not frames, "frames": frames, "relations": claim_relations
+            "abstained": not frames, "frames": frames, "relations": claim_relations,
+            "argument_structure": {"nodes": argument_nodes, "links": argument_links},
         }
         audits[case_id] = {
             "backend_id": inference.backend_id,

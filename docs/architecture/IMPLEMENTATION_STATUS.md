@@ -341,3 +341,15 @@
 - The two-value decode_semantic_response API remains backward-compatible; the extended decoder is separately named.
 - Added fixture tests for successful binding, dangling claims, unknown evidence, and links whose endpoint lacks an argument node.
 - This makes argument structure an available inference output, not a demonstrated capability. Fixture tests validate the protocol only; real-model accuracy and blind argument-structure scoring remain pending.
+
+
+## Blind article argument-structure scoring v0.1 (2026-12-08)
+
+- Blind runner predictions preserve argument nodes (claim ID, role candidates, attribution, evidence offsets) and directed argument links with evidence offsets.
+- Benchmark cases may provide optional expected_argument_structure nodes keyed by gold claim index and links keyed by source/target gold claim indices.
+- Role scoring maps predicted claim IDs to gold claims only through exact ClaimFrame matches; unsupported claims cannot earn role credit. Multiple roles on one claim are scored as separate labels.
+- Argument-link scoring is independent of generic claim relations and requires both endpoints to map through exact claim matches. Direction and link kind must both match.
+- Reports independent argument_role_precision/recall/F1 and argument_link_precision/recall/F1, plus supported/missed counts per case and overall.
+- Legacy claim-only predictions remain scoreable with empty argument graphs. Argument evidence offsets are validated against the source article.
+- Fixture tests cover perfect role/link matching, role swaps, reversed/incorrect links, dangling claims, and out-of-range evidence.
+- Limitation: the current draft benchmark has no independently reviewed argument gold annotations. The scoring contract is testable, but it does not establish real-model argument comprehension.

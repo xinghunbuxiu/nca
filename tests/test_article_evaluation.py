@@ -113,6 +113,82 @@ class ArticleEvaluationTests(unittest.TestCase):
         self.assertEqual(result["unsupported_relation_count"], 1)
         self.assertEqual(result["missed_relation_count"], 1)
 
+    def test_blind_runner_preserves_argument_graph_and_evidence_offsets(self):
+        class ArgumentBackend:
+            backend_id = "argument-backend"
+            backend_version = "1"
+            def infer(self, request):
+                sid = request.evidence_spans[0].span_id
+                frame = {"claim_id": "c1", "subject": "模型", "predicate": "学习", "object": "文章",
+                         "polarity": "POSITIVE", "modality": "POSSIBLE", "conditions": [],
+                         "population_scope": None, "temporal_scope": None, "quantitative_qualifiers": [],
+                         "relation_kind": "UNKNOWN", "evidence_span_ids": [sid]}
+                return json.dumps({"schema_version": 1, "claim_frames": [frame],
+                    "argument_structure": {"nodes": [{"node_id": "n1", "claim_id": "c1",
+                        "roles": ["THESIS"], "attribution": "AUTHOR_STATED", "evidence_span_ids": [sid]}],
+                        "links": []}})
+        run = run_article_interpretation_benchmark(
+            {"benchmark_id": "argument-run", "version": "1", "cases": [{"id": "A", "article_text": "模型学习文章。"}]},
+            ArgumentBackend())
+        prediction = run.predictions["A"]
+        self.assertEqual(run.to_dict()["schema_version"], 4)
+        self.assertEqual(prediction["argument_structure"]["nodes"][0]["roles"], ["THESIS"])
+        self.assertEqual(prediction["argument_structure"]["nodes"][0]["evidence_spans"], [{"start": 0, "end": 7}])
+
+    def test_argument_roles_and_links_are_scored_independently(self):
+        gold_a, gold_b = self.cases[0]["expected_frame"].copy(), self.cases[1]["expected_frame"].copy()
+        case = {"id": "ARG", "article_text": "甲乙丙丁戊己", "expected_frames": [gold_a, gold_b],
+                "expected_argument_structure": {"nodes": [{"claim_index": 0, "roles": ["THESIS"]},
+                    {"claim_index": 1, "roles": ["PREMISE"]}],
+                    "links": [{"source_claim_index": 1, "target_claim_index": 0, "link_kind": "SUPPORTS"}]}}
+        pred = {"abstained": False, "frames": [
+            {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+            {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]}],
+            "argument_structure": {"nodes": [
+                {"node_id": "n-a", "claim_id": "p-a", "roles": ["THESIS"], "evidence_spans": [{"start": 0, "end": 2}]},
+                {"node_id": "n-b", "claim_id": "p-b", "roles": ["PREMISE"], "evidence_spans": [{"start": 2, "end": 4}]}],
+                "links": [{"link_id": "l1", "source_claim_id": "p-b", "target_claim_id": "p-a",
+                    "link_kind": "SUPPORTS", "evidence_spans": [{"start": 0, "end": 4}]}]}}
+        result = score_article_interpretation([case], {"ARG": pred})
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["argument_role_f1"], 1.0)
+        self.assertEqual(result["argument_link_f1"], 1.0)
+
+    def test_wrong_argument_roles_and_link_direction_do_not_change_claim_score(self):
+        gold_a, gold_b = self.cases[0]["expected_frame"].copy(), self.cases[1]["expected_frame"].copy()
+        case = {"id": "ARG-WRONG", "article_text": "甲乙丙丁戊己", "expected_frames": [gold_a, gold_b],
+                "expected_argument_structure": {"nodes": [{"claim_index": 0, "roles": ["THESIS"]},
+                    {"claim_index": 1, "roles": ["PREMISE"]}],
+                    "links": [{"source_claim_index": 1, "target_claim_index": 0, "link_kind": "SUPPORTS"}]}}
+        pred = {"abstained": False, "frames": [
+            {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+            {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]}],
+            "argument_structure": {"nodes": [
+                {"node_id": "n-a", "claim_id": "p-a", "roles": ["PREMISE"], "evidence_spans": [{"start": 0, "end": 2}]},
+                {"node_id": "n-b", "claim_id": "p-b", "roles": ["THESIS"], "evidence_spans": [{"start": 2, "end": 4}]}],
+                "links": [{"link_id": "l1", "source_claim_id": "p-a", "target_claim_id": "p-b",
+                    "link_kind": "ATTACKS", "evidence_spans": [{"start": 0, "end": 4}]}]}}
+        result = score_article_interpretation([case], {"ARG-WRONG": pred})
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["argument_role_f1"], 0.0)
+        self.assertEqual(result["argument_link_f1"], 0.0)
+        self.assertEqual(result["unsupported_argument_role_count"], 2)
+        self.assertEqual(result["missed_argument_link_count"], 1)
+
+    def test_argument_prediction_rejects_dangling_claim_and_out_of_range_evidence(self):
+        gold = self.cases[0]["expected_frame"].copy()
+        case = {"id": "ARG-BAD", "article_text": "甲乙丙", "expected_frames": [gold]}
+        base = {"abstained": False, "frames": [
+            {"claim_id": "p1", "frame": gold, "evidence_spans": [{"start": 0, "end": 1}]}]}
+        dangling = dict(base, argument_structure={"nodes": [
+            {"node_id": "n", "claim_id": "missing", "roles": ["THESIS"], "evidence_spans": [{"start": 0, "end": 1}]}], "links": []})
+        with self.assertRaisesRegex(ArticleEvaluationError, "unknown or duplicate claim"):
+            score_article_interpretation([case], {"ARG-BAD": dangling})
+        outside = dict(base, argument_structure={"nodes": [
+            {"node_id": "n", "claim_id": "p1", "roles": ["THESIS"], "evidence_spans": [{"start": 0, "end": 4}]}], "links": []})
+        with self.assertRaisesRegex(ArticleEvaluationError, "outside source"):
+            score_article_interpretation([case], {"ARG-BAD": outside})
+
     def test_perfect_predictions_score_one_with_full_coverage(self):
         result = score_article_interpretation(self.cases, self.perfect_predictions())
         self.assertEqual(result["benchmark_size"], 6)
