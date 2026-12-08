@@ -55,7 +55,7 @@ def _base_record(
 def project_article_interpretation(
     *, archive: KnowledgeArchive, article: Observation,
     interpretation: ArticleInterpretation, created_at: str | None = None,
-    language: str = "und",
+    language: str = "und", inference_result: Any | None = None,
 ) -> dict:
     """Persist one complete source + evidence + candidate knowledge record set.
 
@@ -67,6 +67,26 @@ def project_article_interpretation(
         raise TypeError("archive must be a KnowledgeArchive")
     article.validate()
     interpretation.validate(article)
+    if inference_result is not None:
+        required = ("article_id", "backend_id", "backend_version", "raw_output", "raw_output_sha256", "frames")
+        if any(not hasattr(inference_result, name) for name in required):
+            raise TypeError("inference_result does not implement the semantic inference result contract")
+        raw_inference = inference_result.raw_output
+        if not isinstance(raw_inference, str) or not raw_inference:
+            raise ValueError("inference_result.raw_output must be non-empty text")
+        raw_digest = "sha256:" + hashlib.sha256(raw_inference.encode("utf-8")).hexdigest()
+        if inference_result.raw_output_sha256 != raw_digest:
+            raise ValueError("inference result raw output digest mismatch")
+        if inference_result.article_id != article.observation_id:
+            raise ValueError("inference result belongs to a different article")
+        if (inference_result.backend_id, inference_result.backend_version) != (
+            interpretation.interpreter_id, interpretation.interpreter_version
+        ):
+            raise ValueError("inference backend identity does not match interpretation")
+        frame_by_id = {frame.claim_id: frame for frame in inference_result.frames}
+        for claim in interpretation.claims:
+            if claim.semantic_frame is not None and frame_by_id.get(claim.claim_id) != claim.semantic_frame:
+                raise ValueError("inference result frames do not match interpretation claims")
     if not isinstance(language, str) or not language.strip() or len(language) > 35:
         raise ValueError("language must be a non-empty language tag")
     timestamp = created_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -96,6 +116,29 @@ def project_article_interpretation(
     source_ref = _ref(source)
 
     records = [source]
+    inference_output_record = None
+    inference_output_bytes = None
+    if inference_result is not None:
+        inference_output_bytes = inference_result.raw_output.encode("utf-8")
+        inference_output_digest = "sha256:" + hashlib.sha256(inference_output_bytes).hexdigest()
+        inference_output_record = _base_record(
+            record_id=_stable_id("evidence", article.observation_id + ":semantic-inference:" + inference_result.raw_output_sha256),
+            record_type="evidence", created_at=timestamp,
+            producer_name=inference_result.backend_id,
+            producer_version=inference_result.backend_version,
+            source_ref=source_ref,
+        )
+        inference_output_record["payload"] = {
+            "evidence_kind": "OTHER",
+            "source_ref": source_ref,
+            "locator": {"structured_path": "semantic_inference.raw_backend_output"},
+            "excerpt_digest": inference_output_digest,
+            "collector": inference_result.backend_id,
+            "method_version": inference_result.backend_version,
+            "independence_status": "UNKNOWN",
+        }
+        inference_output_record = seal_record(inference_output_record)
+        records.append(inference_output_record)
     evidence_by_span: dict[str, dict] = {}
     for span in interpretation.spans:
         prefix = article.content[:span.start].encode("utf-8")
@@ -204,12 +247,18 @@ def project_article_interpretation(
         "model_version": interpretation.interpreter_version,
         "evaluation_status": "PENDING",
     }
+    if inference_output_record is not None:
+        event["payload"]["result_ref"] = _ref(inference_output_record)
     records.append(seal_record(event))
 
     validate_record_set(records)
     stored_object_digest = archive.put_object(source_bytes)
     if stored_object_digest != source_object_digest:
         raise ValueError("archive returned an unexpected source object digest")
+    if inference_output_bytes is not None:
+        stored_inference_digest = archive.put_object(inference_output_bytes)
+        if stored_inference_digest != inference_output_record["payload"]["excerpt_digest"]:
+            raise ValueError("archive returned an unexpected inference output digest")
     blob_digests = [archive.put_record(record) for record in records]
     return {
         "article_id": article.observation_id,
@@ -221,4 +270,8 @@ def project_article_interpretation(
         "validation": validate_record_set(records),
         "lifecycle_state": "UNDER_REVIEW",
         "truth_assessment_performed": False,
+        "inference_output_digest": (
+            inference_output_record["payload"]["excerpt_digest"]
+            if inference_output_record is not None else None
+        ),
     }
