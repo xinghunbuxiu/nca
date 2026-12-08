@@ -24,6 +24,24 @@ class VerificationExecutionTests(unittest.TestCase):
    self.assertFalse(result["claims_promoted"]); validate_record_set(records+outs)
    source=next(x for x in outs if x["record_type"]=="source")
    self.assertEqual(archive.get_object(source["payload"]["object_digest"]),b"measured=17\n")
+ def test_executor_cannot_mutate_preregistered_plan_seen_by_evaluator(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   frozen=next(x for x in records if x['record_id']==plan_id)['payload']['verification_plan']
+   original_prediction=frozen['hypotheses'][0]['expected_observation']
+   def executor(received):
+    received['hypotheses'][0]['expected_observation']='MUTATED AFTER PREREGISTRATION'
+    received['protocol'].append('Injected step')
+    return {'observations':[{'observation_id':'immutable-plan-check','raw_output':b'observed=1','summary':'Observed output','observed_at':'2026-12-08T02:03:00Z'}],
+     'environment':{'runtime':'fixture'},'started_at':'2026-12-08T02:03:00Z','finished_at':'2026-12-08T02:03:01Z'}
+   def evaluator(received, observations):
+    self.assertEqual(received['hypotheses'][0]['expected_observation'],original_prediction)
+    self.assertNotIn('Injected step',received['protocol'])
+    return {'outcome':'INCONCLUSIVE','rationale':'Mutation attempt did not alter the registered plan.'}
+   result=execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id='run-immutable-plan',executor_id='fixture',executor_version='1',executor=executor,evaluator=evaluator)
+   self.assertEqual(result['outcome'],'INCONCLUSIVE')
+   self.assertEqual(frozen['hypotheses'][0]['expected_observation'],original_prediction)
+   validate_record_set(records+[archive.get_record(x) for x in result['record_blob_digests']])
  def test_rejects_interventional_plan_before_adapter_runs(self):
   with tempfile.TemporaryDirectory() as root:
    archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)

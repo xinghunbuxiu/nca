@@ -251,3 +251,10 @@
 - Outcomes are SUPPORTS_HYPOTHESIS, REFUTES_HYPOTHESIS, INCONCLUSIVE, or EXECUTION_FAILED. Execution failures are never converted into refutations; no result automatically promotes a claim.
 - Executor and evaluator are injected callables. This is not an OS sandbox, command runner, trusted execution environment, or proof that the evaluator is correct. Production use requires a separately secured adapter and approval policy.
 - The local KnowledgeArchive remains a reference adapter; run-id duplicate checks are limited to the supplied closed record set and do not provide cross-process atomic idempotency.
+
+
+## Verification executor preregistration isolation hardening (2026-12-08)
+
+- Executor and evaluator adapters now receive independent deep copies of the frozen plan and observation summaries.
+- This prevents an injected adapter from mutating nested hypothesis predictions or protocol steps after pre-registration while leaving the archived plan digest unchanged.
+- Added an adversarial test where the executor mutates nested plan fields and the evaluator verifies the original registered plan remains intact.

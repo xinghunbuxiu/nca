@@ -5,7 +5,7 @@ trusted executor and evaluator adapter. This module is orchestration and
 provenance capture, not a sandbox or a truth oracle.
 """
 from __future__ import annotations
-import hashlib, json
+import copy, hashlib, json
 from datetime import datetime, timezone
 from typing import Any, Callable
 from nca.knowledge_archive import KnowledgeArchive, validate_record_set
@@ -53,7 +53,7 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  except (AttributeError,ValueError) as exc: raise VerificationExecutionError("created_at must be ISO-8601") from exc
  outputs=[]; observations=[]; execution_error=None
  try:
-  raw=executor(dict(plan))
+  raw=executor(copy.deepcopy(plan))
   if not isinstance(raw,dict) or set(raw)!={"observations","environment","started_at","finished_at"}: raise VerificationExecutionError("executor returned an invalid envelope")
   env=raw["environment"]
   if not isinstance(env,dict): raise VerificationExecutionError("executor environment must be a JSON object")
@@ -80,7 +80,7 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
     {"evidence_kind":"COMPUTATION","source_ref":source_ref,"locator":{"structured_path":oid},"excerpt_digest":object_digest,"collector":executor_id,"method_version":executor_version},
     [_ref(source)])
    outputs.extend([source,evidence]); observations.append({"observation_id":oid,"summary":summary,"observed_at":observed_at,"raw_digest":object_digest,"source_ref":source_ref,"evidence_ref":_ref(evidence)})
-  assessment=evaluator(dict(plan),[dict(x) for x in observations])
+  assessment=evaluator(copy.deepcopy(plan),copy.deepcopy(observations))
   if not isinstance(assessment,dict) or not {"outcome","rationale"}.issubset(assessment) or set(assessment)-{"outcome","hypothesis_id","rationale"} or assessment["outcome"] not in OUTCOMES or not isinstance(assessment["rationale"],str) or not assessment["rationale"].strip() or len(assessment["rationale"])>3000:
    raise VerificationExecutionError("evaluator returned an invalid assessment")
   outcome=assessment["outcome"]; rationale=assessment["rationale"]
