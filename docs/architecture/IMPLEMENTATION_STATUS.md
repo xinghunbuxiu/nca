@@ -103,6 +103,14 @@
 - Added tests for contradiction/dispute proposal, uncertainty without dispute, evidence from both claims, source distinction, and exact retry idempotency; added the focused test to CI.
 - Limitation: comparator is injected and currently tested with deterministic fixtures. This validates provenance and revision mechanics, not natural-language semantic comparison or empirical truth. No automatic ACCEPTED/SUPERSEDED transition is implemented.
 
+## Annotated claim-comparison benchmark and scoring v0.1 (2026-12-08)
+
+- Added `tests/fixtures/claim_comparison_benchmark.json`: 10 manually annotated Chinese claim pairs covering contradiction, support, refinement, unrelated claims, scope mismatch, and temporal change.
+- Added `nca/comparison_evaluation.py`: scores supplied predictions using accuracy, macro-F1, per-relation precision/recall/F1, confusion matrix, abstention rate, evidence precision, and two-sided evidence coverage.
+- Added focused tests for perfect predictions, wrong relations, unsupported evidence, missing cases, duplicate evidence refs, and uncertainty abstention; added the benchmark scorer test to CI.
+- This is a finite manually labeled evaluation set, not an inference engine. The starter evidence identifiers are annotation slots, not proof of source quality or independence. Labels need independent review and later expansion with adversarial and out-of-domain examples.
+- No production semantic model, provider connector, model credential, or autonomous interpretation is included. The benchmark makes future model evaluation measurable; it does not itself improve language understanding.
+
 ## Validation status
 
 - Existing observed workflow run #47747327008:
