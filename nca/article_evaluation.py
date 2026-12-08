@@ -45,7 +45,7 @@ def _normalize_prediction(case_id, prediction):
         if abstained:
             if prediction["frame"] is not None or prediction["evidence_start"] is not None or prediction["evidence_end"] is not None:
                 raise ArticleEvaluationError(f"{case_id}: abstention must not include a frame or evidence")
-            return []
+            return {"frames": [], "relations": []}
         spans = [{"start": prediction["evidence_start"], "end": prediction["evidence_end"]}]
         frames = [{"frame": prediction["frame"], "evidence_spans": spans}]
         raw_relations = []
