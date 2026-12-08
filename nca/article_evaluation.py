@@ -42,7 +42,7 @@ def _normalize_prediction(case_id, prediction):
             raise ArticleEvaluationError(f"{case_id}: abstained must be boolean")
         if abstained:
             if prediction["frame"] is not None or prediction["evidence_start"] is not None or prediction["evidence_end"] is not None:
-                raise ArticleEvaluationError(f"{case_id}: abstention cannot include a frame or evidence")
+                raise ArticleEvaluationError(f"{case_id}: abstention must not include a frame or evidence")
             return []
         spans = [{"start": prediction["evidence_start"], "end": prediction["evidence_end"]}]
         frames = [{"frame": prediction["frame"], "evidence_spans": spans}]
@@ -136,23 +136,45 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         # cannot claim credit for the same gold annotation more than once.
         unmatched = list(range(len(gold)))
         matched_pairs = []
+        unmatched_predictions = []
         for pred_index, pred in enumerate(predicted):
             key = _frame_key(pred["frame"])
             match_index = next((idx for idx in unmatched if _frame_key(gold[idx]) == key), None)
             if match_index is not None:
                 unmatched.remove(match_index)
                 matched_pairs.append((pred_index, match_index))
+            else:
+                unmatched_predictions.append(pred_index)
         matched = len(matched_pairs)
         total_matched += matched
         bucket["matched"] += matched
 
+        # Diagnostic alignment: after exact matches are reserved, pair remaining
+        # predictions with the closest remaining gold frame by field agreement.
+        # This does not affect precision/recall/F1 or count a claim as matched.
+        aligned_pairs = list(matched_pairs)
+        for pred_index in unmatched_predictions:
+            if not unmatched:
+                break
+            best_index = max(
+                unmatched,
+                key=lambda idx: (
+                    sum(predicted[pred_index]["frame"][field] == gold[idx][field]
+                        for field in FRAME_FIELDS),
+                    -idx,
+                ),
+            )
+            unmatched.remove(best_index)
+            aligned_pairs.append((pred_index, best_index))
+        for pred_index, gold_index in aligned_pairs:
+            predicted_frame = predicted[pred_index]["frame"]
+            for name in FRAME_FIELDS:
+                field_total[name] += 1
+                field_correct[name] += int(predicted_frame[name] == gold[gold_index][name])
+
         exact_evidence = 0
         for pred_index, gold_index in matched_pairs:
             pred = predicted[pred_index]
-            gold_frame = gold[gold_index]
-            for name in FRAME_FIELDS:
-                field_total[name] += 1
-                field_correct[name] += int(pred["frame"][name] == gold_frame[name])
             if "evidence_start" in case:
                 gs, ge = case["evidence_start"], case["evidence_end"]
                 spans = pred["evidence_spans"]

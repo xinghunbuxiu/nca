@@ -290,7 +290,7 @@
 - The blind runner now preserves every validated ClaimFrame returned for an article; it no longer rejects multi-claim outputs or selects a single claim.
 - Each predicted claim retains its own exact source evidence span offsets. Empty frame lists are explicit abstentions; inference failures remain errors.
 - The evaluator supports multiple gold frames per case through `expected_frames` (the existing `expected_frame` field remains readable for older datasets).
-- Added one-to-one exact frame matching with claim precision, recall, F1, unsupported-claim and missed-claim counts. Duplicate predictions cannot receive credit for one gold claim more than once.
+- Added one-to-one exact frame matching with claim precision, recall, F1, unsupported-claim and missed-claim counts. Duplicate predictions cannot receive credit for one gold claim more than once. Field-level diagnostics use a separate best-overlap alignment for unmatched frames and never change exact-match claim metrics.
 - Existing single-frame prediction records remain scoreable for archived-run continuity.
 - Added tests for multi-claim output, unsupported extra claims, missing claims, and duplicate-match prevention.
 - Limitation: the six-case annotation set is still a draft, and exact annotation agreement is not truth. The current backend tests remain fixture-only; no live model comprehension has been demonstrated.
