@@ -209,7 +209,55 @@ class KnowledgeArchive:
   if len(events)==2 and events[0]["state"]!="RUNNING":
    raise KnowledgeArchiveError("verification run lifecycle ordering is invalid")
   current="RECORDED" if events and events[-1]["state"]=="RECORDED" else ("RUNNING" if events else "RESERVED")
-  return {"state":current,"reservation_digest":"sha256:"+key,"events":events}
+  resolution_path=base/(key+".resolution.json"); resolution=None
+  if resolution_path.exists():
+   resolution=_strict_json(resolution_path.read_bytes())
+   if not isinstance(resolution,dict) or resolution.get("schema")!="NCA-LOCAL-RUN-RESOLUTION" or resolution.get("version")!="1.0" or resolution.get("plan_digest")!=plan_digest or resolution.get("run_id")!=run_id or resolution.get("decision") not in {"CONFIRM_COMPLETED","ABORT_CONFIRMED","AUTHORIZE_NEW_RUN"} or not isinstance(resolution.get("operator_id"),str) or not resolution["operator_id"].strip() or not isinstance(resolution.get("rationale"),str) or not resolution["rationale"].strip() or not isinstance(resolution.get("record_blob_digests"),list):
+    raise KnowledgeArchiveError("invalid verification run resolution")
+   if current not in {"RESERVED","RUNNING"}:
+    raise KnowledgeArchiveError("resolution exists for a non-unresolved verification run")
+   current={"CONFIRM_COMPLETED":"RESOLVED_COMPLETED","ABORT_CONFIRMED":"RESOLVED_ABORTED","AUTHORIZE_NEW_RUN":"RETRY_AUTHORIZED"}[resolution["decision"]]
+  return {"state":current,"reservation_digest":"sha256:"+key,"events":events,"resolution":resolution}
+
+ def resolve_verification_run(self,plan_digest: str,run_id: str,decision: str,operator_id: str,rationale: str,
+  record_blob_digests: list[str]|None=None,new_run_id: str|None=None) -> str:
+  """Append an operator-attested resolution; this does not authenticate operator_id."""
+  status=self.get_verification_run_status(plan_digest,run_id)
+  if status["state"] not in {"RESERVED","RUNNING"}:
+   raise KnowledgeArchiveError("only unresolved RESERVED or RUNNING executions can be resolved")
+  if decision not in {"CONFIRM_COMPLETED","ABORT_CONFIRMED","AUTHORIZE_NEW_RUN"}:
+   raise KnowledgeArchiveError("unsupported verification run resolution")
+  if not isinstance(operator_id,str) or not operator_id.strip() or len(operator_id)>200:
+   raise KnowledgeArchiveError("operator_id must be bounded non-empty text")
+  if not isinstance(rationale,str) or not rationale.strip() or len(rationale)>4000:
+   raise KnowledgeArchiveError("resolution rationale must be bounded non-empty text")
+  record_blob_digests=record_blob_digests or []
+  if not isinstance(record_blob_digests,list) or any(not isinstance(x,str) for x in record_blob_digests):
+   raise KnowledgeArchiveError("record_blob_digests must be a list of digests")
+  if len(record_blob_digests)!=len(set(record_blob_digests)):
+   raise KnowledgeArchiveError("duplicate record blob digest in resolution")
+  if decision=="CONFIRM_COMPLETED":
+   if not record_blob_digests: raise KnowledgeArchiveError("completed resolution requires archived record digests")
+   for digest in record_blob_digests: self.get_record(digest)
+   if new_run_id is not None: raise KnowledgeArchiveError("completed resolution cannot authorize a new run")
+  elif decision=="ABORT_CONFIRMED":
+   if record_blob_digests or new_run_id is not None:
+    raise KnowledgeArchiveError("aborted resolution cannot carry completion records or a new run ID")
+  else:
+   if record_blob_digests: raise KnowledgeArchiveError("retry authorization cannot claim completion records")
+   if not isinstance(new_run_id,str) or not new_run_id.strip() or len(new_run_id)>200 or new_run_id==run_id:
+    raise KnowledgeArchiveError("retry authorization requires a distinct bounded new_run_id")
+  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
+  path=self.root/"execution-runs"/"sha256"/(key+".resolution.json")
+  payload={"schema":"NCA-LOCAL-RUN-RESOLUTION","version":"1.0","plan_digest":plan_digest,"run_id":run_id,
+   "decision":decision,"operator_id":operator_id,"rationale":rationale,"record_blob_digests":record_blob_digests}
+  if decision=="AUTHORIZE_NEW_RUN": payload["new_run_id"]=new_run_id
+  data=canonical_json_bytes(payload); path.parent.mkdir(parents=True,exist_ok=True)
+  try: fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+  except FileExistsError as exc: raise KnowledgeArchiveError("verification run already has an immutable resolution") from exc
+  with os.fdopen(fd,"wb") as stream:
+   stream.write(data); stream.flush(); os.fsync(stream.fileno())
+  return "sha256:"+sha256_hex(data)
 
  def put_object(self,data: bytes) -> str:
   if not isinstance(data,bytes): raise TypeError("object data must be bytes")

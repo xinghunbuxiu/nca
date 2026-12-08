@@ -274,3 +274,12 @@
 - Execution writes RUNNING before invoking the adapter and RECORDED only after output records are archived. An interruption between those points remains visible for operator review. A finalization failure after record writes is surfaced explicitly and leaves the run non-reusable.
 - EXECUTION_FAILED is an experiment outcome recorded under lifecycle state RECORDED; it is not a hypothesis refutation. A process crash or archive-write failure remains RUNNING and requires inspection of deterministic record IDs and archive contents.
 - This is an append-only local reference journal, not a multi-host coordinator or authenticated operator-approval system. Concurrent terminal writers are unsupported; production coordination still requires transactional compare-and-swap/unique constraints and authenticated review.
+
+
+## Verification run operator resolution protocol v0.3 (2026-12-08)
+
+- Added immutable local resolution records for CONFIRM_COMPLETED, ABORT_CONFIRMED, and AUTHORIZE_NEW_RUN.
+- Completion confirmation requires referenced record blobs to exist and be digest-valid. This checks archive presence, not semantic completeness; an operator must inspect whether the records cover the interrupted execution.
+- Retry authorization requires a distinct new run ID. The old reservation remains permanently occupied; the new ID must be reserved separately and cannot reuse the old run.
+- Resolution metadata records operator identifier and rationale, but the local adapter does not authenticate the operator, establish authority, or provide a trusted signature/timestamp. These fields are audit assertions only.
+- A resolution is one-shot and immutable. Conflicting second decisions are rejected. This local filesystem protocol is not safe for multi-host coordination or concurrent privileged operators.

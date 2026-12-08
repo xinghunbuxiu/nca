@@ -53,6 +53,42 @@ class KnowledgeArchiveTests(unittest.TestCase):
   with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"):
    self.archive.reserve_verification_run(plan_digest,run_id)
 
+ def test_operator_resolution_is_append_only_and_requires_existing_completion_records(self):
+  digest="sha256:"+"f"*64; run="interrupted"
+  self.archive.reserve_verification_run(digest,run)
+  self.archive.append_verification_run_event(digest,run,"RUNNING",{"started_at":"2026-12-08T03:10:00Z"})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"requires archived record digests"):
+   self.archive.resolve_verification_run(digest,run,"CONFIRM_COMPLETED","operator:reviewer","checked archive")
+  rec=seal_record(generic_record("event:recovered","learning_event",{"event_kind":"TEST","outputs":[]}))
+  rec_digest=self.archive.put_record(rec)
+  resolution_digest=self.archive.resolve_verification_run(digest,run,"CONFIRM_COMPLETED","operator:reviewer","verified all records",record_blob_digests=[rec_digest])
+  status=self.archive.get_verification_run_status(digest,run)
+  self.assertEqual(status["state"],"RESOLVED_COMPLETED")
+  self.assertEqual(status["resolution"]["operator_id"],"operator:reviewer")
+  self.assertEqual(resolution_digest,"sha256:"+hashlib.sha256((self.archive.root/"execution-runs"/"sha256"/(hashlib.sha256((digest+":"+run).encode()).hexdigest()+".resolution.json")).read_bytes()).hexdigest())
+  with self.assertRaisesRegex(KnowledgeArchiveError,"already has an immutable resolution"):
+   self.archive.resolve_verification_run(digest,run,"ABORT_CONFIRMED","operator:reviewer","conflicting decision")
+
+ def test_abort_and_retry_resolution_keep_original_run_reserved(self):
+  digest="sha256:"+"1"*64; run="stalled"
+  self.archive.reserve_verification_run(digest,run)
+  self.archive.append_verification_run_event(digest,run,"RUNNING",{"started_at":"2026-12-08T03:11:00Z"})
+  self.archive.resolve_verification_run(digest,run,"AUTHORIZE_NEW_RUN","operator:reviewer","verified prior process stopped",new_run_id="stalled-retry-1")
+  status=self.archive.get_verification_run_status(digest,run)
+  self.assertEqual(status["state"],"RETRY_AUTHORIZED")
+  self.assertEqual(status["resolution"]["new_run_id"],"stalled-retry-1")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"):
+   self.archive.reserve_verification_run(digest,run)
+  self.archive.reserve_verification_run(digest,"stalled-retry-1")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"distinct"):
+   self.archive.resolve_verification_run(digest,run,"AUTHORIZE_NEW_RUN","operator:reviewer","retry",new_run_id=run)
+
+ def test_abort_resolution_is_a_terminal_audit_decision(self):
+  digest="sha256:"+"2"*64; run="abort-me"
+  self.archive.reserve_verification_run(digest,run)
+  self.archive.resolve_verification_run(digest,run,"ABORT_CONFIRMED","operator:reviewer","confirmed not started")
+  self.assertEqual(self.archive.get_verification_run_status(digest,run)["state"],"RESOLVED_ABORTED")
+
  def test_object_put_is_deduplicated_and_verified(self):
   a=self.archive.put_object(self.source_bytes); b=self.archive.put_object(self.source_bytes); self.assertEqual(a,b); self.assertEqual(self.archive.get_object(a),self.source_bytes)
  def test_object_corruption_is_detected(self):
