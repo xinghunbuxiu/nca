@@ -312,3 +312,12 @@
 - Semantic inference results retain relation candidates, and ArticleInterpretation serializes and validates the claim relation graph separately from the legacy concept relation list.
 - Archive projection writes claim-to-claim relation records using the actual persisted claim record references, relation kind, modality in the relation scope field, and source evidence references. Records remain UNDER_REVIEW; no semantic relation is auto-accepted.
 - This is protocol integration, not evidence that the model correctly inferred the relation. Fixture tests validate decoding, binding, and persistence only. Relation benchmark precision/recall/F1 remains pending.
+
+
+## Blind article relation benchmark scoring v0.1 (2026-12-08)
+
+- Blind runner output now preserves claim IDs and evidence spans for each predicted claim relation.
+- Benchmark annotations may optionally include `expected_relations` using gold claim indices and a directed relation kind; existing claim-only datasets remain valid.
+- Relation endpoints receive credit only when both predicted endpoint claims exactly match gold claims. Unsupported endpoints, wrong relation kinds, extra edges, and missing edges reduce relation precision/recall/F1 independently of claim scores.
+- Claim and relation metrics are reported separately. This avoids a model receiving a high article score merely by extracting the claims while misunderstanding their logical connections.
+- Relation evidence offsets are validated against the article; semantic correctness of the relation still requires reviewed annotations and independent evaluation.

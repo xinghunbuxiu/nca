@@ -8,6 +8,7 @@ from typing import Any
 from nca.article_interpretation import ArticleEvidenceSpan
 from nca.article_learning import split_article
 from nca.cognition import Observation
+from nca.article_relations import RELATION_KINDS
 from nca.semantic_inference import (
     SemanticInferenceError, StructuredInferenceBackend, interpret_article_with_backend,
 )
@@ -29,7 +30,7 @@ class ArticleBenchmarkRun:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "schema_version": 2,
+            "schema_version": 3,
             "benchmark_id": self.benchmark_id,
             "benchmark_version": self.benchmark_version,
             "backend_id": self.backend_id,
@@ -43,6 +44,7 @@ class ArticleBenchmarkRun:
 def _frame_prediction(frame, spans_by_id):
     cited = [spans_by_id[span_id] for span_id in frame.evidence_span_ids]
     return {
+        "claim_id": frame.claim_id,
         "frame": {
             "subject": frame.subject,
             "predicate": frame.predicate,
@@ -118,7 +120,22 @@ def run_article_interpretation_benchmark(
             _frame_prediction(claim.semantic_frame, span_by_id)
             for claim in interpretation.claims
         ]
-        predictions[case_id] = {"abstained": not frames, "frames": frames}
+        claim_relations = [
+            {
+                "relation_id": relation.relation_id,
+                "source_claim_id": relation.source_claim_id,
+                "target_claim_id": relation.target_claim_id,
+                "relation_kind": relation.relation_kind,
+                "evidence_spans": [
+                    {"start": span_by_id[span_id].start, "end": span_by_id[span_id].end}
+                    for span_id in relation.evidence_span_ids
+                ],
+            }
+            for relation in interpretation.claim_relations
+        ]
+        predictions[case_id] = {
+            "abstained": not frames, "frames": frames, "relations": claim_relations
+        }
         audits[case_id] = {
             "backend_id": inference.backend_id,
             "backend_version": inference.backend_version,

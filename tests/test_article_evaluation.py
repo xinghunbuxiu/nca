@@ -63,6 +63,56 @@ class ArticleEvaluationTests(unittest.TestCase):
         self.assertFalse(run.predictions["X"]["abstained"])
         self.assertEqual([item["frame"]["subject"] for item in run.predictions["X"]["frames"]], ["x", "x"])
 
+    def test_relation_precision_recall_f1_are_scored_separately_from_claims(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        cases = [{
+            "id": "REL", "article_text": "甲乙丙丁戊己",
+            "expected_frames": [gold_a, gold_b],
+            "expected_relations": [{"source_claim_index": 0, "target_claim_index": 1, "relation_kind": "SUPPORTS"}],
+        }]
+        predictions = {"REL": {
+            "abstained": False,
+            "frames": [
+                {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+                {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            ],
+            "relations": [{
+                "relation_id": "r-1", "source_claim_id": "p-a", "target_claim_id": "p-b",
+                "relation_kind": "SUPPORTS", "evidence_spans": [{"start": 0, "end": 4}],
+            }],
+        }}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["relation_precision"], 1.0)
+        self.assertEqual(result["relation_recall"], 1.0)
+        self.assertEqual(result["relation_f1"], 1.0)
+
+    def test_wrong_relation_does_not_reduce_claim_score_but_reduces_relation_score(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        cases = [{
+            "id": "REL-WRONG", "article_text": "甲乙丙丁戊己",
+            "expected_frames": [gold_a, gold_b],
+            "expected_relations": [{"source_claim_index": 0, "target_claim_index": 1, "relation_kind": "SUPPORTS"}],
+        }]
+        predictions = {"REL-WRONG": {
+            "abstained": False,
+            "frames": [
+                {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+                {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            ],
+            "relations": [{
+                "relation_id": "r-1", "source_claim_id": "p-a", "target_claim_id": "p-b",
+                "relation_kind": "CONTRADICTS", "evidence_spans": [{"start": 0, "end": 4}],
+            }],
+        }}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["relation_f1"], 0.0)
+        self.assertEqual(result["unsupported_relation_count"], 1)
+        self.assertEqual(result["missed_relation_count"], 1)
+
     def test_perfect_predictions_score_one_with_full_coverage(self):
         result = score_article_interpretation(self.cases, self.perfect_predictions())
         self.assertEqual(result["benchmark_size"], 6)
