@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+import hashlib
+from types import SimpleNamespace
 from pathlib import Path
 
 from nca.article_interpretation import (
@@ -102,6 +104,58 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                 evidence["payload"]["excerpt_digest"],
                 "sha256:" + __import__("hashlib").sha256(excerpt.encode("utf-8")).hexdigest(),
             )
+
+
+    def test_persists_raw_semantic_inference_output_and_links_learning_event(self):
+        raw = '{"schema_version":1,"claim_frames":[{"claim_id":"claim-feedback"}]}'
+        inference = SimpleNamespace(
+            article_id=self.article.observation_id,
+            backend_id=self.interpretation.interpreter_id,
+            backend_version=self.interpretation.interpreter_version,
+            raw_output=raw,
+            raw_output_sha256=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+            frames=(self.interpretation.claims[0].semantic_frame,),
+        )
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            result = project_article_interpretation(
+                archive=archive, article=self.article,
+                interpretation=self.interpretation,
+                created_at="2026-12-08T00:00:00Z", language="zh",
+                inference_result=inference,
+            )
+            self.assertEqual(result["record_count"], 10)
+            digest = result["inference_output_digest"]
+            self.assertEqual(archive.get_object(digest), raw.encode("utf-8"))
+            stored = [archive.get_record(x) for x in result["record_blob_digests"]]
+            audit_evidence = [
+                row for row in stored
+                if row["record_type"] == "evidence"
+                and row["payload"].get("locator", {}).get("structured_path")
+            ]
+            self.assertEqual(len(audit_evidence), 1)
+            event = next(row for row in stored if row["record_type"] == "learning_event")
+            self.assertEqual(event["payload"]["result_ref"]["record_id"], audit_evidence[0]["record_id"])
+            self.assertEqual(event["payload"]["model_version"], "test-1")
+
+    def test_rejects_mismatched_inference_digest_before_archive_write(self):
+        inference = SimpleNamespace(
+            article_id=self.article.observation_id,
+            backend_id=self.interpretation.interpreter_id,
+            backend_version=self.interpretation.interpreter_version,
+            raw_output='{"ok":true}',
+            raw_output_sha256="sha256:" + "0" * 64,
+            frames=(self.interpretation.claims[0].semantic_frame,),
+        )
+        with tempfile.TemporaryDirectory() as root:
+            archive = KnowledgeArchive(root)
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                project_article_interpretation(
+                    archive=archive, article=self.article,
+                    interpretation=self.interpretation,
+                    inference_result=inference,
+                )
+            self.assertEqual(archive.list_records(), [])
 
     def test_exact_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as root:
