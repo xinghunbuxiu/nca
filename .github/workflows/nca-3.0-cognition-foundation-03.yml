@@ -1,0 +1,28 @@
+name: NCA 3.0 cognition foundation 03
+
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  competing-hypotheses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test competing hypothesis and evidence records
+        run: python -m unittest discover -s tests -p 'test_hypotheses.py' -v
+      - name: Test discriminating test ranking
+        run: python -m unittest discover -s tests -p 'test_active_testing.py' -v
+      - name: Test bounded hypothesis testing episode
+        run: python -m unittest discover -s tests -p 'test_learning_episode.py' -v
+      - name: Test evaluator-held hidden rule environment
+        run: python -m unittest discover -s tests -p 'test_controlled_environment.py' -v

@@ -1,0 +1,229 @@
+import json
+from pathlib import Path
+import unittest
+
+from nca.article_evaluation import ArticleEvaluationError, FRAME_FIELDS, score_article_interpretation
+from nca.article_benchmark_runner import run_article_interpretation_benchmark
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "article_interpretation_benchmark.json"
+
+
+class ArticleEvaluationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.benchmark = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.cases = cls.benchmark["cases"]
+
+    def perfect_predictions(self):
+        return {
+            case["id"]: {
+                "abstained": False,
+                "frame": case["expected_frame"].copy(),
+                "evidence_start": case["evidence_start"],
+                "evidence_end": case["evidence_end"],
+            }
+            for case in self.cases
+        }
+
+
+    def test_blind_runner_does_not_pass_gold_annotation_to_backend(self):
+        class BlindBackend:
+            backend_id = "test-blind-backend"
+            backend_version = "1"
+            def __init__(self): self.requests = []
+            def infer(self, request):
+                self.requests.append(request)
+                return json.dumps({"schema_version": 1, "claim_frames": []})
+        backend = BlindBackend()
+        run = run_article_interpretation_benchmark(self.benchmark, backend)
+        self.assertEqual(len(run.predictions), 6)
+        self.assertEqual(run.errors, {})
+        self.assertTrue(all(item["abstained"] for item in run.predictions.values()))
+        self.assertTrue(all(not hasattr(req, "expected_frame") and not hasattr(req, "quote")
+                            and not hasattr(req, "phenomenon") for req in backend.requests))
+        self.assertTrue(all(req.article_id.startswith("blind-") for req in backend.requests))
+
+    def test_blind_runner_preserves_all_validated_claims(self):
+        class MultiClaimBackend:
+            backend_id = "multi"
+            backend_version = "1"
+            def infer(self, request):
+                sid = request.evidence_spans[0].span_id
+                frame = {"claim_id":"c1","subject":"x","predicate":"y","object":"z",
+                         "polarity":"UNKNOWN","modality":"UNKNOWN","conditions":[],
+                         "population_scope":None,"temporal_scope":None,"quantitative_qualifiers":[],
+                         "relation_kind":"UNKNOWN","evidence_span_ids":[sid]}
+                return json.dumps({"schema_version":1,"claim_frames":[frame,dict(frame,claim_id="c2")]})
+        run = run_article_interpretation_benchmark(
+            {"benchmark_id":"one","version":"1","cases":[{"id":"X","article_text":"甲。"}]},
+            MultiClaimBackend())
+        self.assertEqual(run.errors, {})
+        self.assertEqual(len(run.predictions["X"]["frames"]), 2)
+        self.assertFalse(run.predictions["X"]["abstained"])
+        self.assertEqual([item["frame"]["subject"] for item in run.predictions["X"]["frames"]], ["x", "x"])
+
+    def test_relation_precision_recall_f1_are_scored_separately_from_claims(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        cases = [{
+            "id": "REL", "article_text": "甲乙丙丁戊己",
+            "expected_frames": [gold_a, gold_b],
+            "expected_relations": [{"source_claim_index": 0, "target_claim_index": 1, "relation_kind": "SUPPORTS"}],
+        }]
+        predictions = {"REL": {
+            "abstained": False,
+            "frames": [
+                {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+                {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            ],
+            "relations": [{
+                "relation_id": "r-1", "source_claim_id": "p-a", "target_claim_id": "p-b",
+                "relation_kind": "SUPPORTS", "evidence_spans": [{"start": 0, "end": 4}],
+            }],
+        }}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["relation_precision"], 1.0)
+        self.assertEqual(result["relation_recall"], 1.0)
+        self.assertEqual(result["relation_f1"], 1.0)
+
+    def test_wrong_relation_does_not_reduce_claim_score_but_reduces_relation_score(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        cases = [{
+            "id": "REL-WRONG", "article_text": "甲乙丙丁戊己",
+            "expected_frames": [gold_a, gold_b],
+            "expected_relations": [{"source_claim_index": 0, "target_claim_index": 1, "relation_kind": "SUPPORTS"}],
+        }]
+        predictions = {"REL-WRONG": {
+            "abstained": False,
+            "frames": [
+                {"claim_id": "p-a", "frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+                {"claim_id": "p-b", "frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            ],
+            "relations": [{
+                "relation_id": "r-1", "source_claim_id": "p-a", "target_claim_id": "p-b",
+                "relation_kind": "CONTRADICTS", "evidence_spans": [{"start": 0, "end": 4}],
+            }],
+        }}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["claim_f1"], 1.0)
+        self.assertEqual(result["relation_f1"], 0.0)
+        self.assertEqual(result["unsupported_relation_count"], 1)
+        self.assertEqual(result["missed_relation_count"], 1)
+
+    def test_perfect_predictions_score_one_with_full_coverage(self):
+        result = score_article_interpretation(self.cases, self.perfect_predictions())
+        self.assertEqual(result["benchmark_size"], 6)
+        self.assertEqual(result["coverage"], 1.0)
+        self.assertEqual(result["frame_field_accuracy"], 1.0)
+        self.assertEqual(result["exact_frame_accuracy_on_attempted"], 1.0)
+        self.assertEqual(result["exact_evidence_match_rate_on_attempted"], 1.0)
+
+    def test_negation_error_is_visible_in_field_and_exact_frame_scores(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-001"]["frame"]["polarity"] = "POSITIVE"
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertLess(result["per_field_accuracy"]["polarity"], 1.0)
+        self.assertLess(result["exact_frame_accuracy_on_attempted"], 1.0)
+
+    def test_scope_error_is_not_hidden_by_other_correct_fields(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-003"]["frame"]["population_scope"] = "所有人"
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertLess(result["per_field_accuracy"]["population_scope"], 1.0)
+
+    def test_wrong_evidence_offset_reduces_exact_evidence_score(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-002"]["evidence_start"] += 1
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertLess(result["exact_evidence_match_rate_on_attempted"], 1.0)
+
+    def test_abstention_is_reported_separately_from_accuracy(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-006"] = {
+            "abstained": True, "frame": None,
+            "evidence_start": None, "evidence_end": None,
+        }
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertAlmostEqual(result["coverage"], 5 / 6)
+        self.assertAlmostEqual(result["abstention_rate"], 1 / 6)
+        self.assertEqual(result["exact_frame_accuracy_on_attempted"], 1.0)
+
+
+    def test_abstention_lowers_all_case_score_and_is_visible_by_phenomenon(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-005"] = {
+            "abstained": True, "frame": None,
+            "evidence_start": None, "evidence_end": None,
+        }
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertEqual(result["exact_frame_accuracy_over_all_cases"], 5 / 6)
+        self.assertEqual(result["exact_evidence_match_rate_over_all_cases"], 5 / 6)
+        self.assertEqual(result["gold_evidence_coverage_rate_over_all_cases"], 5 / 6)
+        causal = result["per_phenomenon"]["causality"]
+        self.assertEqual(causal["coverage"], 0.0)
+        self.assertEqual(causal["exact_frame_accuracy_over_all_cases"], 0.0)
+
+    def test_per_phenomenon_breakdown_reports_population_scope(self):
+        result = score_article_interpretation(self.cases, self.perfect_predictions())
+        self.assertEqual(result["per_phenomenon"]["population_scope"]["total"], 1)
+        self.assertEqual(result["per_phenomenon"]["population_scope"]["exact_frame_accuracy_on_attempted"], 1.0)
+
+    def test_abstention_cannot_smuggle_a_prediction(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-006"] = {
+            "abstained": True, "frame": self.cases[-1]["expected_frame"],
+            "evidence_start": None, "evidence_end": None,
+        }
+        with self.assertRaisesRegex(ArticleEvaluationError, "must not include"):
+            score_article_interpretation(self.cases, predictions)
+
+
+    def test_multi_claim_scoring_penalizes_unsupported_and_missing_claims(self):
+        gold_a = self.cases[0]["expected_frame"].copy()
+        gold_b = self.cases[1]["expected_frame"].copy()
+        extra = self.cases[2]["expected_frame"].copy()
+        cases = [{"id": "MULTI", "article_text": "甲乙丙丁戊己庚辛", "expected_frames": [gold_a, gold_b], "phenomenon": "multi_claim"}]
+        predictions = {"MULTI": {"abstained": False, "frames": [
+            {"frame": gold_a, "evidence_spans": [{"start": 0, "end": 2}]},
+            {"frame": gold_b, "evidence_spans": [{"start": 2, "end": 4}]},
+            {"frame": extra, "evidence_spans": [{"start": 4, "end": 6}]},
+        ]}}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["gold_claim_count"], 2)
+        self.assertEqual(result["predicted_claim_count"], 3)
+        self.assertEqual(result["matched_claim_count"], 2)
+        self.assertEqual(result["unsupported_claim_count"], 1)
+        self.assertEqual(result["missed_claim_count"], 0)
+        self.assertAlmostEqual(result["claim_precision"], 2 / 3)
+        self.assertEqual(result["claim_recall"], 1.0)
+        self.assertAlmostEqual(result["claim_f1"], 0.8)
+
+    def test_duplicate_predictions_cannot_match_one_gold_claim_twice(self):
+        gold = self.cases[0]["expected_frame"].copy()
+        cases = [{"id": "DUP", "article_text": "甲乙丙", "expected_frames": [gold]}]
+        predictions = {"DUP": {"abstained": False, "frames": [
+            {"frame": gold, "evidence_spans": [{"start": 0, "end": 1}]},
+            {"frame": gold, "evidence_spans": [{"start": 1, "end": 2}]},
+        ]}}
+        result = score_article_interpretation(cases, predictions)
+        self.assertEqual(result["matched_claim_count"], 1)
+        self.assertEqual(result["unsupported_claim_count"], 1)
+
+    def test_gold_evidence_must_match_source(self):
+        cases = [dict(case) for case in self.cases]
+        cases[0]["quote"] = "not the source"
+        with self.assertRaisesRegex(ArticleEvaluationError, "does not match source"):
+            score_article_interpretation(cases, self.perfect_predictions())
+
+    def test_prediction_case_set_must_be_exact(self):
+        predictions = self.perfect_predictions()
+        predictions.pop("ART-006")
+        with self.assertRaisesRegex(ArticleEvaluationError, "exactly match"):
+            score_article_interpretation(self.cases, predictions)
+
+
+if __name__ == "__main__":
+    unittest.main()

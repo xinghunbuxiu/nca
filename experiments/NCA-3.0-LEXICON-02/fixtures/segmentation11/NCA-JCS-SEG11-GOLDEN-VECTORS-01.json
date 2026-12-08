@@ -1,0 +1,121 @@
+{
+  "vector_set_id": "NCA-JCS-SEG11-GOLDEN-VECTORS-01",
+  "profile_candidate": "NCA-JCS-SEG11-01",
+  "status": "PROVISIONAL_EXPECTED_OUTPUTS_NOT_YET_CROSS_RUNTIME_VERIFIED",
+  "digest_algorithm": "SHA-256",
+  "canonical_encoding": "UTF-8",
+  "vectors": [
+    {
+      "id": "V001-empty-object",
+      "description": "Empty object",
+      "input_json": "{}",
+      "canonical_json": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "id": "V002-scalars",
+      "description": "Boolean and null primitives",
+      "input_json": "{\"c\":false,\"a\":true,\"b\":null}",
+      "canonical_json": "{\"a\":true,\"b\":null,\"c\":false}",
+      "sha256": "d670ea4214942c94486f84c30dd653e6c3e63e073463f993cb2e0e4120b829de"
+    },
+    {
+      "id": "V003-unicode-values",
+      "description": "Chinese, astral-plane and combining sequence values; combining value is U+0065 U+0301 and is intentionally not NFC-normalized",
+      "input_json": "{\"zh\":\"你好\",\"en\":\"hello\",\"combining\":\"é\",\"emoji\":\"😀\"}",
+      "canonical_json": "{\"combining\":\"é\",\"emoji\":\"😀\",\"en\":\"hello\",\"zh\":\"你好\"}",
+      "sha256": "cfec1015fe08765c68e458e3a38b49ed23ac2e81a8365d8a9516a1b4989d864b"
+    },
+    {
+      "id": "V004-escaping",
+      "description": "Line feed, quote, slash, and U+0001 control escaping",
+      "input_json": "{\"slash\":\"/\",\"quote\":\"\\\"\",\"line\":\"a\\nb\",\"control\":\"\\u0001\"}",
+      "canonical_json": "{\"control\":\"\\u0001\",\"line\":\"a\\nb\",\"quote\":\"\\\"\",\"slash\":\"/\"}",
+      "sha256": "bf2c8aea951df86807eafb30d6fd432c72224b6781d903f0e0db1d5c549bba6e"
+    },
+    {
+      "id": "V005-array-order",
+      "description": "Array order must be preserved",
+      "input_json": "{\"items\":[\"乙\",\"甲\",\"😀\",1,true,null]}",
+      "canonical_json": "{\"items\":[\"乙\",\"甲\",\"😀\",1,true,null]}",
+      "sha256": "1b47669336346220da02bab620c736221a00c2a73a6afa94e37a1caf0e878d83"
+    },
+    {
+      "id": "V006-number-safe",
+      "description": "Integer values within IEEE-754 safe integer range",
+      "input_json": "{\"d\":9007199254740991,\"c\":-1,\"a\":0,\"b\":1}",
+      "canonical_json": "{\"a\":0,\"b\":1,\"c\":-1,\"d\":9007199254740991}",
+      "sha256": "dae676d8c6e53246516709f38fd664cbd47bd7ea5001ccc7a6e24864fad46044"
+    },
+    {
+      "id": "V007-utf16-key-order",
+      "description": "JCS UTF-16 code-unit property order differs from Unicode scalar order: U+1F600 sorts before U+E000",
+      "input_json": "{\"\":3,\"😀\":2,\"A\":1}",
+      "canonical_json": "{\"A\":1,\"😀\":2,\"\":3}",
+      "sha256": "7d6819d2719a5c1b9c89bc7b01d2572171aede8aabdadc14eaa16d99780a4545"
+    }
+  ],
+  "raw_source_digest_cases": [
+    {
+      "id": "RAW001-nfc",
+      "text": "é",
+      "utf8_hex": "c3a9",
+      "sha256": "4a99557e4033c3539de2eb65472017cad5f9557f7a0625a09f1c3f6e2ba69c4c"
+    },
+    {
+      "id": "RAW002-nfd",
+      "text": "é",
+      "utf8_hex": "65cc81",
+      "sha256": "bf12767b0f2a56b2190075bae8169f656e3ce8d6357d4aff184bc6c7ea48f9f6"
+    },
+    {
+      "id": "RAW003-lf",
+      "text": "a\nb",
+      "utf8_hex": "610a62",
+      "sha256": "7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78"
+    },
+    {
+      "id": "RAW004-crlf",
+      "text": "a\r\nb",
+      "utf8_hex": "610d0a62",
+      "sha256": "18745f36a05e29072709042d6062ce54f1b08ff36c27ba80c39f81fb010c8ce2"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "id": "BAD001-duplicate-key",
+      "json_text": "{\"a\":1,\"a\":2}",
+      "expected": "REJECT_DUPLICATE_OBJECT_KEY"
+    },
+    {
+      "id": "BAD002-nan",
+      "json_text": "{\"n\":NaN}",
+      "expected": "REJECT_NON_FINITE_NUMBER"
+    },
+    {
+      "id": "BAD003-positive-infinity",
+      "json_text": "{\"n\":Infinity}",
+      "expected": "REJECT_NON_FINITE_NUMBER"
+    },
+    {
+      "id": "BAD004-negative-infinity",
+      "json_text": "{\"n\":-Infinity}",
+      "expected": "REJECT_NON_FINITE_NUMBER"
+    },
+    {
+      "id": "BAD005-lone-high-surrogate",
+      "json_text": "{\"s\":\"\\ud800\"}",
+      "expected": "REJECT_INVALID_UNICODE"
+    },
+    {
+      "id": "BAD006-lone-low-surrogate",
+      "json_text": "{\"s\":\"\\udc00\"}",
+      "expected": "REJECT_INVALID_UNICODE"
+    },
+    {
+      "id": "BAD007-out-of-safe-integer",
+      "json_text": "{\"n\":9007199254740992}",
+      "expected": "REJECT_UNSAFE_INTEGER_OR_REQUIRE_SCHEMA_DECIMAL_STRING"
+    }
+  ]
+}

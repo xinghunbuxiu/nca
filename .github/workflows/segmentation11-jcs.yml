@@ -1,0 +1,139 @@
+name: SEGMENTATION-11 JCS Golden Vectors
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+  pull_request:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned cross-runtime JCS implementations
+        run: |
+          python -m pip install rfc8785==0.1.4 jsonschema==4.25.1
+          npm install --no-save --package-lock=false canonicalize@5.1.0
+      - name: Run Python golden-vector, strict-ingestion, and cross-runtime tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_jcs_vectors.py" -v
+      - name: Run NCA knowledge record validation and integrity tests
+        run: python -m unittest discover -s tests -p "test_knowledge_records.py" -v
+      - name: Run NCA knowledge JSON Schema Draft 2020-12 tests
+        run: python -m unittest discover -s tests -p "test_knowledge_schema.py" -v
+      - name: Run NCA content-addressed archive export and recovery tests
+        run: python -m unittest discover -s tests -p "test_knowledge_archive.py" -v
+      - name: Run NCA append-only learning event ledger tests
+        run: python -m unittest discover -s tests -p "test_learning_event_ledger.py" -v
+      - name: Run NCA capability manifest contract tests
+        run: python -m unittest discover -s tests -p "test_capability_contract.py" -v
+      - name: Run NCA capability registry lifecycle and concurrency tests
+        run: python -m unittest discover -s tests -p "test_capability_registry.py" -v
+      - name: Run NCA capability dependency DAG tests
+        run: python -m unittest discover -s tests -p "test_capability_graph.py" -v
+      - name: Validate NCA capability manifest JSON Schema Draft 2020-12
+        run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-capability-manifest.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
+      - name: Run NCA execution envelope and trace tests
+        run: python -m unittest discover -s tests -p "test_execution_trace.py" -v
+      - name: Validate NCA execution envelope JSON Schema Draft 2020-12
+        run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-execution-envelope.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
+      - name: Run NCA in-process capability dispatcher tests
+        run: python -m unittest discover -s tests -p "test_in_process_dispatcher.py" -v
+      - name: Run NCA in-process workflow executor tests
+        run: python -m unittest discover -s tests -p "test_in_process_workflow.py" -v
+      - name: Run NCA Brain state controller tests
+        run: python -m unittest discover -s tests -p "test_brain_state.py" -v
+      - name: Run NCA bounded Learning Cycle tests
+        run: python -m unittest discover -s tests -p "test_learning_cycle.py" -v
+      - name: Run NCA learning persistence and recovery tests
+        run: python -m unittest discover -s tests -p "test_learning_persistence.py" -v
+      - name: Run NCA evidence provenance grouping tests
+        run: python -m unittest discover -s tests -p "test_evidence_provenance.py" -v
+      - name: Run NCA evidence assessment and claim adjudication tests
+        run: python -m unittest discover -s tests -p "test_claim_adjudication.py" -v
+      - name: Run NCA article observation and surface-pattern learning tests
+        run: python -m unittest discover -s tests -p "test_article_learning.py" -v
+      - name: Run NCA article context variation tests
+        run: python -m unittest discover -s tests -p "test_article_context.py" -v
+      - name: Run NCA source-grounded article interpretation tests
+        run: python -m unittest discover -s tests -p "test_article_interpretation.py" -v
+      - name: Run NCA article-to-knowledge archive projection tests
+        run: python -m unittest discover -s tests -p "test_article_knowledge_projection.py" -v
+      - name: Run NCA article argument-structure contract tests
+        run: python -m unittest discover -s tests -p "test_article_argument_structure.py" -v
+      - name: Run NCA evidence-grounded knowledge comparison tests
+        run: python -m unittest discover -s tests -p "test_knowledge_comparison.py" -v
+      - name: Run NCA reviewed append-only knowledge revision tests
+        run: python -m unittest discover -s tests -p "test_knowledge_revision.py" -v
+      - name: Run NCA evidence-grounded conflict diagnosis tests
+        run: python -m unittest discover -s tests -p "test_conflict_diagnosis.py" -v
+      - name: Run NCA verification execution tests
+        run: python -m unittest discover -s tests -p "test_verification_execution.py" -v
+      - name: Run NCA annotated comparison benchmark scoring tests
+        run: python -m unittest discover -s tests -p "test_comparison_evaluation.py" -v
+      - name: Run NCA blind article interpretation benchmark runner and scoring tests
+        run: python -m unittest discover -s tests -p "test_article_evaluation.py" -v
+      - name: Run NCA article claim-relation contract tests
+        run: python -m unittest discover -s tests -p "test_article_relations.py" -v
+      - name: Run NCA semantic ClaimFrame contract tests
+        run: python -m unittest discover -s tests -p "test_claim_frame.py" -v
+      - name: Run NCA structured semantic inference boundary tests
+        run: python -m unittest discover -s tests -p "test_semantic_inference.py" -v
+      - name: Validate NCA ClaimFrame JSON Schema Draft 2020-12
+        run: python -c "import json; from jsonschema import Draft202012Validator; p='schemas/nca-claim-frame.schema.json'; Draft202012Validator.check_schema(json.load(open(p, encoding='utf-8')))"
+      - name: Run SEG-11 P1 synthetic fixture mutation and integrity tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_fixtures.py" -v
+      - name: Run SEG-11 P1 candidate evaluator adversarial tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_evaluator.py" -v
+      - name: Run SEG-11 P1 candidate package isolation tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_package_isolation.py" -v
+      - name: Run SEG-11 P1 append-only intake tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_intake.py" -v
+      - name: Run SEG-11 P1 run freeze and evaluator unseal lifecycle tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_run_lifecycle.py" -v
+
+      - name: Run SEG-11 P1 offline audit export tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_audit_export.py" -v
+      - name: Run SEG-11 P1 independent witness receipt tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_receipt.py" -v
+      - name: Run SEG-11 P1 mandatory witness gate tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_gate.py" -v
+      - name: Run SEG-11 P1 externally anchored witness trust-policy tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_witness_trust_policy.py" -v
+      - name: Run SEG-11 P1 transactional monotonic policy checkpoint tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_monotonic_policy_store.py" -v
+      - name: Run SEG-11 P1 signed external monotonic anchor protocol tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p1_external_monotonic_anchor.py" -v
+
+  node-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate deterministic synthetic P1 fixture corpus
+        run: python experiments/generate_segmentation11_p1_fixtures.py --write /tmp/nca-seg11-p1-synthetic.json
+      - name: Install pinned JavaScript JCS implementation
+        run: npm install --no-save --package-lock=false canonicalize@5.1.0 jsonc-parser@3.3.1
+      - name: Run Node golden-vector tests
+        run: node experiments/segmentation11_jcs_vectors.mjs
+      - name: Run independent Node P1 code-point offset verifier
+        run: node experiments/segmentation11_p1_verify.mjs /tmp/nca-seg11-p1-synthetic.json
+      - name: Reproduce official ES6 number corpus through 1,000,000 values
+        run: node experiments/segmentation11_official_es6_number_corpus.mjs 1000000 /tmp/nca-es6-number-corpus.txt

@@ -1,0 +1,30 @@
+name: NCA 3.0 question to hypotheses 03
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+    paths:
+      - 'nca/heldout_hypothesis_evaluation.py'
+      - 'tests/test_heldout_hypothesis_evaluation.py'
+      - 'experiments/run_question_to_hypotheses_03.py'
+      - 'experiments/QUESTION-TO-HYPOTHESES-03/**'
+      - '.github/workflows/nca-3.0-question-to-hypotheses-03.yml'
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+    paths:
+      - 'nca/heldout_hypothesis_evaluation.py'
+      - 'tests/test_heldout_hypothesis_evaluation.py'
+      - 'experiments/run_question_to_hypotheses_03.py'
+      - 'experiments/QUESTION-TO-HYPOTHESES-03/**'
+      - '.github/workflows/nca-3.0-question-to-hypotheses-03.yml'
+jobs:
+  heldout-evaluation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Focused tests
+        run: python -m unittest tests.test_heldout_hypothesis_evaluation -v
+      - name: Controlled held-out experiment
+        run: PYTHONPATH=. python experiments/run_question_to_hypotheses_03.py

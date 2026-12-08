@@ -1,0 +1,108 @@
+{
+  "benchmark_id": "NCA-CLAIM-COMPARISON-10",
+  "version": "0.1.0",
+  "language": "zh",
+  "note": "人工标注的比较基准；标注用于评估，不是系统自动推断结果。每个 evidence ref 代表对应主张的来源证据占位符。",
+  "cases": [
+    {
+      "id": "CMP-001",
+      "older_claim": "在相同实验条件 C 下，处理 A 会提高结果 B。",
+      "newer_claim": "在相同实验条件 C 下，处理 A 不会提高结果 B。",
+      "expected_relation": "CONTRADICTS",
+      "older_evidence_ref": "CMP-001:old",
+      "newer_evidence_ref": "CMP-001:new",
+      "scope_note": "条件、对象、时间窗一致，结论极性相反。",
+      "rationale": "同一范围内对同一因果方向作出相反断言。"
+    },
+    {
+      "id": "CMP-002",
+      "older_claim": "该药物可降低成人患者的短期症状评分。",
+      "newer_claim": "该药物可降低成人患者的短期症状评分，且在两个独立队列中均观察到。",
+      "expected_relation": "SUPPORTS",
+      "older_evidence_ref": "CMP-002:old",
+      "newer_evidence_ref": "CMP-002:new",
+      "scope_note": "结论方向一致，新材料提供额外支持。",
+      "rationale": "新主张支持旧主张，没有改变其核心范围。"
+    },
+    {
+      "id": "CMP-003",
+      "older_claim": "模型在测试集上的准确率高于基线。",
+      "newer_claim": "模型在独立外部测试集上的准确率高于基线，且差异具有统计显著性。",
+      "expected_relation": "REFINES",
+      "older_evidence_ref": "CMP-003:old",
+      "newer_evidence_ref": "CMP-003:new",
+      "scope_note": "新主张增加外部验证和统计显著性限定。",
+      "rationale": "新主张增加了验证条件与精度限定。"
+    },
+    {
+      "id": "CMP-004",
+      "older_claim": "在 2024 年该地区的失业率下降。",
+      "newer_claim": "在 2025 年该地区的失业率上升。",
+      "expected_relation": "REFINES",
+      "older_evidence_ref": "CMP-004:old",
+      "newer_evidence_ref": "CMP-004:new",
+      "scope_note": "时间窗不同，不能将时间变化误判为逻辑矛盾。",
+      "rationale": "两条主张描述不同时间段，构成时间范围上的更新而非同域冲突。"
+    },
+    {
+      "id": "CMP-005",
+      "older_claim": "在成年受试者中，睡眠时长与记忆表现呈正相关。",
+      "newer_claim": "在成年受试者中，城市绿地面积与哮喘就诊率呈负相关。",
+      "expected_relation": "UNRELATED",
+      "older_evidence_ref": "CMP-005:old",
+      "newer_evidence_ref": "CMP-005:new",
+      "scope_note": "研究变量和结论主题不同。",
+      "rationale": "两条主张没有可比较的共同命题。"
+    },
+    {
+      "id": "CMP-006",
+      "older_claim": "该缓存策略降低了 API 的平均延迟。",
+      "newer_claim": "该数据库索引降低了磁盘空间占用。",
+      "expected_relation": "UNRELATED",
+      "older_evidence_ref": "CMP-006:old",
+      "newer_evidence_ref": "CMP-006:new",
+      "scope_note": "优化对象和指标不同。",
+      "rationale": "性能指标和机制均不同，不能建立支持或冲突关系。"
+    },
+    {
+      "id": "CMP-007",
+      "older_claim": "该干预降低了所有参与者的风险。",
+      "newer_claim": "该干预降低了高风险参与者的风险。",
+      "expected_relation": "UNCERTAIN",
+      "older_evidence_ref": "CMP-007:old",
+      "newer_evidence_ref": "CMP-007:new",
+      "scope_note": "新材料只覆盖子群体，无法确认是否适用于全部参与者。",
+      "rationale": "子群体结果不足以支持或否定总体结论，需要总体样本信息。"
+    },
+    {
+      "id": "CMP-008",
+      "older_claim": "方案 X 在低负载下优于方案 Y。",
+      "newer_claim": "方案 X 在高负载下不如方案 Y。",
+      "expected_relation": "UNCERTAIN",
+      "older_evidence_ref": "CMP-008:old",
+      "newer_evidence_ref": "CMP-008:new",
+      "scope_note": "负载条件不同，性能关系可能随条件变化。",
+      "rationale": "缺少同一负载条件下的可比结果，不能判定矛盾。"
+    },
+    {
+      "id": "CMP-009",
+      "older_claim": "该政策降低了实验地区的交通事故率。",
+      "newer_claim": "该政策降低了实验地区的交通事故率，但效果仅在实施后的前三个月显著。",
+      "expected_relation": "REFINES",
+      "older_evidence_ref": "CMP-009:old",
+      "newer_evidence_ref": "CMP-009:new",
+      "scope_note": "新材料增加时间限定。",
+      "rationale": "新主张对旧主张的适用时间作出更窄的限定。"
+    },
+    {
+      "id": "CMP-010",
+      "older_claim": "在相同人群和观察周期内，补充剂 Z 改善了睡眠质量。",
+      "newer_claim": "在相同人群和观察周期内，补充剂 Z 未改善睡眠质量。",
+      "expected_relation": "CONTRADICTS",
+      "older_evidence_ref": "CMP-010:old",
+      "newer_evidence_ref": "CMP-010:new",
+      "scope_note": "人群和观察周期一致，结论相反。",
+      "rationale": "同一适用范围内的结果直接相反。"
+    }
+  ]
+}

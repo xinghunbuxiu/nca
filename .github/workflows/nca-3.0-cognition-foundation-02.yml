@@ -1,0 +1,38 @@
+name: NCA 3.0 cognition foundation 02
+
+on:
+  push:
+    branches: [research/nca-3-0-learning-to-solution-model]
+  pull_request:
+    branches: [research/nca-2-0z-evidence-lifecycle-revision]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cognition-foundation-02:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test raw candidate discovery
+        run: python -m unittest discover -s tests -p 'test_nca3_candidate_discovery.py' -v
+      - name: Test isolated evaluator
+        run: python -m unittest discover -s tests -p 'test_cognition_foundation_02.py' -v
+      - name: Run controlled synthetic experiment
+        run: python -m experiments.run_cognition_foundation_02
+      - name: Test source diversity stress evaluator
+        run: python -m unittest discover -s tests -p 'test_cognition_foundation_02_source_diversity.py' -v
+      - name: Run source diversity stress experiment
+        run: python -m experiments.run_cognition_foundation_02_source_diversity
+      - name: Test near-duplicate family stress evaluator
+        run: python -m unittest discover -s tests -p 'test_cognition_foundation_02_near_duplicate.py' -v
+      - name: Run near-duplicate family stress experiment
+        run: python -m experiments.run_cognition_foundation_02_near_duplicate
+      - name: Test content-family adversarial cases
+        run: python -m unittest discover -s tests -p 'test_cognition_foundation_02_content_family_adversarial.py' -v
+      - name: Run content-family adversarial experiment
+        run: python -m experiments.run_cognition_foundation_02_content_family_adversarial
