@@ -26,6 +26,7 @@ class FakeAnchorService:
         self.checkpoint = "1" * 64
         self.lock = threading.Lock()
         self.operations = {}
+        self.decision_log = []
 
     def _signed(self, status, operation_id=None):
         payload = {

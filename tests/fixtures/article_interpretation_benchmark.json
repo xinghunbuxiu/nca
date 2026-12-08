@@ -99,22 +99,22 @@
     {
       "id": "ART-005",
       "phenomenon": "causality",
-      "article_text": "研究观察到变量A与结果B相关，但未证明A导致B。",
-      "quote": "未证明A导致B",
+      "article_text": "观察性数据表明变量A与结果B相关，研究者提出A可能导致B，但尚未通过实验验证。",
+      "quote": "A可能导致B",
       "expected_frame": {
-        "subject": "研究",
-        "predicate": "证明",
-        "object": "A导致B",
-        "polarity": "NEGATIVE",
-        "modality": "ASSERTED",
+        "subject": "变量A",
+        "predicate": "导致",
+        "object": "结果B",
+        "polarity": "POSITIVE",
+        "modality": "POSSIBLE",
         "conditions": [],
         "population_scope": null,
         "temporal_scope": null,
         "quantitative_qualifiers": [],
         "relation_kind": "CAUSAL"
       },
-      "evidence_start": 16,
-      "evidence_end": 23
+      "evidence_start": 22,
+      "evidence_end": 28
     },
     {
       "id": "ART-006",
