@@ -154,3 +154,10 @@
 - Existing knowledge archive and learning ledger remain persistence primitives; do not rewrite them as part of Capability work.
 - GitHub/Gitee are versioned collaboration and replication nodes, not distributed transaction coordinators.
 - No claim of general intelligence, production distributed execution, or validated performance gain follows from schema/architecture work alone.
+
+## ClaimFrame semantic output contract v0.1 (2026-12-08)
+
+- Added `nca/claim_frame.py` with a typed, model-agnostic frame for subject/predicate/object, polarity, modality, conditions, population and temporal scope, quantitative qualifiers, relation kind, evidence span references, and unresolved questions.
+- Missing text-derived fields remain `None`; categorical uncertainty uses explicit `UNKNOWN`. The validator rejects blank values, invalid enums, duplicate qualifiers/references, missing evidence, and dangling evidence IDs when a known-span set is supplied.
+- Added `schemas/nca-claim-frame.schema.json` and focused unit tests; CI runs the tests and validates the JSON Schema.
+- This is an output contract only. It does not implement semantic extraction or truth evaluation. Existing `ClaimCandidate` and archive records are not migrated in this increment.
