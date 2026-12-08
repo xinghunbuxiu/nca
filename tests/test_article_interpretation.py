@@ -6,6 +6,7 @@ from nca.article_interpretation import (
     ConceptCandidate, RelationCandidate, interpret_article,
 )
 from nca.cognition import Observation
+from nca.claim_frame import ClaimFrame
 
 
 class FakeInterpreter:
@@ -60,6 +61,25 @@ class ArticleInterpretationTests(unittest.TestCase):
         self.assertEqual(payload["schema_version"], 1)
         self.assertEqual(payload["interpreter_version"], "1")
         self.assertIn("evidence_span_ids", payload["claims"][0])
+
+
+    def test_claim_candidate_accepts_only_matching_source_grounded_semantic_frame(self):
+        result = FakeInterpreter().interpret(self.article)
+        claim = result.claims[0]
+        frame = ClaimFrame(
+            claim_id=claim.claim_id, subject="模型", predicate="修正", object="自身",
+            polarity="POSITIVE", modality="ASSERTED", conditions=(),
+            population_scope=None, temporal_scope=None, quantitative_qualifiers=(),
+            relation_kind="UNKNOWN", evidence_span_ids=claim.evidence_span_ids,
+        )
+        with_frame = replace(result, claims=(replace(claim, semantic_frame=frame),))
+        with_frame.validate(self.article)
+        self.assertEqual(with_frame.to_dict()["claims"][0]["semantic_frame"]["claim_id"], "claim-1")
+
+        wrong_id = replace(frame, claim_id="another-claim")
+        invalid = replace(result, claims=(replace(claim, semantic_frame=wrong_id),))
+        with self.assertRaisesRegex(ValueError, "claim_id must match"):
+            invalid.validate(self.article)
 
     def test_modified_source_span_is_rejected(self):
         result = FakeInterpreter().interpret(self.article)
