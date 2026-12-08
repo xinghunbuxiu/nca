@@ -222,6 +222,12 @@ class KnowledgeArchive:
  def resolve_verification_run(self,plan_digest: str,run_id: str,decision: str,operator_id: str,rationale: str,
   record_blob_digests: list[str]|None=None,new_run_id: str|None=None) -> str:
   """Append an operator-attested resolution; this does not authenticate operator_id."""
+  _valid_digest(plan_digest)
+  if not isinstance(run_id,str) or not run_id.strip() or len(run_id)>200:
+   raise KnowledgeArchiveError("run_id must be bounded non-empty text")
+  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
+  path=self.root/"execution-runs"/"sha256"/(key+".resolution.json")
+  if path.exists(): raise KnowledgeArchiveError("verification run already has an immutable resolution")
   status=self.get_verification_run_status(plan_digest,run_id)
   if status["state"] not in {"RESERVED","RUNNING"}:
    raise KnowledgeArchiveError("only unresolved RESERVED or RUNNING executions can be resolved")
@@ -247,8 +253,6 @@ class KnowledgeArchive:
    if record_blob_digests: raise KnowledgeArchiveError("retry authorization cannot claim completion records")
    if not isinstance(new_run_id,str) or not new_run_id.strip() or len(new_run_id)>200 or new_run_id==run_id:
     raise KnowledgeArchiveError("retry authorization requires a distinct bounded new_run_id")
-  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
-  path=self.root/"execution-runs"/"sha256"/(key+".resolution.json")
   payload={"schema":"NCA-LOCAL-RUN-RESOLUTION","version":"1.0","plan_digest":plan_digest,"run_id":run_id,
    "decision":decision,"operator_id":operator_id,"rationale":rationale,"record_blob_digests":record_blob_digests}
   if decision=="AUTHORIZE_NEW_RUN": payload["new_run_id"]=new_run_id
