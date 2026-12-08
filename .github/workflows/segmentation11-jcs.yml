@@ -73,6 +73,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_article_knowledge_projection.py" -v
       - name: Run NCA evidence-grounded knowledge comparison tests
         run: python -m unittest discover -s tests -p "test_knowledge_comparison.py" -v
+      - name: Run NCA reviewed append-only knowledge revision tests
+        run: python -m unittest discover -s tests -p "test_knowledge_revision.py" -v
       - name: Run NCA annotated comparison benchmark scoring tests
         run: python -m unittest discover -s tests -p "test_comparison_evaluation.py" -v
       - name: Run NCA blind article interpretation benchmark runner and scoring tests

@@ -214,3 +214,13 @@
 - Added evidence coverage metrics separately from exact offset equality.
 - Added tests for annotation isolation and unsupported multi-claim output.
 - The six-case benchmark remains a draft requiring independent review. No production provider adapter or credentials are configured; fixture backends validate only the harness boundary.
+
+
+## Reviewed append-only knowledge revision v0.1 (2026-12-08)
+
+- Added `nca/knowledge_revision.py` to turn a source-grounded `CONTRADICTS` dispute proposal into an explicit review decision.
+- `APPROVE_SUPERSESSION` emits a new `ACCEPTED` correction record with action `SUPERSEDE`, target/replacement claim references, and supporting evidence from both claims.
+- `REJECT_PROPOSAL` emits a `REJECTED` disposition record without changing either claim.
+- Both paths append a learning event and preserve prior records. Effective state is a derived projection; no old claim lifecycle field is overwritten.
+- Requires an open dispute proposal, a resolvable contradictory relation, eligible claims, reviewer identity, rationale, and evidence from both claims.
+- This is a review protocol, not a truth oracle. Reviewer identity is provenance metadata, not authentication; production identity verification and concurrent compare-and-swap remain unimplemented.
