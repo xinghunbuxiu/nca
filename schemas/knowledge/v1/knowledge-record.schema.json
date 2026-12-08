@@ -605,7 +605,8 @@
                   "controlled_variables",
                   "protocol",
                   "decision_rule",
-                  "safety_constraints"
+                  "safety_constraints",
+                  "plan_digest"
                 ],
                 "properties": {
                   "plan_version": {
@@ -698,6 +699,9 @@
                       "minLength": 1
                     },
                     "uniqueItems": true
+                  },
+                  "plan_digest": {
+                    "$ref": "#/$defs/digest"
                   }
                 }
               }

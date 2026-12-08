@@ -233,3 +233,12 @@
 - The plan requires competing hypotheses with distinguishable predicted observations, independent/dependent variables, controls, protocol, decision rule, and safety constraints.
 - Persists an `UNDER_REVIEW` uncertainty record and learning event. Existing claims and comparison records remain unchanged.
 - It does not execute experiments, determine truth, promote claims, or provide a production semantic model. Tests use a fixture planner.
+
+
+## Verification-plan pre-registration commitment v0.1 (2026-12-08)
+
+- Verification plans now carry a canonical SHA-256 commitment over the complete plan body, excluding the commitment field itself.
+- Record validation recomputes the commitment and rejects a plan whose contents changed, even if the enclosing knowledge record is re-sealed with a new record digest.
+- The commitment is an integrity check, not a digital signature, identity proof, trusted timestamp, or distributed immutability guarantee. The content-addressed archive remains a local reference adapter.
+- Future execution records must reference the exact immutable uncertainty/plan record digest; revisions must create a new plan record rather than mutate a registered plan.
+- Added an adversarial test that alters the protocol and re-seals the outer record while retaining the old plan commitment.

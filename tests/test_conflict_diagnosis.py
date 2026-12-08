@@ -1,5 +1,6 @@
 import tempfile, unittest
 from nca.knowledge_archive import KnowledgeArchive, validate_record_set
+from nca.knowledge_records import KnowledgeRecordError, seal_record, validate_record
 from nca.knowledge_comparison import compare_claims_and_propose_revision
 from nca.conflict_diagnosis import ConflictDiagnosisError, diagnose_conflict
 from test_knowledge_comparison import make_claim_pair
@@ -29,6 +30,15 @@ class ConflictDiagnosisTests(unittest.TestCase):
    self.assertFalse(res["experiment_executed"]); self.assertFalse(res["claims_promoted"])
    self.assertEqual(u["lifecycle"]["state"],"UNDER_REVIEW"); self.assertEqual(claims[0]["lifecycle"]["state"],"UNDER_REVIEW")
    validate_record_set(records+outs)
+ def test_plan_commitment_detects_tampering_even_if_record_is_resealed(self):
+  with tempfile.TemporaryDirectory() as root:
+   a=KnowledgeArchive(root); records,_,rel=self._fixture(a)
+   res=diagnose_conflict(archive=a,records=records,contradiction_relation_id=rel["record_id"],planner=plan,planner_id="fixture-planner",planner_version="1",created_at="2026-12-08T01:00:00Z")
+   u=a.get_record(res["record_blob_digests"][0])
+   u["payload"]["verification_plan"]["protocol"][0]="Changed after preregistration"
+   u=seal_record(u)
+   with self.assertRaisesRegex(KnowledgeRecordError,"commitment mismatch"):
+    validate_record(u)
  def test_rejects_non_discriminating_predictions(self):
   with tempfile.TemporaryDirectory() as root:
    a=KnowledgeArchive(root); records,_,rel=self._fixture(a); bad=plan(); bad["hypotheses"][1]["expected_observation"]=bad["hypotheses"][0]["expected_observation"]

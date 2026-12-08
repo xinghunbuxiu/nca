@@ -105,6 +105,14 @@ def canonical_record_bytes(record: dict, *, omit_content_digest=False) -> bytes:
  except (TypeError,ValueError) as exc: raise KnowledgeRecordError(f"record: cannot canonicalize JSON: {exc}") from exc
  return text.encode("utf-8")
 
+def calculate_verification_plan_digest(plan: dict) -> str:
+ """Commit to a verification plan independently of its enclosing record."""
+ if not isinstance(plan,dict): raise KnowledgeRecordError("verification_plan: must be an object")
+ value=dict(plan); value.pop("plan_digest",None)
+ try: raw=json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+ except (TypeError,ValueError) as exc: raise KnowledgeRecordError(f"verification_plan: cannot canonicalize: {exc}") from exc
+ return "sha256:"+hashlib.sha256(raw).hexdigest()
+
 def calculate_content_digest(record: dict) -> str:
  return "sha256:"+hashlib.sha256(canonical_record_bytes(record,omit_content_digest=True)).hexdigest()
 
@@ -193,8 +201,10 @@ def _validate_payload(k: str,p: dict) -> None:
     if not isinstance(p[key],list) or any(not isinstance(x,str) for x in p[key]): _fail(path+"."+key,"must be an array of strings")
     if len(p[key])!=len(set(p[key])): _fail(path+"."+key,"duplicate values are not allowed")
   if "verification_plan" in p:
-   plan=_obj(p["verification_plan"],path+".verification_plan",{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints"},{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints"})
+   plan=_obj(p["verification_plan"],path+".verification_plan",{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints","plan_digest"},{"plan_version","experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints","plan_digest"})
    if plan["plan_version"]!="1.0": _fail(path+".verification_plan.plan_version","unsupported plan version")
+   _digest(plan["plan_digest"],path+".verification_plan.plan_digest")
+   if plan["plan_digest"]!=calculate_verification_plan_digest(plan): _fail(path+".verification_plan.plan_digest","commitment mismatch")
    _enum(plan["experiment_type"],path+".verification_plan.experiment_type",{"OBSERVATIONAL","INTERVENTIONAL","COMPUTATIONAL","SIMULATION"})
    hs=plan["hypotheses"]
    if not isinstance(hs,list) or not 2<=len(hs)<=12: _fail(path+".verification_plan.hypotheses","must contain 2 to 12 hypotheses")

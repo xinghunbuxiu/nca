@@ -4,7 +4,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import Any, Callable
 from nca.knowledge_archive import KnowledgeArchive, validate_record_set
-from nca.knowledge_records import seal_record
+from nca.knowledge_records import seal_record, calculate_verification_plan_digest
 
 class ConflictDiagnosisError(ValueError): pass
 _KEYS={"experiment_type","hypotheses","independent_variables","dependent_variables","controlled_variables","protocol","decision_rule","safety_constraints"}
@@ -36,6 +36,7 @@ def _plan(raw):
  "protocol":_arr(raw["protocol"],"protocol",2),
  "decision_rule":raw["decision_rule"],"safety_constraints":_arr(raw["safety_constraints"],"safety_constraints",0)}
  if not isinstance(result["decision_rule"],str) or not result["decision_rule"].strip() or len(result["decision_rule"])>3000: raise ConflictDiagnosisError("invalid decision_rule")
+ result["plan_digest"]=calculate_verification_plan_digest(result)
  return result
 
 def diagnose_conflict(*,archive:KnowledgeArchive,records:list[dict],contradiction_relation_id:str,
