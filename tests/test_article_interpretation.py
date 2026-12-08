@@ -75,6 +75,7 @@ class ArticleInterpretationTests(unittest.TestCase):
         with_frame = replace(result, claims=(replace(claim, semantic_frame=frame),))
         with_frame.validate(self.article)
         self.assertEqual(with_frame.to_dict()["claims"][0]["semantic_frame"]["claim_id"], "claim-1")
+        self.assertEqual(with_frame.to_dict()["claims"][0]["semantic_frame"]["schema_version"], 1)
 
         wrong_id = replace(frame, claim_id="another-claim")
         invalid = replace(result, claims=(replace(claim, semantic_frame=wrong_id),))
