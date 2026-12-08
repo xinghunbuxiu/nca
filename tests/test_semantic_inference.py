@@ -109,7 +109,7 @@ class SemanticInferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(SemanticInferenceError, "self-reference"):
             run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
 
-    def test_backend_frame_cannot_escape_supplied_evidence):
+    def test_backend_frame_cannot_escape_supplied_evidence(self):
         self.payload["claim_frames"][0]["evidence_span_ids"] = ["foreign-span"]
         backend = FixtureBackend(self.raw())
         with self.assertRaisesRegex(SemanticInferenceError, "unknown evidence"):
