@@ -188,3 +188,11 @@
 - Added tests for successful binding, candidate validation, and rejection of evidence IDs outside the supplied source spans.
 - Fixture backend tests are contract tests only. No real provider adapter, credentials, or live semantic model are configured.
 - Remaining gap: persist the inference raw-output digest and backend execution metadata as a dedicated archive audit record linked to the source, claims, and extraction event.
+
+## Semantic inference output audit persistence v0.1 (2026-12-08)
+
+- `SemanticInferenceResult` retains raw provider output plus SHA-256, backend ID/version, article ID, and decoded ClaimFrames.
+- Article projection optionally accepts this result and rejects mismatched article/backend identity, altered raw output, or frames that do not match interpretation claims before archive writes.
+- Raw model output is stored as a content-addressed object and represented by an evidence audit record. The extraction learning event links to that record through `result_ref`; backend version remains on the event.
+- The projection's default behavior remains backward-compatible when no inference result is supplied. The audit trail is complete only when callers pass the result returned by `interpret_article_with_backend`.
+- This records what the backend returned; it does not prove that the model understood the source correctly or that the proposed claims are true.
