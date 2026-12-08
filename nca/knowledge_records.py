@@ -233,7 +233,7 @@ def _validate_payload(k: str,p: dict) -> None:
   if "evaluation_status" in p: _enum(p["evaluation_status"],path+".evaluation_status",{"PASS","FAIL","PARTIAL","INCONCLUSIVE","PENDING"})
   if "result_ref" in p: _ref(p["result_ref"],path+".result_ref")
   if "verification" in p:
-   v=_obj(p["verification"],path+".verification",{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs","hypothesis_id"},{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs","hypothesis_id"})
+   v=_obj(p["verification"],path+".verification",{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs"},{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs","hypothesis_id"})
    _str(v["run_id"],path+".verification.run_id",True,200); _ref(v["plan_ref"],path+".verification.plan_ref")
    if v["plan_ref"]["record_type"]!="uncertainty": _fail(path+".verification.plan_ref","must reference an uncertainty record")
    _digest(v["plan_digest"],path+".verification.plan_digest"); _str(v["executor_id"],path+".verification.executor_id",True,200); _str(v["executor_version"],path+".verification.executor_version",True,100)
