@@ -74,7 +74,7 @@ def project_article_interpretation(
         raw_inference = inference_result.raw_output
         if not isinstance(raw_inference, str) or not raw_inference:
             raise ValueError("inference_result.raw_output must be non-empty text")
-        raw_digest = "sha256:" + hashlib.sha256(raw_inference.encode("utf-8")).hexdigest()
+        raw_digest = hashlib.sha256(raw_inference.encode("utf-8")).hexdigest()
         if inference_result.raw_output_sha256 != raw_digest:
             raise ValueError("inference result raw output digest mismatch")
         if inference_result.article_id != article.observation_id:
