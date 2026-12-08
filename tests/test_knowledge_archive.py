@@ -59,8 +59,8 @@ class KnowledgeArchiveTests(unittest.TestCase):
   self.archive.append_verification_run_event(digest,run,"RUNNING",{"started_at":"2026-12-08T03:10:00Z"})
   with self.assertRaisesRegex(KnowledgeArchiveError,"requires archived record digests"):
    self.archive.resolve_verification_run(digest,run,"CONFIRM_COMPLETED","operator:reviewer","checked archive")
-  rec=seal_record(generic_record("event:recovered","learning_event",{"event_kind":"TEST","outputs":[]}))
-  rec_digest=self.archive.put_record(rec)
+  self.archive.put_object(b"verified recovery evidence")
+  rec_digest=self.archive.put_record(seal_record(make_source_record(b"verified recovery evidence")))
   resolution_digest=self.archive.resolve_verification_run(digest,run,"CONFIRM_COMPLETED","operator:reviewer","verified all records",record_blob_digests=[rec_digest])
   status=self.archive.get_verification_run_status(digest,run)
   self.assertEqual(status["state"],"RESOLVED_COMPLETED")
@@ -73,6 +73,8 @@ class KnowledgeArchiveTests(unittest.TestCase):
   digest="sha256:"+"1"*64; run="stalled"
   self.archive.reserve_verification_run(digest,run)
   self.archive.append_verification_run_event(digest,run,"RUNNING",{"started_at":"2026-12-08T03:11:00Z"})
+  with self.assertRaisesRegex(KnowledgeArchiveError,"distinct"):
+   self.archive.resolve_verification_run(digest,run,"AUTHORIZE_NEW_RUN","operator:reviewer","invalid retry",new_run_id=run)
   self.archive.resolve_verification_run(digest,run,"AUTHORIZE_NEW_RUN","operator:reviewer","verified prior process stopped",new_run_id="stalled-retry-1")
   status=self.archive.get_verification_run_status(digest,run)
   self.assertEqual(status["state"],"RETRY_AUTHORIZED")
@@ -80,8 +82,6 @@ class KnowledgeArchiveTests(unittest.TestCase):
   with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"):
    self.archive.reserve_verification_run(digest,run)
   self.archive.reserve_verification_run(digest,"stalled-retry-1")
-  with self.assertRaisesRegex(KnowledgeArchiveError,"distinct"):
-   self.archive.resolve_verification_run(digest,run,"AUTHORIZE_NEW_RUN","operator:reviewer","retry",new_run_id=run)
 
  def test_abort_resolution_is_a_terminal_audit_decision(self):
   digest="sha256:"+"2"*64; run="abort-me"
