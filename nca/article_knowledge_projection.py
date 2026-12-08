@@ -162,6 +162,7 @@ def project_article_interpretation(
             "qualifiers": {
                 "interpreter_claim_kind": candidate.claim_kind,
                 "concept_refs": [_ref(concepts_by_id[key]) for key in candidate.concept_ids],
+                **({"semantic_frame": candidate.semantic_frame.to_dict()} if candidate.semantic_frame is not None else {}),
             },
             "supporting_evidence": refs,
             "evaluation_method": "pending_evidence_assessment",
