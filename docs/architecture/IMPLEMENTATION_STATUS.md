@@ -196,3 +196,11 @@
 - Raw model output is stored as a content-addressed object and represented by an evidence audit record. The extraction learning event links to that record through `result_ref`; backend version remains on the event.
 - The projection's default behavior remains backward-compatible when no inference result is supplied. The audit trail is complete only when callers pass the result returned by `interpret_article_with_backend`.
 - This records what the backend returned; it does not prove that the model understood the source correctly or that the proposed claims are true.
+
+
+## Article interpretation scoring refinement (2026-12-08)
+
+- Reports conditional accuracy on attempted cases and conservative accuracy over all cases, so abstention cannot inflate apparent accuracy without its coverage cost being visible.
+- Adds per-phenomenon coverage, exact-frame accuracy, and exact-evidence-match breakdowns.
+- Added tests for abstention-adjusted scoring and per-phenomenon reporting.
+- The six-case benchmark remains a draft requiring independent annotation review; one example per phenomenon is diagnostic only, not statistically meaningful.

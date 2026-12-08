@@ -51,6 +51,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
     exact_frames = 0
     exact_evidence = 0
     valid_evidence = 0
+    per_phenomenon = {}
     for case_id, case in by_id.items():
         prediction = predictions[case_id]
         if not isinstance(prediction, dict) or set(prediction) != {
@@ -60,6 +61,9 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         abstained = prediction["abstained"]
         if type(abstained) is not bool:
             raise ArticleEvaluationError(f"{case_id}: abstained must be boolean")
+        phenomenon = case.get("phenomenon", "unspecified")
+        bucket = per_phenomenon.setdefault(phenomenon, {"total": 0, "attempted": 0, "exact_frames": 0, "exact_evidence": 0})
+        bucket["total"] += 1
         if abstained:
             abstentions += 1
             if prediction["frame"] is not None or prediction["evidence_start"] is not None or prediction["evidence_end"] is not None:
@@ -67,6 +71,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             continue
 
         attempted += 1
+        bucket["attempted"] += 1
         frame = prediction["frame"]
         if not isinstance(frame, dict) or set(frame) != set(FRAME_FIELDS):
             raise ArticleEvaluationError(f"{case_id}: predicted frame fields are invalid")
@@ -77,6 +82,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             field_correct[name] += int(matched)
             all_match = all_match and matched
         exact_frames += int(all_match)
+        bucket["exact_frames"] += int(all_match)
 
         start, end = prediction["evidence_start"], prediction["evidence_end"]
         if type(start) is not int or type(end) is not int or start < 0 or end <= start or end > len(case["article_text"]):
@@ -85,6 +91,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             valid_evidence += 1
         if start == case["evidence_start"] and end == case["evidence_end"]:
             exact_evidence += 1
+            bucket["exact_evidence"] += 1
 
     total = len(by_id)
     field_accuracy = {
@@ -101,7 +108,19 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         ),
         "per_field_accuracy": field_accuracy,
         "exact_frame_accuracy_on_attempted": exact_frames / attempted if attempted else 0.0,
+        "exact_frame_accuracy_over_all_cases": exact_frames / total,
         "exact_evidence_match_rate_on_attempted": exact_evidence / attempted if attempted else 0.0,
+        "exact_evidence_match_rate_over_all_cases": exact_evidence / total,
+        "per_phenomenon": {
+            name: {
+                "total": values["total"],
+                "coverage": values["attempted"] / values["total"],
+                "exact_frame_accuracy_on_attempted": values["exact_frames"] / values["attempted"] if values["attempted"] else 0.0,
+                "exact_frame_accuracy_over_all_cases": values["exact_frames"] / values["total"],
+                "exact_evidence_match_rate_over_all_cases": values["exact_evidence"] / values["total"],
+            }
+            for name, values in sorted(per_phenomenon.items())
+        },
         "valid_evidence_rate_on_attempted": valid_evidence / attempted if attempted else 0.0,
         "limitations": [
             "This six-case draft is too small for general capability claims.",

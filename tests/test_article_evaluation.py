@@ -63,6 +63,25 @@ class ArticleEvaluationTests(unittest.TestCase):
         self.assertAlmostEqual(result["abstention_rate"], 1 / 6)
         self.assertEqual(result["exact_frame_accuracy_on_attempted"], 1.0)
 
+
+    def test_abstention_lowers_all_case_score_and_is_visible_by_phenomenon(self):
+        predictions = self.perfect_predictions()
+        predictions["ART-005"] = {
+            "abstained": True, "frame": None,
+            "evidence_start": None, "evidence_end": None,
+        }
+        result = score_article_interpretation(self.cases, predictions)
+        self.assertEqual(result["exact_frame_accuracy_over_all_cases"], 5 / 6)
+        self.assertEqual(result["exact_evidence_match_rate_over_all_cases"], 5 / 6)
+        causal = result["per_phenomenon"]["causality"]
+        self.assertEqual(causal["coverage"], 0.0)
+        self.assertEqual(causal["exact_frame_accuracy_over_all_cases"], 0.0)
+
+    def test_per_phenomenon_breakdown_reports_population_scope(self):
+        result = score_article_interpretation(self.cases, self.perfect_predictions())
+        self.assertEqual(result["per_phenomenon"]["population_scope"]["total"], 1)
+        self.assertEqual(result["per_phenomenon"]["population_scope"]["exact_frame_accuracy_on_attempted"], 1.0)
+
     def test_abstention_cannot_smuggle_a_prediction(self):
         predictions = self.perfect_predictions()
         predictions["ART-006"] = {
