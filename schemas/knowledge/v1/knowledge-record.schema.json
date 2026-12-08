@@ -739,6 +739,7 @@
                   "EXTRACT",
                   "REVIEW",
                   "EVALUATE",
+                  "VERIFY",
                   "CORRECT",
                   "RETRIEVE",
                   "SNAPSHOT"
@@ -782,6 +783,75 @@
               },
               "result_ref": {
                 "$ref": "#/$defs/reference"
+              },
+              "verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "run_id",
+                  "plan_ref",
+                  "plan_digest",
+                  "executor_id",
+                  "executor_version",
+                  "environment_digest",
+                  "started_at",
+                  "finished_at",
+                  "outcome",
+                  "rationale",
+                  "observation_refs"
+                ],
+                "properties": {
+                  "run_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "plan_ref": {
+                    "$ref": "#/$defs/reference"
+                  },
+                  "plan_digest": {
+                    "$ref": "#/$defs/digest"
+                  },
+                  "executor_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "executor_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "environment_digest": {
+                    "$ref": "#/$defs/digest"
+                  },
+                  "started_at": {
+                    "$ref": "#/$defs/timestamp"
+                  },
+                  "finished_at": {
+                    "$ref": "#/$defs/timestamp"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "SUPPORTS_HYPOTHESIS",
+                      "REFUTES_HYPOTHESIS",
+                      "INCONCLUSIVE",
+                      "EXECUTION_FAILED"
+                    ]
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 3000
+                  },
+                  "observation_refs": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/reference"
+                    },
+                    "uniqueItems": true
+                  }
+                }
               }
             }
           }

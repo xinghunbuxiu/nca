@@ -81,6 +81,9 @@ def validate_record_set(records: list[dict]) -> dict:
    if p.get("confidence",{}).get("calibration_ref"): add(p["confidence"]["calibration_ref"],rid+".confidence.calibration_ref")
   elif k=="learning_event":
    for x in p.get("output_refs",[]): add(x,rid+".output_refs")
+   if p.get("verification"):
+    add(p["verification"]["plan_ref"],rid+".verification.plan_ref",{"uncertainty"})
+    for x in p["verification"]["observation_refs"]: add(x,rid+".verification.observation_refs",{"evidence"})
    if p.get("result_ref"): add(p["result_ref"],rid+".result_ref")
   elif k=="correction":
    add(p["target_ref"],rid+".target_ref")

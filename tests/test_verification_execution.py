@@ -1,0 +1,45 @@
+import tempfile, unittest
+from nca.knowledge_archive import KnowledgeArchive, validate_record_set
+from nca.verification_execution import VerificationExecutionError, execute_verification
+from test_conflict_diagnosis import ConflictDiagnosisTests, plan
+
+class VerificationExecutionTests(unittest.TestCase):
+ def _plan_records(self,archive):
+  helper=ConflictDiagnosisTests(); rows,_,rel=helper._fixture(archive)
+  from nca.conflict_diagnosis import diagnose_conflict
+  result=diagnose_conflict(archive=archive,records=rows,contradiction_relation_id=rel["record_id"],planner=plan,planner_id="fixture-planner",planner_version="1",created_at="2026-12-08T02:00:00Z")
+  return rows+[archive.get_record(x) for x in result["record_blob_digests"]],result["uncertainty_id"]
+ def test_records_raw_observation_and_separate_assessment(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   def executor(_):
+    return {"observations":[{"observation_id":"run-output-1","raw_output":b"measured=17\n","summary":"Measured output is 17","observed_at":"2026-12-08T02:01:00Z"}],
+     "environment":{"runtime":"fixture-python","seed":17},"started_at":"2026-12-08T02:00:01Z","finished_at":"2026-12-08T02:00:02Z"}
+   result=execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="run-001",executor_id="fixture-compute",executor_version="1",executor=executor,
+    evaluator=lambda p,o:{"outcome":"INCONCLUSIVE","rationale":"One output does not discriminate both hypotheses."})
+   outs=[archive.get_record(x) for x in result["record_blob_digests"]]
+   event=next(x for x in outs if x["record_type"]=="learning_event")
+   self.assertEqual(result["outcome"],"INCONCLUSIVE"); self.assertEqual(len([x for x in outs if x["record_type"]=="evidence"]),1)
+   self.assertEqual(event["payload"]["verification"]["plan_digest"],next(x for x in records if x["record_id"]==plan_id)["payload"]["verification_plan"]["plan_digest"])
+   self.assertFalse(result["claims_promoted"]); validate_record_set(records+outs)
+   source=next(x for x in outs if x["record_type"]=="source")
+   self.assertEqual(archive.get_object(source["payload"]["object_digest"]),b"measured=17\n")
+ def test_rejects_interventional_plan_before_adapter_runs(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   u=next(x for x in records if x["record_id"]==plan_id); u["payload"]["verification_plan"]["experiment_type"]="INTERVENTIONAL"
+   from nca.knowledge_records import calculate_verification_plan_digest,seal_record
+   u["payload"]["verification_plan"]["plan_digest"]=calculate_verification_plan_digest(u["payload"]["verification_plan"]); u=seal_record(u)
+   records=[x for x in records if x["record_id"]!=plan_id]+[u]
+   called=[]
+   with self.assertRaisesRegex(VerificationExecutionError,"only permits"):
+    execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="run-002",executor_id="fixture",executor_version="1",executor=lambda p:called.append(p),evaluator=lambda p,o:{"outcome":"INCONCLUSIVE","rationale":"x"})
+   self.assertEqual(called,[])
+ def test_execution_failure_is_not_a_refutation(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   result=execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="run-fail",executor_id="fixture",executor_version="1",
+    executor=lambda p:(_ for _ in ()).throw(RuntimeError("adapter unavailable")),evaluator=lambda p,o:{"outcome":"REFUTES_HYPOTHESIS","rationale":"not reached"})
+   self.assertEqual(result["outcome"],"EXECUTION_FAILED"); self.assertEqual(result["observation_count"],0)
+   event=archive.get_record(result["record_blob_digests"][-1]); self.assertEqual(event["payload"]["verification"]["outcome"],"EXECUTION_FAILED")
+if __name__=="__main__": unittest.main()

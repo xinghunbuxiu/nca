@@ -242,3 +242,12 @@
 - The commitment is an integrity check, not a digital signature, identity proof, trusted timestamp, or distributed immutability guarantee. The content-addressed archive remains a local reference adapter.
 - Future execution records must reference the exact immutable uncertainty/plan record digest; revisions must create a new plan record rather than mutate a registered plan.
 - Added an adversarial test that alters the protocol and re-seals the outer record while retaining the old plan commitment.
+
+
+## Verification execution record v0.1 (2026-12-08)
+
+- Added an explicit-adapter verification orchestrator for COMPUTATIONAL and SIMULATION plans only. OBSERVATIONAL and INTERVENTIONAL plans are rejected before adapter invocation.
+- Raw adapter outputs are stored as content-addressed objects and linked through source and evidence records; the execution learning_event records the exact plan commitment, executor identity/version, environment digest, timestamps, outcome and observation references.
+- Outcomes are SUPPORTS_HYPOTHESIS, REFUTES_HYPOTHESIS, INCONCLUSIVE, or EXECUTION_FAILED. Execution failures are never converted into refutations; no result automatically promotes a claim.
+- Executor and evaluator are injected callables. This is not an OS sandbox, command runner, trusted execution environment, or proof that the evaluator is correct. Production use requires a separately secured adapter and approval policy.
+- The local KnowledgeArchive remains a reference adapter; run-id duplicate checks are limited to the supplied closed record set and do not provide cross-process atomic idempotency.

@@ -34,7 +34,7 @@ PAYLOAD_ALLOWED = {
  "relation":PAYLOAD_REQUIRED["relation"]|{"scope","evidence_refs"},
  "evidence":PAYLOAD_REQUIRED["evidence"]|{"excerpt_digest","collector","method_version","independence_status"},
  "uncertainty":PAYLOAD_REQUIRED["uncertainty"]|{"missing_information","resolution_criteria","competing_interpretations","confidence","verification_plan"},
- "learning_event":PAYLOAD_REQUIRED["learning_event"]|{"method_version","model_version","parameters_digest","evaluation_status","result_ref"},
+ "learning_event":PAYLOAD_REQUIRED["learning_event"]|{"method_version","model_version","parameters_digest","evaluation_status","result_ref","verification"},
  "correction":PAYLOAD_REQUIRED["correction"]|{"replacement_ref","supporting_evidence","reviewer_ref"},
  "snapshot":PAYLOAD_REQUIRED["snapshot"]|{"schema_versions","index_build"},
 }
@@ -226,12 +226,21 @@ def _validate_payload(k: str,p: dict) -> None:
    _str(c["method"],path+".confidence.method",True,500)
    if "calibration_ref" in c: _ref(c["calibration_ref"],path+".confidence.calibration_ref")
  elif k=="learning_event":
-  _enum(p["event_type"],path+".event_type",{"INGEST","EXTRACT","REVIEW","EVALUATE","CORRECT","RETRIEVE","SNAPSHOT"}); _digest_list(p["input_digests"],path+".input_digests"); _refs(p["output_refs"],path+".output_refs"); _str(p["method"],path+".method",True,200)
+  _enum(p["event_type"],path+".event_type",{"INGEST","EXTRACT","REVIEW","EVALUATE","VERIFY","CORRECT","RETRIEVE","SNAPSHOT"}); _digest_list(p["input_digests"],path+".input_digests"); _refs(p["output_refs"],path+".output_refs"); _str(p["method"],path+".method",True,200)
   for key in ("method_version","model_version"):
    if key in p: _str(p[key],path+"."+key,False,200)
   if "parameters_digest" in p: _digest(p["parameters_digest"],path+".parameters_digest")
   if "evaluation_status" in p: _enum(p["evaluation_status"],path+".evaluation_status",{"PASS","FAIL","PARTIAL","INCONCLUSIVE","PENDING"})
   if "result_ref" in p: _ref(p["result_ref"],path+".result_ref")
+  if "verification" in p:
+   v=_obj(p["verification"],path+".verification",{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs"},{"run_id","plan_ref","plan_digest","executor_id","executor_version","environment_digest","started_at","finished_at","outcome","rationale","observation_refs"})
+   _str(v["run_id"],path+".verification.run_id",True,200); _ref(v["plan_ref"],path+".verification.plan_ref")
+   if v["plan_ref"]["record_type"]!="uncertainty": _fail(path+".verification.plan_ref","must reference an uncertainty record")
+   _digest(v["plan_digest"],path+".verification.plan_digest"); _str(v["executor_id"],path+".verification.executor_id",True,200); _str(v["executor_version"],path+".verification.executor_version",True,100)
+   _digest(v["environment_digest"],path+".verification.environment_digest"); _timestamp(v["started_at"],path+".verification.started_at"); _timestamp(v["finished_at"],path+".verification.finished_at")
+   _enum(v["outcome"],path+".verification.outcome",{"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS","INCONCLUSIVE","EXECUTION_FAILED"})
+   _str(v["rationale"],path+".verification.rationale",True,3000); _refs(v["observation_refs"],path+".verification.observation_refs")
+   if any(x["record_type"]!="evidence" for x in v["observation_refs"]): _fail(path+".verification.observation_refs","must reference evidence records")
  elif k=="correction":
   _ref(p["target_ref"],path+".target_ref"); _enum(p["action"],path+".action",{"SUPERSEDE","RETRACT","DISPUTE","REINSTATE"}); _str(p["reason"],path+".reason",True,5000)
   if "replacement_ref" in p: _ref(p["replacement_ref"],path+".replacement_ref")
