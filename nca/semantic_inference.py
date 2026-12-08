@@ -196,3 +196,42 @@ def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEv
         frames=frames,
         raw_output_sha256=hashlib.sha256(raw_output.encode("utf-8")).hexdigest(),
     )
+
+def interpret_article_with_backend(
+    article: Observation,
+    evidence_spans: tuple[ArticleEvidenceSpan, ...],
+    backend: StructuredInferenceBackend | None,
+):
+    """Build a validated ArticleInterpretation directly from semantic backend frames.
+
+    Claim text is the exact source excerpt(s) cited by each frame, not a
+    model-generated paraphrase. Concept and relation extraction are deliberately
+    left empty until their own evidence-grounded contracts are implemented.
+    Returns both the interpretation and inference audit result.
+    """
+    from nca.article_interpretation import ArticleInterpretation, ClaimCandidate
+
+    inference = run_semantic_inference(article, evidence_spans, backend)
+    span_by_id = {span.span_id: span for span in evidence_spans}
+    claims = tuple(
+        ClaimCandidate(
+            claim_id=frame.claim_id,
+            text=" ".join(span_by_id[span_id].text for span_id in frame.evidence_span_ids),
+            claim_kind="semantic_frame",
+            concept_ids=(),
+            evidence_span_ids=frame.evidence_span_ids,
+            semantic_frame=frame,
+        )
+        for frame in inference.frames
+    )
+    interpretation = ArticleInterpretation(
+        article_id=article.observation_id,
+        interpreter_id=inference.backend_id,
+        interpreter_version=inference.backend_version,
+        spans=evidence_spans,
+        concepts=(),
+        claims=claims,
+        relations=(),
+    )
+    interpretation.validate(article)
+    return interpretation, inference
