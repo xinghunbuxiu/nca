@@ -48,6 +48,8 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  run_key=hashlib.sha256((plan["plan_digest"]+":"+run_id).encode()).hexdigest()[:32]
  event_id="verification-run:"+run_key
  if any(r["record_id"]==event_id for r in records): raise VerificationExecutionError("run_id already exists for this plan in the supplied record set")
+ try: reservation_digest=archive.reserve_verification_run(plan["plan_digest"],run_id)
+ except (TypeError,ValueError) as exc: raise VerificationExecutionError(f"verification run reservation failed: {exc}") from exc
  started=created_at or _now()
  try: datetime.fromisoformat(started.replace("Z","+00:00"))
  except (AttributeError,ValueError) as exc: raise VerificationExecutionError("created_at must be ISO-8601") from exc
@@ -97,7 +99,7 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  if outcome in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"}: verification["hypothesis_id"]=assessment["hypothesis_id"]
  parents=[plan_ref]+[_ref(x) for x in outputs]
  event=_record(event_id,"learning_event",finished,{"name":"nca.verification_execution","version":"0.1"},"verification_execution",
-  {"event_type":"VERIFY","input_digests":[plan_record["content_digest"],plan["plan_digest"],env_digest],"output_refs":[_ref(x) for x in outputs],
+  {"event_type":"VERIFY","input_digests":[plan_record["content_digest"],plan["plan_digest"],env_digest,reservation_digest],"output_refs":[_ref(x) for x in outputs],
    "method":"verification_execution","method_version":"0.1","evaluation_status":"FAIL" if outcome=="EXECUTION_FAILED" else ("PASS" if outcome=="SUPPORTS_HYPOTHESIS" else ("FAIL" if outcome=="REFUTES_HYPOTHESIS" else "INCONCLUSIVE")),"verification":verification},
   parents,reason="Execution outcome recorded; no claim is automatically promoted")
  outputs.append(event)

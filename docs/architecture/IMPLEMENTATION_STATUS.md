@@ -258,3 +258,10 @@
 - Executor and evaluator adapters now receive independent deep copies of the frozen plan and observation summaries.
 - This prevents an injected adapter from mutating nested hypothesis predictions or protocol steps after pre-registration while leaving the archived plan digest unchanged.
 - Added an adversarial test where the executor mutates nested plan fields and the evaluator verifies the original registered plan remains intact.
+
+
+## Local verification run reservation (2026-12-08)
+
+- Added atomic `O_EXCL` reservation keyed by frozen plan digest and run ID to prevent concurrent duplicate execution against the same local archive filesystem.
+- Reservations are permanent in v0.1; a crash leaves a reserved run requiring explicit operator review. No automatic lease expiry or unsafe takeover is implemented.
+- This is a same-filesystem coordination primitive only, not a distributed lock or production authority. Multi-host execution still requires a transactional coordinator with a unique constraint or compare-and-swap.

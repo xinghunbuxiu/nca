@@ -17,6 +17,20 @@ class KnowledgeArchiveTests(unittest.TestCase):
  def build_export(self,dest):
   od=self.archive.put_object(self.source_bytes); rd=self.archive.put_record(seal_record(make_source_record(self.source_bytes)))
   return self.archive.export_zip([rd],[od],dest),rd,od
+
+ def test_verification_run_reservation_is_atomic_and_persistent(self):
+  import threading
+  barrier=threading.Barrier(2); outcomes=[]
+  def reserve():
+   barrier.wait()
+   try: outcomes.append(("ok",self.archive.reserve_verification_run("sha256:"+"a"*64,"same-run")))
+   except Exception as exc: outcomes.append(("error",str(exc)))
+  threads=[threading.Thread(target=reserve) for _ in range(2)]
+  [t.start() for t in threads]; [t.join() for t in threads]
+  self.assertEqual(sum(x[0]=="ok" for x in outcomes),1)
+  self.assertEqual(sum(x[0]=="error" for x in outcomes),1)
+  with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"): self.archive.reserve_verification_run("sha256:"+"a"*64,"same-run")
+
  def test_object_put_is_deduplicated_and_verified(self):
   a=self.archive.put_object(self.source_bytes); b=self.archive.put_object(self.source_bytes); self.assertEqual(a,b); self.assertEqual(self.archive.get_object(a),self.source_bytes)
  def test_object_corruption_is_detected(self):

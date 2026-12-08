@@ -135,6 +135,28 @@ class KnowledgeArchive:
   with os.fdopen(fd,"wb") as stream:
    stream.write(data); stream.flush(); os.fsync(stream.fileno())
 
+
+ def reserve_verification_run(self,plan_digest: str,run_id: str) -> str:
+  """Atomically reserve a plan/run pair on this local filesystem.
+  Not a distributed lock or lease. A crashed reservation remains occupied
+  and requires explicit operator review; no unsafe automatic takeover.
+  """
+  _valid_digest(plan_digest)
+  if not isinstance(run_id,str) or not run_id.strip() or len(run_id)>200:
+   raise KnowledgeArchiveError("run_id must be bounded non-empty text")
+  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
+  path=self.root/"execution-runs"/"sha256"/(key+".json")
+  data=canonical_json_bytes({"schema":"NCA-LOCAL-RUN-RESERVATION","version":"1.0","plan_digest":plan_digest,"run_id":run_id,"state":"RESERVED"})
+  path.parent.mkdir(parents=True,exist_ok=True)
+  try: fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+  except FileExistsError as exc:
+   existing=path.read_bytes()
+   if existing!=data: raise KnowledgeArchiveError("verification run reservation collision or corruption") from exc
+   raise KnowledgeArchiveError("verification run already reserved; inspect existing reservation before retry") from exc
+  with os.fdopen(fd,"wb") as stream:
+   stream.write(data); stream.flush(); os.fsync(stream.fileno())
+  return "sha256:"+key
+
  def put_object(self,data: bytes) -> str:
   if not isinstance(data,bytes): raise TypeError("object data must be bytes")
   h=sha256_hex(data); self._put_immutable(self.objects/h,data,h)

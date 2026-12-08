@@ -1,5 +1,5 @@
 import tempfile, unittest
-from nca.knowledge_archive import KnowledgeArchive, validate_record_set
+from nca.knowledge_archive import KnowledgeArchive, KnowledgeArchiveError, validate_record_set
 from nca.verification_execution import VerificationExecutionError, execute_verification
 from test_conflict_diagnosis import ConflictDiagnosisTests, plan
 
@@ -61,6 +61,17 @@ class VerificationExecutionTests(unittest.TestCase):
     evaluator=lambda p,o:{"outcome":"SUPPORTS_HYPOTHESIS","hypothesis_id":"H1","rationale":"Observed pattern matches H1 and not H2."})
    event=archive.get_record(result["record_blob_digests"][-1])
    self.assertEqual(event["payload"]["verification"]["hypothesis_id"],"H1"); validate_record_set(records+[archive.get_record(x) for x in result["record_blob_digests"]])
+
+ def test_same_run_id_cannot_execute_twice_against_archive(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   def executor(_):
+    return {"observations":[{"observation_id":"once","raw_output":b"x","summary":"x","observed_at":"2026-12-08T02:04:00Z"}],
+     "environment":{},"started_at":"2026-12-08T02:04:00Z","finished_at":"2026-12-08T02:04:01Z"}
+   kwargs={"archive":archive,"records":records,"plan_record_id":plan_id,"run_id":"durable-run","executor_id":"fixture","executor_version":"1","executor":executor,"evaluator":lambda p,o:{"outcome":"INCONCLUSIVE","rationale":"not enough data"}}
+   execute_verification(**kwargs)
+   with self.assertRaisesRegex(VerificationExecutionError,"already reserved"): execute_verification(**kwargs)
+
  def test_execution_failure_is_not_a_refutation(self):
   with tempfile.TemporaryDirectory() as root:
    archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
