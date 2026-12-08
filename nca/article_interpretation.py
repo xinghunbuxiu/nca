@@ -200,7 +200,12 @@ class ArticleInterpretation:
             "interpreter_version": self.interpreter_version,
             "spans": [asdict(item) for item in self.spans],
             "concepts": [asdict(item) for item in self.concepts],
-            "claims": [asdict(item) for item in self.claims],
+            "claims": [
+                {**asdict(item), "semantic_frame": (
+                    item.semantic_frame.to_dict() if item.semantic_frame is not None else None
+                )}
+                for item in self.claims
+            ],
             "relations": [asdict(item) for item in self.relations],
         }
 
