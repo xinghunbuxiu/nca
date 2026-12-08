@@ -81,7 +81,7 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
     [_ref(source)])
    outputs.extend([source,evidence]); observations.append({"observation_id":oid,"summary":summary,"observed_at":observed_at,"raw_digest":object_digest,"source_ref":source_ref,"evidence_ref":_ref(evidence)})
   assessment=evaluator(dict(plan),[dict(x) for x in observations])
-  if not isinstance(assessment,dict) or set(assessment)!={"outcome","rationale"} or assessment["outcome"] not in OUTCOMES or not isinstance(assessment["rationale"],str) or not assessment["rationale"].strip() or len(assessment["rationale"])>3000:
+  if not isinstance(assessment,dict) or not {"outcome","rationale"}.issubset(assessment) or set(assessment)-{"outcome","hypothesis_id","rationale"} or assessment["outcome"] not in OUTCOMES or not isinstance(assessment["rationale"],str) or not assessment["rationale"].strip() or len(assessment["rationale"])>3000:
    raise VerificationExecutionError("evaluator returned an invalid assessment")
   outcome=assessment["outcome"]; rationale=assessment["rationale"]
   if outcome in {"SUPPORTS_HYPOTHESIS","REFUTES_HYPOTHESIS"}:
