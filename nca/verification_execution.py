@@ -48,11 +48,13 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  run_key=hashlib.sha256((plan["plan_digest"]+":"+run_id).encode()).hexdigest()[:32]
  event_id="verification-run:"+run_key
  if any(r["record_id"]==event_id for r in records): raise VerificationExecutionError("run_id already exists for this plan in the supplied record set")
- try: reservation_digest=archive.reserve_verification_run(plan["plan_digest"],run_id)
- except (TypeError,ValueError) as exc: raise VerificationExecutionError(f"verification run reservation failed: {exc}") from exc
  started=created_at or _now()
  try: datetime.fromisoformat(started.replace("Z","+00:00"))
  except (AttributeError,ValueError) as exc: raise VerificationExecutionError("created_at must be ISO-8601") from exc
+ try:
+  reservation_digest=archive.reserve_verification_run(plan["plan_digest"],run_id)
+  archive.append_verification_run_event(plan["plan_digest"],run_id,"RUNNING",{"started_at":started})
+ except (TypeError,ValueError) as exc: raise VerificationExecutionError(f"verification run reservation/lifecycle failed: {exc}") from exc
  outputs=[]; observations=[]; execution_error=None
  try:
   raw=executor(copy.deepcopy(plan))
@@ -106,6 +108,12 @@ def execute_verification(*,archive:KnowledgeArchive,records:list[dict],plan_reco
  try: validation=validate_record_set(records+outputs)
  except (TypeError,ValueError) as exc: raise VerificationExecutionError(f"verification output validation failed: {exc}") from exc
  blobs=[archive.put_record(x) for x in outputs]
+ try:
+  archive.append_verification_run_event(plan["plan_digest"],run_id,"RECORDED",{
+   "finished_at":finished,"outcome":outcome,"record_ids":[x["record_id"] for x in outputs],
+   "record_blob_digests":blobs,"object_digests":[x["payload"]["object_digest"] for x in outputs if x["record_type"]=="source"]})
+ except (TypeError,ValueError) as exc:
+  raise VerificationExecutionError(f"verification records archived but lifecycle finalization requires operator review: {exc}") from exc
  return {"run_id":run_id,"outcome":outcome,"rationale":rationale,"observation_count":len(observation_refs),
   "record_ids":[x["record_id"] for x in outputs],"record_blob_digests":blobs,"object_digests":[x["payload"]["object_digest"] for x in outputs if x["record_type"]=="source"],
   "validation":validation,"claims_promoted":False,"truth_assessment_performed":False}

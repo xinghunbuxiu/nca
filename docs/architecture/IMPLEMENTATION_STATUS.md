@@ -265,3 +265,12 @@
 - Added atomic `O_EXCL` reservation keyed by frozen plan digest and run ID to prevent concurrent duplicate execution against the same local archive filesystem.
 - Reservations are permanent in v0.1; a crash leaves a reserved run requiring explicit operator review. No automatic lease expiry or unsafe takeover is implemented.
 - This is a same-filesystem coordination primitive only, not a distributed lock or production authority. Multi-host execution still requires a transactional coordinator with a unique constraint or compare-and-swap.
+
+
+## Verification run lifecycle journal v0.2 (2026-12-08)
+
+- Extended local run reservations with append-only lifecycle events: RESERVED (reservation only), RUNNING (executor handoff committed), and RECORDED (generated knowledge records durably written and their digests listed).
+- Added status inspection that validates reservation identity and event integrity. RUNNING may mean active or interrupted; the archive does not infer a crash from elapsed time or automatically reclaim it.
+- Execution writes RUNNING before invoking the adapter and RECORDED only after output records are archived. An interruption between those points remains visible for operator review. A finalization failure after record writes is surfaced explicitly and leaves the run non-reusable.
+- EXECUTION_FAILED is an experiment outcome recorded under lifecycle state RECORDED; it is not a hypothesis refutation. A process crash or archive-write failure remains RUNNING and requires inspection of deterministic record IDs and archive contents.
+- This is an append-only local reference journal, not a multi-host coordinator or authenticated operator-approval system. Concurrent terminal writers are unsupported; production coordination still requires transactional compare-and-swap/unique constraints and authenticated review.

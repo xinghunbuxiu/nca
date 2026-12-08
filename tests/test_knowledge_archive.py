@@ -31,6 +31,28 @@ class KnowledgeArchiveTests(unittest.TestCase):
   self.assertEqual(sum(x[0]=="error" for x in outcomes),1)
   with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"): self.archive.reserve_verification_run("sha256:"+"a"*64,"same-run")
 
+ def test_verification_run_lifecycle_is_append_only_and_inspectable(self):
+  plan_digest="sha256:"+"c"*64; run_id="lifecycle-run"
+  self.archive.reserve_verification_run(plan_digest,run_id)
+  self.assertEqual(self.archive.get_verification_run_status(plan_digest,run_id)["state"],"RESERVED")
+  self.archive.append_verification_run_event(plan_digest,run_id,"RUNNING",{"started_at":"2026-12-08T03:00:00Z"})
+  self.assertEqual(self.archive.get_verification_run_status(plan_digest,run_id)["state"],"RUNNING")
+  self.assertEqual(self.archive.get_verification_run_status(plan_digest,run_id)["events"][0]["details"]["started_at"],"2026-12-08T03:00:00Z")
+  self.archive.append_verification_run_event(plan_digest,run_id,"RECORDED",{"outcome":"INCONCLUSIVE","record_blob_digests":["sha256:"+"d"*64]})
+  status=self.archive.get_verification_run_status(plan_digest,run_id)
+  self.assertEqual(status["state"],"RECORDED")
+  self.assertEqual(status["events"][-1]["details"]["outcome"],"INCONCLUSIVE")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"already exists"):
+   self.archive.append_verification_run_event(plan_digest,run_id,"RECORDED",{"outcome":"REFUTES_HYPOTHESIS"})
+
+ def test_running_reservation_is_not_reclaimed_after_interruption(self):
+  plan_digest="sha256:"+"e"*64; run_id="possibly-interrupted"
+  self.archive.reserve_verification_run(plan_digest,run_id)
+  self.archive.append_verification_run_event(plan_digest,run_id,"RUNNING",{"started_at":"2026-12-08T03:01:00Z"})
+  self.assertEqual(self.archive.get_verification_run_status(plan_digest,run_id)["state"],"RUNNING")
+  with self.assertRaisesRegex(KnowledgeArchiveError,"already reserved"):
+   self.archive.reserve_verification_run(plan_digest,run_id)
+
  def test_object_put_is_deduplicated_and_verified(self):
   a=self.archive.put_object(self.source_bytes); b=self.archive.put_object(self.source_bytes); self.assertEqual(a,b); self.assertEqual(self.archive.get_object(a),self.source_bytes)
  def test_object_corruption_is_detected(self):

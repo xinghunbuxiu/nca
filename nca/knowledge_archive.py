@@ -157,6 +157,60 @@ class KnowledgeArchive:
    stream.write(data); stream.flush(); os.fsync(stream.fileno())
   return "sha256:"+key
 
+ def append_verification_run_event(self,plan_digest: str,run_id: str,state: str,details: dict|None=None) -> str:
+  """Append one immutable lifecycle event for a previously reserved run."""
+  _valid_digest(plan_digest)
+  if not isinstance(run_id,str) or not run_id.strip() or len(run_id)>200:
+   raise KnowledgeArchiveError("run_id must be bounded non-empty text")
+  if state not in {"RUNNING","RECORDED"}:
+   raise KnowledgeArchiveError("unsupported verification run lifecycle state")
+  if details is None: details={}
+  if not isinstance(details,dict): raise KnowledgeArchiveError("run event details must be an object")
+  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
+  base=self.root/"execution-runs"/"sha256"
+  try: reserved=_strict_json((base/(key+".json")).read_bytes())
+  except FileNotFoundError as exc: raise KnowledgeArchiveError("verification run reservation not found") from exc
+  if not isinstance(reserved,dict) or reserved.get("plan_digest")!=plan_digest or reserved.get("run_id")!=run_id:
+   raise KnowledgeArchiveError("verification run reservation identity mismatch")
+  event_dir=base/(key+".events")
+  running=event_dir/"running.json"
+  if state=="RECORDED" and not running.is_file():
+   raise KnowledgeArchiveError("cannot record outputs before RUNNING event")
+  data=canonical_json_bytes({"schema":"NCA-LOCAL-RUN-EVENT","version":"1.0","plan_digest":plan_digest,
+   "run_id":run_id,"state":state,"details":details})
+  path=event_dir/("running.json" if state=="RUNNING" else "recorded.json")
+  path.parent.mkdir(parents=True,exist_ok=True)
+  try: fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+  except FileExistsError as exc:
+   raise KnowledgeArchiveError(f"verification run {state.lower()} event already exists") from exc
+  with os.fdopen(fd,"wb") as stream:
+   stream.write(data); stream.flush(); os.fsync(stream.fileno())
+  return "sha256:"+sha256_hex(data)
+
+ def get_verification_run_status(self,plan_digest: str,run_id: str) -> dict:
+  """Inspect lifecycle events; RUNNING is ambiguous and is never reclaimed."""
+  _valid_digest(plan_digest)
+  if not isinstance(run_id,str) or not run_id.strip() or len(run_id)>200:
+   raise KnowledgeArchiveError("run_id must be bounded non-empty text")
+  key=hashlib.sha256((plan_digest+":"+run_id).encode("utf-8")).hexdigest()
+  base=self.root/"execution-runs"/"sha256"
+  try: reservation=_strict_json((base/(key+".json")).read_bytes())
+  except FileNotFoundError as exc: raise KnowledgeArchiveError("verification run reservation not found") from exc
+  if not isinstance(reservation,dict) or reservation.get("plan_digest")!=plan_digest or reservation.get("run_id")!=run_id:
+   raise KnowledgeArchiveError("verification run reservation identity mismatch")
+  event_dir=base/(key+".events"); events=[]
+  for state,name in (("RUNNING","running.json"),("RECORDED","recorded.json")):
+   path=event_dir/name
+   if path.exists():
+    event=_strict_json(path.read_bytes())
+    if not isinstance(event,dict) or event.get("schema")!="NCA-LOCAL-RUN-EVENT" or event.get("version")!="1.0" or event.get("plan_digest")!=plan_digest or event.get("run_id")!=run_id or event.get("state")!=state or not isinstance(event.get("details"),dict):
+     raise KnowledgeArchiveError(f"invalid verification run {state.lower()} event")
+    events.append(event)
+  if len(events)==2 and events[0]["state"]!="RUNNING":
+   raise KnowledgeArchiveError("verification run lifecycle ordering is invalid")
+  current="RECORDED" if events and events[-1]["state"]=="RECORDED" else ("RUNNING" if events else "RESERVED")
+  return {"state":current,"reservation_digest":"sha256:"+key,"events":events}
+
  def put_object(self,data: bytes) -> str:
   if not isinstance(data,bytes): raise TypeError("object data must be bytes")
   h=sha256_hex(data); self._put_immutable(self.objects/h,data,h)

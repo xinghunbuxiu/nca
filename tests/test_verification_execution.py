@@ -24,6 +24,20 @@ class VerificationExecutionTests(unittest.TestCase):
    self.assertFalse(result["claims_promoted"]); validate_record_set(records+outs)
    source=next(x for x in outs if x["record_type"]=="source")
    self.assertEqual(archive.get_object(source["payload"]["object_digest"]),b"measured=17\n")
+ def test_completed_execution_publishes_recorded_lifecycle_state(self):
+  with tempfile.TemporaryDirectory() as root:
+   archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
+   def executor(_):
+    return {"observations":[{"observation_id":"lifecycle-observation","raw_output":b"result=2","summary":"Observed result","observed_at":"2026-12-08T02:05:00Z"}],
+     "environment":{},"started_at":"2026-12-08T02:05:00Z","finished_at":"2026-12-08T02:05:01Z"}
+   execute_verification(archive=archive,records=records,plan_record_id=plan_id,run_id="recorded-run",executor_id="fixture",executor_version="1",
+    executor=executor,evaluator=lambda p,o:{"outcome":"INCONCLUSIVE","rationale":"insufficient discrimination"})
+   digest=next(x for x in records if x["record_id"]==plan_id)["payload"]["verification_plan"]["plan_digest"]
+   status=archive.get_verification_run_status(digest,"recorded-run")
+   self.assertEqual(status["state"],"RECORDED")
+   self.assertEqual(status["events"][-1]["details"]["outcome"],"INCONCLUSIVE")
+   self.assertTrue(status["events"][-1]["details"]["record_blob_digests"])
+
  def test_executor_cannot_mutate_preregistered_plan_seen_by_evaluator(self):
   with tempfile.TemporaryDirectory() as root:
    archive=KnowledgeArchive(root); records,plan_id=self._plan_records(archive)
