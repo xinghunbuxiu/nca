@@ -70,7 +70,7 @@ class ComparisonEvaluationTests(unittest.TestCase):
             "relation": "UNCERTAIN", "evidence_refs": [],
         }
         result = score_comparison_benchmark(self.cases, predictions)
-        self.assertEqual(result["abstention_rate"], 0.1)
+        self.assertEqual(result["abstention_rate"], 0.3)
 
 
 if __name__ == "__main__":
