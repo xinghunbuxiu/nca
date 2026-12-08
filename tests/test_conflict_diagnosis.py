@@ -38,7 +38,11 @@ class ConflictDiagnosisTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as root:
    a=KnowledgeArchive(root); records,_,rel=self._fixture(a)
    from nca.knowledge_records import seal_record
-   rel["payload"]["evidence_refs"]=[]; rel=seal_record(rel); records=[x for x in records if x["record_id"]!=rel["record_id"]]+[rel]
+   old_id=rel["record_id"]; rel["payload"]["evidence_refs"]=[]; rel=seal_record(rel)
+   records=[x for x in records if x["record_id"]!=old_id]+[rel]
+   event=next(x for x in records if x["record_type"]=="learning_event" and x["payload"]["event_type"]=="REVIEW")
+   event["payload"]["output_refs"]=[{**ref,"digest":rel["content_digest"]} if ref["record_id"]==old_id else ref for ref in event["payload"]["output_refs"]]
+   event=seal_record(event); records=[x for x in records if x["record_id"]!=event["record_id"]]+[event]
    with self.assertRaisesRegex(ConflictDiagnosisError,"source evidence"):
     diagnose_conflict(archive=a,records=records,contradiction_relation_id=rel["record_id"],planner=plan,planner_id="fixture",planner_version="1")
 if __name__=="__main__": unittest.main()
