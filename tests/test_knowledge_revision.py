@@ -62,10 +62,19 @@ class KnowledgeRevisionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             archive = KnowledgeArchive(root)
             records, claims, proposal = self._proposal(archive)
-            proposal["payload"]["supporting_evidence"] = proposal["payload"]["supporting_evidence"][:1]
             from nca.knowledge_records import seal_record
+            proposal["payload"]["supporting_evidence"] = proposal["payload"]["supporting_evidence"][:1]
             proposal = seal_record(proposal)
             records = [r for r in records if r["record_id"] != proposal["record_id"]] + [proposal]
+            event = next(r for r in records if r["record_type"] == "learning_event"
+                         and r["payload"]["event_type"] == "REVIEW")
+            event["payload"]["output_refs"] = [
+                {**ref, "digest": proposal["content_digest"]}
+                if ref["record_id"] == proposal["record_id"] else ref
+                for ref in event["payload"]["output_refs"]
+            ]
+            event = seal_record(event)
+            records = [r for r in records if r["record_id"] != event["record_id"]] + [event]
             with self.assertRaisesRegex(KnowledgeRevisionError, "both compared claims"):
                 review_dispute_proposal(archive=archive, records=records,
                     dispute_correction_id=proposal["record_id"], reviewer_id="reviewer:one",
@@ -76,16 +85,12 @@ class KnowledgeRevisionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             archive = KnowledgeArchive(root)
             records, claims, proposal = self._proposal(archive)
-            review_dispute_proposal(archive=archive, records=records,
+            first = review_dispute_proposal(archive=archive, records=records,
                 dispute_correction_id=proposal["record_id"], reviewer_id="reviewer:one",
                 decision="REJECT_PROPOSAL", rationale="Insufficient evidence.",
                 created_at="2026-12-08T01:00:00Z")
-            outputs = [archive.get_record(d) for d in
-                review_dispute_proposal(archive=archive, records=records,
-                    dispute_correction_id=proposal["record_id"], reviewer_id="reviewer:one",
-                    decision="REJECT_PROPOSAL", rationale="Insufficient evidence.",
-                    created_at="2026-12-08T01:00:00Z")["record_blob_digests"]]
-            with self.assertRaisesRegex(KnowledgeRevisionError, "UNDER_REVIEW"):
+            outputs = [archive.get_record(d) for d in first["record_blob_digests"]]
+            with self.assertRaisesRegex(KnowledgeRevisionError, "already has a recorded review decision"):
                 review_dispute_proposal(archive=archive, records=records + outputs,
                     dispute_correction_id=proposal["record_id"], reviewer_id="reviewer:two",
                     decision="APPROVE_SUPERSESSION", rationale="Second review.",

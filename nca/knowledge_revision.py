@@ -74,6 +74,16 @@ def review_dispute_proposal(*, archive: KnowledgeArchive, records: list[dict],
         raise KnowledgeRevisionError("only DISPUTE proposals can be reviewed")
     if proposal["lifecycle"]["state"] != "UNDER_REVIEW":
         raise KnowledgeRevisionError("proposal must remain UNDER_REVIEW before review")
+    prior_decision = any(
+        row["record_type"] == "correction"
+        and row["record_id"] != dispute_correction_id
+        and row["lifecycle"]["state"] in {"ACCEPTED", "REJECTED"}
+        and any(parent["record_id"] == dispute_correction_id
+                for parent in row["provenance"].get("parents", []))
+        for row in records
+    )
+    if prior_decision:
+        raise KnowledgeRevisionError("proposal already has a recorded review decision")
     target = by_id.get(proposal["payload"]["target_ref"]["record_id"])
     if target is None or target["record_type"] != "claim":
         raise KnowledgeRevisionError("dispute target must resolve to a claim")
