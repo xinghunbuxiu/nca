@@ -161,3 +161,11 @@
 - Missing text-derived fields remain `None`; categorical uncertainty uses explicit `UNKNOWN`. The validator rejects blank values, invalid enums, duplicate qualifiers/references, missing evidence, and dangling evidence IDs when a known-span set is supplied.
 - Added `schemas/nca-claim-frame.schema.json` and focused unit tests; CI runs the tests and validates the JSON Schema.
 - This is an output contract only. It does not implement semantic extraction or truth evaluation. Existing `ClaimCandidate` and archive records are not migrated in this increment.
+
+## ClaimFrame integration into article interpretation and archive v0.1 (2026-12-08)
+
+- `ClaimCandidate` now accepts an optional `semantic_frame`; legacy candidates without a frame remain valid.
+- When present, the frame must use the same claim ID, cite only evidence spans already cited by that claim, and resolve every evidence ID against the article interpretation.
+- Article interpretation serialization emits the ClaimFrame's explicit schema version. Knowledge archive projection preserves the full semantic frame under claim payload qualifiers without changing the knowledge-record envelope version.
+- Added integration coverage for matching claim IDs, source evidence binding, explicit unknown scope, and archive round-trip projection.
+- This remains an injected-interpreter output contract. No production semantic model or provider connector is included.
