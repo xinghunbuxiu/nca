@@ -204,3 +204,13 @@
 - Adds per-phenomenon coverage, exact-frame accuracy, and exact-evidence-match breakdowns.
 - Added tests for abstention-adjusted scoring and per-phenomenon reporting.
 - The six-case benchmark remains a draft requiring independent annotation review; one example per phenomenon is diagnostic only, not statistically meaningful.
+
+
+## Blind article interpretation benchmark runner v0.1 (2026-12-08)
+
+- Added `nca/article_benchmark_runner.py`. The backend receives only immutable article text and source-derived sentence spans; case IDs, phenomenon labels, gold quotations, and expected ClaimFrames remain outside the inference request.
+- Uses opaque source-derived article identifiers and preserves backend identity/version, raw output, and SHA-256 per case.
+- Zero returned claims are explicit abstentions. Multiple claims are rejected for v0.1 rather than silently selecting one. Backend/decoding errors remain errors, not abstentions.
+- Added evidence coverage metrics separately from exact offset equality.
+- Added tests for annotation isolation and unsupported multi-claim output.
+- The six-case benchmark remains a draft requiring independent review. No production provider adapter or credentials are configured; fixture backends validate only the harness boundary.

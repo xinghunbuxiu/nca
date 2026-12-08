@@ -75,7 +75,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_knowledge_comparison.py" -v
       - name: Run NCA annotated comparison benchmark scoring tests
         run: python -m unittest discover -s tests -p "test_comparison_evaluation.py" -v
-      - name: Run NCA article interpretation benchmark scoring tests
+      - name: Run NCA blind article interpretation benchmark runner and scoring tests
         run: python -m unittest discover -s tests -p "test_article_evaluation.py" -v
       - name: Run NCA semantic ClaimFrame contract tests
         run: python -m unittest discover -s tests -p "test_claim_frame.py" -v

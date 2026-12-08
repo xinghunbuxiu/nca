@@ -51,6 +51,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
     exact_frames = 0
     exact_evidence = 0
     valid_evidence = 0
+    covered_gold_evidence = 0
     per_phenomenon = {}
     for case_id, case in by_id.items():
         prediction = predictions[case_id]
@@ -62,7 +63,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         if type(abstained) is not bool:
             raise ArticleEvaluationError(f"{case_id}: abstained must be boolean")
         phenomenon = case.get("phenomenon", "unspecified")
-        bucket = per_phenomenon.setdefault(phenomenon, {"total": 0, "attempted": 0, "exact_frames": 0, "exact_evidence": 0})
+        bucket = per_phenomenon.setdefault(phenomenon, {"total": 0, "attempted": 0, "exact_frames": 0, "exact_evidence": 0, "covered_gold_evidence": 0})
         bucket["total"] += 1
         if abstained:
             abstentions += 1
@@ -89,6 +90,9 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             continue
         if case["article_text"][start:end]:
             valid_evidence += 1
+        if start <= case["evidence_start"] and end >= case["evidence_end"]:
+            covered_gold_evidence += 1
+            bucket["covered_gold_evidence"] += 1
         if start == case["evidence_start"] and end == case["evidence_end"]:
             exact_evidence += 1
             bucket["exact_evidence"] += 1
@@ -111,6 +115,8 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         "exact_frame_accuracy_over_all_cases": exact_frames / total,
         "exact_evidence_match_rate_on_attempted": exact_evidence / attempted if attempted else 0.0,
         "exact_evidence_match_rate_over_all_cases": exact_evidence / total,
+        "gold_evidence_coverage_rate_on_attempted": covered_gold_evidence / attempted if attempted else 0.0,
+        "gold_evidence_coverage_rate_over_all_cases": covered_gold_evidence / total,
         "per_phenomenon": {
             name: {
                 "total": values["total"],
@@ -118,6 +124,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
                 "exact_frame_accuracy_on_attempted": values["exact_frames"] / values["attempted"] if values["attempted"] else 0.0,
                 "exact_frame_accuracy_over_all_cases": values["exact_frames"] / values["total"],
                 "exact_evidence_match_rate_over_all_cases": values["exact_evidence"] / values["total"],
+                "gold_evidence_coverage_rate_over_all_cases": values["covered_gold_evidence"] / values["total"],
             }
             for name, values in sorted(per_phenomenon.items())
         },

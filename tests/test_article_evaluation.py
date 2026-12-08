@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 
 from nca.article_evaluation import ArticleEvaluationError, FRAME_FIELDS, score_article_interpretation
+from nca.article_benchmark_runner import run_article_interpretation_benchmark
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "article_interpretation_benchmark.json"
@@ -24,6 +25,41 @@ class ArticleEvaluationTests(unittest.TestCase):
             }
             for case in self.cases
         }
+
+
+    def test_blind_runner_does_not_pass_gold_annotation_to_backend(self):
+        class BlindBackend:
+            backend_id = "test-blind-backend"
+            backend_version = "1"
+            def __init__(self): self.requests = []
+            def infer(self, request):
+                self.requests.append(request)
+                return json.dumps({"schema_version": 1, "claim_frames": []})
+        backend = BlindBackend()
+        run = run_article_interpretation_benchmark(self.benchmark, backend)
+        self.assertEqual(len(run.predictions), 6)
+        self.assertEqual(run.errors, {})
+        self.assertTrue(all(item["abstained"] for item in run.predictions.values()))
+        self.assertTrue(all(not hasattr(req, "expected_frame") and not hasattr(req, "quote")
+                            and not hasattr(req, "phenomenon") for req in backend.requests))
+        self.assertTrue(all(req.article_id.startswith("blind-") for req in backend.requests))
+
+    def test_blind_runner_rejects_multiple_claims_instead_of_picking_one(self):
+        class MultiClaimBackend:
+            backend_id = "multi"
+            backend_version = "1"
+            def infer(self, request):
+                sid = request.evidence_spans[0].span_id
+                frame = {"claim_id":"c1","subject":"x","predicate":"y","object":"z",
+                         "polarity":"UNKNOWN","modality":"UNKNOWN","conditions":[],
+                         "population_scope":None,"temporal_scope":None,"quantitative_qualifiers":[],
+                         "relation_kind":"UNKNOWN","evidence_span_ids":[sid]}
+                return json.dumps({"schema_version":1,"claim_frames":[frame,dict(frame,claim_id="c2")]})
+        run = run_article_interpretation_benchmark(
+            {"benchmark_id":"one","version":"1","cases":[{"id":"X","article_text":"甲。"}]},
+            MultiClaimBackend())
+        self.assertEqual(run.predictions, {})
+        self.assertIn("one claim frame per case", run.errors["X"])
 
     def test_perfect_predictions_score_one_with_full_coverage(self):
         result = score_article_interpretation(self.cases, self.perfect_predictions())
@@ -73,6 +109,7 @@ class ArticleEvaluationTests(unittest.TestCase):
         result = score_article_interpretation(self.cases, predictions)
         self.assertEqual(result["exact_frame_accuracy_over_all_cases"], 5 / 6)
         self.assertEqual(result["exact_evidence_match_rate_over_all_cases"], 5 / 6)
+        self.assertEqual(result["gold_evidence_coverage_rate_over_all_cases"], 5 / 6)
         causal = result["per_phenomenon"]["causality"]
         self.assertEqual(causal["coverage"], 0.0)
         self.assertEqual(causal["exact_frame_accuracy_over_all_cases"], 0.0)
