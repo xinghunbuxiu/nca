@@ -16,7 +16,9 @@ Introduce the first model/provider-neutral boundary that accepts structured sema
 
 - No production model adapter, HTTP transport, credentials, retry policy, cancellation, or timeout enforcement is included.
 - Focused tests use a fixture backend and prove contract behavior only, not natural-language understanding.
-- Current output returns ClaimFrames only. A subsequent increment must bind frames to existing `ClaimCandidate` objects and article-to-archive projection, preserving claim identity and evidence-subset checks.
+- `interpret_article_with_backend` now binds each decoded ClaimFrame to a `ClaimCandidate` using the exact same `claim_id` and evidence IDs. Candidate text is copied from the cited source excerpts, not generated as an unsupported paraphrase. Concepts and relations remain empty rather than being fabricated.
+- The helper returns both the validated `ArticleInterpretation` and the `SemanticInferenceResult`, so callers retain the backend identity/version and raw-output digest for audit linkage.
+- The archive projection accepts the resulting interpretation and persists ClaimFrames, but the raw-output digest is not yet written into a dedicated inference audit record; that is the next persistence increment.
 - Model output is untrusted input. Evidence references establish traceability to supplied text, not interpretation correctness.
 
 ## Validation
