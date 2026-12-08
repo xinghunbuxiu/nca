@@ -10,6 +10,7 @@ import json
 from typing import Any
 
 from nca.article_relations import RELATION_KINDS
+from nca.article_argument_structure import ARGUMENT_ROLES, ARGUMENT_LINK_KINDS
 
 FRAME_FIELDS = (
     "subject", "predicate", "object", "polarity", "modality", "conditions",
@@ -45,11 +46,11 @@ def _normalize_prediction(case_id, prediction):
         if abstained:
             if prediction["frame"] is not None or prediction["evidence_start"] is not None or prediction["evidence_end"] is not None:
                 raise ArticleEvaluationError(f"{case_id}: abstention must not include a frame or evidence")
-            return {"frames": [], "relations": []}
+            return {"frames": [], "relations": [], "argument_structure": {"nodes": [], "links": []}}
         spans = [{"start": prediction["evidence_start"], "end": prediction["evidence_end"]}]
         frames = [{"frame": prediction["frame"], "evidence_spans": spans}]
         raw_relations = []
-    elif set(prediction) in ({"abstained", "frames"}, {"abstained", "frames", "relations"}):
+    elif set(prediction) in ({"abstained", "frames"}, {"abstained", "frames", "relations"}, {"abstained", "frames", "argument_structure"}, {"abstained", "frames", "relations", "argument_structure"}):
         abstained = prediction["abstained"]
         frames = prediction["frames"]
         if type(abstained) is not bool or not isinstance(frames, list):
@@ -113,7 +114,62 @@ def _normalize_prediction(case_id, prediction):
             if type(span["start"]) is not int or type(span["end"]) is not int or span["start"] < 0 or span["end"] <= span["start"]:
                 raise ArticleEvaluationError(f"{case_id}: invalid relation evidence offsets")
         relations.append(relation)
-    return {"frames": normalized, "relations": relations}
+    raw_argument = prediction.get("argument_structure", {"nodes": [], "links": []})
+    if not isinstance(raw_argument, dict) or set(raw_argument) != {"nodes", "links"}:
+        raise ArticleEvaluationError(f"{case_id}: argument_structure must contain nodes and links")
+    raw_nodes, raw_links = raw_argument["nodes"], raw_argument["links"]
+    if not isinstance(raw_nodes, list) or not isinstance(raw_links, list):
+        raise ArticleEvaluationError(f"{case_id}: argument nodes and links must be lists")
+    argument_nodes, argument_links, node_claim_ids = [], [], set()
+    for index, node in enumerate(raw_nodes):
+        required = {"node_id", "claim_id", "roles", "evidence_spans"}
+        if not isinstance(node, dict) or set(node) not in (required, required | {"attribution"}):
+            raise ArticleEvaluationError(f"{case_id}: argument node {index} has invalid shape")
+        claim_id, roles = node["claim_id"], node["roles"]
+        if claim_id not in claim_ids or claim_id in node_claim_ids:
+            raise ArticleEvaluationError(f"{case_id}: argument node has unknown or duplicate claim")
+        if not isinstance(node["node_id"], str) or not node["node_id"].strip():
+            raise ArticleEvaluationError(f"{case_id}: argument node ID must be non-empty")
+        if not isinstance(roles, list) or not roles or any(role not in ARGUMENT_ROLES for role in roles):
+            raise ArticleEvaluationError(f"{case_id}: invalid argument node roles")
+        if len(set(roles)) != len(roles) or ("UNRESOLVED" in roles and len(roles) != 1):
+            raise ArticleEvaluationError(f"{case_id}: argument node roles are ambiguous or duplicated")
+        spans = node["evidence_spans"]
+        if not isinstance(spans, list) or not spans:
+            raise ArticleEvaluationError(f"{case_id}: argument node requires evidence spans")
+        for span in spans:
+            if not isinstance(span, dict) or set(span) != {"start", "end"} or type(span.get("start")) is not int or type(span.get("end")) is not int or span["start"] < 0 or span["end"] <= span["start"]:
+                raise ArticleEvaluationError(f"{case_id}: invalid argument node evidence offsets")
+        attribution = node.get("attribution", "UNRESOLVED")
+        if attribution not in {"AUTHOR_STATED", "INTERPRETER_INFERRED", "UNRESOLVED"}:
+            raise ArticleEvaluationError(f"{case_id}: unsupported argument attribution")
+        argument_nodes.append({"node_id": node["node_id"], "claim_id": claim_id, "roles": roles, "evidence_spans": spans, "attribution": attribution})
+        node_claim_ids.add(claim_id)
+    link_ids, edges = set(), set()
+    for index, link in enumerate(raw_links):
+        required = {"link_id", "source_claim_id", "target_claim_id", "link_kind", "evidence_spans"}
+        if not isinstance(link, dict) or set(link) != required:
+            raise ArticleEvaluationError(f"{case_id}: argument link {index} has invalid shape")
+        source_id, target_id, kind = link["source_claim_id"], link["target_claim_id"], link["link_kind"]
+        if source_id not in node_claim_ids or target_id not in node_claim_ids or source_id == target_id:
+            raise ArticleEvaluationError(f"{case_id}: argument link has unresolved or identical endpoints")
+        if kind not in ARGUMENT_LINK_KINDS:
+            raise ArticleEvaluationError(f"{case_id}: unsupported argument link kind")
+        if not isinstance(link["link_id"], str) or not link["link_id"].strip() or link["link_id"] in link_ids:
+            raise ArticleEvaluationError(f"{case_id}: duplicate or invalid argument link ID")
+        edge = (source_id, kind, target_id)
+        if edge in edges:
+            raise ArticleEvaluationError(f"{case_id}: duplicate directed argument link")
+        spans = link["evidence_spans"]
+        if not isinstance(spans, list) or not spans:
+            raise ArticleEvaluationError(f"{case_id}: argument link requires evidence spans")
+        for span in spans:
+            if not isinstance(span, dict) or set(span) != {"start", "end"} or type(span.get("start")) is not int or type(span.get("end")) is not int or span["start"] < 0 or span["end"] <= span["start"]:
+                raise ArticleEvaluationError(f"{case_id}: invalid argument link evidence offsets")
+        argument_links.append(link)
+        link_ids.add(link["link_id"])
+        edges.add(edge)
+    return {"frames": normalized, "relations": relations, "argument_structure": {"nodes": argument_nodes, "links": argument_links}}
 
 
 def _frame_key(frame):
@@ -150,6 +206,8 @@ def score_article_interpretation(cases: list[dict[str, Any]],
 
     total_gold = total_predicted = total_matched = total_evidence_exact = 0
     total_gold_relations = total_predicted_relations = total_matched_relations = 0
+    total_gold_roles = total_predicted_roles = total_matched_roles = 0
+    total_gold_argument_links = total_predicted_argument_links = total_matched_argument_links = 0
     attempted_cases = gold_evidence_cases = gold_evidence_covered = valid_evidence_cases = 0
     per_case = {}
     field_correct = {name: 0 for name in FRAME_FIELDS}
@@ -161,6 +219,7 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         normalized_prediction = _normalize_prediction(case_id, predictions[case_id])
         predicted = normalized_prediction["frames"]
         predicted_relations = normalized_prediction["relations"]
+        predicted_argument = normalized_prediction["argument_structure"]
         article = case["article_text"]
         attempted_cases += int(bool(predicted))
         for item in predicted:
@@ -169,6 +228,12 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         for relation in predicted_relations:
             if any(span["end"] > len(article) for span in relation["evidence_spans"]):
                 raise ArticleEvaluationError(f"{case_id}: relation evidence outside source")
+        for node in predicted_argument["nodes"]:
+            if any(span["end"] > len(article) for span in node["evidence_spans"]):
+                raise ArticleEvaluationError(f"{case_id}: argument node evidence outside source")
+        for link in predicted_argument["links"]:
+            if any(span["end"] > len(article) for span in link["evidence_spans"]):
+                raise ArticleEvaluationError(f"{case_id}: argument link evidence outside source")
         phenomenon = case.get("phenomenon", "unspecified")
         bucket = per_phenomenon.setdefault(phenomenon, {"cases": 0, "gold": 0, "predicted": 0, "matched": 0, "attempted": 0, "evidence_exact": 0, "evidence_covered": 0})
         bucket["cases"] += 1
@@ -286,6 +351,69 @@ def score_article_interpretation(cases: list[dict[str, Any]],
         total_predicted_relations += len(predicted_relations)
         total_matched_relations += relation_matches
 
+        expected_argument = case.get("expected_argument_structure", {"nodes": [], "links": []})
+        if not isinstance(expected_argument, dict) or set(expected_argument) != {"nodes", "links"}:
+            raise ArticleEvaluationError(f"{case_id}: expected_argument_structure must contain nodes and links")
+        if not isinstance(expected_argument["nodes"], list) or not isinstance(expected_argument["links"], list):
+            raise ArticleEvaluationError(f"{case_id}: expected argument nodes and links must be lists")
+        gold_role_pairs, gold_argument_nodes = set(), set()
+        for node in expected_argument["nodes"]:
+            if not isinstance(node, dict) or set(node) != {"claim_index", "roles"}:
+                raise ArticleEvaluationError(f"{case_id}: expected argument node shape is invalid")
+            idx, roles = node["claim_index"], node["roles"]
+            if type(idx) is not int or idx < 0 or idx >= len(gold) or idx in gold_argument_nodes:
+                raise ArticleEvaluationError(f"{case_id}: expected argument claim index is invalid or duplicated")
+            if not isinstance(roles, list) or not roles or any(role not in ARGUMENT_ROLES for role in roles):
+                raise ArticleEvaluationError(f"{case_id}: expected argument roles are invalid")
+            if len(set(roles)) != len(roles) or ("UNRESOLVED" in roles and len(roles) != 1):
+                raise ArticleEvaluationError(f"{case_id}: expected argument roles are ambiguous")
+            gold_argument_nodes.add(idx)
+            gold_role_pairs.update((idx, role) for role in roles)
+        gold_argument_edges = set()
+        for link in expected_argument["links"]:
+            if not isinstance(link, dict) or set(link) != {"source_claim_index", "target_claim_index", "link_kind"}:
+                raise ArticleEvaluationError(f"{case_id}: expected argument link shape is invalid")
+            source, target, kind = link["source_claim_index"], link["target_claim_index"], link["link_kind"]
+            if type(source) is not int or type(target) is not int or source not in gold_argument_nodes or target not in gold_argument_nodes or source == target or kind not in ARGUMENT_LINK_KINDS:
+                raise ArticleEvaluationError(f"{case_id}: expected argument link endpoints or kind are invalid")
+            edge = (source, kind, target)
+            if edge in gold_argument_edges:
+                raise ArticleEvaluationError(f"{case_id}: duplicate expected argument link")
+            gold_argument_edges.add(edge)
+        pred_claim_to_gold = {predicted[p]["claim_id"]: g for p, g in matched_pairs if predicted[p]["claim_id"] is not None}
+        predicted_role_pairs = set()
+        for node in predicted_argument["nodes"]:
+            gold_index = pred_claim_to_gold.get(node["claim_id"])
+            if gold_index is not None:
+                predicted_role_pairs.update((gold_index, role) for role in node["roles"])
+            else:
+                predicted_role_pairs.update((None, role) for role in node["roles"])
+        role_matches = len(gold_role_pairs & predicted_role_pairs)
+        predicted_role_count = sum(len(node["roles"]) for node in predicted_argument["nodes"])
+        role_precision = role_matches / predicted_role_count if predicted_role_count else 0.0
+        role_recall = role_matches / len(gold_role_pairs) if gold_role_pairs else 0.0
+        role_f1 = 2 * role_precision * role_recall / (role_precision + role_recall) if role_precision + role_recall else 0.0
+        predicted_argument_edges = []
+        for link in predicted_argument["links"]:
+            source = pred_claim_to_gold.get(link["source_claim_id"])
+            target = pred_claim_to_gold.get(link["target_claim_id"])
+            predicted_argument_edges.append((source, link["link_kind"], target) if source is not None and target is not None else None)
+        remaining_argument_edges = set(gold_argument_edges)
+        argument_link_matches = 0
+        for edge in predicted_argument_edges:
+            if edge is not None and edge in remaining_argument_edges:
+                remaining_argument_edges.remove(edge)
+                argument_link_matches += 1
+        argument_link_precision = argument_link_matches / len(predicted_argument_edges) if predicted_argument_edges else 0.0
+        argument_link_recall = argument_link_matches / len(gold_argument_edges) if gold_argument_edges else 0.0
+        argument_link_f1 = 2 * argument_link_precision * argument_link_recall / (argument_link_precision + argument_link_recall) if argument_link_precision + argument_link_recall else 0.0
+        total_gold_roles += len(gold_role_pairs)
+        total_predicted_roles += predicted_role_count
+        total_matched_roles += role_matches
+        total_gold_argument_links += len(gold_argument_edges)
+        total_predicted_argument_links += len(predicted_argument_edges)
+        total_matched_argument_links += argument_link_matches
+
         per_case[case_id] = {
             "gold_claims": len(gold),
             "predicted_claims": len(predicted),
@@ -301,6 +429,22 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             "relation_precision": relation_precision,
             "relation_recall": relation_recall,
             "relation_f1": relation_f1,
+            "gold_argument_roles": len(gold_role_pairs),
+            "predicted_argument_roles": predicted_role_count,
+            "matched_argument_roles": role_matches,
+            "unsupported_argument_roles": predicted_role_count - role_matches,
+            "missed_argument_roles": len(gold_role_pairs) - role_matches,
+            "argument_role_precision": role_precision,
+            "argument_role_recall": role_recall,
+            "argument_role_f1": role_f1,
+            "gold_argument_links": len(gold_argument_edges),
+            "predicted_argument_links": len(predicted_argument_edges),
+            "matched_argument_links": argument_link_matches,
+            "unsupported_argument_links": len(predicted_argument_edges) - argument_link_matches,
+            "missed_argument_links": len(gold_argument_edges) - argument_link_matches,
+            "argument_link_precision": argument_link_precision,
+            "argument_link_recall": argument_link_recall,
+            "argument_link_f1": argument_link_f1,
         }
 
     precision = total_matched / total_predicted if total_predicted else 0.0
@@ -328,6 +472,22 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             / ((total_matched_relations / total_predicted_relations) + (total_matched_relations / total_gold_relations))
             if total_predicted_relations and total_gold_relations and total_matched_relations else 0.0
         ),
+        "gold_argument_role_count": total_gold_roles,
+        "predicted_argument_role_count": total_predicted_roles,
+        "matched_argument_role_count": total_matched_roles,
+        "unsupported_argument_role_count": total_predicted_roles - total_matched_roles,
+        "missed_argument_role_count": total_gold_roles - total_matched_roles,
+        "argument_role_precision": total_matched_roles / total_predicted_roles if total_predicted_roles else 0.0,
+        "argument_role_recall": total_matched_roles / total_gold_roles if total_gold_roles else 0.0,
+        "argument_role_f1": 2 * (total_matched_roles / total_predicted_roles) * (total_matched_roles / total_gold_roles) / ((total_matched_roles / total_predicted_roles) + (total_matched_roles / total_gold_roles)) if total_predicted_roles and total_gold_roles and total_matched_roles else 0.0,
+        "gold_argument_link_count": total_gold_argument_links,
+        "predicted_argument_link_count": total_predicted_argument_links,
+        "matched_argument_link_count": total_matched_argument_links,
+        "unsupported_argument_link_count": total_predicted_argument_links - total_matched_argument_links,
+        "missed_argument_link_count": total_gold_argument_links - total_matched_argument_links,
+        "argument_link_precision": total_matched_argument_links / total_predicted_argument_links if total_predicted_argument_links else 0.0,
+        "argument_link_recall": total_matched_argument_links / total_gold_argument_links if total_gold_argument_links else 0.0,
+        "argument_link_f1": 2 * (total_matched_argument_links / total_predicted_argument_links) * (total_matched_argument_links / total_gold_argument_links) / ((total_matched_argument_links / total_predicted_argument_links) + (total_matched_argument_links / total_gold_argument_links)) if total_predicted_argument_links and total_gold_argument_links and total_matched_argument_links else 0.0,
         "coverage": sum(bool(_normalize_prediction(k, predictions[k])["frames"]) for k in by_id) / len(by_id),
         "abstention_rate": sum(not bool(_normalize_prediction(k, predictions[k])["frames"]) for k in by_id) / len(by_id),
         "frame_field_accuracy": (sum(field_correct.values()) / sum(field_total.values()) if sum(field_total.values()) else 0.0),

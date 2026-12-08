@@ -1,2 +1,0 @@
-# Optional dependency for NCA-1.5g Ed25519 signing and verification.
-cryptography>=44.0.0,<48.0.0
