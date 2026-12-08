@@ -12,6 +12,7 @@ import hashlib
 from typing import Protocol, runtime_checkable
 
 from nca.cognition import Observation
+from nca.claim_frame import ClaimFrame
 
 
 def _required(value: str, field: str) -> None:
@@ -89,8 +90,9 @@ class ClaimCandidate:
     concept_ids: tuple[str, ...]
     evidence_span_ids: tuple[str, ...]
     status: str = "CANDIDATE"
+    semantic_frame: ClaimFrame | None = None
 
-    def validate(self) -> None:
+    def validate(self, known_evidence_span_ids: set[str] | None = None) -> None:
         _required(self.claim_id, "claim_id")
         _required(self.text, "claim text")
         _required(self.claim_kind, "claim_kind")
@@ -108,6 +110,14 @@ class ClaimCandidate:
             raise ValueError("claim requires at least one evidence span")
         if self.status != "CANDIDATE":
             raise ValueError("article interpretation cannot promote claims")
+        if self.semantic_frame is not None:
+            if not isinstance(self.semantic_frame, ClaimFrame):
+                raise ValueError("semantic_frame must be a ClaimFrame or None")
+            self.semantic_frame.validate(known_evidence_span_ids)
+            if self.semantic_frame.claim_id != self.claim_id:
+                raise ValueError("semantic frame claim_id must match candidate claim_id")
+            if not set(self.semantic_frame.evidence_span_ids).issubset(self.evidence_span_ids):
+                raise ValueError("semantic frame evidence must be included in claim evidence")
 
 
 @dataclass(frozen=True)
@@ -170,7 +180,7 @@ class ArticleInterpretation:
             if set(concept.evidence_span_ids) - spans.keys():
                 raise ValueError("concept references an unknown evidence span")
         for claim in self.claims:
-            claim.validate()
+            claim.validate(set(spans.keys()))
             if set(claim.evidence_span_ids) - spans.keys():
                 raise ValueError("claim references an unknown evidence span")
             if set(claim.concept_ids) - concepts.keys():
