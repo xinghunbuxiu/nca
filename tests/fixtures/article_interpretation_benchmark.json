@@ -1,0 +1,140 @@
+{
+  "benchmark_id": "NCA-ARTICLE-INTERPRETATION-06",
+  "version": "0.1.0",
+  "language": "zh",
+  "annotation_status": "DRAFT_REQUIRES_INDEPENDENT_REVIEW",
+  "offset_unit": "unicode_code_points_python_string_indices",
+  "note": "人工编写的初始评测样本；尚未独立复核，不得视为已验证金标准。不得将本文件内容直接注入被测模型提示词；否则不构成盲测。字段按原文可支持的信息标注，缺失信息使用 null 或 UNKNOWN。",
+  "cases": [
+    {
+      "id": "ART-001",
+      "phenomenon": "negation",
+      "article_text": "该系统在连续运行30天后并未降低平均响应时间。",
+      "quote": "并未降低平均响应时间",
+      "expected_frame": {
+        "subject": "该系统",
+        "predicate": "降低",
+        "object": "平均响应时间",
+        "polarity": "NEGATIVE",
+        "modality": "ASSERTED",
+        "conditions": [
+          "连续运行30天后"
+        ],
+        "population_scope": null,
+        "temporal_scope": "连续运行30天后",
+        "quantitative_qualifiers": [],
+        "relation_kind": "OTHER"
+      },
+      "evidence_start": 12,
+      "evidence_end": 22
+    },
+    {
+      "id": "ART-002",
+      "phenomenon": "condition",
+      "article_text": "只有当每日训练不少于30分钟时，参与者的反应速度才会提高。",
+      "quote": "只有当每日训练不少于30分钟时，参与者的反应速度才会提高",
+      "expected_frame": {
+        "subject": "参与者",
+        "predicate": "提高",
+        "object": "反应速度",
+        "polarity": "POSITIVE",
+        "modality": "ASSERTED",
+        "conditions": [
+          "每日训练不少于30分钟"
+        ],
+        "population_scope": "参与者",
+        "temporal_scope": null,
+        "quantitative_qualifiers": [],
+        "relation_kind": "OTHER"
+      },
+      "evidence_start": 0,
+      "evidence_end": 28
+    },
+    {
+      "id": "ART-003",
+      "phenomenon": "population_scope",
+      "article_text": "在65岁以上的受试者中，干预组的睡眠评分高于对照组。",
+      "quote": "在65岁以上的受试者中，干预组的睡眠评分高于对照组",
+      "expected_frame": {
+        "subject": "干预组",
+        "predicate": "高于",
+        "object": "对照组的睡眠评分",
+        "polarity": "POSITIVE",
+        "modality": "ASSERTED",
+        "conditions": [],
+        "population_scope": "65岁以上的受试者",
+        "temporal_scope": null,
+        "quantitative_qualifiers": [],
+        "relation_kind": "OTHER"
+      },
+      "evidence_start": 0,
+      "evidence_end": 25
+    },
+    {
+      "id": "ART-004",
+      "phenomenon": "temporal_and_quantitative",
+      "article_text": "2024年试点期间，系统平均故障率下降了约5%。",
+      "quote": "2024年试点期间，系统平均故障率下降了约5%",
+      "expected_frame": {
+        "subject": "系统平均故障率",
+        "predicate": "下降",
+        "object": null,
+        "polarity": "POSITIVE",
+        "modality": "ASSERTED",
+        "conditions": [],
+        "population_scope": null,
+        "temporal_scope": "2024年试点期间",
+        "quantitative_qualifiers": [
+          {
+            "value": "约5",
+            "comparator": "APPROX",
+            "unit": "%"
+          }
+        ],
+        "relation_kind": "OTHER"
+      },
+      "evidence_start": 0,
+      "evidence_end": 23
+    },
+    {
+      "id": "ART-005",
+      "phenomenon": "causality",
+      "article_text": "研究观察到变量A与结果B相关，但未证明A导致B。",
+      "quote": "未证明A导致B",
+      "expected_frame": {
+        "subject": "研究",
+        "predicate": "证明",
+        "object": "A导致B",
+        "polarity": "NEGATIVE",
+        "modality": "ASSERTED",
+        "conditions": [],
+        "population_scope": null,
+        "temporal_scope": null,
+        "quantitative_qualifiers": [],
+        "relation_kind": "CAUSAL"
+      },
+      "evidence_start": 16,
+      "evidence_end": 23
+    },
+    {
+      "id": "ART-006",
+      "phenomenon": "uncertainty",
+      "article_text": "现有数据不足以判断该策略是否能改善长期稳定性。",
+      "quote": "现有数据不足以判断该策略是否能改善长期稳定性",
+      "expected_frame": {
+        "subject": "该策略",
+        "predicate": "改善",
+        "object": "长期稳定性",
+        "polarity": "UNKNOWN",
+        "modality": "UNKNOWN",
+        "conditions": [],
+        "population_scope": null,
+        "temporal_scope": "长期",
+        "quantitative_qualifiers": [],
+        "relation_kind": "UNKNOWN"
+      },
+      "evidence_start": 0,
+      "evidence_end": 22
+    }
+  ]
+}
