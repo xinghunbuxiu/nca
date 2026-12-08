@@ -53,6 +53,7 @@ class SemanticInferenceResult:
     article_id: str
     frames: tuple[ClaimFrame, ...]
     raw_output_sha256: str
+    raw_output: str
 
 
 @runtime_checkable
@@ -195,6 +196,7 @@ def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEv
         article_id=article.observation_id,
         frames=frames,
         raw_output_sha256=hashlib.sha256(raw_output.encode("utf-8")).hexdigest(),
+        raw_output=raw_output,
     )
 
 def interpret_article_with_backend(
