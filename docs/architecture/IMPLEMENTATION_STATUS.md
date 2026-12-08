@@ -331,3 +331,13 @@
 - Directed links distinguish SUPPORTS, ATTACKS, QUALIFIES, and RESPONDS_TO. Both endpoints must resolve to claims represented in the graph; self-links, duplicate nodes/links, dangling claims, and unknown evidence are rejected.
 - Integrated the optional graph into ArticleInterpretation serialization/validation and archive projection. Empty graphs preserve existing interpretation behavior; archived argument nodes/links remain UNDER_REVIEW.
 - This is a provenance and graph-shape contract only. It does not infer argument roles, establish entailment, or demonstrate model comprehension. Benchmark scoring and real-model evaluation remain pending.
+
+
+## Semantic argument-structure inference integration v0.2 (2026-12-08)
+
+- Extended the strict semantic response with optional argument_structure.nodes and argument_structure.links; legacy frame-only and frame-plus-claim-relation responses remain valid.
+- The decoder binds each argument node to a claim frame from the same response, requires evidence span IDs from the supplied article, and validates role, attribution, directed link kind, endpoints, uniqueness, and candidate-only status.
+- SemanticInferenceResult retains the decoded argument graph, and interpret_article_with_backend passes it into ArticleInterpretation for the same validation and archive projection path.
+- The two-value decode_semantic_response API remains backward-compatible; the extended decoder is separately named.
+- Added fixture tests for successful binding, dangling claims, unknown evidence, and links whose endpoint lacks an argument node.
+- This makes argument structure an available inference output, not a demonstrated capability. Fixture tests validate the protocol only; real-model accuracy and blind argument-structure scoring remain pending.

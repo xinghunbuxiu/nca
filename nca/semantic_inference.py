@@ -14,6 +14,7 @@ from nca.cognition import Observation
 from nca.article_interpretation import ArticleEvidenceSpan
 from nca.claim_frame import ClaimFrame, QuantitativeQualifier
 from nca.article_relations import ClaimRelationCandidate, ClaimRelationGraph
+from nca.article_argument_structure import ArgumentLink, ArgumentNode, ArgumentStructure
 
 
 class SemanticInferenceError(RuntimeError):
@@ -56,6 +57,7 @@ class SemanticInferenceResult:
     claim_relations: tuple[ClaimRelationCandidate, ...]
     raw_output_sha256: str
     raw_output: str
+    argument_structure: ArgumentStructure = ArgumentStructure()
 
 
 @runtime_checkable
@@ -115,8 +117,8 @@ def _string_tuple(value, name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def decode_semantic_response(raw_output: str, known_evidence_span_ids: set[str]) -> tuple[tuple[ClaimFrame, ...], tuple[ClaimRelationCandidate, ...]]:
-    """Strictly decode model JSON; reject schema drift and dangling source references."""
+def decode_semantic_response_with_argument_structure(raw_output: str, known_evidence_span_ids: set[str]):
+    """Decode frames, claim relations, and evidence-grounded argument structure."""
     if not isinstance(raw_output, str) or not raw_output.strip():
         raise SemanticInferenceError("backend output must be non-empty JSON text")
     try:
@@ -126,7 +128,7 @@ def decode_semantic_response(raw_output: str, known_evidence_span_ids: set[str])
     except (json.JSONDecodeError, TypeError) as exc:
         raise SemanticInferenceError("backend output is not valid JSON") from exc
 
-    payload = _object(payload, "response", {"schema_version", "claim_frames"}, {"claim_relations"})
+    payload = _object(payload, "response", {"schema_version", "claim_frames"}, {"claim_relations", "argument_structure"})
     if type(payload["schema_version"]) is not int or payload["schema_version"] != 1:
         raise SemanticInferenceError("unsupported semantic response schema_version")
     if not isinstance(payload["claim_frames"], list):
@@ -204,7 +206,42 @@ def decode_semantic_response(raw_output: str, known_evidence_span_ids: set[str])
         ClaimRelationGraph(tuple(relations)).validate(claim_ids, known_evidence_span_ids)
     except (TypeError, ValueError) as exc:
         raise SemanticInferenceError(f"invalid claim relation graph: {exc}") from exc
-    return tuple(frames), tuple(relations)
+
+    raw_graph = _object(payload.get("argument_structure", {}), "argument_structure", set(), {"nodes", "links"})
+    raw_nodes, raw_links = raw_graph.get("nodes", []), raw_graph.get("links", [])
+    if not isinstance(raw_nodes, list) or not isinstance(raw_links, list):
+        raise SemanticInferenceError("argument_structure nodes and links must be JSON arrays")
+    nodes = []
+    for index, item in enumerate(raw_nodes):
+        item = _object(item, f"argument_structure.nodes[{index}]", {"node_id", "claim_id", "roles", "evidence_span_ids"}, {"attribution"})
+        try:
+            node = ArgumentNode(_string(item["node_id"], "argument node_id"), _string(item["claim_id"], "argument claim_id"), _string_tuple(item["roles"], "argument roles"), _string_tuple(item["evidence_span_ids"], "argument node evidence"), _string(item.get("attribution", "UNRESOLVED"), "argument attribution"))
+            node.validate(claim_ids, known_evidence_span_ids)
+        except (TypeError, ValueError) as exc:
+            raise SemanticInferenceError(f"invalid argument node at index {index}: {exc}") from exc
+        nodes.append(node)
+    node_claim_ids = {node.claim_id for node in nodes}
+    links = []
+    for index, item in enumerate(raw_links):
+        item = _object(item, f"argument_structure.links[{index}]", {"link_id", "source_claim_id", "target_claim_id", "link_kind", "evidence_span_ids"})
+        try:
+            link = ArgumentLink(_string(item["link_id"], "argument link_id"), _string(item["source_claim_id"], "argument source_claim_id"), _string(item["target_claim_id"], "argument target_claim_id"), _string(item["link_kind"], "argument link_kind"), _string_tuple(item["evidence_span_ids"], "argument link evidence"))
+            link.validate(node_claim_ids, known_evidence_span_ids)
+        except (TypeError, ValueError) as exc:
+            raise SemanticInferenceError(f"invalid argument link at index {index}: {exc}") from exc
+        links.append(link)
+    argument_structure = ArgumentStructure(tuple(nodes), tuple(links))
+    try:
+        argument_structure.validate(claim_ids, known_evidence_span_ids)
+    except (TypeError, ValueError) as exc:
+        raise SemanticInferenceError(f"invalid argument structure: {exc}") from exc
+    return tuple(frames), tuple(relations), argument_structure
+
+
+def decode_semantic_response(raw_output: str, known_evidence_span_ids: set[str]):
+    """Backward-compatible decoder for frames and generic claim relations."""
+    frames, relations, _ = decode_semantic_response_with_argument_structure(raw_output, known_evidence_span_ids)
+    return frames, relations
 
 
 def decode_claim_frames(raw_output: str, known_evidence_span_ids: set[str]) -> tuple[ClaimFrame, ...]:
@@ -225,7 +262,7 @@ def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEv
         raw_output = backend.infer(request)
     except Exception as exc:
         raise SemanticInferenceError(f"semantic backend {backend.backend_id} failed") from exc
-    frames, claim_relations = decode_semantic_response(raw_output, {span.span_id for span in request.evidence_spans})
+    frames, claim_relations, argument_structure = decode_semantic_response_with_argument_structure(raw_output, {span.span_id for span in request.evidence_spans})
     return SemanticInferenceResult(
         backend_id=_string(backend.backend_id, "backend_id"),
         backend_version=_string(backend.backend_version, "backend_version"),
@@ -234,6 +271,7 @@ def run_semantic_inference(article: Observation, evidence_spans: tuple[ArticleEv
         claim_relations=claim_relations,
         raw_output_sha256=hashlib.sha256(raw_output.encode("utf-8")).hexdigest(),
         raw_output=raw_output,
+        argument_structure=argument_structure,
     )
 
 def interpret_article_with_backend(
@@ -272,6 +310,7 @@ def interpret_article_with_backend(
         claims=claims,
         relations=(),
         claim_relations=inference.claim_relations,
+        argument_structure=inference.argument_structure,
     )
     interpretation.validate(article)
     return interpretation, inference

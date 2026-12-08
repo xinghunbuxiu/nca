@@ -48,6 +48,7 @@ class SemanticInferenceTests(unittest.TestCase):
         self.assertEqual(result.frames[0].claim_id, "claim-1")
         self.assertEqual(result.frames[0].evidence_span_ids, (self.span.span_id,))
         self.assertEqual(result.claim_relations, ())
+        self.assertEqual(result.argument_structure.nodes, ())
         self.assertEqual(backend.request.article_text, self.article.content)
         self.assertEqual(len(result.raw_output_sha256), 64)
 
@@ -90,6 +91,30 @@ class SemanticInferenceTests(unittest.TestCase):
         self.assertEqual(interpretation.claim_relations[0].relation_kind, "SUPPORTS")
         self.assertEqual(interpretation.claim_relations[0].status, "CANDIDATE")
         self.assertEqual(interpretation.to_dict()["claim_relations"][0]["source_claim_id"], "claim-1")
+
+    def test_argument_graph_is_decoded_and_bound_into_interpretation(self):
+        self.payload['claim_frames'].append({'claim_id': 'claim-2', 'subject': '反馈', 'predicate': '修正', 'object': '模型', 'polarity': 'POSITIVE', 'modality': 'POSSIBLE', 'conditions': [], 'population_scope': None, 'temporal_scope': None, 'quantitative_qualifiers': [], 'relation_kind': 'UNKNOWN', 'evidence_span_ids': [self.span.span_id]})
+        self.payload['argument_structure'] = {'nodes': [{'node_id': 'n1', 'claim_id': 'claim-1', 'roles': ['THESIS'], 'evidence_span_ids': [self.span.span_id], 'attribution': 'AUTHOR_STATED'}, {'node_id': 'n2', 'claim_id': 'claim-2', 'roles': ['PREMISE'], 'evidence_span_ids': [self.span.span_id], 'attribution': 'INTERPRETER_INFERRED'}], 'links': [{'link_id': 'l1', 'source_claim_id': 'claim-2', 'target_claim_id': 'claim-1', 'link_kind': 'SUPPORTS', 'evidence_span_ids': [self.span.span_id]}]}
+        interpretation, inference = interpret_article_with_backend(self.article, (self.span,), FixtureBackend(self.raw()))
+        self.assertEqual(len(inference.argument_structure.nodes), 2)
+        self.assertEqual(len(interpretation.argument_structure.links), 1)
+        self.assertEqual(interpretation.argument_structure.links[0].status, 'CANDIDATE')
+
+    def test_argument_graph_rejects_unknown_claim(self):
+        self.payload['argument_structure'] = {'nodes': [{'node_id': 'n1', 'claim_id': 'missing', 'roles': ['THESIS'], 'evidence_span_ids': [self.span.span_id]}], 'links': []}
+        with self.assertRaisesRegex(SemanticInferenceError, 'unknown claim'):
+            run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
+
+    def test_argument_graph_rejects_unknown_evidence(self):
+        self.payload['argument_structure'] = {'nodes': [{'node_id': 'n1', 'claim_id': 'claim-1', 'roles': ['THESIS'], 'evidence_span_ids': ['foreign-span']}], 'links': []}
+        with self.assertRaisesRegex(SemanticInferenceError, 'unknown evidence'):
+            run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
+
+    def test_argument_link_requires_both_claims_to_have_nodes(self):
+        self.payload['claim_frames'].append({'claim_id': 'claim-2', 'subject': '反馈', 'predicate': '调整', 'object': '模型', 'polarity': 'POSITIVE', 'modality': 'POSSIBLE', 'conditions': [], 'population_scope': None, 'temporal_scope': None, 'quantitative_qualifiers': [], 'relation_kind': 'UNKNOWN', 'evidence_span_ids': [self.span.span_id]})
+        self.payload['argument_structure'] = {'nodes': [{'node_id': 'n1', 'claim_id': 'claim-1', 'roles': ['THESIS'], 'evidence_span_ids': [self.span.span_id]}], 'links': [{'link_id': 'l1', 'source_claim_id': 'claim-2', 'target_claim_id': 'claim-1', 'link_kind': 'SUPPORTS', 'evidence_span_ids': [self.span.span_id]}]}
+        with self.assertRaisesRegex(SemanticInferenceError, 'unknown claim'):
+            run_semantic_inference(self.article, (self.span,), FixtureBackend(self.raw()))
 
     def test_semantic_relation_with_unknown_claim_is_rejected(self):
         self.payload["claim_relations"] = [{
