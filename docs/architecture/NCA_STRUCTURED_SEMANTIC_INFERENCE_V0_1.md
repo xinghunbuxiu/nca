@@ -21,6 +21,12 @@ Introduce the first model/provider-neutral boundary that accepts structured sema
 - The archive projection accepts the resulting interpretation and persists ClaimFrames, but the raw-output digest is not yet written into a dedicated inference audit record; that is the next persistence increment.
 - Model output is untrusted input. Evidence references establish traceability to supplied text, not interpretation correctness.
 
+
+- `SemanticInferenceResult` now retains the exact raw backend JSON text as well as its SHA-256 digest. This is necessary for reproducible audit, not just a digest-only trace.
+- `project_article_interpretation(..., inference_result=...)` verifies article identity, backend identity/version, raw-output digest, and frame-to-claim consistency before writing anything.
+- When supplied, raw backend output is stored as a content-addressed archive object. A dedicated `evidence` record (kind `OTHER`, structured locator `semantic_inference.raw_backend_output`) records its digest and backend producer; the extraction `learning_event.result_ref` points to that record. The raw output object is therefore recoverable through the archive and linked to the source/extraction event.
+- This is audit preservation, not truth validation or model correctness certification. Callers must explicitly pass the inference result to the projection API.
+
 ## Validation
 
 ```bash
