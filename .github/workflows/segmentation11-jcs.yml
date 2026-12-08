@@ -71,6 +71,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_article_interpretation.py" -v
       - name: Run NCA article-to-knowledge archive projection tests
         run: python -m unittest discover -s tests -p "test_article_knowledge_projection.py" -v
+      - name: Run NCA article argument-structure contract tests
+        run: python -m unittest discover -s tests -p "test_article_argument_structure.py" -v
       - name: Run NCA evidence-grounded knowledge comparison tests
         run: python -m unittest discover -s tests -p "test_knowledge_comparison.py" -v
       - name: Run NCA reviewed append-only knowledge revision tests

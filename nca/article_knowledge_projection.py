@@ -248,6 +248,40 @@ def project_article_interpretation(
         }
         records.append(seal_record(relation))
 
+    for node in interpretation.argument_structure.nodes:
+        argument_node = _base_record(
+            record_id=_stable_id("argument-node", node.node_id),
+            record_type="argument_node", created_at=timestamp,
+            producer_name=interpretation.interpreter_id,
+            producer_version=interpretation.interpreter_version,
+            source_ref=source_ref,
+        )
+        argument_node["payload"] = {
+            "claim_ref": _ref(claim_records_by_id[node.claim_id]),
+            "roles": list(node.roles),
+            "attribution": node.attribution,
+            "evidence_refs": [_ref(evidence_by_span[key]) for key in node.evidence_span_ids],
+            "status": node.status,
+        }
+        records.append(seal_record(argument_node))
+
+    for link in interpretation.argument_structure.links:
+        argument_link = _base_record(
+            record_id=_stable_id("argument-link", link.link_id),
+            record_type="argument_link", created_at=timestamp,
+            producer_name=interpretation.interpreter_id,
+            producer_version=interpretation.interpreter_version,
+            source_ref=source_ref,
+        )
+        argument_link["payload"] = {
+            "source_claim_ref": _ref(claim_records_by_id[link.source_claim_id]),
+            "target_claim_ref": _ref(claim_records_by_id[link.target_claim_id]),
+            "link_kind": link.link_kind,
+            "evidence_refs": [_ref(evidence_by_span[key]) for key in link.evidence_span_ids],
+            "status": link.status,
+        }
+        records.append(seal_record(argument_link))
+
     event = _base_record(
         record_id=_stable_id(
             "learning-event",

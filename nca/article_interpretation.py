@@ -14,6 +14,7 @@ from typing import Protocol, runtime_checkable
 from nca.cognition import Observation
 from nca.claim_frame import ClaimFrame
 from nca.article_relations import ClaimRelationCandidate, ClaimRelationGraph
+from nca.article_argument_structure import ArgumentStructure
 
 
 def _required(value: str, field: str) -> None:
@@ -155,6 +156,7 @@ class ArticleInterpretation:
     claims: tuple[ClaimCandidate, ...]
     relations: tuple[RelationCandidate, ...]
     claim_relations: tuple[ClaimRelationCandidate, ...] = ()
+    argument_structure: ArgumentStructure = ArgumentStructure()
 
     def validate(self, article: Observation) -> None:
         article.validate()
@@ -194,9 +196,11 @@ class ArticleInterpretation:
                 raise ValueError("relation references an unknown concept")
             if set(relation.evidence_span_ids) - spans.keys():
                 raise ValueError("relation references an unknown evidence span")
-        ClaimRelationGraph(self.claim_relations).validate(
-            set(_unique_ids(self.claims, "claim_id")), set(spans)
-        )
+        claim_ids = set(_unique_ids(self.claims, "claim_id"))
+        ClaimRelationGraph(self.claim_relations).validate(claim_ids, set(spans))
+        if not isinstance(self.argument_structure, ArgumentStructure):
+            raise ValueError("argument_structure must be an ArgumentStructure")
+        self.argument_structure.validate(claim_ids, set(spans))
 
     def to_dict(self) -> dict:
         return {
@@ -214,6 +218,7 @@ class ArticleInterpretation:
             ],
             "relations": [asdict(item) for item in self.relations],
             "claim_relations": [asdict(item) for item in self.claim_relations],
+            "argument_structure": self.argument_structure.to_dict(),
         }
 
 

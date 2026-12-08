@@ -321,3 +321,13 @@
 - Relation endpoints receive credit only when both predicted endpoint claims exactly match gold claims. Unsupported endpoints, wrong relation kinds, extra edges, and missing edges reduce relation precision/recall/F1 independently of claim scores.
 - Claim and relation metrics are reported separately. This avoids a model receiving a high article score merely by extracting the claims while misunderstanding their logical connections.
 - Relation evidence offsets are validated against the article; semantic correctness of the relation still requires reviewed annotations and independent evaluation.
+
+
+## Article argument-structure contract v0.1 (2026-12-08)
+
+- Added nca/article_argument_structure.py: an article-local argument graph separate from generic claim-to-claim semantic relations.
+- Argument nodes bind one existing claim to one or more roles: THESIS, PREMISE, SUPPORTING_EVIDENCE, COUNTERARGUMENT, REBUTTAL, QUALIFICATION, INTERMEDIATE_CONCLUSION, or UNRESOLVED. Multiple roles are permitted because an intermediate conclusion may also serve as a premise; UNRESOLVED cannot be combined with a resolved role.
+- Attribution distinguishes AUTHOR_STATED, INTERPRETER_INFERRED, and UNRESOLVED. All nodes and links remain CANDIDATE and require exact source evidence spans.
+- Directed links distinguish SUPPORTS, ATTACKS, QUALIFIES, and RESPONDS_TO. Both endpoints must resolve to claims represented in the graph; self-links, duplicate nodes/links, dangling claims, and unknown evidence are rejected.
+- Integrated the optional graph into ArticleInterpretation serialization/validation and archive projection. Empty graphs preserve existing interpretation behavior; archived argument nodes/links remain UNDER_REVIEW.
+- This is a provenance and graph-shape contract only. It does not infer argument roles, establish entailment, or demonstrate model comprehension. Benchmark scoring and real-model evaluation remain pending.
