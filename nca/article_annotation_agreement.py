@@ -17,11 +17,7 @@ from nca.article_evaluation import FRAME_FIELDS
 def _prf(matched: int, predicted: int, reference: int) -> dict[str, Any]:
     precision = matched / predicted if predicted else None
     recall = matched / reference if reference else None
-    f1 = (
-        2 * precision * recall / (precision + recall)
-        if precision is not None and recall is not None and precision + recall
-        else (1.0 if precision == recall == 0 else None)
-    )
+    f1 = (2 * matched / (predicted + reference)) if predicted + reference else None
     return {
         "matched": matched,
         "annotator_a_count": reference,
