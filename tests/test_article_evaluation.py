@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from nca.article_evaluation import ArticleEvaluationError, FRAME_FIELDS, score_article_interpretation
+from nca.article_evaluation import ArticleEvaluationError, FRAME_FIELDS, score_article_interpretation, score_reviewed_article_benchmark
 from nca.article_benchmark_runner import run_article_interpretation_benchmark
 
 
@@ -26,6 +26,49 @@ class ArticleEvaluationTests(unittest.TestCase):
             for case in self.cases
         }
 
+
+
+    def test_reviewed_benchmark_gate_rejects_draft_annotation_status(self):
+        with self.assertRaisesRegex(ArticleEvaluationError, "not independently adjudicated"):
+            score_reviewed_article_benchmark(self.benchmark, self.perfect_predictions())
+
+    def test_reviewed_benchmark_gate_requires_two_distinct_annotators_and_adjudicator(self):
+        benchmark = dict(self.benchmark)
+        benchmark["annotation_status"] = "ADJUDICATED"
+        benchmark["annotation_review"] = {
+            "protocol_version": "1.0",
+            "independent_annotations": [
+                {"annotator_id": "reviewer-a", "record_id": "ann-a", "sha256": "a" * 64},
+                {"annotator_id": "reviewer-b", "record_id": "ann-b", "sha256": "b" * 64},
+            ],
+            "adjudicator_id": "adjudicator-c",
+            "adjudication_record": {"record_id": "decision", "sha256": "c" * 64},
+            "reviewed_case_ids": [case["id"] for case in self.cases],
+        }
+        result = score_reviewed_article_benchmark(benchmark, self.perfect_predictions())
+        self.assertEqual(result["annotation_status"], "ADJUDICATED")
+        self.assertEqual(result["annotation_reviewed_case_count"], 6)
+        self.assertEqual(result["annotation_review_provenance"],
+                         "manifest_references_only_not_independently_verified")
+        benchmark["annotation_review"]["adjudicator_id"] = "reviewer-a"
+        with self.assertRaisesRegex(ArticleEvaluationError, "distinct"):
+            score_reviewed_article_benchmark(benchmark, self.perfect_predictions())
+
+    def test_reviewed_benchmark_gate_requires_complete_case_coverage(self):
+        benchmark = dict(self.benchmark)
+        benchmark["annotation_status"] = "ADJUDICATED"
+        benchmark["annotation_review"] = {
+            "protocol_version": "1.0",
+            "independent_annotations": [
+                {"annotator_id": "reviewer-a", "record_id": "ann-a", "sha256": "a" * 64},
+                {"annotator_id": "reviewer-b", "record_id": "ann-b", "sha256": "b" * 64},
+            ],
+            "adjudicator_id": "adjudicator-c",
+            "adjudication_record": {"record_id": "decision", "sha256": "c" * 64},
+            "reviewed_case_ids": [case["id"] for case in self.cases[:-1]],
+        }
+        with self.assertRaisesRegex(ArticleEvaluationError, "every benchmark case"):
+            score_reviewed_article_benchmark(benchmark, self.perfect_predictions())
 
     def test_blind_runner_does_not_pass_gold_annotation_to_backend(self):
         class BlindBackend:

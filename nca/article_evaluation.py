@@ -535,3 +535,71 @@ def score_article_interpretation(cases: list[dict[str, Any]],
             "Field accuracy is reported only on exactly matched claims; claim precision and recall penalize extras and omissions.",
         ],
     }
+
+
+def score_reviewed_article_benchmark(
+    benchmark: dict[str, Any],
+    predictions: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Score only a benchmark with auditable independent annotation and adjudication.
+
+    This is a provenance gate, not cryptographic proof that reviewers acted
+    independently. The referenced annotation records must be retained outside
+    the model-visible benchmark package.
+    """
+    if not isinstance(benchmark, dict):
+        raise ArticleEvaluationError("benchmark must be an object")
+    if benchmark.get("annotation_status") != "ADJUDICATED":
+        raise ArticleEvaluationError("benchmark is not independently adjudicated")
+    cases = benchmark.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ArticleEvaluationError("benchmark cases must be a non-empty list")
+    case_ids = [case.get("id") for case in cases if isinstance(case, dict)]
+    if len(case_ids) != len(cases) or any(not isinstance(value, str) or not value.strip() for value in case_ids):
+        raise ArticleEvaluationError("benchmark case IDs are invalid")
+    if len(set(case_ids)) != len(case_ids):
+        raise ArticleEvaluationError("benchmark case IDs must be unique")
+
+    review = benchmark.get("annotation_review")
+    required = {"protocol_version", "independent_annotations", "adjudicator_id",
+                "adjudication_record", "reviewed_case_ids"}
+    if not isinstance(review, dict) or set(review) != required:
+        raise ArticleEvaluationError("annotation_review manifest is incomplete")
+    if review["protocol_version"] != "1.0":
+        raise ArticleEvaluationError("unsupported annotation review protocol")
+    annotations = review["independent_annotations"]
+    if not isinstance(annotations, list) or len(annotations) != 2:
+        raise ArticleEvaluationError("exactly two independent annotations are required")
+    annotator_ids, annotation_records = set(), set()
+    for annotation in annotations:
+        if not isinstance(annotation, dict) or set(annotation) != {"annotator_id", "record_id", "sha256"}:
+            raise ArticleEvaluationError("independent annotation reference is invalid")
+        annotator_id, record_id, digest = annotation["annotator_id"], annotation["record_id"], annotation["sha256"]
+        if not isinstance(annotator_id, str) or not annotator_id.strip() or annotator_id in annotator_ids:
+            raise ArticleEvaluationError("independent annotators must have distinct IDs")
+        if not isinstance(record_id, str) or not record_id.strip() or record_id in annotation_records:
+            raise ArticleEvaluationError("independent annotation records must be distinct")
+        if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise ArticleEvaluationError("independent annotation SHA-256 is invalid")
+        annotator_ids.add(annotator_id)
+        annotation_records.add(record_id)
+    adjudicator = review["adjudicator_id"]
+    if not isinstance(adjudicator, str) or not adjudicator.strip() or adjudicator in annotator_ids:
+        raise ArticleEvaluationError("adjudicator must be distinct from both annotators")
+    adjudication = review["adjudication_record"]
+    if not isinstance(adjudication, dict) or set(adjudication) != {"record_id", "sha256"}:
+        raise ArticleEvaluationError("adjudication record reference is invalid")
+    if not isinstance(adjudication["record_id"], str) or not adjudication["record_id"].strip():
+        raise ArticleEvaluationError("adjudication record ID is required")
+    digest = adjudication["sha256"]
+    if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+        raise ArticleEvaluationError("adjudication record SHA-256 is invalid")
+    reviewed = review["reviewed_case_ids"]
+    if not isinstance(reviewed, list) or len(set(reviewed)) != len(reviewed) or set(reviewed) != set(case_ids):
+        raise ArticleEvaluationError("every benchmark case must have an adjudication record")
+    result = score_article_interpretation(cases, predictions)
+    result["annotation_status"] = "ADJUDICATED"
+    result["annotation_protocol_version"] = review["protocol_version"]
+    result["annotation_reviewed_case_count"] = len(reviewed)
+    result["annotation_review_provenance"] = "manifest_references_only_not_independently_verified"
+    return result

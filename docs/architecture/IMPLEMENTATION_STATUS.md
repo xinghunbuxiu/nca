@@ -353,3 +353,13 @@
 - Legacy claim-only predictions remain scoreable with empty argument graphs. Argument evidence offsets are validated against the source article.
 - Fixture tests cover perfect role/link matching, role swaps, reversed/incorrect links, dangling claims, and out-of-range evidence.
 - Limitation: the current draft benchmark has no independently reviewed argument gold annotations. The scoring contract is testable, but it does not establish real-model argument comprehension.
+
+
+## Independent article annotation admission gate (2026-12-09)
+
+- The six-case article fixture remains `DRAFT_REQUIRES_INDEPENDENT_REVIEW`; it is not a qualified gold benchmark.
+- Added `score_reviewed_article_benchmark`, a strict entry point that refuses draft/unreviewed benchmark packages.
+- Admission requires exactly two distinct annotator identities and two distinct annotation record IDs, SHA-256 references for both source annotations, a separate adjudicator identity and adjudication-record digest, and explicit coverage of every benchmark case.
+- The lower-level `score_article_interpretation` remains available for isolated synthetic unit tests and legacy evaluations; it must not be used to claim benchmark qualification.
+- The gate validates review-manifest structure and references only. It cannot prove that people actually annotated independently or that the referenced records are authentic; retained review records and human process remain necessary.
+- No annotation status was upgraded in this change. The current six samples remain draft until real independent review and adjudication are completed.
