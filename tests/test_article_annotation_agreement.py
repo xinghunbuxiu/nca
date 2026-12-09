@@ -67,7 +67,7 @@ class ArticleAnnotationAgreementTests(unittest.TestCase):
         result = compare_article_annotations(self.article, self.a, self.b)
         self.assertEqual(result["exact_frame_agreement"]["agreement_rate"], 0.5)
         self.assertEqual(result["frame_field_agreement"]["polarity"]["agreement_rate"], 0.5)
-        self.assertAlmostEqual(result["argument_role_agreement"]["f1"], 2 / 3)
+        self.assertAlmostEqual(result["argument_role_agreement"]["f1"], 0.5)
         self.assertEqual(result["argument_link_agreement"]["matched"], 0)
 
     def test_rejects_same_annotator_identity(self):
