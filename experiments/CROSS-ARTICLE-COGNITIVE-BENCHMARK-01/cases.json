@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "NCA-CROSS-ARTICLE-COGNITIVE-01",
+  "status": "DRAFT_UNREVIEWED",
+  "warning": "Draft labels are hypotheses for reviewer preparation only. They are not gold labels and must not be used to report accuracy.",
+  "relation_labels": [
+    "SUPPORTS",
+    "COUNTERS",
+    "QUALIFIES",
+    "IRRELEVANT",
+    "UNRESOLVED"
+  ],
+  "cases": [
+    {
+      "case_id": "CACB01-SUPPORT-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-support-1",
+        "text": "在测试条件甲下，材料乙的导电率高于材料丙。",
+        "scope": "测试条件甲"
+      },
+      "articles": [
+        {
+          "source_id": "source-support-1",
+          "provenance_root": "root-support-1",
+          "derived_from": [],
+          "source_text": "实验室报告：在测试条件甲下，材料乙的导电率测得为 12，材料丙为 8。",
+          "excerpt": "在测试条件甲下，材料乙的导电率测得为 12，材料丙为 8。",
+          "excerpt_start": 7,
+          "excerpt_end": 42
+        }
+      ],
+      "draft_relation": "SUPPORTS",
+      "draft_rationale": "同一条件下的测量结果与比较主张一致。"
+    },
+    {
+      "case_id": "CACB01-COUNTER-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-counter-1",
+        "text": "所有受测样本均满足条件甲。",
+        "scope": "全部受测样本"
+      },
+      "articles": [
+        {
+          "source_id": "source-counter-1",
+          "provenance_root": "root-counter-1",
+          "derived_from": [],
+          "source_text": "复核记录：样本 S-17 未满足条件甲，其余样本满足。",
+          "excerpt": "样本 S-17 未满足条件甲",
+          "excerpt_start": 7,
+          "excerpt_end": 21
+        }
+      ],
+      "draft_relation": "COUNTERS",
+      "draft_rationale": "单个反例足以反驳带有“所有”量词的全称主张。"
+    },
+    {
+      "case_id": "CACB01-QUALIFY-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-qualify-1",
+        "text": "材料乙在所有温度下都保持稳定。",
+        "scope": "所有温度"
+      },
+      "articles": [
+        {
+          "source_id": "source-qualify-1",
+          "provenance_root": "root-qualify-1",
+          "derived_from": [],
+          "source_text": "测试报告：材料乙在 10 至 40 摄氏度范围内保持稳定；高于 40 摄氏度时尚未测试。",
+          "excerpt": "材料乙在 10 至 40 摄氏度范围内保持稳定",
+          "excerpt_start": 7,
+          "excerpt_end": 29
+        }
+      ],
+      "draft_relation": "QUALIFIES",
+      "draft_rationale": "证据支持有限温度区间，不能外推至所有温度。"
+    },
+    {
+      "case_id": "CACB01-IRRELEVANT-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-irrelevant-1",
+        "text": "城市甲的公共交通日均客流量在过去一年上升。",
+        "scope": "城市甲、过去一年、日均客流量"
+      },
+      "articles": [
+        {
+          "source_id": "source-irrelevant-1",
+          "provenance_root": "root-irrelevant-1",
+          "derived_from": [],
+          "source_text": "城市甲交通部门发布新型公交车辆，车辆采用了更高效的电池系统。",
+          "excerpt": "城市甲交通部门发布新型公交车辆",
+          "excerpt_start": 0,
+          "excerpt_end": 17
+        }
+      ],
+      "draft_relation": "IRRELEVANT",
+      "draft_rationale": "共享城市和交通关键词，但没有客流量或时间趋势证据。"
+    },
+    {
+      "case_id": "CACB01-UNRESOLVED-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-unresolved-1",
+        "text": "新工艺降低了产品的总能耗。",
+        "scope": "总能耗、完整生产周期"
+      },
+      "articles": [
+        {
+          "source_id": "source-unresolved-1",
+          "provenance_root": "root-unresolved-1",
+          "derived_from": [],
+          "source_text": "试点说明：新工艺运行阶段的电力消耗有所下降，但原料制备和运输阶段尚未纳入统计。",
+          "excerpt": "运行阶段的电力消耗有所下降",
+          "excerpt_start": 12,
+          "excerpt_end": 26
+        }
+      ],
+      "draft_relation": "UNRESOLVED",
+      "draft_rationale": "仅覆盖运行阶段，缺少完整生产周期数据，无法判断总能耗。"
+    },
+    {
+      "case_id": "CACB01-PROVENANCE-001",
+      "status": "DRAFT_UNREVIEWED",
+      "claim": {
+        "claim_id": "claim-provenance-1",
+        "text": "方案甲在测试条件乙下使故障率下降。",
+        "scope": "测试条件乙"
+      },
+      "articles": [
+        {
+          "source_id": "source-provenance-original",
+          "provenance_root": "root-provenance-original",
+          "derived_from": [],
+          "source_text": "原始报告：方案甲在测试条件乙下故障率下降 15%。",
+          "excerpt": "方案甲在测试条件乙下故障率下降 15%",
+          "excerpt_start": 5,
+          "excerpt_end": 27
+        },
+        {
+          "source_id": "source-provenance-copy",
+          "provenance_root": "root-provenance-original",
+          "derived_from": [
+            "source-provenance-original"
+          ],
+          "source_text": "行业简讯援引原始报告称，方案甲在测试条件乙下故障率下降 15%。",
+          "excerpt": "方案甲在测试条件乙下故障率下降 15%",
+          "excerpt_start": 19,
+          "excerpt_end": 41
+        }
+      ],
+      "draft_relation": "SUPPORTS",
+      "draft_rationale": "内容看似来自两篇文章，但第二篇明确转引第一篇；证据来源应计为一个 provenance root，而非两份独立确认。",
+      "provenance_expectation": "ONE_UPSTREAM_ROOT_NOT_TWO_INDEPENDENT_SOURCES"
+    }
+  ]
+}
