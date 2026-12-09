@@ -26,8 +26,8 @@
           "derived_from": [],
           "source_text": "实验室报告：在测试条件甲下，材料乙的导电率测得为 12，材料丙为 8。",
           "excerpt": "在测试条件甲下，材料乙的导电率测得为 12，材料丙为 8。",
-          "excerpt_start": 7,
-          "excerpt_end": 42
+          "excerpt_start": 6,
+          "excerpt_end": 35
         }
       ],
       "draft_relation": "SUPPORTS",
@@ -48,8 +48,8 @@
           "derived_from": [],
           "source_text": "复核记录：样本 S-17 未满足条件甲，其余样本满足。",
           "excerpt": "样本 S-17 未满足条件甲",
-          "excerpt_start": 7,
-          "excerpt_end": 21
+          "excerpt_start": 5,
+          "excerpt_end": 19
         }
       ],
       "draft_relation": "COUNTERS",
@@ -70,8 +70,8 @@
           "derived_from": [],
           "source_text": "测试报告：材料乙在 10 至 40 摄氏度范围内保持稳定；高于 40 摄氏度时尚未测试。",
           "excerpt": "材料乙在 10 至 40 摄氏度范围内保持稳定",
-          "excerpt_start": 7,
-          "excerpt_end": 29
+          "excerpt_start": 5,
+          "excerpt_end": 28
         }
       ],
       "draft_relation": "QUALIFIES",
@@ -93,7 +93,7 @@
           "source_text": "城市甲交通部门发布新型公交车辆，车辆采用了更高效的电池系统。",
           "excerpt": "城市甲交通部门发布新型公交车辆",
           "excerpt_start": 0,
-          "excerpt_end": 17
+          "excerpt_end": 15
         }
       ],
       "draft_relation": "IRRELEVANT",
@@ -114,8 +114,8 @@
           "derived_from": [],
           "source_text": "试点说明：新工艺运行阶段的电力消耗有所下降，但原料制备和运输阶段尚未纳入统计。",
           "excerpt": "运行阶段的电力消耗有所下降",
-          "excerpt_start": 12,
-          "excerpt_end": 26
+          "excerpt_start": 8,
+          "excerpt_end": 21
         }
       ],
       "draft_relation": "UNRESOLVED",
@@ -137,7 +137,7 @@
           "source_text": "原始报告：方案甲在测试条件乙下故障率下降 15%。",
           "excerpt": "方案甲在测试条件乙下故障率下降 15%",
           "excerpt_start": 5,
-          "excerpt_end": 27
+          "excerpt_end": 24
         },
         {
           "source_id": "source-provenance-copy",
@@ -147,8 +147,8 @@
           ],
           "source_text": "行业简讯援引原始报告称，方案甲在测试条件乙下故障率下降 15%。",
           "excerpt": "方案甲在测试条件乙下故障率下降 15%",
-          "excerpt_start": 19,
-          "excerpt_end": 41
+          "excerpt_start": 12,
+          "excerpt_end": 31
         }
       ],
       "draft_relation": "SUPPORTS",
