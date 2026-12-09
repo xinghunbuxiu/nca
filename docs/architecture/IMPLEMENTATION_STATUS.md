@@ -363,3 +363,12 @@
 - The lower-level `score_article_interpretation` remains available for isolated synthetic unit tests and legacy evaluations; it must not be used to claim benchmark qualification.
 - The gate validates review-manifest structure and references only. It cannot prove that people actually annotated independently or that the referenced records are authentic; retained review records and human process remain necessary.
 - No annotation status was upgraded in this change. The current six samples remain draft until real independent review and adjudication are completed.
+
+
+## Source-bound article annotation record validator (2026-12-09)
+
+- Added `nca.article_annotation.validate_article_annotation_record` for individual annotator submissions.
+- Records are bound to the exact UTF-8 source text by SHA-256; evidence uses Python Unicode code-point offsets and half-open spans.
+- Validates unique claim/node/link IDs, exact claim-frame shape, in-range evidence, supported argument roles and attribution, and directed links whose endpoints have argument nodes.
+- Validation returns a normalized copy and never mutates the submitted record.
+- This validates record integrity and provenance references, not semantic correctness or reviewer independence. The independent-review admission gate remains a separate step.
