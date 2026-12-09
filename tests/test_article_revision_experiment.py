@@ -56,7 +56,7 @@ class CrossArticleRevisionTests(unittest.TestCase):
 
     def test_same_provenance_root_is_not_independent_confirmation(self):
         rows = [self.article("source-b", "e-b"),
-                self.article("source-c", "e-c", root="source-b", derived=["source-b"])]
+                self.article("source-c", "e-c", root="source-b", derived=["e-b"])]
         result = self.run_experiment(articles=rows)
         self.assertFalse(result["revision"]["provenance"]["distinct_groups_are_proven_independent"])
         self.assertEqual(result["revision"]["provenance"]["declared_group_count"], 1)
