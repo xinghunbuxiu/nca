@@ -58,7 +58,7 @@ def validate_article_annotation_record(
     }
     if not isinstance(record, dict) or set(record) != required:
         raise ArticleAnnotationError("annotation record has invalid top-level shape")
-    if record["schema_version"] != 1:
+    if type(record["schema_version"]) is not int or record["schema_version"] != 1:
         raise ArticleAnnotationError("unsupported annotation schema version")
     for field in ("case_id", "annotator_id"):
         _non_empty_string(record[field], field)
@@ -99,15 +99,16 @@ def validate_article_annotation_record(
         _non_empty_string(node_id, f"argument node {index} node_id")
         if node_id in node_ids:
             raise ArticleAnnotationError("argument node IDs must be unique")
+        _non_empty_string(claim_id, f"argument node {index} claim_id")
         if claim_id not in claim_ids or claim_id in node_claim_ids:
             raise ArticleAnnotationError("argument node has unknown or duplicate claim")
         roles = node["roles"]
-        if not isinstance(roles, list) or not roles or any(role not in ARGUMENT_ROLES for role in roles):
+        if not isinstance(roles, list) or not roles or any(not isinstance(role, str) or role not in ARGUMENT_ROLES for role in roles):
             raise ArticleAnnotationError("argument node roles are invalid")
         if len(set(roles)) != len(roles) or ("UNRESOLVED" in roles and len(roles) != 1):
             raise ArticleAnnotationError("argument node roles are duplicated or ambiguous")
         attribution = node["attribution"]
-        if attribution not in ARGUMENT_ATTRIBUTIONS:
+        if not isinstance(attribution, str) or attribution not in ARGUMENT_ATTRIBUTIONS:
             raise ArticleAnnotationError("argument node attribution is invalid")
         spans = _evidence_spans(node["evidence_spans"], article_text, f"argument node {node_id}")
         nodes.append({"node_id": node_id, "claim_id": claim_id, "roles": list(roles),
@@ -122,12 +123,14 @@ def validate_article_annotation_record(
             raise ArticleAnnotationError(f"argument link {index} has invalid shape")
         link_id = link["link_id"]
         source, target, kind = link["source_claim_id"], link["target_claim_id"], link["link_kind"]
+        _non_empty_string(source, f"argument link {index} source_claim_id")
+        _non_empty_string(target, f"argument link {index} target_claim_id")
         _non_empty_string(link_id, f"argument link {index} link_id")
         if link_id in link_ids:
             raise ArticleAnnotationError("argument link IDs must be unique")
         if source not in node_claim_ids or target not in node_claim_ids or source == target:
             raise ArticleAnnotationError("argument link has unresolved or identical endpoints")
-        if kind not in ARGUMENT_LINK_KINDS:
+        if not isinstance(kind, str) or kind not in ARGUMENT_LINK_KINDS:
             raise ArticleAnnotationError("argument link kind is invalid")
         edge = (source, kind, target)
         if edge in edges:

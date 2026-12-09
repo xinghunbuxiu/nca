@@ -41,7 +41,7 @@ class ArticleAnnotationTests(unittest.TestCase):
         result = validate_article_annotation_record(self.article, self.record)
         self.assertEqual(result["source_sha256"], self.record["source_sha256"])
         self.assertEqual(result["argument_structure"]["links"][0]["link_kind"], "SUPPORTS")
-        self.assertEqual(result["claims"][0]["frame"].keys(), FRAME_FIELDS.__class__(FRAME_FIELDS))
+        self.assertEqual(set(result["claims"][0]["frame"]), set(FRAME_FIELDS))
         self.assertEqual(self.record["claims"][0]["evidence_spans"], [{"start": 0, "end": 7}])
 
     def test_rejects_annotation_for_different_source(self):
