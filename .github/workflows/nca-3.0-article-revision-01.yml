@@ -1,0 +1,39 @@
+name: NCA cross-article revision experiment 01
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+    paths:
+      - "nca/article_revision_experiment.py"
+      - "nca/claim_revision.py"
+      - "nca/evidence_provenance.py"
+      - "tests/test_article_revision_experiment.py"
+      - "tests/test_claim_revision.py"
+      - "experiments/ARTICLE-REVISION-01/**"
+      - ".github/workflows/nca-3.0-article-revision-01.yml"
+  pull_request:
+    paths:
+      - "nca/article_revision_experiment.py"
+      - "nca/claim_revision.py"
+      - "nca/evidence_provenance.py"
+      - "tests/test_article_revision_experiment.py"
+      - "tests/test_claim_revision.py"
+      - "experiments/ARTICLE-REVISION-01/**"
+      - ".github/workflows/nca-3.0-article-revision-01.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cross-article-revision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run cross-article revision contract tests
+        run: |
+          python -m unittest tests.test_article_revision_experiment -v
+          python -m unittest tests.test_claim_revision -v
