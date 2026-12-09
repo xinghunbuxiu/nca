@@ -13,8 +13,10 @@ provenance grouping, policy-mediated revision, and an immutable revision link.
    Python string code-point half-open offsets.
 3. An injected assessor proposes one of SUPPORTS, COUNTERS, QUALIFIES,
    IRRELEVANT, or UNRESOLVED. Its output is a candidate assessment.
-4. An injected revision policy explicitly chooses MAINTAIN, REFINE, SUSPEND,
-   or RETRACT. The policy is not a truth oracle.
+4. An injected revision policy receives all candidate relation assessments
+   alongside the source-bound evidence and provenance groups, then explicitly
+   chooses MAINTAIN, REFINE, SUSPEND, or RETRACT. Assessments are not discarded
+   before revision. The policy is not a truth oracle.
 5. Provenance roots group related evidence. Different roots do not prove
    independence; shared roots must not be counted as independent confirmation.
 6. The output retains the source manifest, assessment rationale, revision

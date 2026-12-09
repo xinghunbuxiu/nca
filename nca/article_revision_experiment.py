@@ -71,8 +71,10 @@ def run_cross_article_revision(
     """Assess each new article against a claim, then append one revision.
 
     assessor(claim, evidence) returns exactly {relation, rationale}.
-    The revision policy receives the original evidence and provenance groups;
-    it must explicitly decide MAINTAIN/REFINE/SUSPEND/RETRACT.
+    revision_policy(previous, evidence, provenance, assessments) receives the
+    candidate relation assessments as explicit inputs and decides
+    MAINTAIN/REFINE/SUSPEND/RETRACT. Assessment output is never silently
+    discarded or promoted to verified truth.
     """
     if not isinstance(articles, list) or not articles:
         raise CrossArticleRevisionError("at least one new article is required")
@@ -104,10 +106,15 @@ def run_cross_article_revision(
             "status": "CANDIDATE",
         })
 
+    def policy_with_assessments(previous, new_evidence, provenance):
+        return revision_policy(
+            previous, new_evidence, provenance, copy.deepcopy(assessments)
+        )
+
     revision = revise_claim(
         previous=previous_claim,
         new_evidence=evidence,
-        policy=revision_policy,
+        policy=policy_with_assessments,
         policy_id=policy_id,
         policy_version=policy_version,
     )

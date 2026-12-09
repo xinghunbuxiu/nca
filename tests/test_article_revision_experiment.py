@@ -29,7 +29,8 @@ class CrossArticleRevisionTests(unittest.TestCase):
         return {"relation": "COUNTERS",
                 "rationale": "The cited excerpt reports a counterexample."}
 
-    def policy(self, previous, evidence, provenance):
+    def policy(self, previous, evidence, provenance, assessments):
+        self.last_policy_assessments = assessments
         return {"action": "REFINE",
                 "proposition": "部分样本可能不满足条件甲",
                 "rationale": "A source-bound counterexample narrows the claim.",
@@ -54,6 +55,12 @@ class CrossArticleRevisionTests(unittest.TestCase):
                          hashlib.sha256(self.text.encode()).hexdigest())
         self.assertFalse(result["truth_verified"])
 
+    def test_revision_policy_receives_candidate_relation_assessments(self):
+        result = self.run_experiment()
+        self.assertEqual(self.last_policy_assessments[0]["relation"], "COUNTERS")
+        self.assertEqual(self.last_policy_assessments[0]["status"], "CANDIDATE")
+        self.assertEqual(result["revision"]["action"], "REFINE")
+
     def test_same_provenance_root_is_not_independent_confirmation(self):
         rows = [self.article("source-b", "e-b"),
                 self.article("source-c", "e-c", root="source-b", derived=["e-b"])]
@@ -76,7 +83,7 @@ class CrossArticleRevisionTests(unittest.TestCase):
     def test_unresolved_evidence_can_suspend_claim(self):
         def unresolved(claim, evidence):
             return {"relation": "UNRESOLVED", "rationale": "Evidence is ambiguous."}
-        def suspend(previous, evidence, provenance):
+        def suspend(previous, evidence, provenance, assessments):
             return {"action": "SUSPEND", "proposition": previous["proposition"],
                     "rationale": "The new evidence is unresolved.",
                     "evidence_refs": [evidence[0]["evidence_id"]]}
