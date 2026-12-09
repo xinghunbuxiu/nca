@@ -51,6 +51,42 @@ def create_initial_claim(*, claim_id: str, proposition: str,
     return {**body, "revision_digest": _digest(body)}
 
 
+def _validate_revision_evidence(items: list[dict]) -> list[dict]:
+    if not isinstance(items, list) or not items:
+        raise ClaimRevisionError("new evidence must be a non-empty list")
+    lineage = []
+    allowed = {"evidence_id", "provenance_root", "derived_from",
+               "source_id", "source_text", "source_sha256",
+               "excerpt_start", "excerpt_end", "excerpt"}
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or not set(item).issubset(allowed):
+            raise ClaimRevisionError(f"evidence[{index}] has invalid fields")
+        required = {"evidence_id", "provenance_root", "derived_from"}
+        if not required.issubset(item):
+            raise ClaimRevisionError(f"evidence[{index}] is missing provenance fields")
+        source_fields = {"source_id", "source_text", "source_sha256",
+                         "excerpt_start", "excerpt_end", "excerpt"}
+        present = source_fields.intersection(item)
+        if present and present != source_fields:
+            raise ClaimRevisionError(f"evidence[{index}] source binding is incomplete")
+        if present:
+            _text(item["source_id"], f"evidence[{index}].source_id", 500)
+            source_text = _text(item["source_text"], f"evidence[{index}].source_text", 2000000)
+            excerpt = _text(item["excerpt"], f"evidence[{index}].excerpt", 100000)
+            start, end = item["excerpt_start"], item["excerpt_end"]
+            if type(start) is not int or type(end) is not int or start < 0 or end <= start or end > len(source_text):
+                raise ClaimRevisionError(f"evidence[{index}] has invalid source offsets")
+            if source_text[start:end] != excerpt:
+                raise ClaimRevisionError(f"evidence[{index}] excerpt does not match source text")
+            digest = hashlib.sha256(source_text.encode("utf-8")).hexdigest()
+            if item["source_sha256"] != digest:
+                raise ClaimRevisionError(f"evidence[{index}] source digest mismatch")
+            if item["provenance_root"] != item["source_id"]:
+                raise ClaimRevisionError(f"evidence[{index}] provenance root must identify its source")
+        lineage.append({key: item[key] for key in required})
+    return lineage
+
+
 def revise_claim(*, previous: dict, new_evidence: list[dict],
                  policy: Callable[[dict, list, dict], dict],
                  policy_id: str, policy_version: str) -> dict:
@@ -83,15 +119,14 @@ def revise_claim(*, previous: dict, new_evidence: list[dict],
         raise ClaimRevisionError("unsupported previous status")
     if previous["status"] == "RETRACTED":
         raise ClaimRevisionError("retracted claims cannot be revised; create a new claim")
-    if not isinstance(new_evidence, list) or not new_evidence:
-        raise ClaimRevisionError("new evidence must be a non-empty list")
+    lineage = _validate_revision_evidence(new_evidence)
     if not callable(policy):
         raise ClaimRevisionError("an explicit revision policy is required")
     _text(policy_id, "policy_id", 200)
     _text(policy_version, "policy_version", 100)
 
-    provenance = group_evidence_provenance(new_evidence)
-    evidence_ids = [row["evidence_id"] for row in new_evidence]
+    provenance = group_evidence_provenance(lineage)
+    evidence_ids = [row["evidence_id"] for row in lineage]
     raw = policy(copy.deepcopy(previous), copy.deepcopy(new_evidence),
                  copy.deepcopy(provenance))
     if not isinstance(raw, dict) or set(raw) != {

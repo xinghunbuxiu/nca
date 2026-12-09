@@ -99,6 +99,55 @@ class ClaimRevisionTests(unittest.TestCase):
         self.assertFalse(result["provenance"]["distinct_groups_are_proven_independent"])
         self.assertEqual(result["provenance"]["declared_group_count"], 1)
 
+    def test_source_bound_evidence_validates_exact_excerpt_and_digest(self):
+        import hashlib
+        source = "第一段。新证据指出原结论存在例外。"
+        start = source.index("新证据")
+        evidence = [{
+            "evidence_id": "bound-1", "provenance_root": "source:article-2",
+            "derived_from": [], "source_id": "source:article-2",
+            "source_text": source,
+            "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "excerpt_start": start, "excerpt_end": len(source),
+            "excerpt": source[start:],
+        }]
+        seen = {}
+        def policy(previous, rows, provenance):
+            seen["excerpt"] = rows[0]["excerpt"]
+            return {"action": "SUSPEND", "proposition": previous["proposition"],
+                    "rationale": "The new source introduces an unresolved exception.",
+                    "evidence_refs": ["bound-1"]}
+        result = revise_claim(previous=self.initial, new_evidence=evidence,
+                              policy=policy, policy_id="test", policy_version="1")
+        self.assertEqual(seen["excerpt"], "新证据指出原结论存在例外。")
+        self.assertEqual(result["status"], "UNCERTAIN")
+
+    def test_source_bound_evidence_rejects_tampered_excerpt(self):
+        import hashlib
+        source = "source text"
+        evidence = [{
+            "evidence_id": "bound-1", "provenance_root": "source:1",
+            "derived_from": [], "source_id": "source:1",
+            "source_text": source,
+            "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+            "excerpt_start": 0, "excerpt_end": 6, "excerpt": "forged",
+        }]
+        with self.assertRaisesRegex(ClaimRevisionError, "does not match source text"):
+            revise_claim(previous=self.initial, new_evidence=evidence,
+                         policy=maintain_policy, policy_id="test", policy_version="1")
+
+    def test_source_bound_evidence_rejects_digest_mismatch(self):
+        source = "source text"
+        evidence = [{
+            "evidence_id": "bound-1", "provenance_root": "source:1",
+            "derived_from": [], "source_id": "source:1",
+            "source_text": source, "source_sha256": "0" * 64,
+            "excerpt_start": 0, "excerpt_end": 6, "excerpt": "source",
+        }]
+        with self.assertRaisesRegex(ClaimRevisionError, "source digest mismatch"):
+            revise_claim(previous=self.initial, new_evidence=evidence,
+                         policy=maintain_policy, policy_id="test", policy_version="1")
+
 
 if __name__ == "__main__":
     unittest.main()
