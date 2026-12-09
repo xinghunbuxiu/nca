@@ -372,3 +372,11 @@
 - Validates unique claim/node/link IDs, exact claim-frame shape, in-range evidence, supported argument roles and attribution, and directed links whose endpoints have argument nodes.
 - Validation returns a normalized copy and never mutates the submitted record.
 - This validates record integrity and provenance references, not semantic correctness or reviewer independence. The independent-review admission gate remains a separate step.
+
+
+## Pre-adjudication article annotation agreement (2026-12-09)
+
+- Added exact-evidence-span alignment for two independent annotation records; annotator-local IDs are not used for alignment.
+- Reports claim-span P/R/F1, exact ClaimFrame agreement, per-field agreement, argument-role set P/R/F1, attribution agreement, and directed argument-link P/R/F1.
+- Near-overlapping spans are intentionally counted as segmentation disagreement; no fuzzy matching hides annotation differences.
+- Undefined denominators remain null. The report is explicitly agreement-only and is not truth, semantic quality, or a replacement for adjudication.
