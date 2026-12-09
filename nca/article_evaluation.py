@@ -591,11 +591,16 @@ def score_reviewed_article_benchmark(
         raise ArticleEvaluationError("adjudication record reference is invalid")
     if not isinstance(adjudication["record_id"], str) or not adjudication["record_id"].strip():
         raise ArticleEvaluationError("adjudication record ID is required")
+    if adjudication["record_id"] in annotation_records:
+        raise ArticleEvaluationError("adjudication record must be distinct from annotation records")
     digest = adjudication["sha256"]
     if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
         raise ArticleEvaluationError("adjudication record SHA-256 is invalid")
     reviewed = review["reviewed_case_ids"]
-    if not isinstance(reviewed, list) or len(set(reviewed)) != len(reviewed) or set(reviewed) != set(case_ids):
+    if (not isinstance(reviewed, list)
+        or any(not isinstance(value, str) or not value.strip() for value in reviewed)
+        or len(set(reviewed)) != len(reviewed)
+        or set(reviewed) != set(case_ids)):
         raise ArticleEvaluationError("every benchmark case must have an adjudication record")
     result = score_article_interpretation(cases, predictions)
     result["annotation_status"] = "ADJUDICATED"
