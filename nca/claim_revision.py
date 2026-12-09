@@ -81,8 +81,7 @@ def _validate_revision_evidence(items: list[dict]) -> list[dict]:
             digest = hashlib.sha256(source_text.encode("utf-8")).hexdigest()
             if item["source_sha256"] != digest:
                 raise ClaimRevisionError(f"evidence[{index}] source digest mismatch")
-            if item["provenance_root"] != item["source_id"]:
-                raise ClaimRevisionError(f"evidence[{index}] provenance root must identify its source")
+            _text(item["provenance_root"], f"evidence[{index}].provenance_root", 500)
         lineage.append({key: item[key] for key in required})
     return lineage
 

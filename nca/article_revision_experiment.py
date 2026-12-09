@@ -40,8 +40,8 @@ def _validate_article(article: dict, index: int) -> dict:
         raise CrossArticleRevisionError(f"article[{index}] has invalid excerpt offsets")
     if text[start:end] != article["excerpt"]:
         raise CrossArticleRevisionError(f"article[{index}] excerpt does not match source")
-    if article["provenance_root"] != article["source_id"]:
-        raise CrossArticleRevisionError(f"article[{index}] provenance root must match source")
+    if not isinstance(article["provenance_root"], str) or not article["provenance_root"].strip():
+        raise CrossArticleRevisionError(f"article[{index}].provenance_root must be non-empty")
     if not isinstance(article["derived_from"], list) or any(
         not isinstance(item, str) or not item.strip() for item in article["derived_from"]
     ):
