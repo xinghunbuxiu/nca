@@ -61,6 +61,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_learning_gap_diagnosis.py" -v
       - name: Run NCA controlled learning gap diagnosis experiment
         run: python -m experiments.AUTONOMOUS_LEARNING_DECISION_01.run_gap_diagnosis
+      - name: Run NCA learning question generation tests
+        run: python -m unittest discover -s tests -p "test_learning_question_generation.py" -v
+      - name: Run NCA controlled learning question generation experiment
+        run: python -m experiments.AUTONOMOUS_LEARNING_DECISION_01.run_question_generation
       - name: Run NCA learning persistence and recovery tests
         run: python -m unittest discover -s tests -p "test_learning_persistence.py" -v
       - name: Run NCA evidence provenance grouping tests
