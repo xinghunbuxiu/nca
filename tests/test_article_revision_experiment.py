@@ -31,6 +31,10 @@ class CrossArticleRevisionTests(unittest.TestCase):
 
     def policy(self, previous, evidence, provenance, assessments):
         self.last_policy_assessments = assessments
+        if all(item["relation"] == "SUPPORTS" for item in assessments):
+            return {"action": "MAINTAIN", "proposition": previous["proposition"],
+                    "rationale": "New evidence is consistent with the current claim.",
+                    "evidence_refs": [evidence[0]["evidence_id"]]}
         return {"action": "REFINE",
                 "proposition": "部分样本可能不满足条件甲",
                 "rationale": "A source-bound counterexample narrows the claim.",
@@ -54,6 +58,13 @@ class CrossArticleRevisionTests(unittest.TestCase):
         self.assertEqual(result["source_manifest"][0]["source_sha256"],
                          hashlib.sha256(self.text.encode()).hexdigest())
         self.assertFalse(result["truth_verified"])
+
+    def test_supporting_evidence_maintains_claim(self):
+        def supports(claim, evidence):
+            return {"relation": "SUPPORTS", "rationale": "The excerpt is consistent."}
+        result = self.run_experiment(assessor=supports)
+        self.assertEqual(result["revision"]["action"], "MAINTAIN")
+        self.assertEqual(result["revision"]["proposition"], self.claim["proposition"])
 
     def test_revision_policy_receives_candidate_relation_assessments(self):
         result = self.run_experiment()
