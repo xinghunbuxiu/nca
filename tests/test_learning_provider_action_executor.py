@@ -1,4 +1,5 @@
 import tempfile
+from dataclasses import replace
 import unittest
 from pathlib import Path
 
@@ -52,11 +53,13 @@ class ProviderActionExecutorTests(unittest.TestCase):
             created_at="2026-12-10T10:00:00Z",
         )
 
-    def build_executor(self, status="SUCCEEDED"):
+    def build_executor(self, status="SUCCEEDED", request=None,
+                       available_permissions=("learning.search",),
+                       artifact_types=("source_document",)):
         def build_request(option, questions, archive):
             self.assertEqual(option.action_id, self.option.action_id)
             self.assertEqual(questions, self.questions)
-            return self.request
+            return self.request if request is None else request
 
         def invoke(request):
             usage = () if status == "UNKNOWN" else (
@@ -77,7 +80,7 @@ class ProviderActionExecutorTests(unittest.TestCase):
             self.assertEqual(archive.get_object(receipt.response_archive_digest),
                              b'{"items":[{"text":"raw result"}]}')
             return ProviderLearningArtifacts(
-                artifact_types=("source_document",),
+                artifact_types=artifact_types,
                 evidence_candidates=({
                     "evidence_id": "evidence-water-cycle-1",
                     "criterion_id": "criterion-water-cycle",
@@ -87,7 +90,7 @@ class ProviderActionExecutorTests(unittest.TestCase):
             )
 
         return build_budgeted_provider_action_executor(
-            capabilities=self.capabilities, available_permissions=("learning.search",),
+            capabilities=self.capabilities, available_permissions=available_permissions,
             invoke=invoke, build_request=build_request, extract_artifacts=extract,
             project_controller_cost=lambda option, receipt: 3,
             archive=self.archive, event_writer=self.writer, budget=self.budget,
@@ -114,6 +117,20 @@ class ProviderActionExecutorTests(unittest.TestCase):
         with self.assertRaises(ProviderOutcomeUnknown):
             self.build_executor("UNKNOWN")(self.option, self.questions)
         self.assertEqual(self.budget.projection.reservations[0].state, "UNKNOWN")
+
+    def test_provider_permission_must_be_declared_by_selected_action(self):
+        request = replace(self.request, required_permission="learning.admin")
+        executor = self.build_executor(
+            request=request,
+            available_permissions=("learning.search", "learning.admin"),
+        )
+        with self.assertRaisesRegex(ValueError, "not declared by the selected learning action"):
+            executor(self.option, self.questions)
+
+    def test_provider_artifact_types_must_be_declared_by_selected_action(self):
+        executor = self.build_executor(artifact_types=("source_document", "unlisted_artifact"))
+        with self.assertRaisesRegex(ValueError, "not declared by the selected learning action"):
+            executor(self.option, self.questions)
 
     def test_controller_cost_is_separate_from_provider_usage(self):
         result = self.build_executor()(self.option, self.questions)
