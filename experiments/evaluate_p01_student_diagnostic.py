@@ -79,7 +79,7 @@ def main() -> None:
     result = run()
     target = ROOT / "experiments/results/zh_pinyin_p01_student_diagnostic.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\\n",
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                       encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
