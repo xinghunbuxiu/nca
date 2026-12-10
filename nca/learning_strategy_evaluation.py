@@ -6,7 +6,8 @@ causality, mutate the active policy, or promote a strategy automatically.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import fmean, isfinite
+from math import isfinite
+from statistics import fmean
 from typing import Iterable
 
 RECOMMENDATIONS = {
