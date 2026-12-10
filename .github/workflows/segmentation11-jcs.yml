@@ -79,6 +79,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_learning_cost_ledger.py" -v
       - name: Run NCA integrated learning decision cycle tests
         run: python -m unittest discover -s tests -p "test_learning_decision_cycle.py" -v
+      - name: Run NCA decision-cycle persistence and replay tests
+        run: python -m unittest discover -s tests -p "test_learning_decision_persistence.py" -v
       - name: Run NCA learning evidence review tests
         run: python -m unittest discover -s tests -p "test_learning_evidence_review.py" -v
       - name: Run NCA paired learning strategy evaluation tests
