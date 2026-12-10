@@ -11,8 +11,8 @@ class P01StudentDiagnosticTests(unittest.TestCase):
             root = Path(directory)
             handout = root / "handout.md"
             assignment = root / "assignment.md"
-            handout.write_text("# 学生教材\\na、o、e 是拼音符号。\\n", encoding="utf-8")
-            assignment.write_text("# 学生作业\\n请辨认 a、o、e。\\n", encoding="utf-8")
+            handout.write_text("# 学生教材\na、o、e 是拼音符号。\n", encoding="utf-8")
+            assignment.write_text("# 学生作业\n请辨认 a、o、e。\n", encoding="utf-8")
 
             result = run(handout, assignment)
 
@@ -33,8 +33,8 @@ class P01StudentDiagnosticTests(unittest.TestCase):
             root = Path(directory)
             handout = root / "handout.md"
             assignment = root / "assignment.md"
-            handout.write_text("a属于单韵母。\\n", encoding="utf-8")
-            assignment.write_text("请回答问题。\\n", encoding="utf-8")
+            handout.write_text("a属于单韵母。\n", encoding="utf-8")
+            assignment.write_text("请回答问题。\n", encoding="utf-8")
 
             result = run(handout, assignment)
 
