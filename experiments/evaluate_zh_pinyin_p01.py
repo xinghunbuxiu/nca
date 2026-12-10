@@ -1,0 +1,107 @@
+"""Evaluate the no-model P01 written-symbol association baseline.
+
+This is a narrow supervised recall test. Teacher-labelled examples are passed
+to fit; held-out labels are used only by the evaluator. No audio is present,
+so pronunciation and auditory discrimination are out of scope.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from nca.token_association_learning import (
+    LabeledToken, TokenAssociationLearner, evaluate,
+)
+
+
+def run() -> dict:
+    training = tuple(
+        LabeledToken(f"train-{token}-{index}", token, label)
+        for token, label in (
+            ("a", "single_final"), ("o", "single_final"),
+            ("e", "single_final"), ("b", "not_single_final"),
+            ("i", "not_single_final"), ("u", "not_single_final"),
+        )
+        for index in (1, 2)
+    )
+    heldout = tuple(
+        LabeledToken(f"heldout-{token}-context-{index}", token, label)
+        for token, label in (
+            ("a", "single_final"), ("o", "single_final"),
+            ("e", "single_final"), ("b", "not_single_final"),
+            ("i", "not_single_final"), ("u", "not_single_final"),
+            ("ü", "not_single_final"),
+        )
+        for index in (1, 2)
+    )
+    train_ids = {row.evidence_id for row in training}
+    heldout_ids = {row.evidence_id for row in heldout}
+    if train_ids & heldout_ids:
+        raise RuntimeError("training/held-out evidence ID leakage")
+
+    learner = TokenAssociationLearner(min_support=2, min_purity=1.0)
+    associations = learner.fit(training)
+    report = evaluate(learner, heldout)
+    passed = (
+        len(training) == 12
+        and len(heldout) == 14
+        and len(associations) == 6
+        and report["covered"] == 12
+        and report["correct"] == 12
+        and report["results"][-2]["status"] == "UNKNOWN"
+        and report["results"][-1]["status"] == "UNKNOWN"
+    )
+    return {
+        "experiment": "ZH-PY-P01-TOKEN-ASSOCIATION-BASELINE",
+        "mode": "NO_FOUNDATION_MODEL",
+        "training_examples": len(training),
+        "heldout_examples": len(heldout),
+        "training_evidence_ids_disjoint_from_heldout": not bool(train_ids & heldout_ids),
+        "learned_associations": [
+            {
+                "token": item.token,
+                "label": item.label,
+                "support": item.support,
+                "alternatives": list(item.alternatives),
+            }
+            for item in associations
+        ],
+        "heldout": report,
+        "assertions": {
+            "six_seen_tokens_learned": len(associations) == 6,
+            "seen_tokens_recalled_in_heldout": report["correct"] == 12,
+            "heldout_unknown_tokens_rejected": (
+                report["results"][-2]["status"] == "UNKNOWN"
+                and report["results"][-1]["status"] == "UNKNOWN"
+            ),
+            "training_and_heldout_ids_disjoint": not bool(train_ids & heldout_ids),
+        },
+        "interpretation_boundary": {
+            "proven": [
+                "teacher-labelled exact-token/category associations can be stored",
+                "the learner can recall seen tokens on held-out evidence records",
+                "unknown tokens are rejected rather than force-classified",
+            ],
+            "not_proven": [
+                "independent discovery of pinyin rules",
+                "understanding of vowel articulation or phonetic values",
+                "pronunciation or auditory discrimination",
+                "recognition from arbitrary sentence text or handwriting",
+                "general Chinese comprehension",
+            ],
+        },
+    } | {"passed": passed}
+
+
+def main() -> None:
+    result = run()
+    output = Path("experiments/results/zh_pinyin_p01_association_baseline.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    if not result["passed"]:
+        raise SystemExit("P01 association baseline failed")
+
+
+if __name__ == "__main__":
+    main()
