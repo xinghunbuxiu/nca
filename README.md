@@ -6,15 +6,15 @@ The design has **one central cognitive core**. Memory stores, retrieval indexes,
 
 ## Research status
 
-**Current research baseline: NCA-2.0x/2.0y bounded symbolic cognition, with NCA-2.0z evidence-lifecycle support under validation.**
+**Active direction: NCA-3.0 teacher-led learning and gradual cognitive development.** The current priority is to develop NCA as a student: teacher-supplied material and objectives, independent attempts, teacher review, correction, and unseen transfer exercises. Open-ended search and model consultation are deferred until the guided learning stages demonstrate reliable transfer.
 
-- **NCA-2.0x:** integrates a narrow Chinese fact parser, sourced fact memory, two explicit inference rules, counter-evidence, CONFLICT/UNKNOWN, and snapshot/restore. It is a bounded symbolic loop, not general language understanding.
-- **NCA-2.0y:** tests two-hop composition over held-out synthetic entity names and preservation of proof provenance. It is not broad natural-language generalization.
-- **NCA-2.0z:** prototypes append-only evidence history, scoped retraction, explicit correction, active-evidence projection, and signed-ledger adapters. These are evidence-integrity capabilities; they are not themselves cognitive learning. The lifecycle prototype is not yet integrated into the production `CognitiveCycle`.
-- **Numeric concept discovery:** remains a separate research track. Geometry-only and multi-view diagnostics have shown substantial false-split and missed-mixture limitations; they are not semantic understanding and are not merged into the symbolic fact learner.
-- **Current next step:** a design-only review of how evidence lifecycle semantics could be integrated into the cognitive cycle. No integration implementation or large-scale training is claimed.
+- **Teacher–student learning contract:** [NCA 师生式学习模型 01](docs/NCA_TEACHER_STUDENT_LEARNING_01.zh-CN.md).
+- **Teaching record implementation:** `nca/teaching.py` stores lessons, teacher-authored assignments, immutable student submissions, item-level teacher reviews, and revisions linked to reviewed attempts. It does not generate semantic answers, grade automatically, or claim mastery.
+- **Lexicon baseline:** `nca/lexical_learning.py` can load and query a 54-entry bilingual starter seed. This is a lookup/index baseline, not a full dictionary, language course, or autonomous language learner.
+- **Article and evidence research:** existing claim-frame, evidence, adjudication, and uncertainty modules remain bounded research components. They must not be treated as prerequisites for a beginner learner or as proof of natural-language understanding.
+- **Historical NCA-2.x tracks:** bounded symbolic cognition, numeric concept discovery, and evidence-lifecycle experiments remain in the repository as separate research history. Their test results do not establish broad language learning.
 
-The project remains CPU-first and offline for core experiments, with one central cognitive authority. Synthetic tests establish bounded implementation behavior only. Every result must state its data scope, coverage, errors, and limitations. Historical failures and negative results remain archived rather than overwritten.
+The project remains CPU-first for core experiments. Every capability claim must state its data scope, actual execution status, coverage, errors, and limitations. Historical failures and negative results remain archived rather than overwritten.
 
 ## Principles
 
