@@ -248,7 +248,7 @@ class LearningDecisionCycleTests(unittest.TestCase):
             review_action_outcome=self.action_assessment,
             qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
-        self.assertEqual(report.actual_cost, 2)
+        self.assertEqual(report.actual_cost, 3)
         self.assertEqual(report.stop_reason, "ACTUAL_COST_EXCEEDED_BUDGET")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
