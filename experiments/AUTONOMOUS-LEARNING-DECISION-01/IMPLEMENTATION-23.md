@@ -26,3 +26,33 @@ Read methods validate the digest and return newly decoded objects. Mutating a re
 This is a deterministic snapshot and session-creation persistence primitive, not a security signature, actor authentication mechanism, or resume engine. It does not yet validate the domain semantics of every nested criterion/action object. That validation remains with the existing domain constructors and decision-cycle boundary.
 
 Existing stage events are not yet required to reference the snapshot digest, and the existing recovery classifier has not yet been changed to require a session-creation event. Those are the next integration steps. No cross-process continuation is claimed.
+
+
+# IMPLEMENTATION-24 — Bind decision-stage events to immutable session inputs
+
+## Status
+
+- IMPLEMENTED: a stage-event writer requires an existing, valid `DECISION_SESSION_CREATED` record.
+- IMPLEMENTED: session creation must precede all stage events in the global ledger.
+- IMPLEMENTED: every `LEARNING_DECISION_STAGE` payload includes the immutable session `input_digest`.
+- IMPLEMENTED: recovery requires exactly one valid session snapshot and verifies every stage event digest against it.
+- IMPLEMENTED: recovery rejects stage events that predate session creation, digest mismatches, malformed payload schemas, sequence gaps, unknown event types, and invalid action transition order.
+- TESTS ADDED: snapshot prerequisite, digest binding, interrupted action classification, observed action review-pending classification, writer reopen refusal, digest mismatch, sequence gaps, unknown event types, and invalid transition order.
+- NOT IMPLEMENTED: full stage result payloads, artifact archive restoration, review-result reconstruction, or cycle continuation after restart.
+- REAL-BACKEND-VERIFIED: no production search/LLM provider is connected.
+
+## Invariants
+
+A decision session has one immutable creation event. Its canonical snapshot digest covers task identity, task inputs, and pinned component/policy versions. The stage writer loads that snapshot before accepting events. The digest is copied into each stage event and checked during recovery.
+
+The session creation event must occur earlier in the append-only ledger than every stage event for that session. This prevents a later snapshot from being attached retroactively to an earlier event stream.
+
+The global event ledger hash chain remains the integrity mechanism for stored event bytes. The session digest provides task-input binding; it is not an actor signature, proof of evaluator correctness, or distributed transaction.
+
+## Compatibility boundary
+
+Existing write-ahead event streams created without a session snapshot are not silently adopted. The writer and recovery inspector fail closed. Existing completed report persistence remains a separate report record and is not converted into a resumable session.
+
+## Remaining work
+
+The event payload still contains the legacy `details` summary. The next change must replace lossy stage summaries with typed, versioned stage-result payloads and durable artifact references. Until that is complete, recovery only classifies interruption states; it does not reconstruct observations or reviews and does not resume execution.
