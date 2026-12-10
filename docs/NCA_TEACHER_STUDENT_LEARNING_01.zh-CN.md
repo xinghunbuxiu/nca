@@ -1,87 +1,87 @@
-# NCA Teacher–Student Learning Model 01
+# NCA 师生式学习模型 01
 
-## Decision
+## 核心决定
 
-NCA is trained as a student under a teacher-led curriculum before it is expected to conduct open-ended research. The teacher supplies the learning material, lesson objective, exercises, and corrective feedback. NCA studies, attempts the exercises, receives feedback, revises its understanding, and is tested on unseen examples.
+NCA 在承担开放式研究任务之前，先作为学生接受教师引导的课程训练。教师提供教材、当前学习目标、练习和纠正反馈；NCA 阅读学习、独立尝试、提交作业、接受批改、修正理解，再通过未见过的例子接受迁移测试。
 
-This is a staged learning policy, not a claim that NCA currently understands natural language.
+这是分阶段学习方法，不代表 NCA 目前已经具备自然语言理解能力。
 
-## Roles
+## 角色
 
-- **Teacher:** selects and supplies material, defines the current learning objective, prepares exercises, reviews submissions, explains errors, and decides what to teach next.
-- **Student (NCA):** processes the supplied material, records its own attempt, answers without copying the exercise answer, uses feedback to revise, and completes transfer exercises.
-- **Material:** the knowledge being taught. It must remain separate from the reusable learning procedure.
-- **Learning procedure:** the reusable sequence of study, attempt, feedback, revision, and assessment. It must not contain domain facts or prewritten answers.
+- **教师：** 选择并提供材料，定义当前学习目标，准备练习，检查作业，解释错误，并决定下一步教学内容。
+- **学生（NCA）：** 处理教师提供的材料，记录自己的理解，独立回答，利用反馈修正理解，并完成迁移练习。
+- **教材：** 本次教学要学习的知识，必须与可复用的学习方法分离。
+- **学习方法：** 可复用的学习、尝试、反馈、修正和评估过程，不得包含领域事实或预写答案。
 
-The teacher may be a human or an explicitly declared external model. A model-generated answer is not silently treated as a verified fact.
+教师可以由人或明确声明的外部模型担任。模型生成的答案不能自动视为已验证事实。
 
-## Teaching progression
+## 教学阶段
 
-1. **Symbols and sound notation:** recognize written symbols and their notation. Actual pronunciation learning requires audio input/output and cannot be claimed from text-only tests.
-2. **Words:** connect a written form to one or more meanings, with ambiguity retained where the material gives multiple senses.
-3. **Word combinations:** learn how component words combine and where the combined meaning differs from a literal sum.
-4. **Sentences:** understand who/what, action or relation, objects, negation, time, and conditions as expressed by the sentence.
-5. **Paragraphs:** connect sentences, references, sequence, contrast, and cause.
-6. **Articles:** identify topic, main claims, supporting explanations, scope, and what the text does not establish.
-7. **Guided independent learning:** NCA proposes a learning question or next exercise, but the teacher still selects and reviews the path.
-8. **Open learning:** only after repeated transfer success may NCA use search engines and model consultation under explicit source and review rules.
+1. **符号与语音记号：** 认识书写符号及其记音方式。真正的发音学习需要音频输入/输出，不能仅凭文本测试宣称已经掌握发音。
+2. **词语：** 建立书写形式与一个或多个含义之间的联系；教材中存在多义时必须保留歧义。
+3. **词语组合：** 学习词语如何组合，以及组合后的含义何时不同于字面相加。
+4. **句子：** 理解句子表达的主体、动作或关系、对象、否定、时间和条件。
+5. **段落：** 理解句子之间的衔接、指代、顺序、对比和因果。
+6. **文章：** 识别主题、主要主张、支持性解释、适用范围，以及文章没有证明的内容。
+7. **引导式自主学习：** NCA 开始提出学习问题或下一项练习，但教师仍负责选择和检查学习路径。
+8. **开放式学习：** 只有在多次迁移测试表现稳定后，才逐步允许 NCA 使用搜索引擎和大模型，并接受明确的来源审查。
 
-Progression is based on demonstrated capability, not a fixed number of lessons or a single score. A student may revisit an earlier stage.
+阶段晋级以实际展示的能力为依据，不以固定课时或单次分数决定。学生可以返回较早阶段补课。
 
-## Per-lesson cycle
+## 单课教学闭环
 
-1. Teacher supplies material and a bounded objective.
-2. NCA studies the material and records what it believes it has learned.
-3. Teacher supplies exercises that test recall, distinction, contextual use, and transfer as appropriate to the current stage.
-4. NCA submits answers independently.
-5. Teacher reviews each answer, distinguishes correct, incomplete, incorrect, and not-yet-assessable work, and explains why.
-6. NCA revises the relevant understanding and submits corrections.
-7. Teacher gives a delayed or unseen transfer exercise.
-8. The result and the teacher's reasoning are retained as learning history. Failed attempts are not overwritten.
+1. 教师提供教材和边界明确的学习目标。
+2. NCA 学习教材，并记录自己认为学到了什么。
+3. 教师提供练习，根据当前阶段检查记忆、辨析、上下文使用和迁移能力。
+4. NCA 独立完成并提交答案。
+5. 教师逐题批改，区分正确、不完整、错误和暂时无法评估，并解释原因。
+6. NCA 修正相关理解并提交订正。
+7. 教师提供延迟测试或未见过的迁移练习。
+8. 保存学习结果和教师判断过程。失败尝试不得被覆盖。
 
-A passing result on memorized examples is insufficient. The teacher should vary surface wording and context to test whether the learned relationship transfers.
+只会复述背过的例子不能算通过。教师应改变表面措辞和上下文，检查所学关系能否迁移。
 
-## Assessment discipline
+## 评估纪律
 
-- Do not require advanced uncertainty, hypothesis, or evidence-audit behavior from a beginner.
-- Do not label every unspecified field as an error. An omission matters only relative to the lesson objective and the teacher's assessment.
-- Distinguish exposure, recall, comprehension, contextual use, and transfer; do not collapse them into one mastery flag.
-- Do not let the learner grade its own answer as correct without an independent review criterion.
-- Preserve the original answer, teacher feedback, corrected answer, and later transfer result.
-- An answer supplied by the teacher is teaching feedback, not independent evidence that the domain claim is true.
-- Do not use search or an LLM as a crutch in the beginner stages. The teacher supplies the curriculum.
+- 不得要求初学者一开始就具备高阶的不确定性分析、假设构造或证据审查能力。
+- 不得把每个未填写字段都判定为错误。只有相对于当前教学目标确实重要的遗漏，才需要指出。
+- 区分接触、回忆、理解、上下文使用和迁移，不得将它们压缩成一个笼统的掌握标记。
+- 不允许学生仅凭自我判断就认定答案正确，必须有独立的检查标准。
+- 保存原始答案、教师反馈、订正答案和后续迁移测试结果。
+- 教师提供的答案属于教学反馈，不是证明领域事实的独立证据。
+- 初学阶段不依赖搜索引擎或大模型替学生解决问题；课程材料由教师提供。
 
-## Current material audit
+## 当前教材审查
 
-The existing `data/lexicon/starter_zh_en.json` is a 54-entry bilingual starter seed, not a Chinese or English dictionary. It supports basic lookup and component-to-word indexing only.
+现有 `data/lexicon/starter_zh_en.json` 是一个包含 54 条词条的中英双语入门样本，不是完整的中文字典或英文字典。它目前只支持基础查词和汉字组成词语的索引。
 
-It is not yet a suitable first literacy curriculum because:
-- entries do not provide Pinyin or pronunciation media;
-- entries do not provide example sentences or contextual contrasts;
-- some entries have multiple senses but the data does not model sense-level distinctions;
-- the English entry `bird` has a Chinese translation `鸟`, but the corresponding Chinese entry is absent.
+它还不适合作为完整的语言启蒙课程，原因包括：
+- 词条没有提供拼音或发音媒体；
+- 没有例句和上下文辨析；
+- 部分词条存在多个含义，但数据没有按词义建模；
+- 英文词条 `bird` 的中文翻译是 `鸟`，但缺少对应的中文词条。
 
-Therefore the current lexicon must not be presented as a completed language course. It can remain a small vocabulary fixture while a properly structured teacher-supplied curriculum is prepared.
+因此不能把现有词表称为已经完成的语言课程。它可以继续作为小规模词汇测试样本，同时另行准备结构完整的教师课程材料。
 
-## First implementation boundary
+## 第一版实现边界
 
-The first teaching implementation should support one bounded lesson end to end:
-- teacher-supplied material and objective;
-- teacher-authored exercise prompts;
-- an immutable student submission;
-- teacher-authored item-level feedback and correction guidance;
-- a revised submission linked to the original;
-- an unseen transfer exercise and recorded result.
+第一版教学实现只支持一节边界明确的课程完整走通：
+- 教师提供教材和学习目标；
+- 教师编写练习题目；
+- 保存不可覆盖的学生原始作业；
+- 教师逐题提供反馈和订正指导；
+- 保存与原始作业关联的订正提交；
+- 提供未见过的迁移练习，并单独记录测试结果。
 
-It should not implement autonomous grading, open-ended semantic interpretation, search, model consultation, or automatic advancement between stages. Those are later capabilities and require separate experiments.
+第一版不实现自动评分、开放式语义理解、联网搜索、大模型咨询或自动晋级。这些属于后续能力，需要单独实验验证。
 
-## Acceptance criteria
+## 验收标准
 
-A teaching-cycle test is successful only if it demonstrates that:
-1. the lesson material and learning procedure are stored separately;
-2. the learner's original answer is preserved;
-3. teacher feedback is tied to the exact answer and exercise item;
-4. revision does not overwrite the original attempt;
-5. an unseen transfer item can be assessed separately from memorized recall;
-6. the system does not claim semantic understanding or mastery merely because a record was stored.
+只有同时满足以下条件，才算教学闭环测试成功：
 
+1. 教材内容与学习方法分开保存；
+2. 学生原始答案得到保留；
+3. 教师反馈绑定到确切的作业答案和题目；
+4. 订正不会覆盖原始尝试；
+5. 未见过的迁移题可以独立于记忆性测试进行评估；
+6. 不会仅因保存了学习记录，就宣称已经具备语义理解或掌握知识。
