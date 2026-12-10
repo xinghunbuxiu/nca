@@ -132,6 +132,8 @@ class ExternalLearningActionRequest:
             _required(getattr(self, field), field)
         _digest(self.request_digest, "request_digest")
         _digest(self.request_archive_digest, "request_archive_digest")
+        if self.request_digest != self.request_archive_digest:
+            raise LearningProviderProtocolError("request digest must identify the archived exact request bytes")
         _timestamp(self.created_at, "created_at")
         _validate_measures(self.maximum_billable_usage, "maximum_billable_usage")
 
@@ -170,7 +172,13 @@ class ExternalLearningActionReceipt:
         finished = _timestamp(self.finished_at, "finished_at")
         if finished < started:
             raise LearningProviderProtocolError("finished_at precedes started_at")
-        _validate_measures(self.actual_usage, "actual_usage")
+        if self.status == "UNKNOWN":
+            if not isinstance(self.actual_usage, tuple):
+                raise LearningProviderProtocolError("unknown receipt actual_usage must be a tuple")
+            if self.actual_usage:
+                _validate_measures(self.actual_usage, "actual_usage")
+        else:
+            _validate_measures(self.actual_usage, "actual_usage")
         if self.response_archive_digest is not None:
             _digest(self.response_archive_digest, "response_archive_digest")
         if self.status == "SUCCEEDED" and self.response_archive_digest is None:
