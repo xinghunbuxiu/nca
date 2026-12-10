@@ -62,9 +62,31 @@ class ArticleUncertaintyAuditTests(unittest.TestCase):
         self.assertTrue(all(item.origin == "INTERPRETER_DECLARED" for item in result.findings))
         self.assertTrue(all(item.kind == "INTERPRETER_DECLARED_QUESTION" for item in result.findings))
 
-    def test_no_unresolved_questions_means_no_invented_uncertainty(self):
+    def test_unspecified_frame_dimensions_are_reported_without_filling_them(self):
         result = audit_article_uncertainties(
             self.article, self.interpretation(self.frame())
+        )
+        dimensions = {
+            item.dimension for item in result.findings
+            if item.kind == "FRAME_DIMENSION_UNSPECIFIED"
+        }
+        self.assertEqual(dimensions, {
+            "subject", "predicate", "object", "polarity", "modality",
+            "population_scope", "temporal_scope", "relation_kind",
+        })
+        self.assertTrue(all(item.status == "OPEN" for item in result.findings))
+        self.assertTrue(all(item.origin == "STRUCTURAL_AUDIT" for item in result.findings))
+
+    def test_complete_frame_without_unresolved_questions_has_no_findings(self):
+        frame = ClaimFrame(
+            claim_id="claim-1", subject="水", predicate="循环", object="环境系统",
+            polarity="POSITIVE", modality="ASSERTED", conditions=(),
+            population_scope="地球系统", temporal_scope="持续过程",
+            quantitative_qualifiers=(), relation_kind="OTHER",
+            evidence_span_ids=(self.span.span_id,),
+        )
+        result = audit_article_uncertainties(
+            self.article, self.interpretation(frame)
         )
         self.assertEqual(result.findings, ())
 
