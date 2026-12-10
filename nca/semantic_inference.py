@@ -298,6 +298,7 @@ def interpret_article_with_backend(
             concept_ids=(),
             evidence_span_ids=frame.evidence_span_ids,
             semantic_frame=frame,
+            attribution="INTERPRETER_INFERRED",
         )
         for frame in inference.frames
     )
