@@ -1,9 +1,9 @@
 """Auditable uncertainty extraction from a validated article interpretation.
 
 This is a representation audit, not autonomous semantic understanding. It
-surfaces interpreter-declared questions and explicitly unspecified frame
-dimensions; it does not invent meanings, infer facts, or decide which omissions
-matter to a particular task.
+surfaces interpreter-declared questions and the absence of a semantic frame.
+It does not assume that every unspecified frame dimension is relevant, invent
+questions, infer facts, or decide which omissions matter to a task.
 """
 from __future__ import annotations
 
@@ -11,18 +11,6 @@ from dataclasses import asdict, dataclass
 
 from nca.article_interpretation import ArticleInterpretation
 from nca.cognition import Observation
-
-
-_FRAME_DIMENSIONS = (
-    ("subject", "subject"),
-    ("predicate", "predicate"),
-    ("object", "object"),
-    ("polarity", "polarity"),
-    ("modality", "modality"),
-    ("population_scope", "population scope"),
-    ("temporal_scope", "temporal scope"),
-    ("relation_kind", "relation kind"),
-)
 
 
 @dataclass(frozen=True)
@@ -34,7 +22,6 @@ class ArticleUncertaintyFinding:
     evidence_span_ids: tuple[str, ...]
     origin: str
     status: str = "OPEN"
-    dimension: str | None = None
 
     def validate(self, interpretation: ArticleInterpretation) -> None:
         if not isinstance(self.finding_id, str) or not self.finding_id.strip():
@@ -42,7 +29,6 @@ class ArticleUncertaintyFinding:
         if self.kind not in {
             "INTERPRETER_DECLARED_QUESTION",
             "SEMANTIC_FRAME_NOT_SUPPLIED",
-            "FRAME_DIMENSION_UNSPECIFIED",
         }:
             raise ValueError("unsupported uncertainty finding kind")
         if self.claim_id not in {claim.claim_id for claim in interpretation.claims}:
@@ -57,13 +43,6 @@ class ArticleUncertaintyFinding:
             raise ValueError("unsupported uncertainty origin")
         if self.status != "OPEN":
             raise ValueError("uncertainty findings must remain OPEN")
-
-        allowed_dimensions = {name for name, _ in _FRAME_DIMENSIONS}
-        if self.kind == "FRAME_DIMENSION_UNSPECIFIED":
-            if self.origin != "STRUCTURAL_AUDIT" or self.dimension not in allowed_dimensions:
-                raise ValueError("frame dimension finding requires a known structural dimension")
-        elif self.dimension is not None:
-            raise ValueError("dimension is only valid for FRAME_DIMENSION_UNSPECIFIED")
 
 
 @dataclass(frozen=True)
@@ -89,7 +68,7 @@ def audit_article_uncertainties(
     article: Observation,
     interpretation: ArticleInterpretation,
 ) -> ArticleUncertaintyAudit:
-    """Surface only explicit questions and structural omissions."""
+    """Surface only explicit questions and the absence of a semantic frame."""
     interpretation.validate(article)
     findings: list[ArticleUncertaintyFinding] = []
 
@@ -108,23 +87,6 @@ def audit_article_uncertainties(
                 origin="STRUCTURAL_AUDIT",
             ))
             continue
-
-        for dimension, label in _FRAME_DIMENSIONS:
-            value = getattr(frame, dimension)
-            unspecified = value is None or value == "UNKNOWN"
-            if unspecified:
-                findings.append(ArticleUncertaintyFinding(
-                    finding_id=f"{claim.claim_id}:dimension:{dimension}",
-                    kind="FRAME_DIMENSION_UNSPECIFIED",
-                    claim_id=claim.claim_id,
-                    question=(
-                        f"The {label} is not specified in this claim frame. "
-                        "Determine whether this dimension is necessary for the current task."
-                    ),
-                    evidence_span_ids=frame.evidence_span_ids,
-                    origin="STRUCTURAL_AUDIT",
-                    dimension=dimension,
-                ))
 
         for index, question in enumerate(frame.unresolved_questions):
             findings.append(ArticleUncertaintyFinding(
