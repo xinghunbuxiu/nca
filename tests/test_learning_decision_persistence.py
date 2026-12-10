@@ -8,7 +8,7 @@ from nca.learning_cost_ledger import CostEntry, CostedResult
 from nca.learning_action_selection import LearningActionOption, LearningGapRequirement
 from nca.learning_decision_cycle import CriterionClaimProposal, LearningActionExecution, run_learning_decision_cycle
 from nca.learning_event_ledger import AppendOnlyLearningLedger
-from nca.learning_gap_diagnosis import SuccessCriterion
+from nca.learning_gap_diagnosis import CriterionAssessment, EvidenceLineage, SuccessCriterion
 from nca.learning_decision_persistence import (
     LearningDecisionPersistenceError, persist_learning_decision_report,
 )
@@ -25,9 +25,9 @@ class LearningDecisionPersistenceTests(unittest.TestCase):
     def report(self):
         return run_learning_decision_cycle(
             task_id="empty-task",
-            criteria=(),
-            initial_assessments=(),
-            initial_evidence_lineage=(),
+            criteria=(SuccessCriterion("criterion-1", "A test criterion already met"),),
+            initial_assessments=(CriterionAssessment("assessment-1", "criterion-1", "SUPPORTS", ("evidence-1",)),),
+            initial_evidence_lineage=(EvidenceLineage("evidence-1", "source-root-1"),),
             targets=(),
             gap_requirements=(),
             actions=(),
