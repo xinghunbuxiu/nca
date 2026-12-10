@@ -123,8 +123,9 @@ class LearningDecisionPersistenceTests(unittest.TestCase):
         from nca.learning_decision_persistence import LearningDecisionEventWriter, inspect_learning_decision_recovery
         writer = LearningDecisionEventWriter(session_id="session-wa-2", event_ledger=self.ledger, actor="worker:test")
         writer(LearningDecisionEvent(1, "GAPS_DIAGNOSED", None, ()))
-        writer(LearningDecisionEvent(2, "ACTION_EXECUTION_STARTED", "action-2", ()))
-        writer(LearningDecisionEvent(3, "ACTION_EXECUTION_OBSERVED", "action-2", ("EXECUTION_STATUS:SUCCEEDED",)))
+        writer(LearningDecisionEvent(2, "ACTION_SELECTED", "action-2", ("selected",)))
+        writer(LearningDecisionEvent(3, "ACTION_EXECUTION_STARTED", "action-2", ()))
+        writer(LearningDecisionEvent(4, "ACTION_EXECUTION_OBSERVED", "action-2", ("EXECUTION_STATUS:SUCCEEDED",)))
         state = inspect_learning_decision_recovery(session_id="session-wa-2", event_ledger=self.ledger)
         self.assertEqual(state["actions"][0]["status"], "ACTION_REVIEW_PENDING")
 
