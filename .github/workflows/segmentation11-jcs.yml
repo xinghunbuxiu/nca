@@ -69,6 +69,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_learning_question_evaluation.py" -v
       - name: Run NCA controlled learning question utility evaluation experiment
         run: python -m experiments.AUTONOMOUS_LEARNING_DECISION_01.run_question_evaluation
+      - name: Run NCA bounded learning action selection tests
+        run: python -m unittest discover -s tests -p "test_learning_action_selection.py" -v
+      - name: Run NCA bounded learning action selection experiment
+        run: python -m experiments.AUTONOMOUS_LEARNING_DECISION_01.run_action_selection
       - name: Run NCA learning persistence and recovery tests
         run: python -m unittest discover -s tests -p "test_learning_persistence.py" -v
       - name: Run NCA evidence provenance grouping tests
