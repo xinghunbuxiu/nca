@@ -369,6 +369,17 @@ jobs:
           path: experiments/results/nca_2_0z_evidence_lifecycle.json
           if-no-files-found: error
 
+      - name: Test and evaluate P01 learner-side cognition diagnostic
+        run: |
+          python -m unittest tests.test_p01_student_diagnostic -v
+          python -m experiments.evaluate_p01_student_diagnostic
+      - name: Upload P01 learner-side cognition diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: zh-pinyin-p01-student-cognition-diagnostic
+          path: experiments/results/zh_pinyin_p01_student_diagnostic.json
+          if-no-files-found: error
+
       - name: Test and evaluate Chinese P01 token association baseline
         run: |
           python -m unittest tests.test_token_association_learning -v
