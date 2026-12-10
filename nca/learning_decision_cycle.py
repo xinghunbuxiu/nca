@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Iterable
 
+from nca.learning_cost_ledger import CostedResult, CostEntry, LearningCostLedger
 from nca.learning_action_review import (
     ActionOutcomeAssessment, LearningActionReview, ObservedLearningAction,
     PlannedLearningAction, review_learning_action,
@@ -72,6 +73,7 @@ class LearningDecisionCycleReport:
     planned_budget: int
     actual_cost: int
     stop_reason: str
+    cost_entries: tuple[CostEntry, ...] = ()
     automatic_knowledge_acceptance: bool = False
 
 
@@ -81,9 +83,9 @@ ActionExecutor = Callable[
 ]
 EvidenceReviewer = Callable[
     [tuple[CriterionEvidenceBundle, ...]],
-    tuple[CriterionEvidenceReview, ...],
+    CostedResult[tuple[CriterionEvidenceReview, ...]],
 ]
-ActionOutcomeReviewer = Callable[[ObservedLearningAction], ActionOutcomeAssessment]
+ActionOutcomeReviewer = Callable[[ObservedLearningAction], CostedResult[ActionOutcomeAssessment | None]]
 ActionReviewerQualification = Callable[[str, str, str, str], bool]
 
 
@@ -98,6 +100,9 @@ def run_learning_decision_cycle(
     actions: Iterable[LearningActionOption],
     available_permissions: Iterable[str],
     budget: int,
+    budget_unit: str,
+    action_executor_id: str,
+    action_executor_version: str,
     max_actions: int,
     claim_proposals: Iterable[CriterionClaimProposal],
     execute_action: ActionExecutor,
@@ -120,6 +125,9 @@ def run_learning_decision_cycle(
         raise ValueError("qualify_action_reviewer must be callable")
     if type(budget) is not int or budget < 0:
         raise ValueError("budget must be a non-negative integer")
+    for field, value in (("budget_unit", budget_unit), ("action_executor_id", action_executor_id), ("action_executor_version", action_executor_version)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field} must be non-empty")
     if type(max_actions) is not int or max_actions < 0:
         raise ValueError("max_actions must be a non-negative integer")
 
@@ -179,7 +187,7 @@ def run_learning_decision_cycle(
     used_action_ids: set[str] = set()
     artifacts_by_gap: dict[str, set[str]] = {}
     known_evidence_ids = {item.evidence_id for item in lineage_rows}
-    actual_cost = 0
+    cost_ledger = LearningCostLedger(budget_unit, budget)
     stop_reason = "NO_ACTION_SELECTED"
 
     while diagnosis.gap_criterion_ids and len(iterations) < max_actions:
@@ -222,7 +230,7 @@ def run_learning_decision_cycle(
         action_plan = select_learning_actions(
             gaps=current_requirements, actions=current_actions,
             available_permissions=permission_rows,
-            budget=budget - actual_cost, max_actions=1,
+            budget=cost_ledger.remaining, max_actions=1,
         )
         if not action_plan.selected_actions:
             stop_reason = action_plan.stop_reason
@@ -273,7 +281,27 @@ def run_learning_decision_cycle(
         if set(observed.evidence_ids) != set(candidate_ids):
             raise ValueError("observed evidence IDs must exactly match raw evidence candidates")
 
-        action_assessment = review_action_outcome(observed)
+        cost_ledger = cost_ledger.record(CostEntry(
+            f"{option.action_id}:execution", "ACTION_EXECUTION",
+            observed.actual_cost, budget_unit, action_executor_id, action_executor_version,
+        ))
+        if cost_ledger.exceeded:
+            stop_reason = "ACTUAL_COST_EXCEEDED_BUDGET"
+            iterations.append(LearningDecisionIteration(
+                question_plan, action_plan, option.action_id, None, diagnosis, execution, (),
+            ))
+            break
+        action_review_result = review_action_outcome(observed)
+        cost_ledger, action_assessment = cost_ledger.record_result(
+            operation_id=f"{option.action_id}:action-review",
+            stage="ACTION_OUTCOME_REVIEW", result=action_review_result,
+        )
+        if cost_ledger.exceeded:
+            stop_reason = "ACTUAL_COST_EXCEEDED_BUDGET"
+            iterations.append(LearningDecisionIteration(
+                question_plan, action_plan, option.action_id, None, diagnosis, execution, (),
+            ))
+            break
         if action_assessment is not None and not isinstance(action_assessment, ActionOutcomeAssessment):
             raise ValueError("action outcome reviewer returned an invalid assessment")
         reviewer_qualified = False
@@ -293,7 +321,6 @@ def run_learning_decision_cycle(
             ),
             observed, action_assessment, reviewer_qualified=reviewer_qualified,
         )
-        actual_cost += observed.actual_cost
         events.append(LearningDecisionEvent(
             len(events) + 1, "ACTION_REVIEWED", option.action_id,
             action_review.findings + (
@@ -308,9 +335,7 @@ def run_learning_decision_cycle(
         ))
 
         evidence_reviews: tuple[CriterionEvidenceReview, ...] = ()
-        if actual_cost > budget:
-            stop_reason = "ACTUAL_COST_EXCEEDED_BUDGET"
-        elif action_review.next_step != "ASSESS_EVIDENCE":
+        if action_review.next_step != "ASSESS_EVIDENCE":
             stop_reason = action_review.next_step
         elif not execution.evidence_candidates:
             stop_reason = "NO_EVIDENCE_CANDIDATES_RETURNED"
@@ -323,7 +348,17 @@ def run_learning_decision_cycle(
                 )
                 for criterion_id, rows in sorted(candidates_by_criterion.items())
             )
-            evidence_reviews = review_evidence(bundles)
+            evidence_review_result = review_evidence(bundles)
+            cost_ledger, evidence_reviews = cost_ledger.record_result(
+                operation_id=f"{option.action_id}:evidence-review",
+                stage="EVIDENCE_REVIEW_AND_ADJUDICATION", result=evidence_review_result,
+            )
+            if cost_ledger.exceeded:
+                stop_reason = "ACTUAL_COST_EXCEEDED_BUDGET"
+                iterations.append(LearningDecisionIteration(
+                    question_plan, action_plan, option.action_id, action_review, diagnosis, execution, (),
+                ))
+                break
             if not isinstance(evidence_reviews, tuple) or not evidence_reviews:
                 raise ValueError("evidence reviewer must return a non-empty tuple of reviews")
             review_by_criterion: dict[str, CriterionEvidenceReview] = {}
@@ -398,12 +433,13 @@ def run_learning_decision_cycle(
         stop_reason = "ALL_CRITERIA_SUPPORTED"
     elif len(iterations) >= max_actions and stop_reason == "REPLAN_REQUIRED":
         stop_reason = "MAXIMUM_ACTION_COUNT_REACHED"
-    elif actual_cost >= budget and stop_reason == "REPLAN_REQUIRED":
+    elif cost_ledger.remaining <= 0 and stop_reason == "REPLAN_REQUIRED":
         stop_reason = "BUDGET_EXHAUSTED"
 
     return LearningDecisionCycleReport(
         task_id=task_id, initial_diagnosis=initial_diagnosis,
         final_diagnosis=diagnosis, iterations=tuple(iterations),
-        events=tuple(events), planned_budget=budget, actual_cost=actual_cost,
-        stop_reason=stop_reason, automatic_knowledge_acceptance=False,
+        events=tuple(events), planned_budget=budget, actual_cost=cost_ledger.total,
+        stop_reason=stop_reason, cost_entries=cost_ledger.entries,
+        automatic_knowledge_acceptance=False,
     )

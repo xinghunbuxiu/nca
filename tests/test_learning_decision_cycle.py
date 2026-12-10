@@ -1,6 +1,7 @@
 import unittest
 
 from nca.learning_action_review import ActionOutcomeAssessment, ObservedLearningAction
+from nca.learning_cost_ledger import CostedResult
 from nca.learning_action_selection import LearningActionOption, LearningGapRequirement
 from nca.learning_evidence_review import CriterionEvidenceReview
 from nca.learning_gap_diagnosis import CriterionAssessment, EvidenceLineage, SuccessCriterion
@@ -64,6 +65,9 @@ class LearningDecisionCycleTests(unittest.TestCase):
             ),),
             "available_permissions": permissions,
             "budget": budget,
+            "budget_unit": "credits",
+            "action_executor_id": "fixture-search",
+            "action_executor_version": "1",
             "max_actions": max_actions,
             "claim_proposals": (CriterionClaimProposal(
                 "freshwater",
@@ -84,14 +88,16 @@ class LearningDecisionCycleTests(unittest.TestCase):
         )
 
     def action_assessment(self, observed):
-        return ActionOutcomeAssessment("USEFUL", "Fixture review of output relevance.",
+        assessment = ActionOutcomeAssessment("USEFUL", "Fixture review of output relevance.",
             "action-reviewer", "1", "action-review-policy", "1")
+        return CostedResult(assessment, 1, "credits", "action-reviewer", "1")
 
     def reviewer(self, verdict="ACCEPTED", calls=None):
         def review(bundles):
             if calls is not None:
                 calls.append(bundles)
-            return tuple(make_review(bundle, verdict) for bundle in bundles)
+            result = tuple(make_review(bundle, verdict) for bundle in bundles)
+            return CostedResult(result, 1, "credits", "evidence-reviewer", "1")
         return review
 
     def test_runs_executor_then_independent_review_then_rediagnosis(self):
@@ -106,7 +112,8 @@ class LearningDecisionCycleTests(unittest.TestCase):
         self.assertEqual(report.initial_diagnosis.gap_criterion_ids, ("freshwater",))
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ())
         self.assertEqual(report.stop_reason, "ALL_CRITERIA_SUPPORTED")
-        self.assertEqual(report.actual_cost, 1)
+        self.assertEqual(report.actual_cost, 3)
+        self.assertEqual([e.stage for e in report.cost_entries], ["ACTION_EXECUTION", "ACTION_OUTCOME_REVIEW", "EVIDENCE_REVIEW_AND_ADJUDICATION"])
         self.assertFalse(report.automatic_knowledge_acceptance)
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][0].claim["claim_id"], "claim-freshwater")
@@ -137,7 +144,7 @@ class LearningDecisionCycleTests(unittest.TestCase):
         def wrong_review(bundles):
             result = make_review(bundles[0])
             bad = CriterionAssessment("bad", "other-gap", "SUPPORTS", ("evidence-1",))
-            return (CriterionEvidenceReview(bad, result.evidence_lineage, result.adjudication),)
+            return CostedResult((CriterionEvidenceReview(bad, result.evidence_lineage, result.adjudication),), 1, "credits", "fixture", "1")
         with self.assertRaisesRegex(ValueError, "without action evidence"):
             run_learning_decision_cycle(
                 **self.inputs(),
@@ -150,9 +157,9 @@ class LearningDecisionCycleTests(unittest.TestCase):
     def test_reviewer_lineage_must_match_raw_candidates(self):
         def incomplete_review(bundles):
             result = make_review(bundles[0])
-            return (CriterionEvidenceReview(
+            return CostedResult((CriterionEvidenceReview(
                 result.assessment, (), result.adjudication,
-            ),)
+            ),), 1, "credits", "fixture", "1")
         with self.assertRaisesRegex(ValueError, "lineage must exactly match"):
             run_learning_decision_cycle(
                 **self.inputs(),
@@ -169,7 +176,7 @@ class LearningDecisionCycleTests(unittest.TestCase):
                 option,
             ),
             review_evidence=self.reviewer(),
-            review_action_outcome=lambda observed: None,
+            review_action_outcome=lambda observed: CostedResult(None, 0, "credits", "fixture-reviewer", "1"),
             qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(report.stop_reason, "HOLD_FOR_REVIEW")
@@ -232,6 +239,18 @@ class LearningDecisionCycleTests(unittest.TestCase):
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
         self.assertEqual(report.iterations[0].action_review.next_step, "HOLD_FOR_REVIEW")
 
+
+    def test_review_cost_is_included_and_can_exhaust_budget(self):
+        report = run_learning_decision_cycle(
+            **self.inputs(budget=2),
+            execute_action=lambda option, questions: self.execution(option, cost=1),
+            review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
+        )
+        self.assertEqual(report.actual_cost, 2)
+        self.assertEqual(report.stop_reason, "ACTUAL_COST_EXCEEDED_BUDGET")
+        self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
 if __name__ == "__main__":
     unittest.main()
