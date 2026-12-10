@@ -125,6 +125,7 @@ def select_learning_actions(
 
     while pending and len(selected) < max_actions:
         ranked = []
+        without_contribution = []
         for action in pending.values():
             contribution = []
             value = 0
@@ -137,36 +138,37 @@ def select_learning_actions(
             if contribution:
                 ranked.append((value / action.cost, value, action.action_id, action, tuple(sorted(contribution))))
             else:
-                rejected.append(RejectedLearningAction(action.action_id, "no uncovered requirement contribution"))
-                pending.pop(action.action_id)
-                break
-        else:
-            if not ranked:
-                break
-            ranked.sort(key=lambda item: (-item[0], -item[1], item[2]))
-            ratio, value, _, chosen, contribution = ranked[0]
-            if spent + chosen.cost > budget:
-                rejected.extend(
-                    RejectedLearningAction(action.action_id, "remaining budget is insufficient")
-                    for action in pending.values()
-                )
-                pending.clear()
-                break
-            selected.append(SelectedLearningAction(
-                action_id=chosen.action_id,
-                marginal_value=value,
-                cost=chosen.cost,
-                value_per_cost=ratio,
-                newly_covered_requirements=contribution,
-                rationale=(
-                    f"Adds {len(contribution)} previously uncovered requirement(s) "
-                    f"with priority-weighted value {value} at cost {chosen.cost}."
-                ),
-            ))
-            spent += chosen.cost
-            for gap_id, artifact_type in contribution:
-                remaining[gap_id].remove(artifact_type)
-            pending.pop(chosen.action_id)
+                without_contribution.append(action.action_id)
+        for action_id in without_contribution:
+            rejected.append(RejectedLearningAction(action_id, "no uncovered requirement contribution"))
+            pending.pop(action_id)
+        if not ranked:
+            break
+        affordable = [item for item in ranked if spent + item[3].cost <= budget]
+        if not affordable:
+            rejected.extend(
+                RejectedLearningAction(action.action_id, "remaining budget cannot fund this action")
+                for action in pending.values()
+            )
+            pending.clear()
+            break
+        affordable.sort(key=lambda item: (-item[0], -item[1], item[2]))
+        ratio, value, _, chosen, contribution = affordable[0]
+        selected.append(SelectedLearningAction(
+            action_id=chosen.action_id,
+            marginal_value=value,
+            cost=chosen.cost,
+            value_per_cost=ratio,
+            newly_covered_requirements=contribution,
+            rationale=(
+                f"Adds {len(contribution)} previously uncovered requirement(s) "
+                f"with priority-weighted value {value} at cost {chosen.cost}."
+            ),
+        ))
+        spent += chosen.cost
+        for gap_id, artifact_type in contribution:
+            remaining[gap_id].remove(artifact_type)
+        pending.pop(chosen.action_id)
 
     if pending:
         reason = "maximum action count reached" if len(selected) >= max_actions else "no useful eligible action remains"
@@ -183,7 +185,7 @@ def select_learning_actions(
     elif len(selected) >= max_actions:
         stop_reason = "maximum action count reached with unresolved requirements"
     else:
-        stop_reason = "no eligible action can cover the remaining requirements"
+        stop_reason = "remaining budget cannot fund any eligible action" if any(item.reason == "remaining budget cannot fund this action" for item in rejected) else "no eligible action can cover the remaining requirements"
     return LearningActionPlan(
         selected_actions=tuple(selected),
         rejected_actions=tuple(rejected),

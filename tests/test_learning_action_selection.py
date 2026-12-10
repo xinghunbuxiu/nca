@@ -54,7 +54,23 @@ class LearningActionSelectionTests(unittest.TestCase):
         )
         self.assertEqual(result.budget_spent, 0)
         self.assertEqual(len(result.uncovered_requirements), 2)
-        self.assertEqual(result.stop_reason, "no eligible action can cover the remaining requirements")
+        self.assertEqual(result.stop_reason, "remaining budget cannot fund any eligible action")
+
+    def test_affordable_lower_ratio_action_is_not_blocked_by_unaffordable_best_ratio(self):
+        result = select_learning_actions(
+            gaps=(
+                self.gap(gap_id="high", required=("rare",), priority=10),
+                self.gap(gap_id="low", required=("common",), priority=1),
+            ),
+            actions=(
+                self.action("high-value-expensive", ("rare",), cost=2, covers=("high",)),
+                self.action("affordable", ("common",), cost=1, covers=("low",)),
+            ),
+            available_permissions=(), budget=1, max_actions=2,
+        )
+        self.assertEqual(tuple(item.action_id for item in result.selected_actions), ("affordable",))
+        self.assertEqual(result.budget_spent, 1)
+        self.assertEqual(result.uncovered_requirements, (("high", "rare"),))
 
     def test_rejects_duplicate_action_fingerprint(self):
         with self.assertRaisesRegex(ValueError, "fingerprints"):
