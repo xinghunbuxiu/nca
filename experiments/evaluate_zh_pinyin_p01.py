@@ -30,7 +30,7 @@ def run() -> dict:
             ("a", "single_final"), ("o", "single_final"),
             ("e", "single_final"), ("b", "not_single_final"),
             ("m", "not_single_final"), ("d", "not_single_final"),
-            ("ü", "not_single_final"),
+            ("ü", "out_of_scope_for_p01"),
         )
         for index in (1, 2)
     )
@@ -48,6 +48,8 @@ def run() -> dict:
         and len(associations) == 6
         and report["covered"] == 12
         and report["correct"] == 12
+        and report["covered"] == 12
+        and report["selective_accuracy"] == 1.0
         and report["results"][-2]["status"] == "UNKNOWN"
         and report["results"][-1]["status"] == "UNKNOWN"
     )
@@ -71,6 +73,9 @@ def run() -> dict:
         "assertions": {
             "six_seen_tokens_learned": len(associations) == 6,
             "seen_tokens_recalled_in_heldout": report["correct"] == 12,
+            "seen_token_selective_accuracy_is_100_percent": report["selective_accuracy"] == 1.0,
+            "heldout_coverage_is_12_of_14": report["covered"] == 12 and report["total"] == 14,
+            "out_of_scope_token_is_not_mislabeled_as_negative": heldout[-2].label == "out_of_scope_for_p01",
             "heldout_unknown_tokens_rejected": (
                 report["results"][-2]["status"] == "UNKNOWN"
                 and report["results"][-1]["status"] == "UNKNOWN"
