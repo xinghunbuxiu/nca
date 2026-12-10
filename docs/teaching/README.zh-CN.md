@@ -1,7 +1,7 @@
 # NCA 教学资料档案
 
-**档案版本：** 1.0  
-**当前课程状态：** 已整理首课教学包；尚未向 NCA 实际授课  
+**档案版本：** 1.1  
+**当前课程状态：** 已整理 P01、P02 两课教学包；尚未向 NCA 实际授课。  
 **适用原则：** 教师提供材料、目标、练习与反馈；NCA 独立作答；教师批改后再安排订正和迁移测试。
 
 ## 目录
@@ -11,15 +11,20 @@ docs/teaching/
   README.zh-CN.md                         教学档案总索引
   CURRICULUM.zh-CN.md                     课程总纲与阶段安排
   sources/
-    PINYIN_AOE_SOURCES.zh-CN.md           首课资料来源与编写依据
+    PINYIN_AOE_SOURCES.zh-CN.md           P01 资料来源与编写依据
   curriculum/
     zh/
       pinyin/
         P01_A_O_E/
-          TEACHER_GUIDE.zh-CN.md           教师教案（含讲授要点）
-          STUDENT_HANDOUT.zh-CN.md         学生教材（不含答案）
-          ASSIGNMENT.zh-CN.md              学生作业（不含答案）
-          ANSWER_KEY_TEACHER_ONLY.zh-CN.md 教师答案与批改标准
+          TEACHER_GUIDE.zh-CN.md           教师教案
+          STUDENT_HANDOUT.zh-CN.md         学生教材
+          ASSIGNMENT.zh-CN.md              学生作业
+          ANSWER_KEY_TEACHER_ONLY.zh-CN.md 教师答案
+        P02_TONES/
+          TEACHER_GUIDE.zh-CN.md           教师教案
+          STUDENT_HANDOUT.zh-CN.md         学生教材
+          ASSIGNMENT.zh-CN.md              学生作业
+          ANSWER_KEY_TEACHER_ONLY.zh-CN.md 教师答案
 ```
 
 ## 使用规则
@@ -32,13 +37,21 @@ docs/teaching/
 6. 课程材料与学习协议分开：课程提供领域内容，NCA 的通用学习机制负责学习、提交、反馈和复测。
 7. 任何外部教材必须记录来源、版本、许可和使用范围；不复制商业词典或教材正文。
 
-## 当前首课
+## 已归档课程
+
+### P01：认识单韵母 a、o、e
 
 - **课程 ID：** `ZH-PY-P01-AOE`
-- **名称：** 汉语拼音入门：单韵母 a、o、e
 - **状态：** 教学资料已编写；尚未运行 NCA 学习实验
 - **范围：** 符号识别、单韵母概念、基础口形提示、书面辨析
-- **不在本课声称掌握：** 标准发音、声调听辨、完整拼读、汉字识读
+- **不声称掌握：** 标准发音、声调听辨、完整拼读、汉字识读
+
+### P02：四声符号与声调概念
+
+- **课程 ID：** `ZH-PY-P02-TONES`
+- **状态：** 教学资料已编写；尚未运行 NCA 学习实验
+- **范围：** 四声符号识别、声调与字母的区别、四种典型调型的初步概念
+- **不声称掌握：** 声调听辨、标准发音、第三声变调、轻声规则、复杂标调规则
 
 ## 后续归档规则
 
