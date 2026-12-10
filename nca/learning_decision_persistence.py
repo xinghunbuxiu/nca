@@ -180,46 +180,130 @@ class LearningDecisionEventWriter:
 
 def inspect_learning_decision_recovery(*, session_id: str,
                                        event_ledger: AppendOnlyLearningLedger) -> dict:
-    """Classify unfinished external work; never authorize automatic replay."""
+    """Validate a session event stream, then classify unfinished work.
+
+    The ledger validates its global hash chain. This function additionally
+    validates the session-local sequence, event envelope, event vocabulary,
+    and per-action transition order. It never authorizes automatic replay.
+    """
     if not isinstance(session_id, str) or not _SAFE_ID.fullmatch(session_id):
         raise LearningDecisionPersistenceError("session_id must be a safe record identifier")
     if not isinstance(event_ledger, AppendOnlyLearningLedger):
         raise LearningDecisionPersistenceError("event_ledger must be AppendOnlyLearningLedger")
+
     prefix = f"learning-decision-event:{session_id}:"
-    stored = [item for item in event_ledger.read_events()
-              if item["operation_id"].startswith(prefix)]
-    rows = [item["payload"] for item in stored]
-    rows.sort(key=lambda item: item["sequence"])
-    starts, observations, reviews, evidence_reviews = {}, set(), {}, set()
+    stored = [
+        item for item in event_ledger.read_events()
+        if item["operation_id"].startswith(prefix)
+    ]
+    rows = []
+    for item in stored:
+        payload = item["payload"]
+        if item["event_type"] != "LEARNING_DECISION_STAGE":
+            raise LearningDecisionPersistenceError("session event has an unexpected ledger event type")
+        if not isinstance(payload, dict) or set(payload) != {
+            "schema_version", "session_id", "sequence", "event_type", "action_id", "details"
+        }:
+            raise LearningDecisionPersistenceError("session event payload has an invalid schema")
+        if payload["schema_version"] != 1 or payload["session_id"] != session_id:
+            raise LearningDecisionPersistenceError("session event identity or schema version mismatch")
+        sequence = payload["sequence"]
+        if type(sequence) is not int or sequence < 1:
+            raise LearningDecisionPersistenceError("session event sequence must be a positive integer")
+        expected_operation = f"{prefix}{sequence}"
+        expected_event_id = f"learning-decision-event-id:{session_id}:{sequence}"
+        if item["operation_id"] != expected_operation or item["event_id"] != expected_event_id:
+            raise LearningDecisionPersistenceError("session event identifiers do not match its sequence")
+        if not isinstance(payload["details"], list) or any(
+            not isinstance(detail, str) for detail in payload["details"]
+        ):
+            raise LearningDecisionPersistenceError("session event details must be a list of strings")
+        rows.append(payload)
+
+    rows.sort(key=lambda row: row["sequence"])
+    for expected_sequence, row in enumerate(rows, start=1):
+        if row["sequence"] != expected_sequence:
+            raise LearningDecisionPersistenceError(
+                f"session event sequence discontinuity: expected {expected_sequence}, got {row['sequence']}"
+            )
+
+    allowed_types = {
+        "GAPS_DIAGNOSED", "QUESTIONS_GENERATED", "ACTION_SELECTED",
+        "ACTION_EXECUTION_STARTED", "ACTION_EXECUTION_OBSERVED",
+        "ACTION_REVIEWED", "EVIDENCE_REVIEWED", "GAPS_REASSESSED",
+    }
+    if rows and rows[0]["event_type"] != "GAPS_DIAGNOSED":
+        raise LearningDecisionPersistenceError("session event stream must begin with GAPS_DIAGNOSED")
+
+    phases = {}
+    action_order = []
     for row in rows:
-        action_id, event_type = row["action_id"], row["event_type"]
-        if event_type == "ACTION_EXECUTION_STARTED":
-            if action_id in starts:
-                raise LearningDecisionPersistenceError("action has duplicate execution-start events")
-            starts[action_id] = row
+        event_type, action_id = row["event_type"], row["action_id"]
+        if event_type not in allowed_types:
+            raise LearningDecisionPersistenceError(f"unknown learning decision event type: {event_type}")
+        if event_type in {"GAPS_DIAGNOSED", "QUESTIONS_GENERATED"}:
+            if action_id is not None:
+                raise LearningDecisionPersistenceError(f"{event_type} must not reference an action")
+            continue
+        if not isinstance(action_id, str) or not action_id.strip():
+            raise LearningDecisionPersistenceError(f"{event_type} requires an action ID")
+
+        phase = phases.get(action_id)
+        if event_type == "ACTION_SELECTED":
+            if phase is not None:
+                raise LearningDecisionPersistenceError("action has duplicate or out-of-order selection events")
+            phases[action_id] = "SELECTED"
+            action_order.append(action_id)
+        elif event_type == "ACTION_EXECUTION_STARTED":
+            if phase != "SELECTED":
+                raise LearningDecisionPersistenceError("execution start requires a prior unique action selection")
+            phases[action_id] = "STARTED"
         elif event_type == "ACTION_EXECUTION_OBSERVED":
-            if action_id not in starts or action_id in observations:
-                raise LearningDecisionPersistenceError("execution observation has no unique start event")
-            observations.add(action_id)
+            if phase != "STARTED":
+                raise LearningDecisionPersistenceError("execution observation requires a prior execution start")
+            phases[action_id] = "OBSERVED"
         elif event_type == "ACTION_REVIEWED":
-            if action_id not in observations or action_id in reviews:
-                raise LearningDecisionPersistenceError("action review has no unique observation event")
-            reviews[action_id] = row
+            if phase != "OBSERVED":
+                raise LearningDecisionPersistenceError("action review requires a prior execution observation")
+            if not any(detail.startswith("NEXT_STEP:") for detail in row["details"]):
+                raise LearningDecisionPersistenceError("action review is missing its next-step decision")
+            phases[action_id] = "REVIEWED"
         elif event_type == "EVIDENCE_REVIEWED":
-            if action_id not in reviews:
-                raise LearningDecisionPersistenceError("evidence review has no action review")
-            evidence_reviews.add(action_id)
+            if phase != "REVIEWED":
+                raise LearningDecisionPersistenceError("evidence review requires a prior action review")
+            if not any(detail.startswith("NEXT_STEP:ASSESS_EVIDENCE") for detail in
+                       next(item for item in rows
+                            if item["event_type"] == "ACTION_REVIEWED"
+                            and item["action_id"] == action_id)["details"]):
+                raise LearningDecisionPersistenceError("evidence review was not authorized by action review")
+            phases[action_id] = "EVIDENCE_REVIEWED"
+        elif event_type == "GAPS_REASSESSED":
+            if phase != "EVIDENCE_REVIEWED":
+                raise LearningDecisionPersistenceError("gap reassessment requires a prior evidence review")
+            phases[action_id] = "REASSESSED"
+
     statuses = []
-    for action_id in starts:
-        if action_id not in observations:
-            status = "OUTCOME_UNKNOWN_REQUIRES_RECONCILIATION"
-        elif action_id not in reviews:
+    for action_id in action_order:
+        phase = phases[action_id]
+        if phase in {"SELECTED", "STARTED"}:
+            status = "OUTCOME_UNKNOWN_REQUIRES_RECONCILIATION" if phase == "STARTED" else "ACTION_NOT_STARTED"
+        elif phase == "OBSERVED":
             status = "ACTION_REVIEW_PENDING"
-        elif (any(item.startswith("NEXT_STEP:ASSESS_EVIDENCE") for item in reviews[action_id]["details"])
-              and action_id not in evidence_reviews):
-            status = "EVIDENCE_REVIEW_PENDING"
+        elif phase == "REVIEWED":
+            review = next(item for item in rows
+                          if item["event_type"] == "ACTION_REVIEWED"
+                          and item["action_id"] == action_id)
+            if any(detail == "NEXT_STEP:ASSESS_EVIDENCE" for detail in review["details"]):
+                status = "EVIDENCE_REVIEW_PENDING"
+            else:
+                status = "ACTION_REVIEWED_NO_PENDING_EVIDENCE"
         else:
             status = "ACTION_REVIEWED_NO_PENDING_EVIDENCE"
         statuses.append({"action_id": action_id, "status": status})
-    return {"session_id": session_id, "event_count": len(rows), "actions": statuses,
-            "automatic_replay_authorized": False}
+
+    return {
+        "session_id": session_id,
+        "event_count": len(rows),
+        "actions": statuses,
+        "automatic_replay_authorized": False,
+    }

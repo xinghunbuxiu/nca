@@ -139,3 +139,54 @@ class LearningDecisionPersistenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_recovery_rejects_session_sequence_gaps(self):
+        self.ledger.append(
+            operation_id="learning-decision-event:session-gap:1",
+            event_id="learning-decision-event-id:session-gap:1",
+            event_type="LEARNING_DECISION_STAGE",
+            occurred_at="2026-12-10T00:00:00Z", actor="worker:test",
+            payload={"schema_version": 1, "session_id": "session-gap", "sequence": 1,
+                     "event_type": "GAPS_DIAGNOSED", "action_id": None, "details": []},
+        )
+        self.ledger.append(
+            operation_id="learning-decision-event:session-gap:3",
+            event_id="learning-decision-event-id:session-gap:3",
+            event_type="LEARNING_DECISION_STAGE",
+            occurred_at="2026-12-10T00:00:01Z", actor="worker:test",
+            payload={"schema_version": 1, "session_id": "session-gap", "sequence": 3,
+                     "event_type": "QUESTIONS_GENERATED", "action_id": None, "details": []},
+        )
+        from nca.learning_decision_persistence import inspect_learning_decision_recovery
+        with self.assertRaisesRegex(LearningDecisionPersistenceError, "discontinuity"):
+            inspect_learning_decision_recovery(session_id="session-gap", event_ledger=self.ledger)
+
+    def test_recovery_rejects_unknown_event_types(self):
+        self.ledger.append(
+            operation_id="learning-decision-event:session-unknown:1",
+            event_id="learning-decision-event-id:session-unknown:1",
+            event_type="LEARNING_DECISION_STAGE",
+            occurred_at="2026-12-10T00:00:00Z", actor="worker:test",
+            payload={"schema_version": 1, "session_id": "session-unknown", "sequence": 1,
+                     "event_type": "GAPS_DIAGNOSED", "action_id": None, "details": []},
+        )
+        self.ledger.append(
+            operation_id="learning-decision-event:session-unknown:2",
+            event_id="learning-decision-event-id:session-unknown:2",
+            event_type="LEARNING_DECISION_STAGE",
+            occurred_at="2026-12-10T00:00:01Z", actor="worker:test",
+            payload={"schema_version": 1, "session_id": "session-unknown", "sequence": 2,
+                     "event_type": "UNRECOGNIZED_STAGE", "action_id": None, "details": []},
+        )
+        from nca.learning_decision_persistence import inspect_learning_decision_recovery
+        with self.assertRaisesRegex(LearningDecisionPersistenceError, "unknown"):
+            inspect_learning_decision_recovery(session_id="session-unknown", event_ledger=self.ledger)
+
+    def test_recovery_rejects_execution_without_selection(self):
+        from nca.learning_decision_cycle import LearningDecisionEvent
+        from nca.learning_decision_persistence import LearningDecisionEventWriter, inspect_learning_decision_recovery
+        writer = LearningDecisionEventWriter(session_id="session-order", event_ledger=self.ledger, actor="worker:test")
+        writer(LearningDecisionEvent(1, "GAPS_DIAGNOSED", None, ()))
+        writer(LearningDecisionEvent(2, "ACTION_EXECUTION_STARTED", "action-order", ()))
+        with self.assertRaisesRegex(LearningDecisionPersistenceError, "prior unique action selection"):
+            inspect_learning_decision_recovery(session_id="session-order", event_ledger=self.ledger)
+
