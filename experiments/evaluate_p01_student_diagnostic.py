@@ -1,8 +1,4 @@
-"""Probe the existing cognition parser against learner-visible P01 material only.
-
-This is a capability diagnostic, not a teaching success benchmark. It deliberately
-does not load the teacher guide or answer key and does not inject target facts.
-"""
+"""Probe existing cognition against learner-visible P01 material only."""
 from __future__ import annotations
 
 import json
@@ -28,12 +24,15 @@ def run(handout_path: str | Path | None = None,
     handout_result = cycle.observe(material.handout.content, material.handout.source_id)
     assignment_result = cycle.observe(material.assignment.content, material.assignment.source_id)
 
+    # Use the inference engine's supported proposition-question grammar.
+    # The expected relation/object are not injected into memory.
     questions = {
-        symbol: cycle.ask(f"{symbol}是什么？")
+        symbol: cycle.ask(f"{symbol}属于单韵母吗？")
         for symbol in ("a", "o", "e")
     }
     all_parsed = handout_result["parsed"] + assignment_result["parsed"]
     all_rejected = handout_result["not_learned"] + assignment_result["not_learned"]
+    recall_statuses = {"DIRECT", "DERIVED"}
     return {
         "experiment": "P01 learner-side cognition diagnostic",
         "course_id": material.course_id,
@@ -56,17 +55,21 @@ def run(handout_path: str | Path | None = None,
         },
         "questions": questions,
         "interpretation": {
-            "can_demonstrate_p01_symbol_recognition": False,
-            "can_demonstrate_p01_concept_understanding": False,
-            "can_demonstrate_p01_recall": any(
-                result.get("status") not in {"UNKNOWN"} for result in questions.values()
+            "supported_question_grammar_used": True,
+            "has_recall_evidence": any(
+                result.get("status") in recall_statuses for result in questions.values()
             ),
+            "symbol_recognition_assessed": False,
+            "concept_understanding_established": False,
             "audio_capability_assessed": False,
-            "note": "Any parsed fact is only a match to the existing explicit sentence templates; it is not proof of symbol or phonological understanding.",
+            "note": (
+                "DIRECT/DERIVED only indicates a proof in the narrow symbolic fact engine. "
+                "It does not by itself establish symbol recognition or conceptual understanding."
+            ),
         },
         "limitations": [
             "The current fact parser handles a narrow set of explicit Chinese sentence templates.",
-            "This probe does not add a Pinyin parser or teach the expected answers.",
+            "The question grammar tests exact propositions and does not understand visual letter forms.",
             "No audio is supplied; pronunciation and listening remain unassessed.",
         ],
     }
@@ -76,7 +79,7 @@ def main() -> None:
     result = run()
     target = ROOT / "experiments/results/zh_pinyin_p01_student_diagnostic.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\\n",
                       encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
