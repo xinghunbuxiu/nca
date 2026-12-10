@@ -27,10 +27,21 @@ class TeachingLedgerTests(unittest.TestCase):
         self.ledger.add_lesson(self.lesson)
         self.ledger.add_assignment(self.assignment)
 
-    def test_teacher_supplies_material_and_objective_separately_from_exercises(self):
+    def review_for(self, submission_id):
+        return TeacherReview(
+            f"review-{submission_id}", submission_id, "teacher-1",
+            (
+                ItemFeedback("q1", "CORRECT", "含义表达正确。"),
+                ItemFeedback("q2", "NOT_ASSESSED", "本题没有提交答案。"),
+            ),
+            "完成了部分作业，继续完成第二题。",
+        )
+
+    def test_teacher_supplies_material_objective_and_exercises(self):
         self.assertEqual(self.ledger.lessons, (self.lesson,))
         self.assertEqual(self.ledger.assignments, (self.assignment,))
-        self.assertNotIn("水", self.assignment.exercises[0].prompt)
+        self.assertEqual(self.lesson.material.content, "本课材料：水、火、山。")
+        self.assertEqual(self.assignment.exercises[0].prompt, "解释“水”的含义。")
 
     def test_submission_preserves_student_answer_and_allows_partial_work(self):
         submission = Submission(
@@ -47,14 +58,7 @@ class TeachingLedgerTests(unittest.TestCase):
             (Answer("q1", "水是一种常见液体。"),),
         )
         self.ledger.add_submission(submission)
-        review = TeacherReview(
-            "review-1", "submission-1", "teacher-1",
-            (
-                ItemFeedback("q1", "CORRECT", "含义表达正确。"),
-                ItemFeedback("q2", "NOT_ASSESSED", "本题没有提交答案。"),
-            ),
-            "完成了部分作业，继续完成第二题。",
-        )
+        review = self.review_for("submission-1")
         self.assertTrue(self.ledger.add_review(review))
         self.assertFalse(self.ledger.add_review(review))
         self.assertEqual(len(self.ledger.reviews), 1)
@@ -90,7 +94,7 @@ class TeachingLedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "every assigned exercise"):
             self.ledger.add_review(review)
 
-    def test_revision_is_a_new_submission_linked_to_the_original(self):
+    def test_revision_is_a_new_submission_linked_to_reviewed_original(self):
         original = Submission(
             "submission-1", "assignment-1", "nca-student",
             (Answer("q1", "水是液体。"),),
@@ -101,10 +105,25 @@ class TeachingLedgerTests(unittest.TestCase):
             revision_of="submission-1",
         )
         self.ledger.add_submission(original)
+        self.ledger.add_review(self.review_for("submission-1"))
         self.ledger.add_submission(revised)
         self.assertEqual(len(self.ledger.submissions), 2)
         self.assertEqual(self.ledger.submissions[0].answers[0].content, "水是液体。")
         self.assertEqual(self.ledger.submissions[1].revision_of, "submission-1")
+
+    def test_revision_requires_teacher_feedback(self):
+        original = Submission(
+            "submission-1", "assignment-1", "nca-student",
+            (Answer("q1", "水是液体。"),),
+        )
+        revised = Submission(
+            "submission-2", "assignment-1", "nca-student",
+            (Answer("q1", "水是无色、无味的常见液体。"),),
+            revision_of="submission-1",
+        )
+        self.ledger.add_submission(original)
+        with self.assertRaisesRegex(ValueError, "requires teacher feedback"):
+            self.ledger.add_submission(revised)
 
     def test_revision_must_keep_learner_and_assignment(self):
         original = Submission(
@@ -112,6 +131,7 @@ class TeachingLedgerTests(unittest.TestCase):
             (Answer("q1", "水是液体。"),),
         )
         self.ledger.add_submission(original)
+        self.ledger.add_review(self.review_for("submission-1"))
         other_assignment = Assignment(
             "assignment-2", "lesson-1", (Exercise("q3", "解释“火”。"),)
         )
