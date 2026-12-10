@@ -13,8 +13,13 @@ from nca.learning_action_review import ObservedLearningAction
 from nca.learning_action_selection import LearningActionOption
 from nca.learning_budgeted_provider_executor import execute_budgeted_provider_learning_action
 from nca.learning_decision_cycle import LearningActionExecution
-from nca.learning_provider_lifecycle import ProviderLifecycleEventWriter
-from nca.learning_provider_protocol import ExternalLearningActionReceipt, ExternalLearningActionRequest, ProviderCapabilities
+from nca.learning_provider_lifecycle import (
+    ProviderLifecycleEventWriter, ProviderOutcomeUnknown,
+)
+from nca.learning_provider_protocol import (
+    ExternalLearningActionReceipt, ExternalLearningActionRequest,
+    ProviderCapabilities, UsageMeasure,
+)
 from nca.learning_usage_budget_persistence import PersistentLearningUsageBudget
 
 
@@ -90,12 +95,62 @@ def build_budgeted_provider_action_executor(
         if request.required_permission not in available_permissions:
             raise ProviderActionExecutorError("provider permission is not available to this executor")
 
-        result = execute_budgeted_provider_learning_action(
-            request=request, capabilities=capabilities,
-            available_permissions=available_permissions, invoke=invoke,
-            archive=archive, event_writer=event_writer, budget=budget,
-        )
-        receipt = result.receipt
+        lifecycle = event_writer.inspect(operation_id=request.operation_id)
+        if lifecycle["state"] == "NOT_STARTED":
+            result = execute_budgeted_provider_learning_action(
+                request=request, capabilities=capabilities,
+                available_permissions=available_permissions, invoke=invoke,
+                archive=archive, event_writer=event_writer, budget=budget,
+            )
+            receipt = result.receipt
+        elif lifecycle["state"] in {"SUCCEEDED", "FAILED"}:
+            payload = lifecycle["terminal_payload"]
+            if payload.get("request_digest") != request.request_digest:
+                raise ProviderActionExecutorError(
+                    "persisted provider outcome does not match rebuilt request"
+                )
+            try:
+                actual_usage = tuple(
+                    UsageMeasure(item["metric"], item["amount"], item["unit"])
+                    for item in payload["actual_usage"]
+                )
+                receipt = ExternalLearningActionReceipt(
+                    operation_id=request.operation_id,
+                    idempotency_key=request.idempotency_key,
+                    provider_id=request.provider_id,
+                    provider_version=request.provider_version,
+                    request_digest=request.request_digest,
+                    status=lifecycle["state"],
+                    started_at=payload["started_at"],
+                    finished_at=payload["finished_at"],
+                    actual_usage=actual_usage,
+                    response_archive_digest=payload.get("response_archive_digest"),
+                    provider_request_id=payload.get("provider_request_id"),
+                )
+                receipt.validate_against(request, capabilities)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ProviderActionExecutorError(
+                    "persisted provider receipt cannot be reconstructed safely"
+                ) from exc
+            reservations = [
+                item for item in budget.projection.reservations
+                if item.operation_id == request.operation_id
+            ]
+            if len(reservations) != 1:
+                raise ProviderActionExecutorError(
+                    "completed provider action must have exactly one durable budget reservation"
+                )
+            if reservations[0].state in {"RESERVED", "UNKNOWN"}:
+                budget.settle(
+                    operation_id=request.operation_id,
+                    actual_usage=receipt.actual_usage,
+                )
+            elif reservations[0].state != "SETTLED":
+                raise ProviderActionExecutorError("provider budget reservation has an invalid state")
+        else:
+            raise ProviderOutcomeUnknown(
+                "provider action is unresolved; reconcile externally before resuming"
+            )
         actual_cost = project_controller_cost(option, receipt)
         if type(actual_cost) is not int or actual_cost < 0:
             raise ProviderActionExecutorError("controller cost projection must return a non-negative integer")
