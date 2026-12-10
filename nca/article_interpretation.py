@@ -93,6 +93,7 @@ class ClaimCandidate:
     evidence_span_ids: tuple[str, ...]
     status: str = "CANDIDATE"
     semantic_frame: ClaimFrame | None = None
+    attribution: str = "UNRESOLVED"
 
     def validate(self, known_evidence_span_ids: set[str] | None = None) -> None:
         _required(self.claim_id, "claim_id")
@@ -112,6 +113,8 @@ class ClaimCandidate:
             raise ValueError("claim requires at least one evidence span")
         if self.status != "CANDIDATE":
             raise ValueError("article interpretation cannot promote claims")
+        if self.attribution not in {"AUTHOR_STATED", "INTERPRETER_INFERRED", "UNRESOLVED"}:
+            raise ValueError("unsupported claim attribution")
         if self.semantic_frame is not None:
             if not isinstance(self.semantic_frame, ClaimFrame):
                 raise ValueError("semantic_frame must be a ClaimFrame or None")
