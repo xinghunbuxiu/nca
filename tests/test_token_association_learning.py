@@ -35,12 +35,12 @@ class TokenAssociationLearningTests(unittest.TestCase):
         learner = TokenAssociationLearner(min_support=2, min_purity=1.0)
         train = self.training()
         heldout = (
-            LabeledToken("h-a-new-context", "a", "single_final"),
-            LabeledToken("h-o-new-context", "o", "single_final"),
-            LabeledToken("h-e-new-context", "e", "single_final"),
-            LabeledToken("h-b-new-context", "b", "not_single_final"),
-            LabeledToken("h-i-new-context", "i", "not_single_final"),
-            LabeledToken("h-u-new-context", "u", "not_single_final"),
+            LabeledToken("h-a-new-record", "a", "single_final"),
+            LabeledToken("h-o-new-record", "o", "single_final"),
+            LabeledToken("h-e-new-record", "e", "single_final"),
+            LabeledToken("h-b-new-record", "b", "not_single_final"),
+            LabeledToken("h-i-new-record", "i", "not_single_final"),
+            LabeledToken("h-u-new-record", "u", "not_single_final"),
             LabeledToken("h-unknown", "ü", "not_single_final"),
         )
         before = learner.associations if learner._fitted else ()
