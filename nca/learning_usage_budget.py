@@ -38,9 +38,9 @@ class UsageReservation:
         if self.state not in {"RESERVED", "UNKNOWN", "SETTLED"}:
             raise LearningUsageBudgetError("unsupported reservation state")
         _validate_usage(self.maximum_usage, "maximum_usage")
-        if self.actual_usage:
+        if self.state == "SETTLED":
             _validate_usage(self.actual_usage, "actual_usage")
-        if self.state != "SETTLED" and self.actual_usage:
+        elif self.actual_usage:
             raise LearningUsageBudgetError("only settled reservations may contain actual usage")
 
 

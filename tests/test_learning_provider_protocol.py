@@ -68,7 +68,7 @@ class LearningProviderProtocolTests(unittest.TestCase):
             authorize_external_learning_action(
                 request=self.request, capabilities=self.capabilities,
                 available_permissions=(),
-                remaining_budget_by_measure={"requests": 1, "USD_MICROS": 500},
+                remaining_budget_by_measure={("requests", "requests"): 1, ("provider_cost", "USD_MICROS"): 500},
             )
         with self.assertRaisesRegex(LearningProviderProtocolError, "USD_MICROS"):
             authorize_external_learning_action(
