@@ -184,6 +184,27 @@ class ProviderActionExecutorTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(result.evidence_candidates[0]["evidence_id"], "evidence-water-cycle-1")
 
+    def test_budget_settlement_failure_recovers_from_provider_receipt(self):
+        calls = []
+        executor = self.build_executor(
+            invoke_callback=lambda request: calls.append(request.operation_id),
+        )
+        original_settle = self.budget.settle
+        attempts = []
+        def fail_once(*, operation_id, actual_usage):
+            attempts.append(operation_id)
+            if len(attempts) == 1:
+                raise RuntimeError("temporary budget ledger write failure")
+            return original_settle(operation_id=operation_id, actual_usage=actual_usage)
+
+        self.budget.settle = fail_once
+        with self.assertRaisesRegex(RuntimeError, "temporary budget ledger write failure"):
+            executor(self.option, self.questions)
+        result = executor(self.option, self.questions)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(self.budget.projection.reservations[0].state, "SETTLED")
+        self.assertEqual(result.observed.execution_status, "SUCCEEDED")
+
     def test_controller_cost_is_separate_from_provider_usage(self):
         result = self.build_executor()(self.option, self.questions)
         self.assertEqual(result.observed.actual_cost, 3)
