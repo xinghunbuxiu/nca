@@ -162,8 +162,20 @@ class LearningDecisionEventWriter:
                 f"decision session snapshot must be persisted and valid before stage events: {exc}"
             ) from exc
         self._sequence = 0
+        events = event_ledger.read_events()
+        creation_index = next(
+            (index for index, item in enumerate(events)
+             if item["operation_id"] == f"learning-decision-session:{session_id}"),
+            None,
+        )
         prefix = f"learning-decision-event:{session_id}:"
-        if any(item["operation_id"].startswith(prefix) for item in event_ledger.read_events()):
+        stage_indices = [index for index, item in enumerate(events)
+                         if item["operation_id"].startswith(prefix)]
+        if creation_index is None or any(index < creation_index for index in stage_indices):
+            raise LearningDecisionPersistenceError(
+                "session creation snapshot must precede all stage events"
+            )
+        if stage_indices:
             raise LearningDecisionPersistenceError(
                 "session already has write-ahead events; inspect recovery state instead of replaying"
             )
@@ -212,8 +224,25 @@ def inspect_learning_decision_recovery(*, session_id: str,
             f"valid immutable session snapshot is required for recovery: {exc}"
         ) from exc
 
+    all_events = event_ledger.read_events()
+    creation_index = next(
+        (index for index, item in enumerate(all_events)
+         if item["operation_id"] == f"learning-decision-session:{session_id}"),
+        None,
+    )
     prefix = f"learning-decision-event:{session_id}:"
-    stored = [
+    indexed_stages = [
+        (index, item) for index, item in enumerate(all_events)
+        if item["operation_id"].startswith(prefix)
+    ]
+    if creation_index is None or any(index < creation_index for index, _ in indexed_stages):
+        raise LearningDecisionPersistenceError(
+            "session creation snapshot must precede all stage events"
+        )
+    stored = [item for _, item in indexed_stages]
+    # Keep session events ordered by the ledger, then verify their local sequence.
+    if False:
+        stored = [
         item for item in event_ledger.read_events()
         if item["operation_id"].startswith(prefix)
     ]
