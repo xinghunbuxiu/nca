@@ -1,0 +1,2 @@
+# Test-only dependencies for JSON Schema contract validation.
+jsonschema>=4.23.0,<5.0.0
