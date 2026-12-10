@@ -9,8 +9,8 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Iterable
 
 from nca.learning_action_review import (
-    LearningActionReview, ObservedLearningAction, PlannedLearningAction,
-    review_learning_action,
+    ActionOutcomeAssessment, LearningActionReview, ObservedLearningAction,
+    PlannedLearningAction, review_learning_action,
 )
 from nca.learning_action_selection import (
     LearningActionOption, LearningActionPlan, LearningGapRequirement,
@@ -83,6 +83,8 @@ EvidenceReviewer = Callable[
     [tuple[CriterionEvidenceBundle, ...]],
     tuple[CriterionEvidenceReview, ...],
 ]
+ActionOutcomeReviewer = Callable[[ObservedLearningAction], ActionOutcomeAssessment]
+ActionReviewerQualification = Callable[[str, str, str, str], bool]
 
 
 def run_learning_decision_cycle(
@@ -100,6 +102,8 @@ def run_learning_decision_cycle(
     claim_proposals: Iterable[CriterionClaimProposal],
     execute_action: ActionExecutor,
     review_evidence: EvidenceReviewer,
+    review_action_outcome: ActionOutcomeReviewer,
+    qualify_action_reviewer: ActionReviewerQualification,
 ) -> LearningDecisionCycleReport:
     """Run a bounded cycle; only the independent reviewer can create assessments.
 
@@ -110,6 +114,10 @@ def run_learning_decision_cycle(
         raise ValueError("execute_action must be callable")
     if not callable(review_evidence):
         raise ValueError("review_evidence must be callable")
+    if not callable(review_action_outcome):
+        raise ValueError("review_action_outcome must be callable")
+    if not callable(qualify_action_reviewer):
+        raise ValueError("qualify_action_reviewer must be callable")
     if type(budget) is not int or budget < 0:
         raise ValueError("budget must be a non-negative integer")
     if type(max_actions) is not int or max_actions < 0:
@@ -265,13 +273,25 @@ def run_learning_decision_cycle(
         if set(observed.evidence_ids) != set(candidate_ids):
             raise ValueError("observed evidence IDs must exactly match raw evidence candidates")
 
+        action_assessment = review_action_outcome(observed)
+        if action_assessment is not None and not isinstance(action_assessment, ActionOutcomeAssessment):
+            raise ValueError("action outcome reviewer returned an invalid assessment")
+        reviewer_qualified = False
+        if action_assessment is not None:
+            action_assessment.validate()
+            reviewer_qualified = qualify_action_reviewer(
+                action_assessment.reviewer_id, action_assessment.reviewer_version,
+                action_assessment.policy_id, action_assessment.policy_version,
+            )
+            if type(reviewer_qualified) is not bool:
+                raise ValueError("reviewer qualification result must be boolean")
         action_review = review_learning_action(
             PlannedLearningAction(
                 action_id=option.action_id,
                 expected_artifact_types=option.produces_artifact_types,
                 planned_cost=option.cost,
             ),
-            observed,
+            observed, action_assessment, reviewer_qualified=reviewer_qualified,
         )
         actual_cost += observed.actual_cost
         events.append(LearningDecisionEvent(
@@ -281,6 +301,9 @@ def run_learning_decision_cycle(
                 "ARTIFACTS:" + ",".join(observed.actual_artifact_types),
                 "EVIDENCE:" + ",".join(observed.evidence_ids),
                 f"ACTUAL_COST:{observed.actual_cost}",
+                "ACTION_REVIEWER:" + (f"{action_assessment.reviewer_id}@{action_assessment.reviewer_version}:"
+                    f"{action_assessment.policy_id}@{action_assessment.policy_version}:qualified={reviewer_qualified}"
+                    if action_assessment is not None else "UNASSESSED"),
             ),
         ))
 

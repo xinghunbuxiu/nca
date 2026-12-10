@@ -1,6 +1,6 @@
 import unittest
 
-from nca.learning_action_review import ObservedLearningAction
+from nca.learning_action_review import ActionOutcomeAssessment, ObservedLearningAction
 from nca.learning_action_selection import LearningActionOption, LearningGapRequirement
 from nca.learning_evidence_review import CriterionEvidenceReview
 from nca.learning_gap_diagnosis import CriterionAssessment, EvidenceLineage, SuccessCriterion
@@ -72,18 +72,20 @@ class LearningDecisionCycleTests(unittest.TestCase):
         }
 
     def execution(self, option, *, evidence_rows=None, usefulness="USEFUL", cost=1):
-        rows = tuple(evidence_rows or (make_evidence(),))
+        rows = tuple((make_evidence(),) if evidence_rows is None else evidence_rows)
         ids = tuple(row["evidence_id"] for row in rows)
         return LearningActionExecution(
             observed=ObservedLearningAction(
                 action_id=option.action_id, execution_status="SUCCEEDED",
                 actual_artifact_types=("source", "assessment"),
-                evidence_ids=ids, actual_cost=cost, usefulness=usefulness,
-                reviewer_id="action-outcome-reviewer" if usefulness != "UNASSESSED" else "",
-                assessment_basis="Output relevance reviewed" if usefulness != "UNASSESSED" else "",
+                evidence_ids=ids, actual_cost=cost,
             ),
             evidence_candidates=rows,
         )
+
+    def action_assessment(self, observed):
+        return ActionOutcomeAssessment("USEFUL", "Fixture review of output relevance.",
+            "action-reviewer", "1", "action-review-policy", "1")
 
     def reviewer(self, verdict="ACCEPTED", calls=None):
         def review(bundles):
@@ -98,6 +100,8 @@ class LearningDecisionCycleTests(unittest.TestCase):
             **self.inputs(),
             execute_action=lambda option, questions: self.execution(option),
             review_evidence=self.reviewer(calls=calls),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(report.initial_diagnosis.gap_criterion_ids, ("freshwater",))
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ())
@@ -120,9 +124,11 @@ class LearningDecisionCycleTests(unittest.TestCase):
         report = run_learning_decision_cycle(
             **self.inputs(),
             execute_action=lambda option, questions: self.execution(
-                option, evidence_rows=(), usefulness="UNASSESSED",
+                option, evidence_rows=(),
             ),
             review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
         self.assertNotEqual(report.stop_reason, "ALL_CRITERIA_SUPPORTED")
@@ -137,6 +143,8 @@ class LearningDecisionCycleTests(unittest.TestCase):
                 **self.inputs(),
                 execute_action=lambda option, questions: self.execution(option),
                 review_evidence=wrong_review,
+                review_action_outcome=self.action_assessment,
+                qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
             )
 
     def test_reviewer_lineage_must_match_raw_candidates(self):
@@ -150,15 +158,19 @@ class LearningDecisionCycleTests(unittest.TestCase):
                 **self.inputs(),
                 execute_action=lambda option, questions: self.execution(option),
                 review_evidence=incomplete_review,
+                review_action_outcome=self.action_assessment,
+                qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
             )
 
     def test_unassessed_action_is_held(self):
         report = run_learning_decision_cycle(
             **self.inputs(),
             execute_action=lambda option, questions: self.execution(
-                option, usefulness="UNASSESSED",
+                option,
             ),
             review_evidence=self.reviewer(),
+            review_action_outcome=lambda observed: None,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(report.stop_reason, "HOLD_FOR_REVIEW")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
@@ -169,6 +181,8 @@ class LearningDecisionCycleTests(unittest.TestCase):
             **self.inputs(permissions=()),
             execute_action=lambda option, questions: called.append(option),
             review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(called, [])
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
@@ -178,6 +192,8 @@ class LearningDecisionCycleTests(unittest.TestCase):
             **self.inputs(budget=5),
             execute_action=lambda option, questions: self.execution(option, cost=6),
             review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(report.stop_reason, "ACTUAL_COST_EXCEEDED_BUDGET")
         self.assertEqual(report.actual_cost, 6)
@@ -196,9 +212,25 @@ class LearningDecisionCycleTests(unittest.TestCase):
             **inputs,
             execute_action=lambda option, questions: called.append(option),
             review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
         )
         self.assertEqual(called, [])
         self.assertEqual(report.stop_reason, "ALL_CRITERIA_SUPPORTED")
+
+
+    def test_unqualified_action_reviewer_holds_before_evidence_review(self):
+        calls = []
+        report = run_learning_decision_cycle(
+            **self.inputs(),
+            execute_action=lambda option, questions: self.execution(option),
+            review_evidence=self.reviewer(calls=calls),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: False,
+        )
+        self.assertEqual(calls, [])
+        self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
+        self.assertEqual(report.iterations[0].action_review.next_step, "HOLD_FOR_REVIEW")
 
 
 if __name__ == "__main__":
