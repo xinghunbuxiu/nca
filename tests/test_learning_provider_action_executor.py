@@ -55,13 +55,16 @@ class ProviderActionExecutorTests(unittest.TestCase):
 
     def build_executor(self, status="SUCCEEDED", request=None,
                        available_permissions=("learning.search",),
-                       artifact_types=("source_document",)):
+                       artifact_types=("source_document",), projector=None,
+                       extractor=None, invoke_callback=None):
         def build_request(option, questions, archive):
             self.assertEqual(option.action_id, self.option.action_id)
             self.assertEqual(questions, self.questions)
             return self.request if request is None else request
 
         def invoke(request):
+            if invoke_callback is not None:
+                invoke_callback(request)
             usage = () if status == "UNKNOWN" else (
                 UsageMeasure("requests", 1, "requests"),
                 UsageMeasure("tokens", 400, "tokens"),
@@ -77,6 +80,8 @@ class ProviderActionExecutorTests(unittest.TestCase):
             )
 
         def extract(option, questions, request, receipt, archive):
+            if extractor is not None:
+                return extractor(option, questions, request, receipt, archive)
             self.assertEqual(archive.get_object(receipt.response_archive_digest),
                              b'{"items":[{"text":"raw result"}]}')
             return ProviderLearningArtifacts(
@@ -92,7 +97,7 @@ class ProviderActionExecutorTests(unittest.TestCase):
         return build_budgeted_provider_action_executor(
             capabilities=self.capabilities, available_permissions=available_permissions,
             invoke=invoke, build_request=build_request, extract_artifacts=extract,
-            project_controller_cost=lambda option, receipt: 3,
+            project_controller_cost=projector or (lambda option, receipt: 3),
             archive=self.archive, event_writer=self.writer, budget=self.budget,
         )
 
@@ -131,6 +136,53 @@ class ProviderActionExecutorTests(unittest.TestCase):
         executor = self.build_executor(artifact_types=("source_document", "unlisted_artifact"))
         with self.assertRaisesRegex(ValueError, "not declared by the selected learning action"):
             executor(self.option, self.questions)
+
+    def test_cost_projection_failure_can_resume_without_provider_replay(self):
+        calls = []
+        projection_attempts = []
+        def project(option, receipt):
+            projection_attempts.append(receipt.operation_id)
+            if len(projection_attempts) == 1:
+                raise RuntimeError("temporary projection failure")
+            return 3
+
+        executor = self.build_executor(
+            projector=project,
+            invoke_callback=lambda request: calls.append(request.operation_id),
+        )
+        with self.assertRaisesRegex(RuntimeError, "temporary projection failure"):
+            executor(self.option, self.questions)
+        result = executor(self.option, self.questions)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result.observed.execution_status, "SUCCEEDED")
+        self.assertEqual(result.observed.evidence_ids, ("evidence-water-cycle-1",))
+
+    def test_artifact_extraction_failure_can_resume_without_provider_replay(self):
+        calls = []
+        extraction_attempts = []
+        def extract(option, questions, request, receipt, archive):
+            extraction_attempts.append(receipt.operation_id)
+            if len(extraction_attempts) == 1:
+                raise RuntimeError("temporary extraction failure")
+            return ProviderLearningArtifacts(
+                artifact_types=("source_document",),
+                evidence_candidates=({
+                    "evidence_id": "evidence-water-cycle-1",
+                    "criterion_id": "criterion-water-cycle",
+                    "provenance_root": "source-root-water-cycle",
+                    "claim": {"text": "raw result"},
+                },),
+            )
+
+        executor = self.build_executor(
+            extractor=extract,
+            invoke_callback=lambda request: calls.append(request.operation_id),
+        )
+        with self.assertRaisesRegex(RuntimeError, "temporary extraction failure"):
+            executor(self.option, self.questions)
+        result = executor(self.option, self.questions)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result.evidence_candidates[0]["evidence_id"], "evidence-water-cycle-1")
 
     def test_controller_cost_is_separate_from_provider_usage(self):
         result = self.build_executor()(self.option, self.questions)
