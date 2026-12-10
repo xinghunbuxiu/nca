@@ -1,29 +1,28 @@
-# IMPLEMENTATION-23 — Immutable decision-session snapshot
+# IMPLEMENTATION-23 — Immutable decision-session snapshot and creation record
 
 ## Status
 
 - IMPLEMENTED: canonical immutable input snapshot value object.
 - IMPLEMENTED: SHA-256 digest over session identity, task identity, complete input payload, and pinned component versions.
 - IMPLEMENTED: strict required/extra field rejection, finite canonical JSON enforcement, payload integrity verification, and detached read projections.
-- TESTS ADDED: caller-mutation isolation, key-order-independent digest, changed-input digest, tamper detection, schema boundary, non-finite number rejection, and event payload projection.
-- NOT IMPLEMENTED: writing the snapshot as the first session event, stage-event persistence, recovery projection, or continuation after restart.
+- IMPLEMENTED: idempotent `DECISION_SESSION_CREATED` append to the learning event ledger.
+- IMPLEMENTED: snapshot reload from the creation event with digest verification.
+- TESTS ADDED: caller-mutation isolation, key-order-independent digest, changed-input digest, tamper detection, schema boundary, non-finite number rejection, event payload projection, durable reload, idempotent creation, conflicting session reuse, missing-session rejection, and persisted digest mismatch.
+- NOT IMPLEMENTED: stage-event persistence tied to the snapshot digest, recovery projection, or continuation after restart.
 - REAL-BACKEND-VERIFIED: no production search/LLM provider is connected.
 
 ## Design
 
-`DecisionSessionSnapshot` stores canonical JSON as immutable bytes rather than retaining caller-owned dictionaries. The digest covers:
-
-- schema version;
-- session ID and task ID;
-- all task input fields;
-- component and policy version map.
+`DecisionSessionSnapshot` stores canonical JSON as immutable bytes rather than retaining caller-owned dictionaries. The digest covers schema version, session ID, task ID, all task input fields, and the component/policy version map.
 
 The required input envelope captures criteria, initial assessments and evidence lineage, learning targets, gap requirements, action catalog, available permissions, budget and unit, maximum action count, and claim proposals.
 
 Read methods validate the digest and return newly decoded objects. Mutating a returned object cannot mutate the snapshot. Reordered JSON object keys produce the same digest; changed values, identities, or component versions produce a different digest.
 
+`persist_decision_session_snapshot` writes one `DECISION_SESSION_CREATED` event to the append-only ledger. Repeating identical content is idempotent. Reusing a session ID with changed content or actor is rejected. `load_decision_session_snapshot` rebuilds the snapshot from the ledger event and verifies the digest before returning it.
+
 ## Deliberate boundary
 
-This is a deterministic snapshot primitive, not a security signature, actor authentication mechanism, event ledger, or resume engine. It does not yet validate the domain semantics of every nested criterion/action object. That validation remains with the existing domain constructors and decision-cycle boundary.
+This is a deterministic snapshot and session-creation persistence primitive, not a security signature, actor authentication mechanism, or resume engine. It does not yet validate the domain semantics of every nested criterion/action object. That validation remains with the existing domain constructors and decision-cycle boundary.
 
-The next implementation step is to persist exactly one `DECISION_SESSION_CREATED` event containing `to_event_payload()`, reject conflicting session creation, and make subsequent stage events reference this immutable digest. Only after that should recovery reconstruct a running session.
+Existing stage events are not yet required to reference the snapshot digest, and the existing recovery classifier has not yet been changed to require a session-creation event. Those are the next integration steps. No cross-process continuation is claimed.
