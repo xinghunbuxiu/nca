@@ -187,8 +187,18 @@ def project_article_interpretation(
         records.append(concept)
 
     claim_records_by_id: dict[str, dict] = {}
+    attribution_by_claim_id = {
+        node.claim_id: node.attribution
+        for node in interpretation.argument_structure.nodes
+    }
     for candidate in interpretation.claims:
         refs = [_ref(evidence_by_span[key]) for key in candidate.evidence_span_ids]
+        attribution = attribution_by_claim_id.get(candidate.claim_id, "UNRESOLVED")
+        claim_kind = (
+            "SOURCE_ASSERTION"
+            if attribution == "AUTHOR_STATED"
+            else "NCA_INFERENCE"
+        )
         claim = _base_record(
             record_id=_stable_id("claim", candidate.claim_id),
             record_type="claim", created_at=timestamp,
@@ -201,9 +211,10 @@ def project_article_interpretation(
         ]
         claim["payload"] = {
             "proposition": candidate.text,
-            "claim_kind": "SOURCE_ASSERTION",
+            "claim_kind": claim_kind,
             "scope": f"source:{article.observation_id}",
             "qualifiers": {
+                "attribution": attribution,
                 "interpreter_claim_kind": candidate.claim_kind,
                 "concept_refs": [_ref(concepts_by_id[key]) for key in candidate.concept_ids],
                 **({"semantic_frame": candidate.semantic_frame.to_dict()} if candidate.semantic_frame is not None else {}),
