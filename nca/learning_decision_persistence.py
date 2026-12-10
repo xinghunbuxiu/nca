@@ -241,11 +241,6 @@ def inspect_learning_decision_recovery(*, session_id: str,
         )
     stored = [item for _, item in indexed_stages]
     # Keep session events ordered by the ledger, then verify their local sequence.
-    if False:
-        stored = [
-        item for item in event_ledger.read_events()
-        if item["operation_id"].startswith(prefix)
-    ]
     rows = []
     for item in stored:
         payload = item["payload"]
