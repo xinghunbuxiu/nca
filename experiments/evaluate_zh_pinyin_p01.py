@@ -25,7 +25,7 @@ def run() -> dict:
         for index in (1, 2)
     )
     heldout = tuple(
-        LabeledToken(f"heldout-{token}-context-{index}", token, label)
+        LabeledToken(f"heldout-{token}-record-{index}", token, label)
         for token, label in (
             ("a", "single_final"), ("o", "single_final"),
             ("e", "single_final"), ("b", "not_single_final"),
@@ -66,7 +66,7 @@ def run() -> dict:
             }
             for item in associations
         ],
-        "heldout": report,
+        "heldout": report,\n        "heldout_scope_note": "New evidence IDs only; the learner receives exact token strings, not sentence context.",
         "assertions": {
             "six_seen_tokens_learned": len(associations) == 6,
             "seen_tokens_recalled_in_heldout": report["correct"] == 12,
