@@ -91,6 +91,21 @@ class ProviderLifecycleTests(unittest.TestCase):
                 reconciliation_reference="ticket-1", event_writer=self.writer,
             )
 
+
+    def test_reconciliation_rejects_wrong_idempotency_key_after_unknown(self):
+        with self.assertRaises(ProviderOutcomeUnknown):
+            execute_provider_learning_action(
+                request=self.request, capabilities=self.capabilities,
+                invoke=lambda _: self.receipt("UNKNOWN"),
+                archive=self.archive, event_writer=self.writer,
+            )
+        with self.assertRaisesRegex(ProviderLifecycleError, "idempotency key"):
+            reconcile_provider_learning_action(
+                operation_id="operation-1", idempotency_key="wrong",
+                provider_outcome="SUCCEEDED", provider_request_id="req-1",
+                reconciliation_reference="ticket-1", event_writer=self.writer,
+            )
+
     def test_reconciled_outcome_is_explicit_and_never_authorizes_replay(self):
         with self.assertRaises(ProviderOutcomeUnknown):
             execute_provider_learning_action(

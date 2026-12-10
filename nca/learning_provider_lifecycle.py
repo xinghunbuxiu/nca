@@ -84,16 +84,25 @@ class ProviderLifecycleEventWriter:
             states.append((state, event["payload"]))
         if not states:
             return {"operation_id": operation_id, "state": "NOT_STARTED", "automatic_retry_authorized": False}
-        if states[0][0] != "STARTED" or len(states) > 2:
+        if states[0][0] != "STARTED" or len(states) > 3:
             raise ProviderLifecycleError("provider lifecycle event ordering is invalid")
+        start_payload = states[0][1]
         if len(states) == 1:
             return {"operation_id": operation_id, "state": "OUTCOME_UNKNOWN_REQUIRES_RECONCILIATION",
                     "automatic_retry_authorized": False}
         terminal, payload = states[1]
-        if terminal not in {"SUCCEEDED", "FAILED", "UNKNOWN", "RECONCILED"}:
+        if terminal not in {"SUCCEEDED", "FAILED", "UNKNOWN"}:
             raise ProviderLifecycleError("provider lifecycle terminal event is invalid")
-        if terminal == "RECONCILED" and states[0][1].get("idempotency_key") != payload.get("idempotency_key"):
-            raise ProviderLifecycleError("reconciliation idempotency key does not match start")
+        if payload.get("idempotency_key") != start_payload.get("idempotency_key"):
+            raise ProviderLifecycleError("terminal idempotency key does not match start")
+        if len(states) == 3:
+            reconciliation_state, reconciliation = states[2]
+            if terminal != "UNKNOWN" or reconciliation_state != "RECONCILED":
+                raise ProviderLifecycleError("only UNKNOWN operations may receive a reconciliation event")
+            if reconciliation.get("idempotency_key") != start_payload.get("idempotency_key"):
+                raise ProviderLifecycleError("reconciliation idempotency key does not match start")
+            payload = reconciliation
+            terminal = "RECONCILED"
         return {
             "operation_id": operation_id,
             "state": terminal,
