@@ -1,15 +1,12 @@
-"""Orchestrate a bounded, evidence-driven learning decision cycle.
+"""Orchestrate a bounded learning cycle with a strict evidence-review boundary.
 
-This controller connects structured gap diagnosis, question generation, bounded
-action selection, injected action execution, action review, and re-diagnosis.
-It does not parse free-form objectives, browse, call an LLM, or assess evidence
-truth by itself. Those capabilities must be supplied through explicit inputs
-and an injected executor/reviewer boundary.
+Action executors return raw evidence candidates only. Criterion assessments are
+created exclusively by the separately injected evidence-review stage.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 from nca.learning_action_review import (
     LearningActionReview, ObservedLearningAction, PlannedLearningAction,
@@ -18,6 +15,9 @@ from nca.learning_action_review import (
 from nca.learning_action_selection import (
     LearningActionOption, LearningActionPlan, LearningGapRequirement,
     select_learning_actions,
+)
+from nca.learning_evidence_review import (
+    CriterionEvidenceBundle, CriterionEvidenceReview,
 )
 from nca.learning_gap_diagnosis import (
     CriterionAssessment, EvidenceLineage, GapDiagnosis, SuccessCriterion,
@@ -30,12 +30,17 @@ from nca.learning_question_generation import (
 
 
 @dataclass(frozen=True)
-class LearningActionExecution:
-    """Action output plus independently prepared criterion assessments."""
+class CriterionClaimProposal:
+    """A task-scoped claim supplied independently of the action executor."""
+    criterion_id: str
+    claim: dict[str, Any]
 
+
+@dataclass(frozen=True)
+class LearningActionExecution:
+    """Observed action plus raw, criterion-tagged evidence candidates; never assessments."""
     observed: ObservedLearningAction
-    assessments: tuple[CriterionAssessment, ...]
-    evidence_lineage: tuple[EvidenceLineage, ...]
+    evidence_candidates: tuple[dict[str, Any], ...]
 
 
 @dataclass(frozen=True)
@@ -54,6 +59,7 @@ class LearningDecisionIteration:
     action_review: LearningActionReview | None
     diagnosis_after: GapDiagnosis
     execution: LearningActionExecution | None = None
+    evidence_reviews: tuple[CriterionEvidenceReview, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -73,6 +79,10 @@ ActionExecutor = Callable[
     [LearningActionOption, tuple[GeneratedLearningQuestion, ...]],
     LearningActionExecution,
 ]
+EvidenceReviewer = Callable[
+    [tuple[CriterionEvidenceBundle, ...]],
+    tuple[CriterionEvidenceReview, ...],
+]
 
 
 def run_learning_decision_cycle(
@@ -87,16 +97,19 @@ def run_learning_decision_cycle(
     available_permissions: Iterable[str],
     budget: int,
     max_actions: int,
+    claim_proposals: Iterable[CriterionClaimProposal],
     execute_action: ActionExecutor,
+    review_evidence: EvidenceReviewer,
 ) -> LearningDecisionCycleReport:
-    """Run one bounded decision cycle, replanning after each reviewed action.
+    """Run a bounded cycle; only the independent reviewer can create assessments.
 
-    An action is not treated as learning merely because it ran or returned
-    artifacts. Only explicitly supplied, lineage-backed assessments enter the
-    next diagnosis, and the final report never auto-accepts knowledge.
+    The executor cannot supply CriterionAssessment or EvidenceLineage objects.
+    The reviewer is an injected policy boundary, not inherently a trusted oracle.
     """
     if not callable(execute_action):
         raise ValueError("execute_action must be callable")
+    if not callable(review_evidence):
+        raise ValueError("review_evidence must be callable")
     if type(budget) is not int or budget < 0:
         raise ValueError("budget must be a non-negative integer")
     if type(max_actions) is not int or max_actions < 0:
@@ -109,10 +122,23 @@ def run_learning_decision_cycle(
     requirement_rows = tuple(gap_requirements)
     action_rows = tuple(actions)
     permission_rows = tuple(available_permissions)
+    proposal_rows = tuple(claim_proposals)
 
     criterion_ids = {item.criterion_id for item in criterion_rows}
     if len(criterion_ids) != len(criterion_rows):
         raise ValueError("criterion IDs must be unique")
+    proposals: dict[str, dict[str, Any]] = {}
+    for proposal in proposal_rows:
+        if not isinstance(proposal, CriterionClaimProposal):
+            raise ValueError("claim_proposals must contain CriterionClaimProposal values")
+        if proposal.criterion_id not in criterion_ids:
+            raise ValueError("claim proposal references an unknown criterion")
+        if proposal.criterion_id in proposals:
+            raise ValueError("claim proposals must be unique per criterion")
+        if not isinstance(proposal.claim, dict) or not proposal.claim:
+            raise ValueError("claim proposal must contain a non-empty claim object")
+        proposals[proposal.criterion_id] = proposal.claim
+
     requirement_map = {}
     for requirement in requirement_rows:
         requirement.validate()
@@ -132,10 +158,8 @@ def run_learning_decision_cycle(
             raise ValueError("action references an unknown criterion")
 
     diagnosis = diagnose_learning_gaps(
-        task_id=task_id,
-        criteria=criterion_rows,
-        assessments=assessment_rows,
-        evidence_lineage=lineage_rows,
+        task_id=task_id, criteria=criterion_rows,
+        assessments=assessment_rows, evidence_lineage=lineage_rows,
     )
     initial_diagnosis = diagnosis
     events: list[LearningDecisionEvent] = []
@@ -146,6 +170,7 @@ def run_learning_decision_cycle(
     ))
     used_action_ids: set[str] = set()
     artifacts_by_gap: dict[str, set[str]] = {}
+    known_evidence_ids = {item.evidence_id for item in lineage_rows}
     actual_cost = 0
     stop_reason = "NO_ACTION_SELECTED"
 
@@ -156,7 +181,6 @@ def run_learning_decision_cycle(
             raise ValueError(
                 "open gaps lack action requirements: " + ", ".join(sorted(missing_requirements))
             )
-
         current_targets = tuple(
             target for target in target_rows if target.criterion_id in open_gaps
         )
@@ -164,8 +188,8 @@ def run_learning_decision_cycle(
             diagnosis=diagnosis, targets=current_targets,
         )
         events.append(LearningDecisionEvent(
-            len(events) + 1, "QUESTIONS_GENERATED", None,
-            tuple(question.question_id for question in question_plan.questions),
+            len(events) + 1, "QUESTIONS_GENERATED",
+            None, tuple(q.question_id for q in question_plan.questions),
         ))
 
         current_requirements = tuple(
@@ -188,11 +212,9 @@ def run_learning_decision_cycle(
             and set(action.covers_gap_ids) & open_gaps
         )
         action_plan = select_learning_actions(
-            gaps=current_requirements,
-            actions=current_actions,
+            gaps=current_requirements, actions=current_actions,
             available_permissions=permission_rows,
-            budget=budget - actual_cost,
-            max_actions=1,
+            budget=budget - actual_cost, max_actions=1,
         )
         if not action_plan.selected_actions:
             stop_reason = action_plan.stop_reason
@@ -205,40 +227,45 @@ def run_learning_decision_cycle(
         option = next(item for item in current_actions if item.action_id == selected.action_id)
         used_action_ids.add(option.action_id)
         relevant_questions = tuple(
-            question for question in question_plan.questions
-            if question.criterion_id in option.covers_gap_ids
+            q for q in question_plan.questions if q.criterion_id in option.covers_gap_ids
         )
         events.append(LearningDecisionEvent(
-            len(events) + 1, "ACTION_SELECTED", option.action_id,
-            (selected.rationale,),
+            len(events) + 1, "ACTION_SELECTED", option.action_id, (selected.rationale,),
         ))
 
         execution = execute_action(option, relevant_questions)
         if not isinstance(execution, LearningActionExecution):
             raise ValueError("action executor must return LearningActionExecution")
+        if not isinstance(execution.evidence_candidates, tuple):
+            raise ValueError("evidence_candidates must be a tuple of raw evidence objects")
         observed = execution.observed
         observed.validate()
-        for item in execution.assessments:
-            item.validate()
-        for item in execution.evidence_lineage:
-            item.validate()
         if observed.action_id != option.action_id:
             raise ValueError("action executor returned a mismatched action ID")
-        if not isinstance(execution.assessments, tuple) or not isinstance(execution.evidence_lineage, tuple):
-            raise ValueError("execution assessments and evidence_lineage must be tuples")
 
-        new_lineage_ids = {item.evidence_id for item in execution.evidence_lineage}
-        if len(new_lineage_ids) != len(execution.evidence_lineage):
-            raise ValueError("action execution contains duplicate evidence lineage IDs")
-        if set(observed.evidence_ids) != new_lineage_ids:
-            raise ValueError("observed evidence IDs must exactly match returned evidence lineage")
-        for assessment in execution.assessments:
-            if assessment.criterion_id not in option.covers_gap_ids:
-                raise ValueError("action assessment references a gap the action did not cover")
-            if not set(assessment.evidence_ids).issubset(set(observed.evidence_ids)):
-                raise ValueError("action assessment references evidence not returned by the action")
+        candidate_ids: list[str] = []
+        candidates_by_criterion: dict[str, list[dict[str, Any]]] = {}
+        for candidate in execution.evidence_candidates:
+            if not isinstance(candidate, dict):
+                raise ValueError("evidence candidates must be raw dictionaries")
+            candidate_id = candidate.get("evidence_id")
+            criterion_id = candidate.get("criterion_id")
+            if not isinstance(candidate_id, str) or not candidate_id.strip():
+                raise ValueError("each evidence candidate requires evidence_id")
+            if candidate_id in candidate_ids or candidate_id in known_evidence_ids:
+                raise ValueError("evidence IDs must be unique across the learning cycle")
+            if criterion_id not in option.covers_gap_ids:
+                raise ValueError("evidence candidate references a criterion the action did not cover")
+            if criterion_id not in proposals:
+                raise ValueError("evidence candidate criterion lacks an independent claim proposal")
+            candidate_ids.append(candidate_id)
+            candidates_by_criterion.setdefault(criterion_id, []).append({
+                key: value for key, value in candidate.items() if key != "criterion_id"
+            })
+        if set(observed.evidence_ids) != set(candidate_ids):
+            raise ValueError("observed evidence IDs must exactly match raw evidence candidates")
 
-        review = review_learning_action(
+        action_review = review_learning_action(
             PlannedLearningAction(
                 action_id=option.action_id,
                 expected_artifact_types=option.produces_artifact_types,
@@ -249,33 +276,85 @@ def run_learning_decision_cycle(
         actual_cost += observed.actual_cost
         events.append(LearningDecisionEvent(
             len(events) + 1, "ACTION_REVIEWED", option.action_id,
-            review.findings + (
-                f"NEXT_STEP:{review.next_step}",
+            action_review.findings + (
+                f"NEXT_STEP:{action_review.next_step}",
                 "ARTIFACTS:" + ",".join(observed.actual_artifact_types),
                 "EVIDENCE:" + ",".join(observed.evidence_ids),
                 f"ACTUAL_COST:{observed.actual_cost}",
             ),
         ))
 
+        evidence_reviews: tuple[CriterionEvidenceReview, ...] = ()
         if actual_cost > budget:
             stop_reason = "ACTUAL_COST_EXCEEDED_BUDGET"
-        elif review.next_step != "ASSESS_EVIDENCE":
-            stop_reason = review.next_step
-        elif not execution.assessments:
-            stop_reason = "NO_CRITERION_ASSESSMENTS_RETURNED"
+        elif action_review.next_step != "ASSESS_EVIDENCE":
+            stop_reason = action_review.next_step
+        elif not execution.evidence_candidates:
+            stop_reason = "NO_EVIDENCE_CANDIDATES_RETURNED"
         else:
-            assessment_rows += execution.assessments
-            lineage_rows += execution.evidence_lineage
+            bundles = tuple(
+                CriterionEvidenceBundle(
+                    criterion_id=criterion_id,
+                    claim=proposals[criterion_id],
+                    evidence=tuple(rows),
+                )
+                for criterion_id, rows in sorted(candidates_by_criterion.items())
+            )
+            evidence_reviews = review_evidence(bundles)
+            if not isinstance(evidence_reviews, tuple) or not evidence_reviews:
+                raise ValueError("evidence reviewer must return a non-empty tuple of reviews")
+            review_by_criterion: dict[str, CriterionEvidenceReview] = {}
+            candidate_ids_by_criterion = {
+                key: {row["evidence_id"] for row in rows}
+                for key, rows in candidates_by_criterion.items()
+            }
+            for result in evidence_reviews:
+                if not isinstance(result, CriterionEvidenceReview):
+                    raise ValueError("evidence reviewer returned an invalid review object")
+                assessment = result.assessment
+                assessment.validate()
+                if assessment.criterion_id not in candidate_ids_by_criterion:
+                    raise ValueError("evidence reviewer assessed a criterion without action evidence")
+                if assessment.criterion_id in review_by_criterion:
+                    raise ValueError("evidence reviewer returned duplicate criterion reviews")
+                if not set(assessment.evidence_ids).issubset(
+                    candidate_ids_by_criterion[assessment.criterion_id]
+                ):
+                    raise ValueError("assessment references evidence outside its criterion bundle")
+                lineage_ids = {item.evidence_id for item in result.evidence_lineage}
+                if lineage_ids != candidate_ids_by_criterion[assessment.criterion_id]:
+                    raise ValueError("review lineage must exactly match its criterion evidence bundle")
+                for item in result.evidence_lineage:
+                    item.validate()
+                review_by_criterion[assessment.criterion_id] = result
+            if set(review_by_criterion) != set(candidate_ids_by_criterion):
+                raise ValueError("evidence reviewer must return exactly one review per evidence-bearing criterion")
+
+            new_assessments = tuple(item.assessment for item in evidence_reviews)
+            new_lineage = tuple(
+                lineage for item in evidence_reviews for lineage in item.evidence_lineage
+            )
+            if {item.evidence_id for item in new_lineage} & known_evidence_ids:
+                raise ValueError("review lineage reuses evidence IDs from prior learning state")
+            assessment_rows += new_assessments
+            lineage_rows += new_lineage
+            known_evidence_ids.update(item.evidence_id for item in new_lineage)
             for gap_id in option.covers_gap_ids:
                 artifacts_by_gap.setdefault(gap_id, set()).update(
                     observed.actual_artifact_types
                 )
             diagnosis = diagnose_learning_gaps(
-                task_id=task_id,
-                criteria=criterion_rows,
-                assessments=assessment_rows,
-                evidence_lineage=lineage_rows,
+                task_id=task_id, criteria=criterion_rows,
+                assessments=assessment_rows, evidence_lineage=lineage_rows,
             )
+            events.append(LearningDecisionEvent(
+                len(events) + 1, "EVIDENCE_REVIEWED", option.action_id,
+                tuple(
+                    f"{item.assessment.criterion_id}:{item.adjudication['verdict']}:"
+                    f"{item.adjudication['policy']['id']}@{item.adjudication['policy']['version']}"
+                    for item in evidence_reviews
+                ),
+            ))
             events.append(LearningDecisionEvent(
                 len(events) + 1, "GAPS_REASSESSED", option.action_id,
                 tuple(f"{item.criterion_id}:{item.status}" for item in diagnosis.criteria),
@@ -286,7 +365,8 @@ def run_learning_decision_cycle(
             )
 
         iterations.append(LearningDecisionIteration(
-            question_plan, action_plan, option.action_id, review, diagnosis, execution,
+            question_plan, action_plan, option.action_id, action_review,
+            diagnosis, execution, evidence_reviews,
         ))
         if stop_reason != "REPLAN_REQUIRED":
             break
@@ -299,13 +379,8 @@ def run_learning_decision_cycle(
         stop_reason = "BUDGET_EXHAUSTED"
 
     return LearningDecisionCycleReport(
-        task_id=task_id,
-        initial_diagnosis=initial_diagnosis,
-        final_diagnosis=diagnosis,
-        iterations=tuple(iterations),
-        events=tuple(events),
-        planned_budget=budget,
-        actual_cost=actual_cost,
-        stop_reason=stop_reason,
-        automatic_knowledge_acceptance=False,
+        task_id=task_id, initial_diagnosis=initial_diagnosis,
+        final_diagnosis=diagnosis, iterations=tuple(iterations),
+        events=tuple(events), planned_budget=budget, actual_cost=actual_cost,
+        stop_reason=stop_reason, automatic_knowledge_acceptance=False,
     )

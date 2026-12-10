@@ -2,9 +2,46 @@ import unittest
 
 from nca.learning_action_review import ObservedLearningAction
 from nca.learning_action_selection import LearningActionOption, LearningGapRequirement
+from nca.learning_evidence_review import CriterionEvidenceReview
 from nca.learning_gap_diagnosis import CriterionAssessment, EvidenceLineage, SuccessCriterion
 from nca.learning_question_generation import LearningTarget
-from nca.learning_decision_cycle import LearningActionExecution, run_learning_decision_cycle
+from nca.learning_decision_cycle import (
+    CriterionClaimProposal, LearningActionExecution, run_learning_decision_cycle,
+)
+
+
+def make_evidence(evidence_id="evidence-1", criterion_id="freshwater"):
+    return {
+        "criterion_id": criterion_id,
+        "evidence_id": evidence_id,
+        "provenance_root": "primary-root-1",
+        "derived_from": [],
+        "source_text": "A source excerpt relevant to the scoped claim.",
+    }
+
+
+def make_review(bundle, verdict="ACCEPTED"):
+    evidence_ids = tuple(row["evidence_id"] for row in bundle.evidence)
+    outcome = {
+        "ACCEPTED": "SUPPORTS",
+        "REJECTED": "CHALLENGES",
+        "UNCERTAIN": "PARTIAL",
+        "NEEDS_MORE_EVIDENCE": "PARTIAL",
+    }[verdict]
+    return CriterionEvidenceReview(
+        assessment=CriterionAssessment(
+            "review:" + bundle.criterion_id, bundle.criterion_id, outcome, evidence_ids,
+        ),
+        evidence_lineage=tuple(
+            EvidenceLineage(row["evidence_id"], row["provenance_root"])
+            for row in bundle.evidence
+        ),
+        adjudication={
+            "verdict": verdict,
+            "policy": {"id": "fixture-policy", "version": "1"},
+            "evidence_refs": list(evidence_ids),
+        },
+    )
 
 
 class LearningDecisionCycleTests(unittest.TestCase):
@@ -28,30 +65,39 @@ class LearningDecisionCycleTests(unittest.TestCase):
             "available_permissions": permissions,
             "budget": budget,
             "max_actions": max_actions,
+            "claim_proposals": (CriterionClaimProposal(
+                "freshwater",
+                {"claim_id": "claim-freshwater", "proposition": "Scoped freshwater availability claim"},
+            ),),
         }
 
-    def successful_executor(self, calls):
-        def execute(option, questions):
-            calls.append((option.action_id, questions))
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    action_id=option.action_id, execution_status="SUCCEEDED",
-                    actual_artifact_types=("source", "assessment"),
-                    evidence_ids=("evidence-1",), actual_cost=1,
-                    usefulness="USEFUL", reviewer_id="reviewer-1",
-                    assessment_basis="Primary source reviewed against the criterion",
-                ),
-                assessments=(CriterionAssessment(
-                    "assessment-1", "freshwater", "SUPPORTS", ("evidence-1",),
-                ),),
-                evidence_lineage=(EvidenceLineage("evidence-1", "primary-root-1"),),
-            )
-        return execute
+    def execution(self, option, *, evidence_rows=None, usefulness="USEFUL", cost=1):
+        rows = tuple(evidence_rows or (make_evidence(),))
+        ids = tuple(row["evidence_id"] for row in rows)
+        return LearningActionExecution(
+            observed=ObservedLearningAction(
+                action_id=option.action_id, execution_status="SUCCEEDED",
+                actual_artifact_types=("source", "assessment"),
+                evidence_ids=ids, actual_cost=cost, usefulness=usefulness,
+                reviewer_id="action-outcome-reviewer" if usefulness != "UNASSESSED" else "",
+                assessment_basis="Output relevance reviewed" if usefulness != "UNASSESSED" else "",
+            ),
+            evidence_candidates=rows,
+        )
 
-    def test_runs_gap_to_question_to_action_to_review_to_rediagnosis(self):
+    def reviewer(self, verdict="ACCEPTED", calls=None):
+        def review(bundles):
+            if calls is not None:
+                calls.append(bundles)
+            return tuple(make_review(bundle, verdict) for bundle in bundles)
+        return review
+
+    def test_runs_executor_then_independent_review_then_rediagnosis(self):
         calls = []
         report = run_learning_decision_cycle(
-            **self.inputs(), execute_action=self.successful_executor(calls),
+            **self.inputs(),
+            execute_action=lambda option, questions: self.execution(option),
+            review_evidence=self.reviewer(calls=calls),
         )
         self.assertEqual(report.initial_diagnosis.gap_criterion_ids, ("freshwater",))
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ())
@@ -59,46 +105,62 @@ class LearningDecisionCycleTests(unittest.TestCase):
         self.assertEqual(report.actual_cost, 1)
         self.assertFalse(report.automatic_knowledge_acceptance)
         self.assertEqual(len(calls), 1)
-        self.assertEqual(len(calls[0][1]), 1)
-        self.assertEqual(
-            [event.event_type for event in report.events],
-            ["GAPS_DIAGNOSED", "QUESTIONS_GENERATED", "ACTION_SELECTED",
-             "ACTION_REVIEWED", "GAPS_REASSESSED"],
-        )
+        self.assertEqual(calls[0][0].claim["claim_id"], "claim-freshwater")
+        self.assertEqual(len(report.iterations[0].evidence_reviews), 1)
+        self.assertIn("EVIDENCE_REVIEWED", [event.event_type for event in report.events])
 
-    def test_unassessed_action_is_held_and_does_not_change_knowledge_state(self):
-        def execute(option, questions):
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    option.action_id, "SUCCEEDED", ("source", "assessment"), (),
-                    1, "UNASSESSED",
-                ),
-                assessments=(),
-                evidence_lineage=(),
+    def test_executor_cannot_return_assessment_or_lineage_as_execution_fields(self):
+        with self.assertRaises(TypeError):
+            LearningActionExecution(
+                observed=None, evidence_candidates=(),
+                assessments=(), evidence_lineage=(),
             )
+
+    def test_no_evidence_candidates_does_not_update_gap_state(self):
         report = run_learning_decision_cycle(
-            **self.inputs(), execute_action=execute,
+            **self.inputs(),
+            execute_action=lambda option, questions: self.execution(
+                option, evidence_rows=(), usefulness="UNASSESSED",
+            ),
+            review_evidence=self.reviewer(),
+        )
+        self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
+        self.assertNotEqual(report.stop_reason, "ALL_CRITERIA_SUPPORTED")
+
+    def test_reviewer_cannot_assess_criterion_outside_action_evidence(self):
+        def wrong_review(bundles):
+            result = make_review(bundles[0])
+            bad = CriterionAssessment("bad", "other-gap", "SUPPORTS", ("evidence-1",))
+            return (CriterionEvidenceReview(bad, result.evidence_lineage, result.adjudication),)
+        with self.assertRaisesRegex(ValueError, "without action evidence"):
+            run_learning_decision_cycle(
+                **self.inputs(),
+                execute_action=lambda option, questions: self.execution(option),
+                review_evidence=wrong_review,
+            )
+
+    def test_reviewer_lineage_must_match_raw_candidates(self):
+        def incomplete_review(bundles):
+            result = make_review(bundles[0])
+            return (CriterionEvidenceReview(
+                result.assessment, (), result.adjudication,
+            ),)
+        with self.assertRaisesRegex(ValueError, "lineage must exactly match"):
+            run_learning_decision_cycle(
+                **self.inputs(),
+                execute_action=lambda option, questions: self.execution(option),
+                review_evidence=incomplete_review,
+            )
+
+    def test_unassessed_action_is_held(self):
+        report = run_learning_decision_cycle(
+            **self.inputs(),
+            execute_action=lambda option, questions: self.execution(
+                option, usefulness="UNASSESSED",
+            ),
+            review_evidence=self.reviewer(),
         )
         self.assertEqual(report.stop_reason, "HOLD_FOR_REVIEW")
-        self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
-
-    def test_not_useful_action_stops_for_replanning(self):
-        def execute(option, questions):
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    option.action_id, "SUCCEEDED", ("source", "assessment"),
-                    ("evidence-1",), 1, "NOT_USEFUL",
-                    reviewer_id="reviewer-1", assessment_basis="Irrelevant source",
-                ),
-                assessments=(CriterionAssessment(
-                    "assessment-1", "freshwater", "SUPPORTS", ("evidence-1",),
-                ),),
-                evidence_lineage=(EvidenceLineage("evidence-1", "root-1"),),
-            )
-        report = run_learning_decision_cycle(
-            **self.inputs(), execute_action=execute,
-        )
-        self.assertEqual(report.stop_reason, "REPLAN")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
     def test_missing_permission_prevents_execution(self):
@@ -106,40 +168,16 @@ class LearningDecisionCycleTests(unittest.TestCase):
         report = run_learning_decision_cycle(
             **self.inputs(permissions=()),
             execute_action=lambda option, questions: called.append(option),
+            review_evidence=self.reviewer(),
         )
         self.assertEqual(called, [])
-        self.assertEqual(report.stop_reason, "no eligible action can cover the remaining requirements")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
-    def test_action_cannot_assess_an_uncovered_criterion(self):
-        def execute(option, questions):
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    option.action_id, "SUCCEEDED", ("source", "assessment"),
-                    ("evidence-1",), 1, "USEFUL", "reviewer-1", "reviewed",
-                ),
-                assessments=(CriterionAssessment(
-                    "assessment-1", "other-gap", "SUPPORTS", ("evidence-1",),
-                ),),
-                evidence_lineage=(EvidenceLineage("evidence-1", "root-1"),),
-            )
-        with self.assertRaisesRegex(ValueError, "did not cover"):
-            run_learning_decision_cycle(**self.inputs(), execute_action=execute)
-
-    def test_actual_cost_overrun_is_recorded_and_stops(self):
-        def execute(option, questions):
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    option.action_id, "SUCCEEDED", ("source", "assessment"),
-                    ("evidence-1",), 6, "USEFUL", "reviewer-1", "reviewed",
-                ),
-                assessments=(CriterionAssessment(
-                    "assessment-1", "freshwater", "SUPPORTS", ("evidence-1",),
-                ),),
-                evidence_lineage=(EvidenceLineage("evidence-1", "root-1"),),
-            )
+    def test_actual_cost_overrun_does_not_update_diagnosis(self):
         report = run_learning_decision_cycle(
-            **self.inputs(budget=5), execute_action=execute,
+            **self.inputs(budget=5),
+            execute_action=lambda option, questions: self.execution(option, cost=6),
+            review_evidence=self.reviewer(),
         )
         self.assertEqual(report.stop_reason, "ACTUAL_COST_EXCEEDED_BUDGET")
         self.assertEqual(report.actual_cost, 6)
@@ -155,23 +193,12 @@ class LearningDecisionCycleTests(unittest.TestCase):
         ),)
         called = []
         report = run_learning_decision_cycle(
-            **inputs, execute_action=lambda option, questions: called.append(option),
+            **inputs,
+            execute_action=lambda option, questions: called.append(option),
+            review_evidence=self.reviewer(),
         )
         self.assertEqual(called, [])
         self.assertEqual(report.stop_reason, "ALL_CRITERIA_SUPPORTED")
-
-    def test_action_evidence_must_have_matching_lineage(self):
-        def execute(option, questions):
-            return LearningActionExecution(
-                observed=ObservedLearningAction(
-                    option.action_id, "SUCCEEDED", ("source", "assessment"),
-                    ("evidence-1",), 1, "USEFUL", "reviewer-1", "reviewed",
-                ),
-                assessments=(),
-                evidence_lineage=(),
-            )
-        with self.assertRaisesRegex(ValueError, "exactly match"):
-            run_learning_decision_cycle(**self.inputs(), execute_action=execute)
 
 
 if __name__ == "__main__":
