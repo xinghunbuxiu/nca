@@ -14,6 +14,7 @@ from nca.claim_frame import ClaimFrame
 from nca.knowledge_archive import KnowledgeArchive
 from nca.semantic_inference import interpret_article_with_backend
 from nca.article_relations import ClaimRelationCandidate
+from nca.article_argument_structure import ArgumentNode, ArgumentStructure
 
 
 class FixedInterpreter:
@@ -272,6 +273,50 @@ class ArticleKnowledgeProjectionTests(unittest.TestCase):
                     interpretation=self.interpretation,
                 )
 
+
+    def test_projection_preserves_author_vs_interpreter_attribution(self):
+        from dataclasses import replace
+
+        claim = self.interpretation.claims[0]
+        evidence = claim.evidence_span_ids
+        for attribution, expected_kind in (
+            ("AUTHOR_STATED", "SOURCE_ASSERTION"),
+            ("INTERPRETER_INFERRED", "NCA_INFERENCE"),
+            ("UNRESOLVED", "NCA_INFERENCE"),
+        ):
+            interpretation = replace(
+                self.interpretation,
+                argument_structure=ArgumentStructure(nodes=(
+                    ArgumentNode(
+                        node_id=f"node-{attribution}",
+                        claim_id=claim.claim_id,
+                        roles=("UNRESOLVED",),
+                        evidence_span_ids=evidence,
+                        attribution=attribution,
+                    ),
+                )),
+            )
+            with tempfile.TemporaryDirectory() as root:
+                archive = KnowledgeArchive(root)
+                result = project_article_interpretation(
+                    archive=archive,
+                    article=self.article,
+                    interpretation=interpretation,
+                    created_at="2026-12-08T00:00:00Z",
+                    language="zh",
+                )
+                stored = [
+                    archive.get_record(digest)
+                    for digest in result["record_blob_digests"]
+                ]
+                projected = next(
+                    row for row in stored if row["record_type"] == "claim"
+                )
+                self.assertEqual(projected["payload"]["claim_kind"], expected_kind)
+                self.assertEqual(
+                    projected["payload"]["qualifiers"]["attribution"],
+                    attribution,
+                )
 
 if __name__ == "__main__":
     unittest.main()
