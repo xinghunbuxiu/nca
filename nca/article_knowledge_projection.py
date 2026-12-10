@@ -187,13 +187,9 @@ def project_article_interpretation(
         records.append(concept)
 
     claim_records_by_id: dict[str, dict] = {}
-    attribution_by_claim_id = {
-        node.claim_id: node.attribution
-        for node in interpretation.argument_structure.nodes
-    }
     for candidate in interpretation.claims:
         refs = [_ref(evidence_by_span[key]) for key in candidate.evidence_span_ids]
-        attribution = attribution_by_claim_id.get(candidate.claim_id, "UNRESOLVED")
+        attribution = candidate.attribution
         claim_kind = (
             "SOURCE_ASSERTION"
             if attribution == "AUTHOR_STATED"
