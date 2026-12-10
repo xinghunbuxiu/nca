@@ -61,20 +61,20 @@ class LearningProviderProtocolTests(unittest.TestCase):
         result = authorize_external_learning_action(
             request=self.request, capabilities=self.capabilities,
             available_permissions=("learning.search",),
-            remaining_budget_by_unit={"requests": 1, "USD_MICROS": 500},
+            remaining_budget_by_measure={("requests", "requests"): 1, ("provider_cost", "USD_MICROS"): 500},
         )
         self.assertTrue(result["authorized"])
         with self.assertRaisesRegex(LearningProviderProtocolError, "permission"):
             authorize_external_learning_action(
                 request=self.request, capabilities=self.capabilities,
                 available_permissions=(),
-                remaining_budget_by_unit={"requests": 1, "USD_MICROS": 500},
+                remaining_budget_by_measure={"requests": 1, "USD_MICROS": 500},
             )
         with self.assertRaisesRegex(LearningProviderProtocolError, "USD_MICROS"):
             authorize_external_learning_action(
                 request=self.request, capabilities=self.capabilities,
                 available_permissions=("learning.search",),
-                remaining_budget_by_unit={"requests": 1, "USD_MICROS": 499},
+                remaining_budget_by_measure={("requests", "requests"): 1, ("provider_cost", "USD_MICROS"): 499},
             )
 
     def test_preflight_rejects_provider_without_safe_retry_contract(self):
@@ -83,7 +83,7 @@ class LearningProviderProtocolTests(unittest.TestCase):
             authorize_external_learning_action(
                 request=self.request, capabilities=unsafe,
                 available_permissions=("learning.search",),
-                remaining_budget_by_unit={"requests": 1, "USD_MICROS": 500},
+                remaining_budget_by_measure={"requests": 1, "USD_MICROS": 500},
             )
 
     def test_success_receipt_is_bound_to_request_and_archived_response(self):
@@ -159,6 +159,28 @@ class LearningProviderProtocolTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(LearningProviderProtocolError, "idempotency_key"):
             receipt.validate_against(self.request, self.capabilities)
+
+
+    def test_preflight_keeps_distinct_metrics_separate_when_units_match(self):
+        request = ExternalLearningActionRequest(
+            "operation:multi", "idem:multi", "search-provider", "2.1",
+            "WEB_SEARCH", "learning.search", self.exchange.request_digest,
+            self.exchange.request_digest,
+            (UsageMeasure("requests", 1, "count"), UsageMeasure("tokens", 100, "count")),
+            "2026-12-10T10:00:00Z",
+        )
+        result = authorize_external_learning_action(
+            request=request, capabilities=self.capabilities,
+            available_permissions=("learning.search",),
+            remaining_budget_by_measure={("requests", "count"): 1, ("tokens", "count"): 100},
+        )
+        self.assertEqual(len(result["maximum_billable_usage_by_measure"]), 2)
+        with self.assertRaisesRegex(LearningProviderProtocolError, "tokens"):
+            authorize_external_learning_action(
+                request=request, capabilities=self.capabilities,
+                available_permissions=("learning.search",),
+                remaining_budget_by_measure={("requests", "count"): 1, ("tokens", "count"): 99},
+            )
 
 
 if __name__ == "__main__":

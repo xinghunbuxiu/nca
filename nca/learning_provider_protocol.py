@@ -211,9 +211,10 @@ def authorize_external_learning_action(
     request: ExternalLearningActionRequest,
     capabilities: ProviderCapabilities,
     available_permissions: Iterable[str],
-    remaining_budget_by_unit: dict[str, int],
+    remaining_budget_by_measure: dict[tuple[str, str], int],
 ) -> dict:
-    """Preflight an operation against permissions, provider guarantees and caps."""
+    """Preflight each metric/unit pair independently; never mix unlike measures."""
+
     request.validate()
     capabilities.validate()
     if capabilities.provider_id != request.provider_id or capabilities.provider_version != request.provider_version:
@@ -236,21 +237,28 @@ def authorize_external_learning_action(
         raise LearningProviderProtocolError(
             "provider lacks mandatory idempotency, reconciliation, usage-cap, or raw-response guarantees"
         )
-    if not isinstance(remaining_budget_by_unit, dict):
-        raise LearningProviderProtocolError("remaining_budget_by_unit must be an object")
-    for unit, amount in remaining_budget_by_unit.items():
-        _required(unit, "budget unit")
+    if not isinstance(remaining_budget_by_measure, dict):
+        raise LearningProviderProtocolError("remaining_budget_by_measure must be an object")
+    for key, amount in remaining_budget_by_measure.items():
+        if (not isinstance(key, tuple) or len(key) != 2
+                or any(not isinstance(part, str) or not part.strip() for part in key)):
+            raise LearningProviderProtocolError("budget keys must be (metric, unit) pairs")
         if type(amount) is not int or amount < 0:
             raise LearningProviderProtocolError("remaining budget values must be non-negative integers")
-    required = _aggregate_by_unit(request.maximum_billable_usage)
-    for unit, amount in required.items():
-        if unit not in remaining_budget_by_unit or amount > remaining_budget_by_unit[unit]:
-            raise LearningProviderProtocolError(f"maximum billable usage exceeds remaining {unit} budget")
+    required = {(item.metric, item.unit): item.amount for item in request.maximum_billable_usage}
+    for measure, amount in required.items():
+        if measure not in remaining_budget_by_measure or amount > remaining_budget_by_measure[measure]:
+            raise LearningProviderProtocolError(
+                f"maximum billable usage exceeds remaining budget for {measure[0]} [{measure[1]}]"
+            )
     return {
         "authorized": True,
         "operation_id": request.operation_id,
         "idempotency_key": request.idempotency_key,
-        "maximum_billable_usage_by_unit": required,
+        "maximum_billable_usage_by_measure": [
+            {"metric": metric, "unit": unit, "amount": amount}
+            for (metric, unit), amount in sorted(required.items())
+        ],
     }
 
 
