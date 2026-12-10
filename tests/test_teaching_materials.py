@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,9 +64,9 @@ class TeachingMaterialBoundaryTests(unittest.TestCase):
         student = load_student_course_material(
             "ZH-PY-P01-AOE", self.handout, self.assignment
         )
-        self.handout.write_text("# 已修改", encoding="utf-8")
+        changed = replace(student.handout, content="# 已修改")
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
-            student.handout.validate()
+            changed.validate()
 
 
 if __name__ == "__main__":
