@@ -66,7 +66,8 @@ def run() -> dict:
             }
             for item in associations
         ],
-        "heldout": report,\n        "heldout_scope_note": "New evidence IDs only; the learner receives exact token strings, not sentence context.",
+        "heldout": report,
+        "heldout_scope_note": "New evidence IDs only; the learner receives exact token strings, not sentence context.",
         "assertions": {
             "six_seen_tokens_learned": len(associations) == 6,
             "seen_tokens_recalled_in_heldout": report["correct"] == 12,
