@@ -368,3 +368,14 @@ jobs:
           name: nca-2-0z-evidence-lifecycle-results
           path: experiments/results/nca_2_0z_evidence_lifecycle.json
           if-no-files-found: error
+
+      - name: Test and evaluate Chinese P01 token association baseline
+        run: |
+          python -m unittest tests.test_token_association_learning -v
+          python -m experiments.evaluate_zh_pinyin_p01
+      - name: Upload Chinese P01 association baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: zh-pinyin-p01-association-baseline
+          path: experiments/results/zh_pinyin_p01_association_baseline.json
+          if-no-files-found: error
