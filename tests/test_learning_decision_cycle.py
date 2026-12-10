@@ -108,7 +108,7 @@ class LearningDecisionCycleTests(unittest.TestCase):
             execute_action=lambda option, questions: called.append(option),
         )
         self.assertEqual(called, [])
-        self.assertEqual(report.stop_reason, "no useful eligible action remains")
+        self.assertEqual(report.stop_reason, "no eligible action can cover the remaining requirements")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
     def test_action_cannot_assess_an_uncovered_criterion(self):
