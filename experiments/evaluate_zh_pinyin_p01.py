@@ -20,7 +20,7 @@ def run() -> dict:
         for token, label in (
             ("a", "single_final"), ("o", "single_final"),
             ("e", "single_final"), ("b", "not_single_final"),
-            ("i", "not_single_final"), ("u", "not_single_final"),
+            ("m", "not_single_final"), ("d", "not_single_final"),
         )
         for index in (1, 2)
     )
@@ -29,7 +29,7 @@ def run() -> dict:
         for token, label in (
             ("a", "single_final"), ("o", "single_final"),
             ("e", "single_final"), ("b", "not_single_final"),
-            ("i", "not_single_final"), ("u", "not_single_final"),
+            ("m", "not_single_final"), ("d", "not_single_final"),
             ("ü", "not_single_final"),
         )
         for index in (1, 2)
