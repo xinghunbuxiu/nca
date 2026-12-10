@@ -214,6 +214,8 @@ class TeachingLedger:
             original = self._submissions.get(submission.revision_of)
             if original is None:
                 raise ValueError("revision requires an existing prior submission")
+            if self._review_by_submission.get(original.submission_id) is None:
+                raise ValueError("revision requires teacher feedback on the prior submission")
             if (
                 original.assignment_id != submission.assignment_id
                 or original.learner_id != submission.learner_id
