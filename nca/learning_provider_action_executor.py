@@ -83,6 +83,10 @@ def build_budgeted_provider_action_executor(
         request.validate()
         if request.provider_id != capabilities.provider_id:
             raise ProviderActionExecutorError("request provider does not match configured capabilities")
+        if request.required_permission not in option.required_permissions:
+            raise ProviderActionExecutorError(
+                "provider permission is not declared by the selected learning action"
+            )
         if request.required_permission not in available_permissions:
             raise ProviderActionExecutorError("provider permission is not available to this executor")
 
@@ -104,6 +108,11 @@ def build_budgeted_provider_action_executor(
                 raise ProviderActionExecutorError("artifact_types must be a tuple")
             if any(not isinstance(value, str) or not value.strip() for value in artifacts.artifact_types):
                 raise ProviderActionExecutorError("artifact_types must contain non-empty strings")
+            undeclared_artifacts = set(artifacts.artifact_types) - set(option.produces_artifact_types)
+            if undeclared_artifacts:
+                raise ProviderActionExecutorError(
+                    "provider returned artifact types not declared by the selected learning action"
+                )
             if len(set(artifacts.artifact_types)) != len(artifacts.artifact_types):
                 raise ProviderActionExecutorError("artifact_types must be unique")
             if not isinstance(artifacts.evidence_candidates, tuple):
