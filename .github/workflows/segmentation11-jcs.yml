@@ -75,6 +75,8 @@ jobs:
         run: python -m experiments.AUTONOMOUS_LEARNING_DECISION_01.run_action_selection
       - name: Run NCA learning action outcome review tests
         run: python -m unittest discover -s tests -p "test_learning_action_review.py" -v
+      - name: Run NCA integrated learning decision cycle tests
+        run: python -m unittest discover -s tests -p "test_learning_decision_cycle.py" -v
       - name: Run NCA paired learning strategy evaluation tests
         run: python -m unittest discover -s tests -p "test_learning_strategy_evaluation.py" -v
       - name: Run NCA learning persistence and recovery tests
