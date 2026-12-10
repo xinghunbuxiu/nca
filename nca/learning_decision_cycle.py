@@ -109,6 +109,7 @@ def run_learning_decision_cycle(
     review_evidence: EvidenceReviewer,
     review_action_outcome: ActionOutcomeReviewer,
     qualify_action_reviewer: ActionReviewerQualification,
+    event_sink: Callable[[LearningDecisionEvent], None] | None = None,
 ) -> LearningDecisionCycleReport:
     """Run a bounded cycle; only the independent reviewer can create assessments.
 
@@ -123,6 +124,8 @@ def run_learning_decision_cycle(
         raise ValueError("review_action_outcome must be callable")
     if not callable(qualify_action_reviewer):
         raise ValueError("qualify_action_reviewer must be callable")
+    if event_sink is not None and not callable(event_sink):
+        raise ValueError("event_sink must be callable when provided")
     if type(budget) is not int or budget < 0:
         raise ValueError("budget must be a non-negative integer")
     for field, value in (("budget_unit", budget_unit), ("action_executor_id", action_executor_id), ("action_executor_version", action_executor_version)):
@@ -180,7 +183,15 @@ def run_learning_decision_cycle(
     initial_diagnosis = diagnosis
     events: list[LearningDecisionEvent] = []
     iterations: list[LearningDecisionIteration] = []
-    events.append(LearningDecisionEvent(
+
+    def record_event(event: LearningDecisionEvent) -> None:
+        if event.sequence != len(events) + 1:
+            raise ValueError("learning decision event sequence must be contiguous")
+        events.append(event)
+        if event_sink is not None:
+            event_sink(event)
+
+    record_event(LearningDecisionEvent(
         1, "GAPS_DIAGNOSED", None,
         tuple(f"{item.criterion_id}:{item.status}" for item in diagnosis.criteria),
     ))
@@ -203,7 +214,7 @@ def run_learning_decision_cycle(
         question_plan = generate_learning_questions(
             diagnosis=diagnosis, targets=current_targets,
         )
-        events.append(LearningDecisionEvent(
+        record_event(LearningDecisionEvent(
             len(events) + 1, "QUESTIONS_GENERATED",
             None, tuple(q.question_id for q in question_plan.questions),
         ))
@@ -245,10 +256,14 @@ def run_learning_decision_cycle(
         relevant_questions = tuple(
             q for q in question_plan.questions if q.criterion_id in option.covers_gap_ids
         )
-        events.append(LearningDecisionEvent(
+        record_event(LearningDecisionEvent(
             len(events) + 1, "ACTION_SELECTED", option.action_id, (selected.rationale,),
         ))
 
+        record_event(LearningDecisionEvent(
+            len(events) + 1, "ACTION_EXECUTION_STARTED", option.action_id,
+            ("QUESTION_IDS:" + ",".join(q.question_id for q in relevant_questions),),
+        ))
         execution = execute_action(option, relevant_questions)
         if not isinstance(execution, LearningActionExecution):
             raise ValueError("action executor must return LearningActionExecution")
@@ -258,6 +273,15 @@ def run_learning_decision_cycle(
         observed.validate()
         if observed.action_id != option.action_id:
             raise ValueError("action executor returned a mismatched action ID")
+        record_event(LearningDecisionEvent(
+            len(events) + 1, "ACTION_EXECUTION_OBSERVED", option.action_id,
+            (
+                f"EXECUTION_STATUS:{observed.execution_status}",
+                "ARTIFACTS:" + ",".join(observed.actual_artifact_types),
+                "EVIDENCE:" + ",".join(observed.evidence_ids),
+                f"ACTUAL_COST:{observed.actual_cost}",
+            ),
+        ))
 
         candidate_ids: list[str] = []
         candidates_by_criterion: dict[str, list[dict[str, Any]]] = {}
@@ -321,7 +345,7 @@ def run_learning_decision_cycle(
             ),
             observed, action_assessment, reviewer_qualified=reviewer_qualified,
         )
-        events.append(LearningDecisionEvent(
+        record_event(LearningDecisionEvent(
             len(events) + 1, "ACTION_REVIEWED", option.action_id,
             action_review.findings + (
                 f"NEXT_STEP:{action_review.next_step}",
@@ -405,7 +429,7 @@ def run_learning_decision_cycle(
                 task_id=task_id, criteria=criterion_rows,
                 assessments=assessment_rows, evidence_lineage=lineage_rows,
             )
-            events.append(LearningDecisionEvent(
+            record_event(LearningDecisionEvent(
                 len(events) + 1, "EVIDENCE_REVIEWED", option.action_id,
                 tuple(
                     f"{item.assessment.criterion_id}:{item.adjudication['verdict']}:"
@@ -413,7 +437,7 @@ def run_learning_decision_cycle(
                     for item in evidence_reviews
                 ),
             ))
-            events.append(LearningDecisionEvent(
+            record_event(LearningDecisionEvent(
                 len(events) + 1, "GAPS_REASSESSED", option.action_id,
                 tuple(f"{item.criterion_id}:{item.status}" for item in diagnosis.criteria),
             ))

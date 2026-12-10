@@ -252,5 +252,24 @@ class LearningDecisionCycleTests(unittest.TestCase):
         self.assertEqual(report.stop_reason, "ACTUAL_COST_EXCEEDED_BUDGET")
         self.assertEqual(report.final_diagnosis.gap_criterion_ids, ("freshwater",))
 
+
+    def test_event_sink_records_execution_start_before_executor(self):
+        observed_order = []
+        def sink(event):
+            observed_order.append("event:" + event.event_type)
+        def execute(option, questions):
+            observed_order.append("executor")
+            return self.execution(option)
+        run_learning_decision_cycle(
+            **self.inputs(),
+            execute_action=execute,
+            review_evidence=self.reviewer(),
+            review_action_outcome=self.action_assessment,
+            qualify_action_reviewer=lambda reviewer_id, reviewer_version, policy_id, policy_version: True,
+            event_sink=sink,
+        )
+        self.assertLess(observed_order.index("event:ACTION_EXECUTION_STARTED"), observed_order.index("executor"))
+        self.assertLess(observed_order.index("executor"), observed_order.index("event:ACTION_EXECUTION_OBSERVED"))
+
 if __name__ == "__main__":
     unittest.main()

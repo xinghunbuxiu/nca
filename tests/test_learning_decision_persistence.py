@@ -107,6 +107,35 @@ class LearningDecisionPersistenceTests(unittest.TestCase):
                 session_id="session-5", report=report, event_ledger=self.ledger, actor="worker:test",
             )
 
+    def test_write_ahead_events_classify_interrupted_action_as_unknown(self):
+        from nca.learning_decision_cycle import LearningDecisionEvent
+        from nca.learning_decision_persistence import LearningDecisionEventWriter, inspect_learning_decision_recovery
+        writer = LearningDecisionEventWriter(session_id="session-wa-1", event_ledger=self.ledger, actor="worker:test")
+        writer(LearningDecisionEvent(1, "GAPS_DIAGNOSED", None, ("gap:UNKNOWN",)))
+        writer(LearningDecisionEvent(2, "ACTION_SELECTED", "action-1", ("selected",)))
+        writer(LearningDecisionEvent(3, "ACTION_EXECUTION_STARTED", "action-1", ("question-1",)))
+        state = inspect_learning_decision_recovery(session_id="session-wa-1", event_ledger=self.ledger)
+        self.assertEqual(state["actions"][0]["status"], "OUTCOME_UNKNOWN_REQUIRES_RECONCILIATION")
+        self.assertFalse(state["automatic_replay_authorized"])
+
+    def test_write_ahead_events_classify_review_pending(self):
+        from nca.learning_decision_cycle import LearningDecisionEvent
+        from nca.learning_decision_persistence import LearningDecisionEventWriter, inspect_learning_decision_recovery
+        writer = LearningDecisionEventWriter(session_id="session-wa-2", event_ledger=self.ledger, actor="worker:test")
+        writer(LearningDecisionEvent(1, "GAPS_DIAGNOSED", None, ()))
+        writer(LearningDecisionEvent(2, "ACTION_EXECUTION_STARTED", "action-2", ()))
+        writer(LearningDecisionEvent(3, "ACTION_EXECUTION_OBSERVED", "action-2", ("EXECUTION_STATUS:SUCCEEDED",)))
+        state = inspect_learning_decision_recovery(session_id="session-wa-2", event_ledger=self.ledger)
+        self.assertEqual(state["actions"][0]["status"], "ACTION_REVIEW_PENDING")
+
+    def test_write_ahead_writer_refuses_session_replay(self):
+        from nca.learning_decision_cycle import LearningDecisionEvent
+        from nca.learning_decision_persistence import LearningDecisionEventWriter, LearningDecisionPersistenceError
+        writer = LearningDecisionEventWriter(session_id="session-wa-3", event_ledger=self.ledger, actor="worker:test")
+        writer(LearningDecisionEvent(1, "GAPS_DIAGNOSED", None, ()))
+        with self.assertRaisesRegex(LearningDecisionPersistenceError, "inspect recovery"):
+            LearningDecisionEventWriter(session_id="session-wa-3", event_ledger=self.ledger, actor="worker:test")
+
 
 if __name__ == "__main__":
     unittest.main()

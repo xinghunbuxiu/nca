@@ -14,6 +14,7 @@ from enum import Enum
 from typing import Any
 
 from nca.learning_event_ledger import AppendOnlyLearningLedger, LearningLedgerError
+from nca.learning_decision_cycle import LearningDecisionEvent
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
 
@@ -136,3 +137,89 @@ def persist_learning_decision_report(
         "ledger_event": event,
         "idempotent_replay": False,
     }
+
+
+
+class LearningDecisionEventWriter:
+    """Write decision events synchronously before the cycle advances."""
+    def __init__(self, *, session_id: str, event_ledger: AppendOnlyLearningLedger,
+                 actor: str):
+        for name, value in (("session_id", session_id), ("actor", actor)):
+            if not isinstance(value, str) or not _SAFE_ID.fullmatch(value):
+                raise LearningDecisionPersistenceError(f"{name} must be a safe record identifier")
+        if not isinstance(event_ledger, AppendOnlyLearningLedger):
+            raise LearningDecisionPersistenceError("event_ledger must be AppendOnlyLearningLedger")
+        self.session_id, self.event_ledger, self.actor = session_id, event_ledger, actor
+        self._sequence = 0
+        prefix = f"learning-decision-event:{session_id}:"
+        if any(item["operation_id"].startswith(prefix) for item in event_ledger.read_events()):
+            raise LearningDecisionPersistenceError(
+                "session already has write-ahead events; inspect recovery state instead of replaying"
+            )
+
+    def __call__(self, event: LearningDecisionEvent) -> dict:
+        if not isinstance(event, LearningDecisionEvent):
+            raise LearningDecisionPersistenceError("event must be LearningDecisionEvent")
+        if event.sequence != self._sequence + 1:
+            raise LearningDecisionPersistenceError("decision event sequence must be contiguous")
+        payload = {
+            "schema_version": 1, "session_id": self.session_id,
+            "sequence": event.sequence, "event_type": event.event_type,
+            "action_id": event.action_id, "details": list(event.details),
+        }
+        occurred_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        stored = self.event_ledger.append(
+            operation_id=f"learning-decision-event:{self.session_id}:{event.sequence}",
+            event_id=f"learning-decision-event-id:{self.session_id}:{event.sequence}",
+            event_type="LEARNING_DECISION_STAGE", occurred_at=occurred_at,
+            actor=self.actor, payload=payload,
+        )
+        self._sequence = event.sequence
+        return stored
+
+
+def inspect_learning_decision_recovery(*, session_id: str,
+                                       event_ledger: AppendOnlyLearningLedger) -> dict:
+    """Classify unfinished external work; never authorize automatic replay."""
+    if not isinstance(session_id, str) or not _SAFE_ID.fullmatch(session_id):
+        raise LearningDecisionPersistenceError("session_id must be a safe record identifier")
+    if not isinstance(event_ledger, AppendOnlyLearningLedger):
+        raise LearningDecisionPersistenceError("event_ledger must be AppendOnlyLearningLedger")
+    prefix = f"learning-decision-event:{session_id}:"
+    stored = [item for item in event_ledger.read_events()
+              if item["operation_id"].startswith(prefix)]
+    rows = [item["payload"] for item in stored]
+    rows.sort(key=lambda item: item["sequence"])
+    starts, observations, reviews, evidence_reviews = {}, set(), {}, set()
+    for row in rows:
+        action_id, event_type = row["action_id"], row["event_type"]
+        if event_type == "ACTION_EXECUTION_STARTED":
+            if action_id in starts:
+                raise LearningDecisionPersistenceError("action has duplicate execution-start events")
+            starts[action_id] = row
+        elif event_type == "ACTION_EXECUTION_OBSERVED":
+            if action_id not in starts or action_id in observations:
+                raise LearningDecisionPersistenceError("execution observation has no unique start event")
+            observations.add(action_id)
+        elif event_type == "ACTION_REVIEWED":
+            if action_id not in observations or action_id in reviews:
+                raise LearningDecisionPersistenceError("action review has no unique observation event")
+            reviews[action_id] = row
+        elif event_type == "EVIDENCE_REVIEWED":
+            if action_id not in reviews:
+                raise LearningDecisionPersistenceError("evidence review has no action review")
+            evidence_reviews.add(action_id)
+    statuses = []
+    for action_id in starts:
+        if action_id not in observations:
+            status = "OUTCOME_UNKNOWN_REQUIRES_RECONCILIATION"
+        elif action_id not in reviews:
+            status = "ACTION_REVIEW_PENDING"
+        elif (any(item.startswith("NEXT_STEP:ASSESS_EVIDENCE") for item in reviews[action_id]["details"])
+              and action_id not in evidence_reviews):
+            status = "EVIDENCE_REVIEW_PENDING"
+        else:
+            status = "ACTION_REVIEWED_NO_PENDING_EVIDENCE"
+        statuses.append({"action_id": action_id, "status": status})
+    return {"session_id": session_id, "event_count": len(rows), "actions": statuses,
+            "automatic_replay_authorized": False}
