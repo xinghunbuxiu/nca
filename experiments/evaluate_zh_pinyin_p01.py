@@ -50,6 +50,8 @@ def run() -> dict:
         and report["correct"] == 12
         and report["covered"] == 12
         and report["selective_accuracy"] == 1.0
+        and heldout[-2].label == "out_of_scope_for_p01"
+        and heldout[-1].label == "out_of_scope_for_p01"
         and report["results"][-2]["status"] == "UNKNOWN"
         and report["results"][-1]["status"] == "UNKNOWN"
     )
