@@ -16,10 +16,10 @@ class TokenAssociationLearningTests(unittest.TestCase):
             LabeledToken("t-e-2", "e", "single_final"),
             LabeledToken("t-b-1", "b", "not_single_final"),
             LabeledToken("t-b-2", "b", "not_single_final"),
-            LabeledToken("t-i-1", "m", "not_single_final"),
-            LabeledToken("t-i-2", "m", "not_single_final"),
-            LabeledToken("t-u-1", "d", "not_single_final"),
-            LabeledToken("t-u-2", "d", "not_single_final"),
+            LabeledToken("t-m-1", "m", "not_single_final"),
+            LabeledToken("t-m-2", "m", "not_single_final"),
+            LabeledToken("t-d-1", "d", "not_single_final"),
+            LabeledToken("t-d-2", "d", "not_single_final"),
         )
 
     def test_learns_associations_from_teacher_labelled_examples(self):
@@ -39,8 +39,8 @@ class TokenAssociationLearningTests(unittest.TestCase):
             LabeledToken("h-o-new-record", "o", "single_final"),
             LabeledToken("h-e-new-record", "e", "single_final"),
             LabeledToken("h-b-new-record", "b", "not_single_final"),
-            LabeledToken("h-i-new-record", "m", "not_single_final"),
-            LabeledToken("h-u-new-record", "d", "not_single_final"),
+            LabeledToken("h-m-new-record", "m", "not_single_final"),
+            LabeledToken("h-d-new-record", "d", "not_single_final"),
             LabeledToken("h-unknown", "ü", "not_single_final"),
         )
         before = learner.associations if learner._fitted else ()
