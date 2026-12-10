@@ -62,20 +62,11 @@ class ArticleUncertaintyAuditTests(unittest.TestCase):
         self.assertTrue(all(item.origin == "INTERPRETER_DECLARED" for item in result.findings))
         self.assertTrue(all(item.kind == "INTERPRETER_DECLARED_QUESTION" for item in result.findings))
 
-    def test_unspecified_frame_dimensions_are_reported_without_filling_them(self):
+    def test_unspecified_dimensions_are_not_automatically_turned_into_questions(self):
         result = audit_article_uncertainties(
             self.article, self.interpretation(self.frame())
         )
-        dimensions = {
-            item.dimension for item in result.findings
-            if item.kind == "FRAME_DIMENSION_UNSPECIFIED"
-        }
-        self.assertEqual(dimensions, {
-            "subject", "predicate", "object", "polarity", "modality",
-            "population_scope", "temporal_scope", "relation_kind",
-        })
-        self.assertTrue(all(item.status == "OPEN" for item in result.findings))
-        self.assertTrue(all(item.origin == "STRUCTURAL_AUDIT" for item in result.findings))
+        self.assertEqual(result.findings, ())
 
     def test_complete_frame_without_unresolved_questions_has_no_findings(self):
         frame = ClaimFrame(
