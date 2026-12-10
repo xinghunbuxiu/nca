@@ -15,6 +15,9 @@ from typing import Any
 
 from nca.learning_event_ledger import AppendOnlyLearningLedger, LearningLedgerError
 from nca.learning_decision_cycle import LearningDecisionEvent
+from nca.learning_decision_snapshot import (
+    DecisionSessionSnapshotError, load_decision_session_snapshot,
+)
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
 
@@ -150,6 +153,14 @@ class LearningDecisionEventWriter:
         if not isinstance(event_ledger, AppendOnlyLearningLedger):
             raise LearningDecisionPersistenceError("event_ledger must be AppendOnlyLearningLedger")
         self.session_id, self.event_ledger, self.actor = session_id, event_ledger, actor
+        try:
+            self._snapshot = load_decision_session_snapshot(
+                session_id=session_id, event_ledger=event_ledger,
+            )
+        except DecisionSessionSnapshotError as exc:
+            raise LearningDecisionPersistenceError(
+                f"decision session snapshot must be persisted and valid before stage events: {exc}"
+            ) from exc
         self._sequence = 0
         prefix = f"learning-decision-event:{session_id}:"
         if any(item["operation_id"].startswith(prefix) for item in event_ledger.read_events()):
@@ -164,6 +175,7 @@ class LearningDecisionEventWriter:
             raise LearningDecisionPersistenceError("decision event sequence must be contiguous")
         payload = {
             "schema_version": 1, "session_id": self.session_id,
+            "input_digest": self._snapshot.input_digest,
             "sequence": event.sequence, "event_type": event.event_type,
             "action_id": event.action_id, "details": list(event.details),
         }
@@ -191,6 +203,15 @@ def inspect_learning_decision_recovery(*, session_id: str,
     if not isinstance(event_ledger, AppendOnlyLearningLedger):
         raise LearningDecisionPersistenceError("event_ledger must be AppendOnlyLearningLedger")
 
+    try:
+        snapshot = load_decision_session_snapshot(
+            session_id=session_id, event_ledger=event_ledger,
+        )
+    except DecisionSessionSnapshotError as exc:
+        raise LearningDecisionPersistenceError(
+            f"valid immutable session snapshot is required for recovery: {exc}"
+        ) from exc
+
     prefix = f"learning-decision-event:{session_id}:"
     stored = [
         item for item in event_ledger.read_events()
@@ -202,11 +223,15 @@ def inspect_learning_decision_recovery(*, session_id: str,
         if item["event_type"] != "LEARNING_DECISION_STAGE":
             raise LearningDecisionPersistenceError("session event has an unexpected ledger event type")
         if not isinstance(payload, dict) or set(payload) != {
-            "schema_version", "session_id", "sequence", "event_type", "action_id", "details"
+            "schema_version", "session_id", "input_digest", "sequence", "event_type", "action_id", "details"
         }:
             raise LearningDecisionPersistenceError("session event payload has an invalid schema")
         if payload["schema_version"] != 1 or payload["session_id"] != session_id:
             raise LearningDecisionPersistenceError("session event identity or schema version mismatch")
+        if payload["input_digest"] != snapshot.input_digest:
+            raise LearningDecisionPersistenceError(
+                "session event input_digest does not match immutable session snapshot"
+            )
         sequence = payload["sequence"]
         if type(sequence) is not int or sequence < 1:
             raise LearningDecisionPersistenceError("session event sequence must be a positive integer")
