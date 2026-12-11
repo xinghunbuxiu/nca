@@ -44,20 +44,37 @@ def run() -> dict:
     report = evaluate(
         learner, heldout, abstention_labels={"out_of_scope_for_p01"}
     )
+    assertions = {
+        "six_seen_tokens_learned": len(associations) == 6,
+        "seen_tokens_recalled_in_heldout": (
+            report["correct_predictions"] == 12
+            and sum(
+                item["correct"] and not item["correct_abstention"]
+                for item in report["results"]
+            ) == 12
+        ),
+        "seen_token_selective_accuracy_is_100_percent": report["selective_accuracy"] == 1.0,
+        "heldout_coverage_is_12_of_14": report["covered"] == 12 and report["total"] == 14,
+        "out_of_scope_token_is_not_mislabeled_as_negative": (
+            heldout[-2].label == "out_of_scope_for_p01"
+            and heldout[-1].label == "out_of_scope_for_p01"
+        ),
+        "heldout_unknown_tokens_rejected": (
+            report["results"][-2]["status"] == "UNKNOWN"
+            and report["results"][-1]["status"] == "UNKNOWN"
+        ),
+        "training_and_heldout_ids_disjoint": not bool(train_ids & heldout_ids),
+        "overall_accuracy_includes_correct_abstentions": (
+            report["correct"] == 14
+            and report["correct_abstentions"] == 2
+            and report["accuracy"] == 1.0
+        ),
+    }
     passed = (
         len(training) == 12
         and len(heldout) == 14
-        and len(associations) == 6
-        and report["covered"] == 12
-        and report["correct_predictions"] == 12
-        and report["correct_abstentions"] == 2
-        and report["correct"] == 14
-        and report["accuracy"] == 1.0
+        and all(assertions.values())
         and report["selective_accuracy"] == 1.0
-        and heldout[-2].label == "out_of_scope_for_p01"
-        and heldout[-1].label == "out_of_scope_for_p01"
-        and report["results"][-2]["status"] == "UNKNOWN"
-        and report["results"][-1]["status"] == "UNKNOWN"
     )
     return {
         "experiment": "ZH-PY-P01-TOKEN-ASSOCIATION-BASELINE",
@@ -76,18 +93,7 @@ def run() -> dict:
         ],
         "heldout": report,
         "heldout_scope_note": "New evidence IDs only; the learner receives exact token strings, not sentence context.",
-        "assertions": {
-            "six_seen_tokens_learned": len(associations) == 6,
-            "seen_tokens_recalled_in_heldout": report["correct_predictions"] == 12,
-            "seen_token_selective_accuracy_is_100_percent": report["selective_accuracy"] == 1.0,
-            "heldout_coverage_is_12_of_14": report["covered"] == 12 and report["total"] == 14,
-            "out_of_scope_token_is_not_mislabeled_as_negative": heldout[-2].label == "out_of_scope_for_p01",
-            "heldout_unknown_tokens_rejected": (
-                report["results"][-2]["status"] == "UNKNOWN"
-                and report["results"][-1]["status"] == "UNKNOWN"
-            ),
-            "training_and_heldout_ids_disjoint": not bool(train_ids & heldout_ids),
-        },
+        "assertions": assertions,
         "interpretation_boundary": {
             "proven": [
                 "teacher-labelled exact-token/category associations can be stored",
