@@ -97,7 +97,9 @@ function formatJcsNumber(value) {
 }
 
 const hash = createHash("sha256");
-const outputFd = openSync(outputPath, "w");
+// Use "-" to verify the upstream digest without writing a multi-gigabyte file.
+const writeOutput = outputPath !== "-";
+const outputFd = writeOutput ? openSync(outputPath, "w") : null;
 const chunks = [];
 let bytes = 0;
 const checkpoints = new Map([
@@ -119,7 +121,7 @@ for (let line = 1; line <= count; line++) {
   chunks.push(encoded);
   bytes += encoded.length;
   if (chunks.length >= 4096) {
-    writeSync(outputFd, Buffer.concat(chunks));
+    if (outputFd !== null) writeSync(outputFd, Buffer.concat(chunks));
     chunks.length = 0;
   }
   if (checkpoints.has(line)) {
@@ -133,6 +135,6 @@ for (let line = 1; line <= count; line++) {
     process.stderr.write(JSON.stringify({lines:line,sha256:digest,bytes,verified:true}) + "\n");
   }
 }
-if (chunks.length > 0) writeSync(outputFd, Buffer.concat(chunks));
-closeSync(outputFd);
-process.stderr.write(JSON.stringify({generated:count,outputPath,sha256:hash.digest("hex"),bytes}) + "\n");
+if (chunks.length > 0) if (outputFd !== null) writeSync(outputFd, Buffer.concat(chunks));
+if (outputFd !== null) closeSync(outputFd);
+process.stderr.write(JSON.stringify({generated:count,outputPath:writeOutput ? outputPath : null,outputWritten:writeOutput,sha256:hash.digest("hex"),bytes}) + "\n");
