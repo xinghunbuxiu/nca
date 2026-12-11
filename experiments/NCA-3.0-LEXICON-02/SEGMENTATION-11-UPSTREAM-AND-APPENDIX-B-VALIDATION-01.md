@@ -56,3 +56,23 @@ This closes the current fixture-level Node duplicate-key and invalid-input check
 After the strict Node parser and state/log updates, workflow run `47613144335` completed successfully in both jobs. Python and Node are both SUCCESS. Node's seven negative fixtures passed with `jsonc-parser@3.3.1`; canonicalization remains delegated to `canonicalize@5.1.0`.
 
 The tested scope is bounded: seven hand-authored positive vectors, six pinned upstream input/output cases, 26 RFC Appendix B binary64 samples, four raw-source digest cases, and seven negative inputs. No complete RFC conformance or production readiness claim is made.
+
+
+## 8. Streaming reproduction and extended checkpoints
+
+The deterministic generator now accepts `-` as its output target. In this mode it hashes each generated upstream-format line incrementally and does not write the corpus file. This avoids creating a multi-gigabyte temporary file while preserving the exact byte stream used by the upstream checksum.
+
+The SEGMENTATION-11 workflow now:
+- runs the 1,000,000-line checkpoint on ordinary pushes;
+- permits a manually dispatched run at 1,000,000, 10,000,000, or 100,000,000 lines;
+- uses digest-only streaming for all three sizes;
+- keeps the full upstream output out of the repository and workflow artifacts.
+
+Exact-head run `48752606157` for commit `6a7bd229b6f2b8493b787205a9adc66ca1ed5323` completed successfully in both Python and Node jobs. The Node log confirms:
+- 1,000 lines: SHA-256 `be18b62b6f69cdab33a7e0dae0d9cfa869fda80ddc712221570f9f40a5878687`;
+- 10,000 lines: SHA-256 `b9f7a8e75ef22a835685a52ccba7f7d6bdc99e34b010992cbc5864cd12be6892`;
+- 100,000 lines: SHA-256 `22776e6d4b49fa294a0d0f349268e5c28808fe7e0cb2bcbe28f63894e494d4c7`;
+- 1,000,000 lines: SHA-256 `49415fee2c56c77864931bd3624faad425c3c577d6d74e89a83bc725506dad16`;
+- `outputWritten=false`, confirming digest-only mode.
+
+The 10-million and 100-million checkpoints are available as explicit manual verification choices but have not yet been run. The current verified scope remains 1 million values plus the seed, upstream six-case, Appendix B, raw-source, and strict-ingestion fixtures. This is not a full RFC 8785 conformance or production profile-freeze claim.
