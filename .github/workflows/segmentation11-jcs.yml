@@ -8,6 +8,16 @@ on:
     branches:
       - research/nca-3-0-learning-to-solution-model
   workflow_dispatch:
+    inputs:
+      es6_corpus_count:
+        description: "Official upstream ES6 number corpus length"
+        required: true
+        default: "1000000"
+        type: choice
+        options:
+          - "1000000"
+          - "10000000"
+          - "100000000"
 
 permissions:
   contents: read
@@ -175,5 +185,5 @@ jobs:
         run: node experiments/segmentation11_jcs_vectors.mjs
       - name: Run independent Node P1 code-point offset verifier
         run: node experiments/segmentation11_p1_verify.mjs /tmp/nca-seg11-p1-synthetic.json
-      - name: Reproduce official ES6 number corpus through 1,000,000 values
-        run: node experiments/segmentation11_official_es6_number_corpus.mjs 1000000 /tmp/nca-es6-number-corpus.txt
+      - name: Reproduce official ES6 number corpus (1M default; 10M/100M manual)
+        run: node experiments/segmentation11_official_es6_number_corpus.mjs "${{ inputs.es6_corpus_count || '1000000' }}" -
