@@ -1,4 +1,4 @@
-"""Teacher-led lesson, assignment, submission, and review records.
+"""Teacher-led lesson, assignment, response, and review records.
 
 This module stores the teaching cycle. It does not generate semantic answers,
 grade work automatically, or advance a learner to another curriculum stage.
@@ -12,6 +12,7 @@ from nca.cognition import Observation
 
 
 _ASSESSMENTS = {"CORRECT", "INCOMPLETE", "INCORRECT", "NOT_ASSESSED"}
+_RESPONSE_TYPES = {"ANSWER", "UNSURE", "QUESTION", "DECLINED"}
 
 
 def _required_text(value: str, name: str) -> None:
@@ -68,11 +69,14 @@ class Assignment:
 @dataclass(frozen=True)
 class Answer:
     exercise_id: str
+    response_type: str
     content: str
 
     def validate(self) -> None:
         _required_text(self.exercise_id, "exercise_id")
-        _required_text(self.content, "answer content")
+        if self.response_type not in _RESPONSE_TYPES:
+            raise ValueError("unsupported learner response_type")
+        _required_text(self.content, "response content")
 
 
 @dataclass(frozen=True)
@@ -88,8 +92,8 @@ class Submission:
             _required_text(getattr(self, name), name)
         if self.assignment_id != assignment.assignment_id:
             raise ValueError("submission assignment does not match")
-        if not isinstance(self.answers, tuple) or not self.answers:
-            raise ValueError("submission requires at least one answer")
+        if not isinstance(self.answers, tuple):
+            raise ValueError("submission answers must be a tuple")
         for answer in self.answers:
             if not isinstance(answer, Answer):
                 raise ValueError("submission answers must be Answer records")
@@ -145,12 +149,15 @@ class TeacherReview:
             raise ValueError("each exercise may be reviewed only once")
         if set(feedback_ids) != assignment_ids:
             raise ValueError("teacher review must account for every assigned exercise")
-        answered_ids = {item.exercise_id for item in submission.answers}
+        response_by_exercise = {item.exercise_id: item for item in submission.answers}
         for item in self.item_feedback:
-            if item.exercise_id not in answered_ids and item.assessment != "NOT_ASSESSED":
+            response = response_by_exercise.get(item.exercise_id)
+            if response is None and item.assessment != "NOT_ASSESSED":
                 raise ValueError("an unanswered exercise must be marked NOT_ASSESSED")
-            if item.exercise_id in answered_ids and item.assessment == "NOT_ASSESSED":
-                raise ValueError("a submitted answer must receive an assessment")
+            # Explicit UNSURE/QUESTION/DECLINED responses are preserved as
+            # learner behavior. They are not forced into answer correctness.
+            # A teacher may leave any response NOT_ASSESSED when it cannot be
+            # meaningfully graded from the available evidence.
 
 
 class TeachingLedger:
