@@ -63,6 +63,36 @@ class TokenAssociationLearningTests(unittest.TestCase):
         self.assertEqual(learner.predict("u")["status"], "UNKNOWN")
         self.assertIsNone(learner.predict("ü")["label"])
 
+    def test_out_of_scope_unknown_is_a_correct_abstention_not_a_misclassification(self):
+        learner = TokenAssociationLearner()
+        learner.fit(self.training())
+        report = evaluate(
+            learner,
+            (LabeledToken("heldout-u", "ü", "out_of_scope_for_p01"),),
+            abstention_labels={"out_of_scope_for_p01"},
+        )
+        self.assertEqual(report["correct"], 1)
+        self.assertEqual(report["correct_predictions"], 0)
+        self.assertEqual(report["correct_abstentions"], 1)
+        self.assertEqual(report["incorrect_abstentions"], 0)
+        self.assertEqual(report["accuracy"], 1.0)
+        self.assertEqual(report["coverage"], 0.0)
+        self.assertIsNone(report["selective_accuracy"])
+        self.assertTrue(report["results"][0]["correct_abstention"])
+
+    def test_unknown_in_scope_token_remains_an_incorrect_abstention(self):
+        learner = TokenAssociationLearner()
+        learner.fit(self.training())
+        report = evaluate(
+            learner,
+            (LabeledToken("heldout-i", "i", "single_final"),),
+            abstention_labels={"out_of_scope_for_p01"},
+        )
+        self.assertEqual(report["correct"], 0)
+        self.assertEqual(report["unknown"], 1)
+        self.assertEqual(report["incorrect_abstentions"], 1)
+        self.assertFalse(report["results"][0]["correct"])
+
     def test_conflicting_teacher_evidence_causes_abstention(self):
         learner = TokenAssociationLearner(min_support=2, min_purity=1.0)
         learner.fit((
