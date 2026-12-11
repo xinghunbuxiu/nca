@@ -390,3 +390,14 @@ jobs:
           name: zh-pinyin-p01-association-baseline
           path: experiments/results/zh_pinyin_p01_association_baseline.json
           if-no-files-found: error
+
+      - name: Test and evaluate P01 no-model learner attempts
+        run: |
+          python -m unittest tests.test_learner_attempt tests.test_p01_learner_attempts -v
+          python -m experiments.evaluate_p01_learner_attempts
+      - name: Upload P01 no-model learner attempt baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: zh-pinyin-p01-no-model-learner-attempts
+          path: experiments/results/zh_pinyin_p01_learner_attempts.json
+          if-no-files-found: error
