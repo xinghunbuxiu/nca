@@ -6,7 +6,7 @@ from experiments.evaluate_p01_student_diagnostic import run
 
 
 class P01StudentDiagnosticTests(unittest.TestCase):
-    def test_probe_uses_only_student_material_and_does_not_inject_answers(self):
+    def test_assignment_is_loaded_as_prompt_but_never_ingested_as_knowledge(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             handout = root / "handout.md"
@@ -18,17 +18,17 @@ class P01StudentDiagnosticTests(unittest.TestCase):
 
         boundary = result["input_boundary"]
         self.assertTrue(boundary["student_handout_loaded"])
-        self.assertTrue(boundary["student_assignment_loaded"])
+        self.assertTrue(boundary["student_assignment_loaded_as_prompt"])
+        self.assertFalse(boundary["student_assignment_ingested_as_knowledge"])
         self.assertFalse(boundary["teacher_guide_loaded"])
         self.assertFalse(boundary["answer_key_loaded"])
         self.assertFalse(boundary["target_facts_injected"])
-        self.assertEqual(set(result["questions"]), {"a", "o", "e"})
-        self.assertTrue(result["interpretation"]["supported_question_grammar_used"])
-        self.assertTrue(all(item["status"] == "UNKNOWN"
-                            for item in result["questions"].values()))
-        self.assertFalse(result["interpretation"]["has_recall_evidence"])
+        self.assertEqual(result["assignment"]["learner_response_status"], "NOT_ATTEMPTED")
+        self.assertEqual(result["assignment"]["learner_responses"], [])
+        self.assertFalse(result["interpretation"]["assignment_performance_assessed"])
+        self.assertFalse(result["interpretation"]["independent_recall_assessed"])
 
-    def test_supported_question_grammar_can_retrieve_an_observed_fact(self):
+    def test_exact_retrieval_from_handout_is_not_independent_recall(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             handout = root / "handout.md"
@@ -39,11 +39,12 @@ class P01StudentDiagnosticTests(unittest.TestCase):
             result = run(handout, assignment)
 
         self.assertEqual(result["questions"]["a"]["status"], "DIRECT")
-        self.assertTrue(result["interpretation"]["has_recall_evidence"])
+        self.assertTrue(result["interpretation"]["within_source_retrieval_observed"])
+        self.assertFalse(result["interpretation"]["independent_recall_assessed"])
 
-    def test_real_p01_material_yields_atomic_membership_recall_without_answer_injection(self):
+    def test_real_p01_material_yields_three_atomic_handout_facts(self):
         result = run()
-        self.assertEqual(result["aggregate"]["parsed_count"], 3)
+        self.assertEqual(result["aggregate"]["handout_parsed_count"], 3)
         self.assertEqual(result["aggregate"]["memory_fact_count"], 3)
         self.assertEqual(
             {item["subject"] for item in result["observations"]["handout"]["parsed"]},
@@ -52,6 +53,9 @@ class P01StudentDiagnosticTests(unittest.TestCase):
         self.assertTrue(all(item["status"] == "DIRECT"
                             for item in result["questions"].values()))
         self.assertFalse(result["input_boundary"]["target_facts_injected"])
+        self.assertEqual(result["assignment"]["learner_response_status"], "NOT_ATTEMPTED")
+        self.assertEqual(result["aggregate"]["handout_not_learned_count"],
+                         len(result["observations"]["handout"]["not_learned"]))
 
     def test_empty_or_missing_student_material_is_not_silently_replaced(self):
         with tempfile.TemporaryDirectory() as directory:
