@@ -60,6 +60,28 @@ def parse_sentence(sentence: str, source: str = "user") -> ParseResult:
                            "matched explicit template")
     return ParseResult("UNSUPPORTED", None, "no supported sentence pattern")
 
+def _coordinated_membership_facts(sentence: str, source: str) -> tuple[Fact, ...] | None:
+    """Expand an explicit coordinated-subject membership statement into atomic facts."""
+    if classify_intent(sentence).status != "DECLARATIVE":
+        return None
+    text = re.sub(r"[。！？!?；;，,]+$", "", sentence.strip()).strip()
+    patterns = (
+        re.compile(r"^(.+?)都属于(.+)$"),
+        re.compile(r"^(.+?)都是(.+)$"),
+    )
+    for pattern in patterns:
+        match = pattern.fullmatch(text)
+        if not match:
+            continue
+        raw_subjects, raw_object = match.groups()
+        subjects = [part.strip() for part in re.split(r"[、]|和|与", raw_subjects) if part.strip()]
+        obj = _clean(raw_object)
+        if len(subjects) < 2 or not obj or any(len(item) > 80 for item in subjects) or len(obj) > 120:
+            return None
+        return tuple(Fact(item, "IS_A", obj, True, sentence.strip(), source) for item in subjects)
+    return None
+
+
 class FactMemory:
     def __init__(self, facts: Iterable[Fact] = ()) -> None:
         self._facts: list[Fact] = []
@@ -79,11 +101,18 @@ class FactMemory:
     def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
         results = []
         for sentence in _SENTENCE_SPLIT.split(text):
-            if sentence.strip():
-                result = parse_sentence(sentence, source)
-                results.append(result)
-                if result.fact is not None:
-                    self.add(result.fact)
+            if not sentence.strip():
+                continue
+            coordinated = _coordinated_membership_facts(sentence, source)
+            if coordinated is not None:
+                for fact in coordinated:
+                    results.append(ParseResult("PARSED", fact, "expanded explicit coordinated membership"))
+                    self.add(fact)
+                continue
+            result = parse_sentence(sentence, source)
+            results.append(result)
+            if result.fact is not None:
+                self.add(result.fact)
         return results
 
     def query(self, subject: str, relation: str) -> dict:
