@@ -37,6 +37,7 @@ _PATTERNS = [
     ("是", re.compile(r"^(.+?)是(.+)$"), True),
 ]
 _FUNCTIONAL_RELATIONS = {"是", "位于", "出生于", "首都是"}
+_UNRESOLVED_ANAPHORS = {"它", "它们", "他", "他们", "她", "她们", "这", "这些", "那些"}
 _SENTENCE_SPLIT = re.compile(r"[。！？!?；;，,\n]+")
 
 def _clean(value: str) -> str:
@@ -56,6 +57,8 @@ def parse_sentence(sentence: str, source: str = "user") -> ParseResult:
         subject, obj = (_clean(match.group(1)), _clean(match.group(2)))
         if not subject or not obj or len(subject) > 80 or len(obj) > 120:
             return ParseResult("UNSUPPORTED", None, "empty or oversized argument")
+        if subject in _UNRESOLVED_ANAPHORS:
+            return ParseResult("AMBIGUOUS", None, "anaphoric subject requires unresolved context")
         return ParseResult("PARSED", Fact(subject, relation, obj, polarity, original, source),
                            "matched explicit template")
     return ParseResult("UNSUPPORTED", None, "no supported sentence pattern")
