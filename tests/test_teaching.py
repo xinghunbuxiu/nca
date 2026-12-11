@@ -46,7 +46,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_submission_preserves_student_answer_and_allows_partial_work(self):
         submission = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是一种常见液体。"),),
+            (Answer("q1", "ANSWER", "水是一种常见液体。"),),
         )
         self.assertTrue(self.ledger.add_submission(submission))
         self.assertFalse(self.ledger.add_submission(submission))
@@ -55,7 +55,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_teacher_review_must_account_for_unanswered_questions(self):
         submission = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是一种常见液体。"),),
+            (Answer("q1", "ANSWER", "水是一种常见液体。"),),
         )
         self.ledger.add_submission(submission)
         review = self.review_for("submission-1")
@@ -66,7 +66,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_review_cannot_mark_missing_answer_as_correct(self):
         submission = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是一种常见液体。"),),
+            (Answer("q1", "ANSWER", "水是一种常见液体。"),),
         )
         self.ledger.add_submission(submission)
         review = TeacherReview(
@@ -83,7 +83,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_review_cannot_omit_an_assigned_question(self):
         submission = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是一种常见液体。"),),
+            (Answer("q1", "ANSWER", "水是一种常见液体。"),),
         )
         self.ledger.add_submission(submission)
         review = TeacherReview(
@@ -97,11 +97,11 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_revision_is_a_new_submission_linked_to_reviewed_original(self):
         original = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是液体。"),),
+            (Answer("q1", "ANSWER", "水是液体。"),),
         )
         revised = Submission(
             "submission-2", "assignment-1", "nca-student",
-            (Answer("q1", "水是无色、无味的常见液体。"),),
+            (Answer("q1", "ANSWER", "水是无色、无味的常见液体。"),),
             revision_of="submission-1",
         )
         self.ledger.add_submission(original)
@@ -114,11 +114,11 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_revision_requires_teacher_feedback(self):
         original = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是液体。"),),
+            (Answer("q1", "ANSWER", "水是液体。"),),
         )
         revised = Submission(
             "submission-2", "assignment-1", "nca-student",
-            (Answer("q1", "水是无色、无味的常见液体。"),),
+            (Answer("q1", "ANSWER", "水是无色、无味的常见液体。"),),
             revision_of="submission-1",
         )
         self.ledger.add_submission(original)
@@ -128,7 +128,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_revision_must_keep_learner_and_assignment(self):
         original = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "水是液体。"),),
+            (Answer("q1", "ANSWER", "水是液体。"),),
         )
         self.ledger.add_submission(original)
         self.ledger.add_review(self.review_for("submission-1"))
@@ -138,7 +138,7 @@ class TeachingLedgerTests(unittest.TestCase):
         self.ledger.add_assignment(other_assignment)
         revised = Submission(
             "submission-2", "assignment-2", "nca-student",
-            (Answer("q3", "火是燃烧现象。"),), revision_of="submission-1",
+            (Answer("q3", "ANSWER", "火是燃烧现象。"),), revision_of="submission-1",
         )
         with self.assertRaisesRegex(ValueError, "same learner and assignment"):
             self.ledger.add_submission(revised)
@@ -146,7 +146,7 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_submission_cannot_reference_unknown_exercise(self):
         submission = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("unknown", "答案"),),
+            (Answer("unknown", "ANSWER", "答案"),),
         )
         with self.assertRaisesRegex(ValueError, "unknown exercise"):
             self.ledger.add_submission(submission)
@@ -154,11 +154,11 @@ class TeachingLedgerTests(unittest.TestCase):
     def test_a_submission_cannot_be_overwritten(self):
         first = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "第一次答案"),),
+            (Answer("q1", "ANSWER", "第一次答案"),),
         )
         changed = Submission(
             "submission-1", "assignment-1", "nca-student",
-            (Answer("q1", "修改后的答案"),),
+            (Answer("q1", "ANSWER", "修改后的答案"),),
         )
         self.ledger.add_submission(first)
         with self.assertRaisesRegex(ValueError, "submission_id already exists"):
