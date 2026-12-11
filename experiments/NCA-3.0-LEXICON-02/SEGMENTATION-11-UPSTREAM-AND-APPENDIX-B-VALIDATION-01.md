@@ -76,3 +76,23 @@ Exact-head run `48752606157` for commit `6a7bd229b6f2b8493b787205a9adc66ca1ed532
 - `outputWritten=false`, confirming digest-only mode.
 
 The 10-million and 100-million checkpoints are available as explicit manual verification choices but have not yet been run. The current verified scope remains 1 million values plus the seed, upstream six-case, Appendix B, raw-source, and strict-ingestion fixtures. This is not a full RFC 8785 conformance or production profile-freeze claim.
+
+
+## 9. Deterministic binary64 differential extension
+
+Exact-head SEGMENTATION-11 workflow run `48752775875`, for harness commit `3ee3a9d645db6c4da560e1cda89c5c4f5e5985a9`, completed successfully in both jobs.
+
+The Python job also ran a reproducible differential corpus of 10,000 finite IEEE-754 binary64 bit patterns. It used a fixed xorshift64* seed and compared the exact canonical number tokens emitted by Python `rfc8785==0.1.4` and Node `canonicalize@5.1.0`. All 10,000 tokens matched byte-for-byte.
+
+Recorded evidence:
+- seed: `0x4E43415345473131`;
+- input bit-pattern stream SHA-256: `c25cac556603bc9604edf561481f2580275297913344eca846690feb119cc90a`;
+- canonical token stream SHA-256: `55623bdd8238180d19bf71cc99a79107f5817f06293e3675f01f1e09633fd6e3`;
+- `finite_binary64_samples=10000`;
+- `cross_runtime_exact_match=true`.
+
+The run also completed the pinned seed vectors, upstream six-case corpus, RFC 8785 Appendix B samples, strict-ingestion cases, and the one-million-line streaming ES6 number corpus. The Node and Python jobs both reported SUCCESS.
+
+This materially extends number-formatting differential evidence, but it is still a finite sampled test, not an exhaustive binary64 proof or a complete RFC 8785 conformance claim. The one-million-line ES6 generator checkpoint is a separate upstream-format reproduction test; it must not be described as one million independently compared canonicalization outputs.
+
+The fixture JSON's original status field remains a historical statement from its creation and is not rewritten in place. This section records later validation evidence append-only. The profile remains provisional pending an explicit review of the full acceptance gate and a separately recorded freeze decision.
