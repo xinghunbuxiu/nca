@@ -80,6 +80,11 @@ class ChineseFactParsingTests(unittest.TestCase):
         self.assertTrue(all(result.fact is None or result.fact.subject != "它们是汉语拼音中的字母写法"
                             for result in results))
 
+    def test_unresolved_anaphoric_subject_is_not_promoted_to_a_fact(self):
+        result = parse_sentence("它们是汉语拼音中的字母写法。")
+        self.assertEqual(result.status, "AMBIGUOUS")
+        self.assertIsNone(result.fact)
+
     def test_save_restore(self):
         memory = FactMemory()
         memory.ingest("爱因斯坦出生于德国。", source="history.txt")
