@@ -27,7 +27,7 @@ def run(handout_path: str | Path | None = None,
     # Use the inference engine's supported proposition-question grammar.
     # The expected relation/object are not injected into memory.
     questions = {
-        symbol: cycle.ask(f"{symbol}属于单韵母吗？")
+        symbol: cycle.ask(f"{symbol}属于普通话的单韵母吗？")
         for symbol in ("a", "o", "e")
     }
     all_parsed = handout_result["parsed"] + assignment_result["parsed"]
