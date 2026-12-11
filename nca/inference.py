@@ -29,7 +29,7 @@ class InferenceEngine:
         ]
 
     def _is_a_paths(self, start: str, target: str) -> list[list[Fact]]:
-        """Return positive IS_A paths from start to target, avoiding cycles."""
+        """Return positive IS_A paths from start to target using at least two edges."""
         queue = deque([(start, [], frozenset({start}))])
         paths: list[list[Fact]] = []
         while queue:
@@ -40,7 +40,9 @@ class InferenceEngine:
                     continue
                 next_path = path + [fact]
                 if fact.object == target:
-                    paths.append(next_path)
+                    # A one-edge path is direct evidence, not an inference.
+                    if len(next_path) > 1:
+                        paths.append(next_path)
                 else:
                     queue.append((fact.object, next_path, visited | {fact.object}))
         return paths
@@ -102,6 +104,7 @@ class InferenceEngine:
             "status": status, "subject": subject, "relation": relation,
             "object": obj, "polarity": polarity, "proofs": proofs,
         }
+
     def answer_question(self, question: str) -> dict:
         """Answer two explicit Chinese proposition questions without semantic guessing.
 
@@ -129,4 +132,3 @@ class InferenceEngine:
             "proofs": [],
             "reason": "unsupported question form",
         }
-
