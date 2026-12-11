@@ -1,4 +1,4 @@
-"""Probe existing cognition against learner-visible P01 material only."""
+"""Measure material extraction separately from an actual learner response attempt."""
 from __future__ import annotations
 
 import json
@@ -21,55 +21,67 @@ def run(handout_path: str | Path | None = None,
     )
     material = load_student_course_material(COURSE, handout, assignment)
     cycle = CognitiveCycle()
-    handout_result = cycle.observe(material.handout.content, material.handout.source_id)
-    assignment_result = cycle.observe(material.assignment.content, material.assignment.source_id)
 
-    # Use the inference engine's supported proposition-question grammar.
-    # The expected relation/object are not injected into memory.
+    # The handout is learning input. The assignment is a prompt for a learner
+    # response, not another knowledge source; never ingest its questions as facts.
+    handout_result = cycle.observe(material.handout.content, material.handout.source_id)
+
+    # This is deliberately an exact, within-source retrieval probe. It is not
+    # independent recall because the queried propositions occur in the handout.
     questions = {
         symbol: cycle.ask(f"{symbol}属于普通话的单韵母吗？")
         for symbol in ("a", "o", "e")
     }
-    all_parsed = handout_result["parsed"] + assignment_result["parsed"]
-    all_rejected = handout_result["not_learned"] + assignment_result["not_learned"]
     recall_statuses = {"DIRECT", "DERIVED"}
     return {
-        "experiment": "P01 learner-side cognition diagnostic",
+        "experiment": "P01 material extraction and within-source retrieval baseline",
         "course_id": material.course_id,
         "input_boundary": {
             "student_handout_loaded": True,
-            "student_assignment_loaded": True,
+            "student_assignment_loaded_as_prompt": True,
+            "student_assignment_ingested_as_knowledge": False,
             "teacher_guide_loaded": False,
             "answer_key_loaded": False,
             "target_facts_injected": False,
         },
         "observations": {
             "handout": handout_result,
-            "assignment": assignment_result,
+        },
+        "assignment": {
+            "source_id": material.assignment.source_id,
+            "content_sha256": material.assignment.content_sha256,
+            "prompt_loaded": True,
+            "prompt_ingested_as_knowledge": False,
+            "learner_response_status": "NOT_ATTEMPTED",
+            "learner_responses": [],
         },
         "aggregate": {
-            "parsed_count": len(all_parsed),
-            "new_fact_count": sum(1 for item in all_parsed if item["new"]),
-            "not_learned_count": len(all_rejected),
+            "handout_parsed_count": len(handout_result["parsed"]),
+            "handout_new_fact_count": sum(1 for item in handout_result["parsed"] if item["new"]),
+            "handout_not_learned_count": len(handout_result["not_learned"]),
             "memory_fact_count": len(cycle.memory.facts),
         },
         "questions": questions,
         "interpretation": {
             "supported_question_grammar_used": True,
-            "has_recall_evidence": any(
+            "within_source_retrieval_observed": any(
                 result.get("status") in recall_statuses for result in questions.values()
             ),
+            "independent_recall_assessed": False,
+            "assignment_performance_assessed": False,
             "symbol_recognition_assessed": False,
             "concept_understanding_established": False,
             "audio_capability_assessed": False,
             "note": (
-                "DIRECT/DERIVED only indicates a proof in the narrow symbolic fact engine. "
-                "It does not by itself establish symbol recognition or conceptual understanding."
+                "DIRECT/DERIVED only indicates retrieval from facts parsed out of the same "
+                "handout. It is not independent recall, an assignment answer, symbol recognition, "
+                "or conceptual understanding."
             ),
         },
         "limitations": [
             "The current fact parser handles a narrow set of explicit Chinese sentence templates.",
             "The question grammar tests exact propositions and does not understand visual letter forms.",
+            "The assignment is loaded as a learner prompt, but no learner response mechanism exists in this probe.",
             "No audio is supplied; pronunciation and listening remain unassessed.",
         ],
     }
