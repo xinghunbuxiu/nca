@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from experiments.evaluate_p01_student_diagnostic import run
+from experiments.evaluate_zh_pinyin_p01 import run as run_association
 
 
 class P01StudentDiagnosticTests(unittest.TestCase):
@@ -56,6 +57,15 @@ class P01StudentDiagnosticTests(unittest.TestCase):
         self.assertEqual(result["assignment"]["learner_response_status"], "NOT_ATTEMPTED")
         self.assertEqual(result["aggregate"]["handout_not_learned_count"],
                          len(result["observations"]["handout"]["not_learned"]))
+
+    def test_association_report_assertions_match_abstention_aware_metrics(self):
+        result = run_association()
+        self.assertTrue(result["passed"])
+        self.assertTrue(all(result["assertions"].values()))
+        self.assertEqual(result["heldout"]["correct_predictions"], 12)
+        self.assertEqual(result["heldout"]["correct_abstentions"], 2)
+        self.assertEqual(result["heldout"]["correct"], 14)
+        self.assertEqual(result["heldout"]["coverage"], 12 / 14)
 
     def test_empty_or_missing_student_material_is_not_silently_replaced(self):
         with tempfile.TemporaryDirectory() as directory:
