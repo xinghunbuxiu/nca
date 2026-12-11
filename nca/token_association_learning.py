@@ -100,33 +100,65 @@ class TokenAssociationLearner:
         }
 
 
-def evaluate(learner: TokenAssociationLearner, heldout: Iterable[LabeledToken]) -> dict:
-    """Evaluate labels held outside fit; this function never updates the learner."""
+def evaluate(
+    learner: TokenAssociationLearner,
+    heldout: Iterable[LabeledToken],
+    abstention_labels: Iterable[str] = (),
+) -> dict:
+    """Evaluate held-out labels, optionally crediting explicit UNKNOWN abstentions.
+
+    A label in abstention_labels means the example is outside the task's declared
+    scope and the correct behavior is UNKNOWN, not a forced class prediction.
+    This never updates the learner.
+    """
     rows = tuple(heldout)
     if not rows:
         raise ValueError("heldout examples must not be empty")
-    correct = covered = 0
+    expected_abstentions = frozenset(abstention_labels)
+    if any(not isinstance(label, str) or not label.strip()
+           for label in expected_abstentions):
+        raise ValueError("abstention labels must be non-empty strings")
+
+    covered = correct_predictions = abstained = correct_abstentions = 0
+    unknown = conflicts = 0
     results = []
     for row in rows:
         prediction = learner.predict(row.token)
-        is_covered = prediction["status"] == "PREDICTED"
-        is_correct = is_covered and prediction["label"] == row.label
+        status = prediction["status"]
+        is_covered = status == "PREDICTED"
+        is_correct_prediction = is_covered and prediction["label"] == row.label
+        is_correct_abstention = (
+            status == "UNKNOWN" and row.label in expected_abstentions
+        )
         covered += int(is_covered)
-        correct += int(is_correct)
+        correct_predictions += int(is_correct_prediction)
+        abstained += int(not is_covered)
+        correct_abstentions += int(is_correct_abstention)
+        unknown += int(status == "UNKNOWN")
+        conflicts += int(status == "CONFLICT")
         results.append({
             "evidence_id": row.evidence_id,
             "token": row.token,
             "expected": row.label,
             "predicted": prediction["label"],
-            "status": prediction["status"],
-            "correct": is_correct,
+            "status": status,
+            "correct": is_correct_prediction or is_correct_abstention,
+            "correct_abstention": is_correct_abstention,
         })
+
+    correct = correct_predictions + correct_abstentions
     return {
         "total": len(rows),
         "covered": covered,
+        "abstained": abstained,
+        "unknown": unknown,
+        "conflicts": conflicts,
+        "correct_predictions": correct_predictions,
+        "correct_abstentions": correct_abstentions,
+        "incorrect_abstentions": abstained - correct_abstentions,
         "correct": correct,
         "coverage": covered / len(rows),
         "accuracy": correct / len(rows),
-        "selective_accuracy": correct / covered if covered else None,
+        "selective_accuracy": correct_predictions / covered if covered else None,
         "results": results,
     }
