@@ -4,6 +4,13 @@ class IntentClassificationTests(unittest.TestCase):
     def test_question(self):
         self.assertEqual(classify_intent("猫为什么需要水？").status,"QUESTION")
         self.assertEqual(classify_intent("谁发明了电话？").status,"QUESTION")
+    def test_chinese_question_words_in_exercise_prompts(self):
+        self.assertEqual(
+            classify_intent("9. 请辨认下面的字母，并标出哪些属于本课内容：").status,
+            "QUESTION",
+        )
+        self.assertEqual(classify_intent("单韵母中的“单”说明了什么？").status, "QUESTION")
+
     def test_reported(self):
         self.assertEqual(classify_intent("有人说巴黎位于法国。").status,"REPORTED")
         self.assertEqual(classify_intent("据报道南京位于中国。").status,"REPORTED")
