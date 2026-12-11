@@ -165,5 +165,88 @@ class TeachingLedgerTests(unittest.TestCase):
             self.ledger.add_submission(changed)
 
 
+    def test_explicit_unsure_question_and_decline_are_distinct_response_types(self):
+        submission = Submission(
+            "submission-states", "assignment-1", "nca-student",
+            (
+                Answer("q1", "UNSURE", "我不知道。"),
+                Answer("q2", "QUESTION", "单韵母是什么意思？"),
+            ),
+        )
+        self.ledger.add_submission(submission)
+        self.assertEqual(
+            [(item.exercise_id, item.response_type, item.content)
+             for item in self.ledger.submissions[0].answers],
+            [
+                ("q1", "UNSURE", "我不知道。"),
+                ("q2", "QUESTION", "单韵母是什么意思？"),
+            ],
+        )
+
+    def test_declined_response_is_not_confused_with_an_omitted_answer(self):
+        submission = Submission(
+            "submission-declined", "assignment-1", "nca-student",
+            (Answer("q1", "DECLINED", "这题我暂时不想回答。"),),
+        )
+        self.ledger.add_submission(submission)
+        self.assertEqual(self.ledger.submissions[0].answers[0].response_type, "DECLINED")
+        self.assertEqual(len(self.ledger.submissions[0].answers), 1)
+
+    def test_empty_submission_represents_no_response_to_any_exercise(self):
+        submission = Submission(
+            "submission-empty", "assignment-1", "nca-student", (),
+        )
+        self.ledger.add_submission(submission)
+        review = TeacherReview(
+            "review-empty", "submission-empty", "teacher-1",
+            (
+                ItemFeedback("q1", "NOT_ASSESSED", "没有提交回答。"),
+                ItemFeedback("q2", "NOT_ASSESSED", "没有提交回答。"),
+            ),
+            "本次没有作答，之后可以继续。",
+        )
+        self.ledger.add_review(review)
+        self.assertEqual(self.ledger.submissions[0].answers, ())
+
+    def test_explicit_uncertainty_can_be_left_ungraded_without_being_rewritten_as_wrong(self):
+        submission = Submission(
+            "submission-unsure", "assignment-1", "nca-student",
+            (Answer("q1", "UNSURE", "我还不明白。"),),
+        )
+        self.ledger.add_submission(submission)
+        review = TeacherReview(
+            "review-unsure", "submission-unsure", "teacher-1",
+            (
+                ItemFeedback("q1", "NOT_ASSESSED", "已识别到知识缺口，先解释概念。"),
+                ItemFeedback("q2", "NOT_ASSESSED", "本题没有提交回答。"),
+            ),
+            "先解决不理解的地方，再做练习。",
+        )
+        self.ledger.add_review(review)
+        self.assertEqual(self.ledger.reviews[0].item_feedback[0].assessment, "NOT_ASSESSED")
+
+    def test_response_type_must_be_explicit_and_supported(self):
+        with self.assertRaisesRegex(ValueError, "unsupported learner response_type"):
+            Answer("q1", "MAYBE", "内容").validate()
+
+    def test_submitted_answer_may_remain_not_assessed_when_evidence_is_insufficient(self):
+        submission = Submission(
+            "submission-ungraded", "assignment-1", "nca-student",
+            (Answer("q1", "ANSWER", "我猜是这样。"),),
+        )
+        self.ledger.add_submission(submission)
+        review = TeacherReview(
+            "review-ungraded", "submission-ungraded", "teacher-1",
+            (
+                ItemFeedback("q1", "NOT_ASSESSED", "现有材料不足以判断。"),
+                ItemFeedback("q2", "NOT_ASSESSED", "本题没有提交回答。"),
+            ),
+            "暂不判定，先补充证据。",
+        )
+        self.ledger.add_review(review)
+        self.assertEqual(self.ledger.reviews[0].item_feedback[0].assessment, "NOT_ASSESSED")
+
+
+
 if __name__ == "__main__":
     unittest.main()
