@@ -41,14 +41,18 @@ def run() -> dict:
 
     learner = TokenAssociationLearner(min_support=2, min_purity=1.0)
     associations = learner.fit(training)
-    report = evaluate(learner, heldout)
+    report = evaluate(
+        learner, heldout, abstention_labels={"out_of_scope_for_p01"}
+    )
     passed = (
         len(training) == 12
         and len(heldout) == 14
         and len(associations) == 6
         and report["covered"] == 12
-        and report["correct"] == 12
-        and report["covered"] == 12
+        and report["correct_predictions"] == 12
+        and report["correct_abstentions"] == 2
+        and report["correct"] == 14
+        and report["accuracy"] == 1.0
         and report["selective_accuracy"] == 1.0
         and heldout[-2].label == "out_of_scope_for_p01"
         and heldout[-1].label == "out_of_scope_for_p01"
