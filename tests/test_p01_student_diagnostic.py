@@ -33,7 +33,7 @@ class P01StudentDiagnosticTests(unittest.TestCase):
             root = Path(directory)
             handout = root / "handout.md"
             assignment = root / "assignment.md"
-            handout.write_text("a属于单韵母。\n", encoding="utf-8")
+            handout.write_text("a属于普通话的单韵母。\n", encoding="utf-8")
             assignment.write_text("请回答问题。\n", encoding="utf-8")
 
             result = run(handout, assignment)
