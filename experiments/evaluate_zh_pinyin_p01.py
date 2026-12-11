@@ -78,7 +78,7 @@ def run() -> dict:
         "heldout_scope_note": "New evidence IDs only; the learner receives exact token strings, not sentence context.",
         "assertions": {
             "six_seen_tokens_learned": len(associations) == 6,
-            "seen_tokens_recalled_in_heldout": report["correct"] == 12,
+            "seen_tokens_recalled_in_heldout": report["correct_predictions"] == 12,
             "seen_token_selective_accuracy_is_100_percent": report["selective_accuracy"] == 1.0,
             "heldout_coverage_is_12_of_14": report["covered"] == 12 and report["total"] == 14,
             "out_of_scope_token_is_not_mislabeled_as_negative": heldout[-2].label == "out_of_scope_for_p01",
