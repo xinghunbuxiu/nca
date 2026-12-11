@@ -82,6 +82,12 @@ class CompositionalInferenceTests(unittest.TestCase):
         self.assertEqual(result["status"], "DERIVED")
         self.assertEqual(result["proofs"][0]["rule"], "IS_A_TRANSITIVITY")
 
+    def test_direct_is_a_fact_does_not_also_emit_a_derived_proof(self):
+        memory = FactMemory([fact("猫", "IS_A", "动物")])
+        result = InferenceEngine(memory).query("猫", "IS_A", "动物")
+        self.assertEqual(result["status"], "DIRECT")
+        self.assertEqual([proof["kind"] for proof in result["proofs"]], ["DIRECT"])
+
     def test_cycles_do_not_cause_infinite_search(self):
         memory = FactMemory([
             fact("猫", "IS_A", "动物"),
@@ -93,7 +99,6 @@ class CompositionalInferenceTests(unittest.TestCase):
     def test_rejects_empty_query_terms(self):
         with self.assertRaises(ValueError):
             InferenceEngine(FactMemory()).query("", "IS_A", "动物")
-
 
     def test_parses_explicit_membership_and_requirement_relations(self):
         memory = FactMemory()
@@ -129,6 +134,7 @@ class CompositionalInferenceTests(unittest.TestCase):
     def test_unsupported_question_stays_unknown(self):
         result = InferenceEngine(FactMemory()).answer_question("为什么猫需要水？")
         self.assertEqual(result["status"], "UNKNOWN")
+
 
 if __name__ == "__main__":
     unittest.main()
