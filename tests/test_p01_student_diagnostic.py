@@ -41,6 +41,18 @@ class P01StudentDiagnosticTests(unittest.TestCase):
         self.assertEqual(result["questions"]["a"]["status"], "DIRECT")
         self.assertTrue(result["interpretation"]["has_recall_evidence"])
 
+    def test_real_p01_material_yields_atomic_membership_recall_without_answer_injection(self):
+        result = run()
+        self.assertEqual(result["aggregate"]["parsed_count"], 3)
+        self.assertEqual(result["aggregate"]["memory_fact_count"], 3)
+        self.assertEqual(
+            {item["subject"] for item in result["observations"]["handout"]["parsed"]},
+            {"a", "o", "e"},
+        )
+        self.assertTrue(all(item["status"] == "DIRECT"
+                            for item in result["questions"].values()))
+        self.assertFalse(result["input_boundary"]["target_facts_injected"])
+
     def test_empty_or_missing_student_material_is_not_silently_replaced(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
