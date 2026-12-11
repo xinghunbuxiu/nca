@@ -63,6 +63,23 @@ class ChineseFactParsingTests(unittest.TestCase):
         memory.ingest("巴黎位于法国。", source="same")
         self.assertEqual(len(memory.facts), 1)
 
+
+    def test_coordinated_membership_expands_to_atomic_facts(self):
+        memory = FactMemory()
+        results = memory.ingest("a、o、e 都是普通话的单韵母。", source="lesson")
+        self.assertEqual(len(results), 3)
+        self.assertEqual({fact.subject for fact in memory.facts}, {"a", "o", "e"})
+        self.assertTrue(all(fact.relation == "IS_A" for fact in memory.facts))
+        self.assertTrue(all(fact.object == "普通话的单韵母" for fact in memory.facts))
+        self.assertTrue(all(fact.evidence == "a、o、e 都是普通话的单韵母" for fact in memory.facts))
+
+    def test_comma_separated_clauses_do_not_create_a_false_negative_fact(self):
+        memory = FactMemory()
+        results = memory.ingest("它们是汉语拼音中的字母写法，不是汉字。", source="lesson")
+        self.assertFalse(any(fact.polarity is False for fact in memory.facts))
+        self.assertTrue(all(result.fact is None or result.fact.subject != "它们是汉语拼音中的字母写法"
+                            for result in results))
+
     def test_save_restore(self):
         memory = FactMemory()
         memory.ingest("爱因斯坦出生于德国。", source="history.txt")
