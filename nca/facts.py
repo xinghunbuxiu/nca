@@ -37,7 +37,7 @@ _PATTERNS = [
     ("是", re.compile(r"^(.+?)是(.+)$"), True),
 ]
 _FUNCTIONAL_RELATIONS = {"是", "位于", "出生于", "首都是"}
-_SENTENCE_SPLIT = re.compile(r"[。！？!?；;\n]+")
+_SENTENCE_SPLIT = re.compile(r"[。！？!?；;，,\n]+")
 
 def _clean(value: str) -> str:
     return value.strip(" ，,：:的 ").strip()
