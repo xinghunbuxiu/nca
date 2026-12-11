@@ -50,6 +50,8 @@ def parse_sentence(sentence: str, source: str = "user") -> ParseResult:
         status = "AMBIGUOUS" if intent.status == "AMBIGUOUS" else "UNSUPPORTED"
         return ParseResult(status, None, intent.reason)
     text = re.sub(r"[。！？!?；;]+$", "", original).strip()
+    if text.startswith("不是"):
+        return ParseResult("UNSUPPORTED", None, "negative copula has no explicit subject")
     for relation, pattern, polarity in _PATTERNS:
         match = pattern.fullmatch(text)
         if not match:
