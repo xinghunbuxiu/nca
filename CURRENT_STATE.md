@@ -36,8 +36,8 @@ How can one individual's own observations produce multiple competing explanation
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-12
-**Latest research:** Prototype 09 — evidence-derived competing continuity hypotheses (CI pending)
-**Latest verified main before prototype 09:** `f1b44a01173a67bb087322f88f9f8ceab82038a1` — [Run #1666 success](https://github.com/xinghunbuxiu/nca/actions/runs/48987672938)
+**Latest research:** Prototype 09 — evidence-derived competing continuity hypotheses (CI verified)
+**Latest prototype 09 code/documentation commit:** `244437d3ba966c1552e60810d001256f233f2bfd` — [Run #1677 success](https://github.com/xinghunbuxiu/nca/actions/runs/48990699619)
 **Repository:** https://github.com/xinghunbuxiu/nca
 
 ## Latest continuation — Prototype 09
@@ -48,7 +48,7 @@ How can one individual's own observations produce multiple competing explanation
 - An ambiguous target may be followed after action against any of its candidate tracks. A DIRECT action experience is recorded only if the post-action perception is assigned to one of those candidates.
 - No supported predictions or no actual competing candidates means no action is executed.
 - This is ambiguity about perceptual track continuity, not semantic interpretation, object category, material, use, or causal explanation.
-- Added `docs/AMBIGUOUS_CONTINUITY_HYPOTHESES_09.zh-CN.md` and regression tests. Latest full CI is pending; do not mark prototype 09 verified yet.
+- Added `docs/AMBIGUOUS_CONTINUITY_HYPOTHESES_09.zh-CN.md` and regression tests. GitHub Actions Run #1677 completed successfully on the prototype 09 code/documentation commit.
 
 ## Immediate next research question
 
