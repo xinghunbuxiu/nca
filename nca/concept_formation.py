@@ -127,6 +127,10 @@ class ConceptLearner:
     def observations_for(self, concept_id: str) -> tuple[PerceptualObservation, ...]:
         return tuple(self._find_concept(concept_id).observations)
 
+    def feature_profile_for(self, concept_id: str) -> frozenset[str]:
+        """Return a descriptive profile learned only from this concept's observations."""
+        return self._find_concept(concept_id).feature_profile()
+
     def _find_concept(self, concept_id: str) -> _ProvisionalConcept:
         for concept in self._concepts:
             if concept.concept_id == concept_id:
