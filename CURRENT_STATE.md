@@ -340,3 +340,11 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Failed tracking is missing outcome, not a negative result.
 - Five tests cover paired execution, fresh instances, balanced reproducible order, perception-only records, and validation.
 - Next: connect this trial output to prototype 11's matched comparison while explicitly reporting unmatched starts and tracking failures.
+
+
+## Prototype 12 verification update
+
+- Initial test runs #1695–#1698 failed in the standard-library test stage because the test fixture's default concept-association threshold rejected a one-bin distance change, so the harness correctly recorded tracking failure rather than fabricating an outcome.
+- The fixture now explicitly uses a lower matching threshold appropriate to this controlled test geometry; no production matching policy was silently changed.
+- GitHub Actions Run #1699 succeeded on code/test commit `b20ff061d58e3e358cadad827e62f712581cbee7`: https://github.com/xinghunbuxiu/nca/actions/runs/48998186468
+- Final archival commit and its own CI must still be checked.
