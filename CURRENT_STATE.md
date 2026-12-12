@@ -12,6 +12,27 @@
 **Repository:** https://github.com/xinghunbuxiu/nca  
 **Research phase:** CPU-first, no-foundation-model cognitive architecture experiments
 
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-12
+**Latest embodied experiment orchestration:** `nca/embodied_experiment.py` (prototype 08; CI pending)
+**Latest verified main before prototype 08:** `1f942609f2363a7f60de02d8b40a5dd56688a561` — [Run #1661 success](https://github.com/xinghunbuxiu/nca/actions/runs/48984918801)
+**Repository:** https://github.com/xinghunbuxiu/nca
+
+## Latest continuation — Embodied experiment orchestration prototype 08
+
+- Added `nca/embodied_experiment.py` to connect `EmbodiedWorld`, `ConceptLearner`, and `ActiveExplorer`.
+- Initial and post-action sensory frames are converted one observation at a time; different perceived objects are never merged into one feature set.
+- An action outcome is recorded only if the target perception is assigned to the same provisional concept after execution. Disappearance or ambiguous tracking remains unknown.
+- `choose_and_step` executes only a command selected from experience-supported predictions. Unsupported predictions do not trigger an action.
+- Competing interpretations remain explicitly supplied by the experiment caller. The current concept learner tracks provisional objects but does not yet generate multiple interpretations of one object.
+- Added six orchestration tests and `docs/EMBODIED_EXPERIMENT_08.zh-CN.md`.
+- Validation is pending for the latest main commits. Do not treat prototype 08 as CI-verified until its workflow run completes.
+
+## Immediate next research question
+
+How can one individual's own observations produce multiple competing explanations for the *same* perceptual target, without using world IDs, hidden properties, or externally supplied labels? The next step should address hypothesis generation and revision, not introduce unrelated subsystems.
+
 ## Start here at every new session
 
 1. Read this file.
