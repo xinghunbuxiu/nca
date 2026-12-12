@@ -53,7 +53,7 @@ class SoilHydrologyTests(unittest.TestCase):
 
     def test_full_soil_routes_additional_rain_to_runoff(self):
         result = advance_soil_water(
-            SoilWaterState(100.0), self.properties(),
+            SoilWaterState(100.0), self.properties(saturated_drainage_rate_kg_m2_s=0.0),
             self.forcing(potential_evaporation_rate_kg_m2_s=0.0), 10.0,
         )
         self.assertEqual(result.storage_after_kg_m2, 100.0)
