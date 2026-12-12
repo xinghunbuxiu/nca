@@ -295,3 +295,11 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - This analysis inherits errors from provisional concept tracking; a mistaken track association can contaminate its statistics.
 - Six tests cover recurrence, small samples, non-invention, duplicate IDs, sequence order, and invalid thresholds.
 - Next: introduce observable context records and controlled action/perception contrasts before attempting any causal or invariant-property claim.
+
+
+## Prototype 10 verification update
+
+- Corrected the test fixture so the feature frequencies match the declared thresholds: 4/5 recurrent, 1/5 occasional, and 2/5 intermittent.
+- Corrected the corresponding count assertion.
+- GitHub Actions Run #1686 succeeded on commit `83e237dfa42258a8df951ad5b9a8fe4c5b0ac9e1`: https://github.com/xinghunbuxiu/nca/actions/runs/48991572702
+- Earlier Runs #1681–#1685 failed during the standard-library test stage; the fixture/count mismatch was corrected rather than hidden. Recheck the final archival HEAD after this state update.
