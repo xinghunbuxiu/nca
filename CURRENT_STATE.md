@@ -128,3 +128,17 @@ NCA-1.5c: construct a separate contrast set for valid copular statements, proper
 ## Required end-of-session routine
 
 Append the actual question decomposition, hypotheses, decisions, files changed, commits, tests, measured evidence, failures/corrections, limitations, next question, and child-friendly learning-story seed to `docs/DEVELOPMENT_LOG.md`. Update this file with the verified main HEAD and latest Actions result. Never mark CI successful until the workflow for the latest relevant commit has completed successfully.
+
+
+## 2026-12-12 — 具身条件学习原型 01（新增，CI待验证）
+
+- Implementation: `nca/embodied_learning.py`
+- Tests: `tests/test_embodied_learning.py`
+- Protocol: `docs/EMBODIED_LEARNING_01.zh-CN.md`
+- Scope: one individual, hunger drive, direct bodily feedback, cue-specific conditioned expectation, probabilistic action tendency.
+- The world/body simulation supplies actual feedback; the learner does not infer toxicity or nourishment from hidden world properties.
+- Severe hunger increases the probability of retrying despite learned discomfort; it does not force an action or guarantee survival.
+- Conflicting outcomes remain in append-only episode memory.
+- Observation/social transmission, context discrimination, causal inference, full physiology, and subjective experience are not implemented.
+- CI status: pending for this commit. Do not describe the prototype as validated until the matching Actions run succeeds.
+- Next: validate CI, then add observer-only evidence without exposing another individual's hidden bodily state.
