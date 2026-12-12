@@ -173,5 +173,57 @@ class EmbodiedLearningTests(unittest.TestCase):
             observer.observe(ObservedEvent("evt-2", "B", "cue-X", "eat", "result"))
 
 
+    def test_observers_own_reaction_creates_separate_anticipatory_memory(self):
+        from nca.embodied_learning import ObservedEvent, ObserverReaction
+
+        observer = Individual(hunger=0.25)
+        observer.observe(ObservedEvent("evt-1", "person-B", "cue-X", "eating", "fell"))
+        observer.respond_to_observation(
+            "evt-1", ObserverReaction(self_distress=0.9, arousal=0.8)
+        )
+        expectation = observer.observed_expectation_for("cue-X")
+        self.assertEqual(expectation.exposures, 1)
+        self.assertGreater(expectation.anticipated_self_distress, 0.0)
+        self.assertEqual(observer.episodes, ())
+        self.assertEqual(len(observer.observations), 1)
+
+    def test_observed_reaction_can_change_action_tendency_without_claiming_cause(self):
+        from nca.embodied_learning import ObservedEvent, ObserverReaction
+
+        observer = Individual(hunger=0.25)
+        before = observer.decision_trace("cue-X")
+        observer.observe(ObservedEvent("evt-1", "person-B", "cue-X", "eating", "fell"))
+        observer.respond_to_observation(
+            "evt-1", ObserverReaction(self_distress=1.0, arousal=0.7)
+        )
+        after = observer.decision_trace("cue-X")
+        self.assertGreater(after.observed_anticipated_distress, 0.0)
+        self.assertLess(after.eat_probability, before.eat_probability)
+
+    def test_observed_reaction_requires_a_prior_observation_and_is_not_copied(self):
+        from nca.embodied_learning import ObservedEvent, ObserverReaction
+
+        observer = Individual()
+        with self.assertRaises(ValueError):
+            observer.respond_to_observation(
+                "missing", ObserverReaction(self_distress=0.5, arousal=0.5)
+            )
+        observer.observe(ObservedEvent("evt-1", "actor", "cue-X", "action", "visible-result"))
+        reaction = ObserverReaction(self_distress=0.2, arousal=0.3)
+        episode = observer.respond_to_observation("evt-1", reaction)
+        self.assertEqual(episode.self_distress, 0.2)
+        self.assertEqual(episode.arousal, 0.3)
+        self.assertFalse(hasattr(episode, "actor_discomfort"))
+        with self.assertRaises(ValueError):
+            observer.respond_to_observation("evt-1", reaction)
+
+    def test_unobserved_cue_has_no_observed_affect_expectation(self):
+        observer = Individual()
+        expectation = observer.observed_expectation_for("never-seen")
+        self.assertEqual(expectation.exposures, 0)
+        self.assertEqual(expectation.anticipated_self_distress, 0.0)
+        self.assertEqual(expectation.anticipated_arousal, 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

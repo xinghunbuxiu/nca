@@ -63,6 +63,36 @@ class ObservedPattern:
 
 
 @dataclass(frozen=True)
+class ObserverReaction:
+    """The observer's own bodily/affective response to a perceived event."""
+
+    self_distress: float
+    arousal: float
+
+    def __post_init__(self) -> None:
+        _unit_interval("self_distress", self.self_distress)
+        _unit_interval("arousal", self.arousal)
+
+
+@dataclass(frozen=True)
+class ObservedAffectEpisode:
+    sequence: int
+    event_id: str
+    cue_signature: str
+    self_distress: float
+    arousal: float
+    source: str = field(default="SELF_RESPONSE_TO_OBSERVED_EVENT", init=False)
+
+
+@dataclass(frozen=True)
+class ObservedAffectExpectation:
+    exposures: int
+    confidence: float
+    anticipated_self_distress: float
+    anticipated_arousal: float
+
+
+@dataclass(frozen=True)
 class ConditionedExpectation:
     exposures: int
     confidence: float
@@ -75,6 +105,7 @@ class DecisionTrace:
     hunger_drive: float
     expected_hunger_relief: float
     anticipated_discomfort: float
+    observed_anticipated_distress: float
     eat_activation: float
     refrain_activation: float
     eat_probability: float
@@ -90,6 +121,7 @@ class DecisionParameters:
     hunger_gain: float = 1.0
     relief_gain: float = 1.0
     discomfort_gain: float = 4.0
+    observed_distress_gain: float = 2.0
 
 
 class Individual:
@@ -107,6 +139,7 @@ class Individual:
         self.alive = True
         self._episodes: list[Episode] = []
         self._observations: list[ObservedEvent] = []
+        self._observed_affect_episodes: list[ObservedAffectEpisode] = []
         self._random = Random(seed)
         self._parameters = decision_parameters
 
@@ -130,6 +163,64 @@ class Individual:
             raise ValueError(f"duplicate observed event_id: {event.event_id}")
         self._observations.append(event)
         return event
+
+    @property
+    def observed_affect_episodes(self) -> tuple[ObservedAffectEpisode, ...]:
+        """The observer's own reactions, linked to observed events."""
+        return tuple(self._observed_affect_episodes)
+
+    def respond_to_observation(
+        self, event_id: str, reaction: ObserverReaction
+    ) -> ObservedAffectEpisode:
+        """Record this observer's own response to an event they perceived.
+
+        Reaction values come from the observer's body/affect simulation.
+        They are never copied from the actor's private bodily state.
+        """
+        if not self.alive:
+            raise RuntimeError("a deceased individual cannot respond to observations")
+        if not isinstance(event_id, str) or not event_id:
+            raise ValueError("event_id must be a non-empty string")
+        if not isinstance(reaction, ObserverReaction):
+            raise TypeError("reaction must be an ObserverReaction")
+        event = next(
+            (item for item in self._observations if item.event_id == event_id),
+            None,
+        )
+        if event is None:
+            raise ValueError("cannot respond to an event this individual did not observe")
+        if any(item.event_id == event_id for item in self._observed_affect_episodes):
+            raise ValueError(f"duplicate response for observed event: {event_id}")
+        episode = ObservedAffectEpisode(
+            sequence=len(self._observed_affect_episodes) + 1,
+            event_id=event.event_id,
+            cue_signature=event.cue_signature,
+            self_distress=reaction.self_distress,
+            arousal=reaction.arousal,
+        )
+        self._observed_affect_episodes.append(episode)
+        return episode
+
+    def observed_expectation_for(self, cue_signature: str) -> ObservedAffectExpectation:
+        """Estimate the observer's own learned reaction to a previously seen cue."""
+        if not cue_signature:
+            raise ValueError("cue_signature must not be empty")
+        matching = [
+            item for item in self._observed_affect_episodes
+            if item.cue_signature == cue_signature
+        ]
+        count = len(matching)
+        if count == 0:
+            return ObservedAffectExpectation(0, 0.0, 0.0, 0.0)
+        confidence = count / (count + 2.0)
+        mean_distress = sum(item.self_distress for item in matching) / count
+        mean_arousal = sum(item.arousal for item in matching) / count
+        return ObservedAffectExpectation(
+            exposures=count,
+            confidence=confidence,
+            anticipated_self_distress=mean_distress * confidence,
+            anticipated_arousal=mean_arousal * confidence,
+        )
 
     def observed_pattern_for(self, cue_signature: str) -> ObservedPattern:
         """Count visible result signatures without interpreting cause or meaning."""
@@ -189,6 +280,7 @@ class Individual:
         remain inspectable. Parameters are experimental, not biological.
         """
         expectation = self.expectation_for(cue_signature)
+        observed_expectation = self.observed_expectation_for(cue_signature)
         parameters = self._parameters
         eat_activation = (
             parameters.baseline_eat_activation
@@ -200,6 +292,9 @@ class Individual:
             + parameters.discomfort_gain
             * expectation.anticipated_discomfort
             * (1.0 - self.hunger)
+            + parameters.observed_distress_gain
+            * observed_expectation.anticipated_self_distress
+            * (1.0 - self.hunger)
         )
         total_activation = eat_activation + refrain_activation
         probability = eat_activation / total_activation
@@ -207,6 +302,7 @@ class Individual:
             hunger_drive=self.hunger,
             expected_hunger_relief=expectation.expected_hunger_relief,
             anticipated_discomfort=expectation.anticipated_discomfort,
+            observed_anticipated_distress=observed_expectation.anticipated_self_distress,
             eat_activation=eat_activation,
             refrain_activation=refrain_activation,
             eat_probability=probability,
@@ -225,6 +321,7 @@ class Individual:
             hunger_drive=trace.hunger_drive,
             expected_hunger_relief=trace.expected_hunger_relief,
             anticipated_discomfort=trace.anticipated_discomfort,
+            observed_anticipated_distress=trace.observed_anticipated_distress,
             eat_activation=trace.eat_activation,
             refrain_activation=trace.refrain_activation,
             eat_probability=trace.eat_probability,

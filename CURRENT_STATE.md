@@ -163,3 +163,12 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Observed results remain uninterpreted; no inference of pain, hunger, illness, death, toxicity, or causation is made.
 - An unobserved death does not create another individual's memory.
 - This step does not yet use observations to change action choices.
+
+
+## 2026-12-12 — Observation-linked self-response prototype 03 (CI pending)
+
+- Added a distinct observer reaction record supplied by the observer's own body/affect simulation after an observed event.
+- Reactions can only be recorded against an event already in that individual's observation memory.
+- Learned anticipatory distress from observed events is kept separate from distress learned through direct eating experience.
+- The decision trace exposes both channels independently; observed self-response can increase refrain activation without copying the actor's hidden state.
+- No causal, toxicity, illness, or death inference is made from temporal association.
