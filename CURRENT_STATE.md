@@ -15,8 +15,8 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-12
-**Latest embodied experiment orchestration:** `nca/embodied_experiment.py` (prototype 08; CI pending)
-**Latest verified main before prototype 08:** `1f942609f2363a7f60de02d8b40a5dd56688a561` — [Run #1661 success](https://github.com/xinghunbuxiu/nca/actions/runs/48984918801)
+**Latest embodied experiment orchestration:** `nca/embodied_experiment.py` (prototype 08; CI verified)
+**Latest verified main:** `f1b44a01173a67bb087322f88f9f8ceab82038a1` — [Run #1666 success](https://github.com/xinghunbuxiu/nca/actions/runs/48987672938)
 **Repository:** https://github.com/xinghunbuxiu/nca
 
 ## Latest continuation — Embodied experiment orchestration prototype 08
@@ -27,7 +27,7 @@
 - `choose_and_step` executes only a command selected from experience-supported predictions. Unsupported predictions do not trigger an action.
 - Competing interpretations remain explicitly supplied by the experiment caller. The current concept learner tracks provisional objects but does not yet generate multiple interpretations of one object.
 - Added six orchestration tests and `docs/EMBODIED_EXPERIMENT_08.zh-CN.md`.
-- Validation is pending for the latest main commits. Do not treat prototype 08 as CI-verified until its workflow run completes.
+- GitHub Actions Run #1666 succeeded on main commit `f1b44a01173a67bb087322f88f9f8ceab82038a1`; the full CI workflow completed successfully.
 
 ## Immediate next research question
 
