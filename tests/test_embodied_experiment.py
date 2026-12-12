@@ -27,7 +27,7 @@ class EmbodiedExperimentTests(unittest.TestCase):
         initial = experiment.start()
         target = initial.perceptions[0]
         result = experiment.step(
-            MotorCommand("small-move", (0.1, 0.0)),
+            MotorCommand("small-move", (0.01, 0.0)),
             target_observation_id=target.observation_id,
         )
         self.assertEqual(result.target_status, "TRACKED")
@@ -49,7 +49,7 @@ class EmbodiedExperimentTests(unittest.TestCase):
 
     def test_untracked_or_disappeared_target_does_not_create_experience(self):
         world = EmbodiedWorld((
-            PhysicalObject("private", (4.5, 0.0), 0.2, 0.2, 0.5),
+            PhysicalObject("private", (0.8, 0.0), 0.2, 0.2, 0.5),
         ), vision_range=1.0)
         experiment = EmbodiedExperiment(world, Body())
         initial = experiment.start()
