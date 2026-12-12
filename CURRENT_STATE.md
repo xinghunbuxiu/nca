@@ -321,3 +321,22 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - This is descriptive matched comparison, not causal inference: unobserved context may still differ.
 - Six tests cover matching, repeated pairs, different/mixed outcomes, unmatched contexts, and validation.
 - Next: test repeated trials with controlled or randomized action order and record observable context; do not inspect simulator-only state.
+
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-13
+**Latest research:** Prototype 12 — randomized matched action trials
+**Files:** `nca/controlled_action_trials.py`, `tests/test_controlled_action_trials.py`, `docs/CONTROLLED_ACTION_TRIALS_12.zh-CN.md`
+**Latest CI:** pending
+**Repository:** https://github.com/xinghunbuxiu/nca
+
+## Latest continuation — Prototype 12
+
+- Added a trial harness that runs each of two motor commands once per pair, each in a newly created EmbodiedExperiment.
+- Randomizes within-pair order and balances A-first/B-first counts across pairs; stores seed for reproducibility.
+- Records only the target's own initial and post-action perceptual feature sets, plus tracking success.
+- The factory must recreate experimental conditions. The harness cannot certify hidden simulator state equality; only observed starting features can be matched.
+- Failed tracking is missing outcome, not a negative result.
+- Five tests cover paired execution, fresh instances, balanced reproducible order, perception-only records, and validation.
+- Next: connect this trial output to prototype 11's matched comparison while explicitly reporting unmatched starts and tracking failures.
