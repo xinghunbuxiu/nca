@@ -348,3 +348,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - The fixture now explicitly uses a lower matching threshold appropriate to this controlled test geometry; no production matching policy was silently changed.
 - GitHub Actions Run #1699 succeeded on code/test commit `b20ff061d58e3e358cadad827e62f712581cbee7`: https://github.com/xinghunbuxiu/nca/actions/runs/48998186468
 - Final archival commit and its own CI must still be checked.
+
+
+## Latest direction correction — 2026-12-13
+
+- The current focus is world/life/sensory parameterization, not adding mandatory observe/explore/compare/learning pipelines.
+- Design baseline: `docs/WORLD_LIFE_SENSORY_PARAMETERS_01.zh-CN.md`.
+- It defines astronomy/time, climate/geography, plant physiology/phenology/chemistry, physical contact, optical vision, hearing, smell, taste, touch and interoception parameter families.
+- Important correction: vision is an optical process, not mechanical collision. Contact/collision belongs to mechanics and tactile feedback.
+- Plant cycles arise from species physiology, photoperiod, temperature history, water/nutrients and developmental state, not a month/season switch.
+- Existing `nca/embodied_world.py` remains a tiny 2-D contact fixture, not a world model.
+- Pre-change HEAD `0af438d7f6ab36360016d1b00d556f450eb1c2e1` had full CI Run #1701 success. Parameter-baseline documentation commit: `27c53ff6d0e2d87813d9329bcb1e6eb4645e8171`; its CI is pending verification.
+- Next: review scientific parameter provenance and implement the shared unit/time foundation, then astronomical illumination. No new mandatory cognitive workflow.
