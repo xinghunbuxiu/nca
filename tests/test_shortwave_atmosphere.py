@@ -43,6 +43,7 @@ class ShortwaveAtmosphereTests(unittest.TestCase):
             result.direct_horizontal_w_m2
             + result.diffuse_horizontal_w_m2
             + result.atmospheric_absorption_w_m2
+            + result.upward_scattered_w_m2
         )
         self.assertAlmostEqual(total_at_surface_and_absorbed, 1000.0)
 
