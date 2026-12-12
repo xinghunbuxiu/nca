@@ -64,6 +64,59 @@ class ConceptFormationTests(unittest.TestCase):
         self.assertFalse(hasattr(observation, "label"))
         self.assertFalse(hasattr(observation, "meaning"))
 
+    def test_frame_can_track_two_objects_without_double_assigning_one_track(self):
+        learner = ConceptLearner()
+        initial = learner.observe_frame(1, (
+            seen("a1", 1, ["round", "red"], (0, 0)),
+            seen("b1", 1, ["square", "blue"], (5, 0)),
+        ))
+        next_frame = learner.observe_frame(2, (
+            seen("a2", 2, ["round", "red"], (0.2, 0)),
+            seen("b2", 2, ["square", "blue"], (5.2, 0)),
+        ))
+        self.assertEqual([item.status for item in initial], ["CREATED", "CREATED"])
+        self.assertEqual([item.status for item in next_frame], ["ASSIGNED", "ASSIGNED"])
+        self.assertEqual(next_frame[0].concept_id, initial[0].concept_id)
+        self.assertEqual(next_frame[1].concept_id, initial[1].concept_id)
+        self.assertNotEqual(next_frame[0].concept_id, next_frame[1].concept_id)
+
+    def test_motion_prediction_supports_continuous_movement(self):
+        learner = ConceptLearner()
+        first = learner.observe(seen("p1", 1, ["round", "red"], (0, 0)))
+        learner.observe(seen("p2", 2, ["round", "red"], (1, 0)))
+        moved = learner.observe(seen("p3", 3, ["round", "red"], (2, 0)))
+        self.assertEqual(moved.status, "ASSIGNED")
+        self.assertEqual(moved.concept_id, first.concept_id)
+
+    def test_short_occlusion_gap_can_be_bridged_by_motion_prediction(self):
+        learner = ConceptLearner(max_sequence_gap=2)
+        first = learner.observe(seen("p1", 1, ["round", "red"], (0, 0)))
+        learner.observe(seen("p2", 2, ["round", "red"], (1, 0)))
+        reappeared = learner.observe(seen("p4", 4, ["round", "red"], (3, 0)))
+        self.assertEqual(reappeared.status, "ASSIGNED")
+        self.assertEqual(reappeared.concept_id, first.concept_id)
+
+    def test_one_track_cannot_absorb_two_detections_in_one_frame(self):
+        learner = ConceptLearner()
+        first = learner.observe(seen("p1", 1, ["round", "red"], (0, 0)))
+        results = learner.observe_frame(2, (
+            seen("p2", 2, ["round", "red"], (0.1, 0)),
+            seen("p3", 2, ["round", "red"], (0.2, 0)),
+        ))
+        self.assertEqual([item.status for item in results], ["AMBIGUOUS", "AMBIGUOUS"])
+        self.assertEqual(len(learner.observations_for(first.concept_id)), 1)
+
+    def test_frame_validation_is_atomic_for_bad_input(self):
+        learner = ConceptLearner()
+        with self.assertRaises(ValueError):
+            learner.observe_frame(1, (
+                seen("p1", 1, ["round"], (0, 0)),
+                seen("p2", 2, ["round"], (0, 0)),
+            ))
+        self.assertEqual(learner.concept_ids, ())
+        accepted = learner.observe(seen("p3", 1, ["round"], (0, 0)))
+        self.assertEqual(accepted.status, "CREATED")
+
 
 if __name__ == "__main__":
     unittest.main()
