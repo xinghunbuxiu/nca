@@ -182,3 +182,17 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Repeated co-occurrence is counted, conflicting references remain visible, and unreferenced messages remain ungrounded.
 - Sender beliefs, evidence, truth status, and private memory are not transferred.
 - Validation: GitHub Actions Run #1638 succeeded on commit `d0753e9b5c4bdb8d1200c8b72cfe388395cb920d`; all unit tests, controlled learner benchmark, multi-seed robustness sweep, Chinese fact parser corpus, and Chinese intent gate corpus passed.
+
+
+## 2026-12-12 — 概念形成原型 05（CI 验证中）
+
+- Implementation: `nca/concept_formation.py`
+- Tests: `tests/test_concept_formation.py`
+- Protocol: `docs/CONCEPT_FORMATION_05.zh-CN.md`
+- Perceptual input contains only an individual's feature signatures, perceived position, and observation sequence. It does not accept world entity IDs, labels, or meanings.
+- A provisional concept is created from the first observation. Later observations are matched using feature overlap plus short-range spatial/temporal continuity.
+- Sufficient evidence assigns an observation; close competing candidates produce AMBIGUOUS and remain unassigned; insufficient evidence starts a separate provisional concept.
+- Internal concept IDs are bookkeeping only. This is not a visual perception model or proof of object identity.
+- Tests cover partial feature overlap, distant similar objects, ambiguous nearby candidates, view-change evidence insufficiency, temporal gaps, duplicate/out-of-order input, and hidden identity/label exclusion.
+- Latest implementation commit: `127b60ee96f0ae6cc86ccedcfc0521054627f6a5`. GitHub Actions Run #1642 was observed in progress; do not mark successful until completion.
+- Next: evaluate the limits of this matching rule, then connect the resulting provisional concepts to the existing communication signal associations without treating co-occurrence as word meaning.
