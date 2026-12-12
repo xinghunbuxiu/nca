@@ -196,3 +196,18 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Tests cover partial feature overlap, distant similar objects, ambiguous nearby candidates, view-change evidence insufficiency, temporal gaps, duplicate/out-of-order input, and hidden identity/label exclusion.
 - Latest implementation commit: `127b60ee96f0ae6cc86ccedcfc0521054627f6a5`. GitHub Actions Run #1642 was observed in progress; do not mark successful until completion.
 - Next: evaluate the limits of this matching rule, then connect the resulting provisional concepts to the existing communication signal associations without treating co-occurrence as word meaning.
+
+
+## 2026-12-12 — 概念形成原型 05b：逐帧感知与短时运动连续性
+
+- Implementation: `nca/concept_formation.py`
+- Tests: `tests/test_concept_formation.py`
+- Protocol: `docs/CONCEPT_FORMATION_05B.zh-CN.md`
+- Added `observe_frame`: multiple perceptions can share one frame/sequence.
+- Enforces conservative one-to-one matching within a frame; competing detections or near-equal candidates remain AMBIGUOUS.
+- Uses the individual's last two perceived positions to estimate short-term motion and bridge a bounded missing-frame gap.
+- Preserved `observe` as a single-perception convenience method.
+- Added tests for multi-object frames, continuous movement, short occlusion gaps, duplicate-track competition, and atomic frame validation.
+- Full CI Run #1647 succeeded on commit `77ff0fba33e065614e0f24af096314088fb6ad7f`; standard-library tests, controlled learner benchmark, multi-seed robustness, Chinese fact parser, and Chinese intent gate all passed.
+- This is still perceptual tracking, not invariant object recognition, visual understanding, or semantic concept learning. Viewpoint changes with entirely different feature signatures remain unresolved.
+- Next: define active exploration as a way for the individual to choose actions that distinguish competing perceptual hypotheses, without access to world truth.
