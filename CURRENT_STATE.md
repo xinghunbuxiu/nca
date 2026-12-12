@@ -389,3 +389,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Test correction commit `3ce299b003dc56952783c0ed36052d1a4cb145c5`; Run #1719 pending at the time of this update.
 - Limitations: lumped grey surface, explicit Euler, no atmospheric/hydrological/subsurface process implementations; caller must choose suitable time step.
 - Design baseline: `docs/WORLD_LIFE_SENSORY_PARAMETERS_01.zh-CN.md`.
+
+
+## 2026-12-13 continuation — connected local environment
+
+- Added `nca/shortwave_atmosphere.py`: broadband Beer–Lambert direct-beam attenuation with explicit optical depth, single-scattering albedo and downward-scatter fraction; separates atmospheric absorption and upward/downward scattering.
+- Added `nca/local_environment.py`: connects orbital/rotational solar geometry -> atmospheric shortwave transfer -> local surface energy balance.
+- Air temperature, downwelling longwave, latent heat and ground heat remain explicit external forcing. No fabricated atmospheric or hydrological values.
+- Added `tests/test_shortwave_atmosphere.py` and `tests/test_local_environment.py`.
+- Run #1728 failed because the night-cooling fixture used zero surface emissivity; the fixture was corrected to use a radiating surface. Run #1729 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49002576369
+- Latest verified implementation/test commit: `a7a742bf6d478ff1de2b8f793142ed5f34f011d9`.
+- Limitations: plane-parallel, broadband, single-scattering atmosphere; one local surface layer; no spatial weather, clouds, water cycle, soil moisture or plant physiology.
+- Next: implement a minimal physically bounded water storage/evaporation process and explicit heat/moisture exchange boundaries before adding plant physiology.
