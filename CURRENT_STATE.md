@@ -181,3 +181,4 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Signal signatures are stored with an optional co-present reference signature; no predefined word or object meaning is loaded.
 - Repeated co-occurrence is counted, conflicting references remain visible, and unreferenced messages remain ungrounded.
 - Sender beliefs, evidence, truth status, and private memory are not transferred.
+- Validation: GitHub Actions Run #1638 succeeded on commit `d0753e9b5c4bdb8d1200c8b72cfe388395cb920d`; all unit tests, controlled learner benchmark, multi-seed robustness sweep, Chinese fact parser corpus, and Chinese intent gate corpus passed.
