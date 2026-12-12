@@ -6,7 +6,7 @@ of scattered energy. It is a broadband, single-scattering approximation.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite, sin
+from math import exp, isfinite, sin
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ class SurfaceShortwave:
     direct_horizontal_w_m2: float
     diffuse_horizontal_w_m2: float
     atmospheric_absorption_w_m2: float
+    upward_scattered_w_m2: float
 
 
 def transmit_shortwave(
@@ -61,14 +62,14 @@ def transmit_shortwave(
         raise ValueError("solar altitude must be finite")
 
     if solar_altitude_rad <= 0.0 or top_of_atmosphere_direct_normal_w_m2 == 0.0:
-        return SurfaceShortwave(0.0, 0.0, 0.0, 0.0)
+        return SurfaceShortwave(0.0, 0.0, 0.0, 0.0, 0.0)
 
     sine_altitude = sin(solar_altitude_rad)
     if sine_altitude <= 0.0:
         return SurfaceShortwave(0.0, 0.0, 0.0, 0.0)
 
     top_horizontal = top_of_atmosphere_direct_normal_w_m2 * sine_altitude
-    transmittance = __import__("math").exp(
+    transmittance = exp(
         -atmosphere.vertical_optical_depth / sine_altitude
     )
     direct_normal = top_of_atmosphere_direct_normal_w_m2 * transmittance
@@ -76,11 +77,13 @@ def transmit_shortwave(
     extinguished = max(0.0, top_horizontal - direct_horizontal)
     scattered = extinguished * atmosphere.single_scattering_albedo
     diffuse = scattered * atmosphere.downward_scatter_fraction
-    absorbed = extinguished - diffuse
+    upward_scattered = scattered - diffuse
+    absorbed = extinguished * (1.0 - atmosphere.single_scattering_albedo)
 
     return SurfaceShortwave(
         direct_normal_w_m2=direct_normal,
         direct_horizontal_w_m2=direct_horizontal,
         diffuse_horizontal_w_m2=diffuse,
         atmospheric_absorption_w_m2=absorbed,
+        upward_scattered_w_m2=upward_scattered,
     )
