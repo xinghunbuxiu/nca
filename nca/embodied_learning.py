@@ -39,6 +39,30 @@ class Episode:
 
 
 @dataclass(frozen=True)
+class ObservedEvent:
+    """A perception record; deliberately excludes the actor's private state."""
+    event_id: str
+    actor_id: str
+    cue_signature: str
+    observed_action_signature: str
+    visible_result_signature: str
+    source: str = "OBSERVED"
+
+    def __post_init__(self) -> None:
+        for name in ("event_id", "actor_id", "cue_signature",
+                     "observed_action_signature", "visible_result_signature"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+
+
+@dataclass(frozen=True)
+class ObservedPattern:
+    exposures: int
+    outcome_counts: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
 class ConditionedExpectation:
     exposures: int
     confidence: float
@@ -82,6 +106,7 @@ class Individual:
         self.hunger = hunger
         self.alive = True
         self._episodes: list[Episode] = []
+        self._observations: list[ObservedEvent] = []
         self._random = Random(seed)
         self._parameters = decision_parameters
 
@@ -89,6 +114,37 @@ class Individual:
     def episodes(self) -> tuple[Episode, ...]:
         """Return an immutable view of this individual's own experiences."""
         return tuple(self._episodes)
+
+    @property
+    def observations(self) -> tuple[ObservedEvent, ...]:
+        """This individual's private observation memory."""
+        return tuple(self._observations)
+
+    def observe(self, event: ObservedEvent) -> ObservedEvent:
+        """Store externally perceived information, never another person's internals."""
+        if not self.alive:
+            raise RuntimeError("a deceased individual cannot observe events")
+        if not isinstance(event, ObservedEvent):
+            raise TypeError("event must be an ObservedEvent")
+        if any(item.event_id == event.event_id for item in self._observations):
+            raise ValueError(f"duplicate observed event_id: {event.event_id}")
+        self._observations.append(event)
+        return event
+
+    def observed_pattern_for(self, cue_signature: str) -> ObservedPattern:
+        """Count visible result signatures without interpreting cause or meaning."""
+        if not cue_signature:
+            raise ValueError("cue_signature must not be empty")
+        counts: dict[str, int] = {}
+        for event in self._observations:
+            if event.cue_signature == cue_signature:
+                counts[event.visible_result_signature] = (
+                    counts.get(event.visible_result_signature, 0) + 1
+                )
+        return ObservedPattern(
+            exposures=sum(counts.values()),
+            outcome_counts=tuple(sorted(counts.items())),
+        )
 
     def increase_hunger(self, amount: float) -> None:
         """Advance a simplified bodily need; this does not create knowledge."""

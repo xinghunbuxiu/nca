@@ -114,5 +114,62 @@ class EmbodiedLearningTests(unittest.TestCase):
             )
 
 
+    def test_observed_memory_is_separate_from_direct_experience_and_has_no_private_fields(self):
+        from dataclasses import fields
+        from nca.embodied_learning import ObservedEvent
+
+        observer = Individual()
+        event = ObservedEvent("evt-1", "person-B", "cue-X", "eating-motion", "staggered")
+        observer.observe(event)
+        self.assertEqual(observer.observations, (event,))
+        self.assertEqual(observer.episodes, ())
+        self.assertEqual(
+            {field.name for field in fields(ObservedEvent)},
+            {"event_id", "actor_id", "cue_signature",
+             "observed_action_signature", "visible_result_signature", "source"},
+        )
+
+    def test_unobserved_death_does_not_create_other_individuals_memory(self):
+        observer = Individual()
+        actor = Individual()
+        actor.alive = False
+        self.assertEqual(observer.observations, ())
+        self.assertEqual(observer.observed_pattern_for("cue-X").exposures, 0)
+
+    def test_conflicting_observed_results_are_retained_without_causal_conclusion(self):
+        from nca.embodied_learning import ObservedEvent
+
+        observer = Individual()
+        observer.observe(ObservedEvent("evt-1", "B", "cue-X", "eat", "no-visible-change"))
+        observer.observe(ObservedEvent("evt-2", "C", "cue-X", "eat", "fell-to-ground"))
+        pattern = observer.observed_pattern_for("cue-X")
+        self.assertEqual(pattern.exposures, 2)
+        self.assertEqual(pattern.outcome_counts,
+                         (("fell-to-ground", 1), ("no-visible-change", 1)))
+
+    def test_observation_does_not_copy_actors_private_bodily_feedback(self):
+        from nca.embodied_learning import ObservedEvent
+
+        observer = Individual()
+        observer.observe(ObservedEvent("evt-1", "B", "cue-X", "eat", "staggered"))
+        self.assertFalse(hasattr(observer.observations[0], "discomfort"))
+        self.assertFalse(hasattr(observer.observations[0], "hunger_relief"))
+        self.assertEqual(observer.episodes, ())
+
+    def test_duplicate_invalid_and_post_death_observations_are_rejected(self):
+        from nca.embodied_learning import ObservedEvent
+
+        observer = Individual()
+        event = ObservedEvent("evt-1", "B", "cue-X", "eat", "result")
+        observer.observe(event)
+        with self.assertRaises(ValueError):
+            observer.observe(event)
+        with self.assertRaises(TypeError):
+            observer.observe({"event_id": "evt-2"})
+        observer.alive = False
+        with self.assertRaises(RuntimeError):
+            observer.observe(ObservedEvent("evt-2", "B", "cue-X", "eat", "result"))
+
+
 if __name__ == "__main__":
     unittest.main()

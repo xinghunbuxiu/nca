@@ -153,3 +153,13 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Adjudicator packets hide source answers and scores; they contain only the raw item and an independent task instruction.
 - Batch selection is deterministic, budget-limited, excludes adjudicated/pending IDs, and selects at most one item per context.
 - Validation: pending CI run for this commit.
+
+
+## 2026-12-12 — Observed-event memory prototype 02 (CI pending)
+
+- Added OBSERVED-only event records with actor ID, cue signature, observed action signature, and visible result signature.
+- Observation memory is stored separately from DIRECT bodily episodes.
+- The observation API accepts only perception records; it does not accept another individual's private bodily feedback.
+- Observed results remain uninterpreted; no inference of pain, hunger, illness, death, toxicity, or causation is made.
+- An unobserved death does not create another individual's memory.
+- This step does not yet use observations to change action choices.
