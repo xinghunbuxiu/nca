@@ -360,3 +360,10 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Existing `nca/embodied_world.py` remains a tiny 2-D contact fixture, not a world model.
 - Pre-change HEAD `0af438d7f6ab36360016d1b00d556f450eb1c2e1` had full CI Run #1701 success. Parameter-baseline documentation commit: `27c53ff6d0e2d87813d9329bcb1e6eb4645e8171`; its CI is pending verification.
 - Next: review scientific parameter provenance and implement the shared unit/time foundation, then astronomical illumination. No new mandatory cognitive workflow.
+
+
+### Scientific review update — 2026-12-13
+- Parameter baseline now cites USNO/NASA/NOAA for seasonal insolation, peer-reviewed photoperiod-temperature phenology review, plant chilling/heat accumulation literature, and NEI for visual physiology.
+- Chilling requirements and growing-degree accumulation are species-specific mechanisms, not universal plant switches. Earth axial tilt is a planet-specific configuration, not a universal constant.
+- Unknown parameter values remain UNKNOWN until sourced; do not invent biological calibration values.
+- Updated design doc commit: `b2acf528a6e2e880012495f5dd4e0fb339b304ac`; CI pending.
