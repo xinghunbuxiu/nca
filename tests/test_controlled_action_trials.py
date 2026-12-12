@@ -3,6 +3,7 @@ import unittest
 from nca.active_exploration import MotorCommand
 from nca.controlled_action_trials import run_randomized_matched_trials
 from nca.embodied_experiment import EmbodiedExperiment
+from nca.concept_formation import ConceptLearner
 from nca.embodied_world import Body, EmbodiedWorld, PhysicalObject
 
 
@@ -17,6 +18,7 @@ class ControlledActionTrialTests(unittest.TestCase):
                 PhysicalObject("hidden-only-id", (1.0, 0.0), 0.2, 0.5, 0.5),
             )),
             Body(max_movement=0.2),
+            concepts=ConceptLearner(match_threshold=0.5),
         )
 
     def test_runs_each_command_once_per_pair_in_fresh_worlds(self):
