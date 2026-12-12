@@ -1,6 +1,9 @@
 # NCA — Current State and Session Handoff
 
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-12
+**Latest active-exploration implementation:** `d3ba3c83326e8a27c99a72aa1d3e2547888cc7b3`
+**Active-exploration tests:** [Run #1651 — success](https://github.com/xinghunbuxiu/nca/actions/runs/48984529832)
+**Latest documentation update:** [Run #1652](https://github.com/xinghunxiu/nca/actions/runs/48984557781) — status to be rechecked  
 **Last verified implementation HEAD:** `9a4f99e1aacb90a5ece36da7def54d4d513f8eb7`  
 **Latest full CI:** [Run #77 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626277406)  
 **Repository:** https://github.com/xinghunbuxiu/nca  
@@ -23,6 +26,15 @@
 - Unknown is valid. Preserve evidence and uncertainty.
 - Do not claim general Chinese understanding, causal discovery, or general intelligence from narrow synthetic experiments.
 - Public GitHub repository; no license has been selected. Do not add one without explicit decision.
+
+## Latest continuation — Active exploration prototype 06 (2026-12-12)
+
+- Added `nca/active_exploration.py`: low-level motor commands, directly experienced action/perception transitions, experience-grounded outcome prediction, and selection among commands expected to distinguish competing provisional hypotheses.
+- Added `tests/test_active_exploration.py` and `docs/ACTIVE_EXPLORATION_06.zh-CN.md`.
+- The planner cannot access world identity or hidden properties. It does not execute actions; an external body/world simulator must return post-action perception before the experience can be recorded.
+- Unknown predictions remain unknown. This prototype does not yet model body dynamics, visual input, physical execution, fatigue, hunger, pain, risk, or attention constraints.
+- Test commit `6e7bc21e1eeec7f5b1e652b0eef3ecbebfa68e11`: CI Run #1651 succeeded.
+- Documentation commit `d3ba3c83326e8a27c99a72aa1d3e2547888cc7b3`: CI Run #1652 status is being rechecked.
 
 ## Implemented milestones
 
