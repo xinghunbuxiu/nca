@@ -51,18 +51,21 @@ class DecisionTrace:
     hunger_drive: float
     expected_hunger_relief: float
     anticipated_discomfort: float
+    eat_activation: float
+    refrain_activation: float
     eat_probability: float
     selected_action: str
 
 
 @dataclass(frozen=True)
 class DecisionParameters:
-    """Explicit experimental policy parameters, not human constants."""
+    """Independent action-channel parameters, not reward weights."""
 
-    hunger_gain: float = 5.0
-    relief_gain: float = 1.2
-    discomfort_gain: float = 2.5
-    action_threshold: float = 2.0
+    baseline_eat_activation: float = 0.05
+    baseline_refrain_activation: float = 0.05
+    hunger_gain: float = 1.0
+    relief_gain: float = 1.0
+    discomfort_gain: float = 4.0
 
 
 class Individual:
@@ -121,26 +124,35 @@ class Individual:
         )
 
     def decision_trace(self, cue_signature: str) -> DecisionTrace:
-        """Compute a transparent action tendency without changing state.
+        """Compare independent stochastic action channels.
 
-        Hunger, expected bodily relief, and anticipated discomfort remain
-        separate inputs. A logistic choice policy combines them into a
-        probability. Coefficients are experimental parameters, not claims
-        about human neurobiology.
+        Hunger and expected relief activate the EAT channel. Anticipated
+        discomfort activates REFRAIN, but its influence is gated by current
+        hunger urgency. The probability is the EAT channel's share of total
+        activation. No single reward score is formed; channel activations
+        remain inspectable. Parameters are experimental, not biological.
         """
         expectation = self.expectation_for(cue_signature)
         parameters = self._parameters
-        logit = (
-            parameters.hunger_gain * self.hunger
+        eat_activation = (
+            parameters.baseline_eat_activation
+            + parameters.hunger_gain * self.hunger
             + parameters.relief_gain * expectation.expected_hunger_relief
-            - parameters.discomfort_gain * expectation.anticipated_discomfort
-            - parameters.action_threshold
         )
-        probability = 1.0 / (1.0 + exp(-logit))
+        refrain_activation = (
+            parameters.baseline_refrain_activation
+            + parameters.discomfort_gain
+            * expectation.anticipated_discomfort
+            * (1.0 - self.hunger)
+        )
+        total_activation = eat_activation + refrain_activation
+        probability = eat_activation / total_activation
         return DecisionTrace(
             hunger_drive=self.hunger,
             expected_hunger_relief=expectation.expected_hunger_relief,
             anticipated_discomfort=expectation.anticipated_discomfort,
+            eat_activation=eat_activation,
+            refrain_activation=refrain_activation,
             eat_probability=probability,
             selected_action="UNDECIDED",
         )
@@ -157,6 +169,8 @@ class Individual:
             hunger_drive=trace.hunger_drive,
             expected_hunger_relief=trace.expected_hunger_relief,
             anticipated_discomfort=trace.anticipated_discomfort,
+            eat_activation=trace.eat_activation,
+            refrain_activation=trace.refrain_activation,
             eat_probability=trace.eat_probability,
             selected_action=selected,
         )

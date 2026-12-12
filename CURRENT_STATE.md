@@ -140,5 +140,5 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Severe hunger increases the probability of retrying despite learned discomfort; it does not force an action or guarantee survival.
 - Conflicting outcomes remain in append-only episode memory.
 - Observation/social transmission, context discrimination, causal inference, full physiology, and subjective experience are not implemented.
-- CI run #1631 for commit `0dc3e75e2fd7fcc64add2361c07c4a635ad3b70e` failed at the repository-wide unittest discovery step because the pre-existing test `tests/test_segmentation09_adjudication_policy.py` imports missing module `nca.segmentation09_adjudication_policy`. All 10 new embodied-learning tests passed in that same run. Remaining CI stages were skipped.
+- CI runs #1631 and #1632 both reached the new embodied-learning tests; all 10 passed. Both full-suite runs stopped at the pre-existing test `tests/test_segmentation09_adjudication_policy.py`, which imports missing module `nca.segmentation09_adjudication_policy`. Remaining CI stages were skipped. The action-selection policy was revised from a single weighted score to competing, inspectable stochastic action channels.
 - Next: validate CI, then add observer-only evidence without exposing another individual's hidden bodily state.
