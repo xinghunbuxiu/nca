@@ -367,3 +367,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Chilling requirements and growing-degree accumulation are species-specific mechanisms, not universal plant switches. Earth axial tilt is a planet-specific configuration, not a universal constant.
 - Unknown parameter values remain UNKNOWN until sourced; do not invent biological calibration values.
 - Updated design doc commit: `b2acf528a6e2e880012495f5dd4e0fb339b304ac`; CI pending.
+
+
+## Latest implementation — astronomy prototype 01 (2026-12-13)
+
+- Added `nca/astronomy.py`: SI-unit star luminosity, two-body masses, semi-major axis, eccentricity, axial tilt, signed rotation period and phase parameters.
+- Orbital period is derived from Newtonian two-body mass and semi-major axis using Kepler's third law; it is not an independently hard-coded period.
+- Computes Keplerian orbital position, orbital distance, solar declination, local hour angle, solar altitude, top-of-atmosphere direct-normal and horizontal direct irradiance.
+- Added `tests/test_astronomy.py`; Run #1711 succeeded on implementation/test HEAD `0fc12ed3572e4e9cb53057df28b680a72448e05d`.
+- Limitations: ideal two-body orbit and geometric direct sunlight only; no perturbations, atmosphere, clouds, terrain shadow, diffuse radiation, or thermal model. Not yet connected to climate, plants, or sensory transduction.
+- Design document: `docs/WORLD_LIFE_SENSORY_PARAMETERS_01.zh-CN.md`.
+- Latest implementation documentation commit: `fda8535b36deb5fa87af9cf0d63926fba238ecc1`; its CI and subsequent archive commit must be verified.
+- Next: surface energy balance and thermal inertia, not another cognitive workflow.
