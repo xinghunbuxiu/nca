@@ -79,12 +79,12 @@
 
 生长、萌芽、开花、结果、成熟、落叶、休眠等状态，不应由“月份到了”直接切换。它们应由物种自身发育状态与环境信号共同决定，例如：
 - 光周期与连续光照时长。
-- 温度及一段时间内的温度积累/低温经历。
+- 温度历史：低温积累/冷量需求（适用于具有该生理机制的物种）、后续热量积累（如生长度日等模型）；温度响应通常不是简单线性阈值。
 - 水分、土壤养分和光照。
 - 植物年龄、内部储存和健康状态。
 - 授粉、种子形成等真实生物过程。
 
-不同植物的触发条件不同；同一物种也可能因纬度、海拔、微气候和个体状态而改变周期。季节可以影响植物，但不应成为唯一开关。
+不同植物的触发条件不同；同一物种也可能因纬度、海拔、微气候和个体状态而改变周期。部分温带植物存在休眠解除所需的低温积累，以及休眠解除后推动萌芽/开花的热量积累；这些机制必须按物种选择，不能强加给所有植物。季节可以影响植物，但不应成为唯一开关。
 
 ### 4.3 味道、气味与可食性
 
@@ -242,3 +242,23 @@
 现有 `nca/embodied_world.py` 只有二维位置、圆形半径、单步位移上限、接触强度、物体阻力、单一表面响应和固定视觉距离。它没有天文、季节、气候、植物、光传播、视场角、分辨率、遮挡、材料动力学或真实感官受体。
 
 因此它只能作为早期几何接触测试夹具，不能作为 NCA World 的世界模型。后续实现应逐步替换其过度简化的假设，而不是在其上堆叠更多人工观察/学习流程。
+
+
+## 11. 科学依据与参数来源
+
+以下资料用于约束模型机制，不代表可以把资料中的描述直接注入个体知识：
+
+- 美国海军天文台（USNO），[The Seasons and the Earth's Orbit](https://aa.usno.navy.mil/faq/seasons_orbit)：地球自转轴倾角、公转位置与南北半球季节相反的关系。
+- NASA，[What Causes the Seasons?](https://spaceplace.nasa.gov/seasons/en/)：日照角度和昼长的季节性变化；日地距离不是地球季节的主要原因。
+- NOAA Climate.gov，[Axial tilt governs incoming sunlight and seasonality](https://www.climate.gov/teaching/literacy/1-c-axial-tilt-earth-governs-incoming-sunlight-and-seasonality)：不同纬度的日照时长与入射太阳能年度变化。
+- *Journal of Biogeography*（2025），[Photoperiod–Temperature Interactions in a Changing Climate](https://doi.org/10.1111/jbi.70113)：植物萌芽、开花和衰老受到光周期与温度交互影响。
+- Piao 等，[Plant phenology and climate](https://ira.lib.polyu.edu.hk/bitstream/10397/94083/1/Piao_Plant_Phenology_Climate.pdf)：温度积累、低温需求、休眠解除和生长度日等物候机制。
+- 美国国家眼科研究所（NEI），[How the Eyes Work](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work)：角膜、瞳孔、晶状体、视网膜与感光细胞的视觉链路。
+
+参数值的采用优先级：
+1. 目标物种/器官的实测数据与同行评审研究。
+2. 权威生理学、生态学和天文学资料。
+3. 明确标记为近似的实验参数。
+4. 没有证据时保留 UNKNOWN，不以方便实现为由编造“真实数值”。
+
+地球参数（例如地球轴倾角）只能作为地球场景配置，不得硬编码为所有行星的通用值。
