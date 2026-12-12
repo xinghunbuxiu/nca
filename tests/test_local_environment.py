@@ -21,7 +21,7 @@ class LocalEnvironmentTests(unittest.TestCase):
         self.atmosphere = ShortwaveAtmosphere(0.15, 0.9, 0.5)
         self.properties = SurfaceThermalProperties(
             albedo=0.2,
-            emissivity=0.0,
+            emissivity=0.95,
             areal_heat_capacity_j_m2_k=100000.0,
             sensible_heat_transfer_w_m2_k=0.0,
         )
