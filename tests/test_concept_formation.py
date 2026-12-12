@@ -17,6 +17,15 @@ class ConceptFormationTests(unittest.TestCase):
         self.assertEqual(first.concept_id, second.concept_id)
         self.assertEqual(len(learner.observations_for(first.concept_id)), 2)
 
+    def test_feature_profile_is_derived_from_only_that_concepts_observations(self):
+        learner = ConceptLearner()
+        first = learner.observe(seen("p1", 1, ["round", "red"], (0, 0)))
+        learner.observe(seen("p2", 2, ["round", "red", "shiny"], (0.1, 0)))
+        profile = learner.feature_profile_for(first.concept_id)
+        self.assertIn("round", profile)
+        self.assertIn("red", profile)
+        self.assertNotIn("blue", profile)
+
     def test_similar_appearance_far_away_does_not_merge(self):
         learner = ConceptLearner()
         first = learner.observe(seen("p1", 1, ["round", "red"], (0, 0)))
