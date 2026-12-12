@@ -1,6 +1,9 @@
 # NCA — Current State and Session Handoff
 
 **Last updated:** 2026-12-12
+**Latest embodied-world prototype:** `ee82b7f353864f7ef20900db5d9ea6281b7e4e91`
+**Embodied-world tests:** [Run #1658 — success](https://github.com/xinghunbuxiu/nca/actions/runs/48984846032)
+**Latest verified CI:** [Run #1658 — success](https://github.com/xinghunbuxiu/nca/actions/runs/48984846032)
 **Latest active-exploration implementation:** `d3ba3c83326e8a27c99a72aa1d3e2547888cc7b3`
 **Active-exploration tests:** [Run #1651 — success](https://github.com/xinghunbuxiu/nca/actions/runs/48984529832)
 **Latest documentation update:** [Run #1652](https://github.com/xinghunbuxiu/nca/actions/runs/48984557781) — status to be rechecked  
@@ -35,6 +38,15 @@
 - Unknown predictions remain unknown. This prototype does not yet model body dynamics, visual input, physical execution, fatigue, hunger, pain, risk, or attention constraints.
 - Test commit `6e7bc21e1eeec7f5b1e652b0eef3ecbebfa68e11`: CI Run #1651 succeeded.
 - Documentation commit `d3ba3c83326e8a27c99a72aa1d3e2547888cc7b3`: CI Run #1652 status is being rechecked.
+
+## Latest continuation — Embodied world prototype 07 (2026-12-12)
+
+- Added `nca/embodied_world.py`: a deterministic 2-D simulator with bounded body movement, geometric contact, resistance-limited object displacement, and quantized sensory output.
+- Simulator-only `PhysicalObject` values contain internal IDs and physical parameters. Perceived records contain only observation IDs, sequence, sensory feature bins, perceived coordinates, and contact status.
+- Contact feedback is captured at the instant of contact, including when the object moves away during the same step.
+- Added `tests/test_embodied_world.py` and `docs/EMBODIED_WORLD_07.zh-CN.md`.
+- CI Run #1658 passed on test commit `64d49850b1721c144ee4281b5e796c5df7cc289b`; Runs #1656 and #1657 also passed.
+- Important: this is a tiny 2-D toy simulator, not realistic body physics. The world-to-concept and action-selection-to-execution links are not yet automatically wired.
 
 ## Implemented milestones
 
