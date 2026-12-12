@@ -17,7 +17,8 @@ class AstronomyTests(unittest.TestCase):
         values = {
             "semi_major_axis_m": 1.496e11,
             "eccentricity": 0.0,
-            "orbital_period_s": 365.256 * 86400.0,
+            "central_mass_kg": 1.98847e30,
+            "orbiting_mass_kg": 5.9722e24,
             "axial_tilt_rad": math.radians(23.4),
             "rotation_period_s": 86400.0,
         }
@@ -92,6 +93,8 @@ class AstronomyTests(unittest.TestCase):
             self.planet(eccentricity=1.0)
         with self.assertRaises(ValueError):
             self.planet(rotation_period_s=0.0)
+        with self.assertRaises(ValueError):
+            self.planet(central_mass_kg=float("nan"))
         with self.assertRaises(ValueError):
             SurfaceLocation(math.pi, 0.0)
 
