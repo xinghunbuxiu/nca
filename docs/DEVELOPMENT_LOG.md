@@ -514,3 +514,25 @@ The early work explored association, uncertainty, active information gathering, 
 ## Historical record quality note
 
 The early NCA-0–0.6 entries above are reconstructed summaries, not substitutes for the original prototype source code. Do not fabricate commit hashes, exact algorithms, datasets, or missing metrics. If original archives or source files are later recovered, append a verification note with exact paths and hashes rather than silently rewriting this history.
+
+
+## 2026-12-12 — SEGMENTATION-09 adjudication policy implementation
+
+### 触发原因
+具身学习原型提交后，全量 CI 暴露出 2026-12-05 已提交的 `tests/test_segmentation09_adjudication_policy.py` 引用了不存在的实现模块。追查该测试的提交记录（`48d7ccb`）确认当时只提交了测试，没有提交对应实现；因此这是未完成的既有功能，不是具身学习代码引入的回归。没有删除或跳过测试。
+
+### 实现范围
+新增 `nca/segmentation09_adjudication_policy.py`，按现有测试契约实现：
+- 对候选查询进行输入验证，拒绝未知来源、重复来源、重复目标、非法预算和来源校准状态不匹配。
+- 将共享 `group_id` 的相关来源视为一个独立来源组，避免相关模型重复计票。
+- 分开计算来源分歧、可靠性/校准不确定性和弃权不确定性，保留可审计分项。
+- 未校准来源和高后验方差会提高人工/独立仲裁优先级，但不把其回答视为错误或真相。
+- 以目标 ID 稳定排序；限制预算、排除已仲裁/待处理目标，并在一个批次中每个 context 最多选一项。
+- 生成盲仲裁包，不暴露来源回答或分数；明确要求独立判断。
+- 返回 `source_agreement_treated_as_truth=False`。
+
+### 边界
+该模块只负责选择“哪些项目值得独立仲裁”，不负责判定答案，不把多数票、模型一致或模型校准分数当作事实。可靠性分项是透明的工程优先级启发式，尚未通过真实仲裁结果校准。
+
+### 验证
+本次提交后由 GitHub Actions 全量运行。只有所有原有测试、具身学习测试和既有 benchmark 步骤均通过，才记录 CI 成功。

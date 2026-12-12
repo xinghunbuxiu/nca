@@ -142,3 +142,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Observation/social transmission, context discrimination, causal inference, full physiology, and subjective experience are not implemented.
 - CI runs #1631 and #1632 both reached the new embodied-learning tests; all 10 passed. Both full-suite runs stopped at the pre-existing test `tests/test_segmentation09_adjudication_policy.py`, which imports missing module `nca.segmentation09_adjudication_policy`. Remaining CI stages were skipped. The action-selection policy was revised from a single weighted score to competing, inspectable stochastic action channels.
 - Next: validate CI, then add observer-only evidence without exposing another individual's hidden bodily state.
+
+
+## 2026-12-12 — SEGMENTATION-09 adjudication policy restored
+
+- Added `nca/segmentation09_adjudication_policy.py` to implement the already-committed test contract.
+- Selection signals are separately exposed: disagreement among independent source groups, reliability/calibration uncertainty, and abstention uncertainty.
+- Correlated sources sharing `group_id` contribute once to reliability uncertainty and once to the independent vote; internal disagreement within a correlated group becomes an UNSURE group vote.
+- Source agreement is explicitly not treated as truth.
+- Adjudicator packets hide source answers and scores; they contain only the raw item and an independent task instruction.
+- Batch selection is deterministic, budget-limited, excludes adjudicated/pending IDs, and selects at most one item per context.
+- Validation: pending CI run for this commit.
