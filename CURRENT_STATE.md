@@ -33,6 +33,27 @@
 
 How can one individual's own observations produce multiple competing explanations for the *same* perceptual target, without using world IDs, hidden properties, or externally supplied labels? The next step should address hypothesis generation and revision, not introduce unrelated subsystems.
 
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-12
+**Latest research:** Prototype 09 — evidence-derived competing continuity hypotheses (CI pending)
+**Latest verified main before prototype 09:** `f1b44a01173a67bb087322f88f9f8ceab82038a1` — [Run #1666 success](https://github.com/xinghunbuxiu/nca/actions/runs/48987672938)
+**Repository:** https://github.com/xinghunbuxiu/nca
+
+## Latest continuation — Prototype 09
+
+- `ConceptLearner.feature_profile_for` exposes a provisional concept's descriptive feature profile, computed only from its own perceptual observations.
+- `EmbodiedExperiment.hypotheses_for_observation` derives competing continuity hypotheses from an actually AMBIGUOUS assignment and its candidate concepts.
+- `choose_and_step_for_observation` uses those derived candidates; no caller-supplied semantic labels are required.
+- An ambiguous target may be followed after action against any of its candidate tracks. A DIRECT action experience is recorded only if the post-action perception is assigned to one of those candidates.
+- No supported predictions or no actual competing candidates means no action is executed.
+- This is ambiguity about perceptual track continuity, not semantic interpretation, object category, material, use, or causal explanation.
+- Added `docs/AMBIGUOUS_CONTINUITY_HYPOTHESES_09.zh-CN.md` and regression tests. Latest full CI is pending; do not mark prototype 09 verified yet.
+
+## Immediate next research question
+
+Can the individual learn stable and changing properties from repeated observation and action outcomes, without assuming that a feature profile is an object's essence? Separate appearance variation, spatial continuity, contact response, and action-conditioned change; test whether evidence supports each distinction before introducing semantic explanations.
+
 ## Start here at every new session
 
 1. Read this file.
