@@ -50,8 +50,8 @@ def transmit_shortwave(
     """Calculate broadband direct and diffuse shortwave at a horizontal surface.
 
     Beer-Lambert extinction uses optical air mass approximated as 1/sin(h).
-    The extinguished beam is partitioned into atmospheric absorption and a
-    downward diffuse component. Multiple scattering, clouds, spectral effects,
+    The extinguished beam is partitioned into absorption, downward diffuse
+    radiation and upward-scattered radiation. Multiple scattering, clouds, spectral effects,
     refraction and terrain horizons are intentionally outside this prototype.
     """
     if not isfinite(top_of_atmosphere_direct_normal_w_m2):
@@ -66,7 +66,7 @@ def transmit_shortwave(
 
     sine_altitude = sin(solar_altitude_rad)
     if sine_altitude <= 0.0:
-        return SurfaceShortwave(0.0, 0.0, 0.0, 0.0)
+        return SurfaceShortwave(0.0, 0.0, 0.0, 0.0, 0.0)
 
     top_horizontal = top_of_atmosphere_direct_normal_w_m2 * sine_altitude
     transmittance = exp(
