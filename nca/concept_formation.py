@@ -59,18 +59,30 @@ class _ProvisionalConcept:
         for observation in self.observations:
             for feature in observation.features:
                 counts[feature] = counts.get(feature, 0) + 1
-        # Features recurring in at least half of this concept's observations
-        # are treated as its current stable profile, not as ground truth.
         minimum = max(1, (len(self.observations) + 1) // 2)
         return frozenset(key for key, count in counts.items() if count >= minimum)
 
+    def predicted_position(self, sequence: int) -> tuple[float, float]:
+        latest = self.last
+        if len(self.observations) < 2:
+            return latest.position
+        previous = self.observations[-2]
+        elapsed = latest.sequence - previous.sequence
+        if elapsed <= 0:
+            return latest.position
+        steps = sequence - latest.sequence
+        vx = (latest.position[0] - previous.position[0]) / elapsed
+        vy = (latest.position[1] - previous.position[1]) / elapsed
+        return latest.position[0] + vx * steps, latest.position[1] + vy * steps
+
 
 class ConceptLearner:
-    """Build tentative object concepts from similarity and spatial continuity.
+    """Build tentative concepts from features and predicted spatial continuity.
 
-    Feature overlap and short-range continuity are weak perceptual cues.
-    Ambiguous matches are left unresolved instead of being forced together.
-    Internal concept IDs are bookkeeping labels only.
+    A frame is a set of simultaneous perceptions. Matching is one-to-one:
+    one detected perception cannot update two concepts, and one concept cannot
+    absorb two detections from the same frame. Ambiguous assignments are held
+    aside rather than forced. Internal IDs are bookkeeping labels only.
     """
 
     def __init__(
@@ -113,8 +125,7 @@ class ConceptLearner:
         return tuple(self._unassigned)
 
     def observations_for(self, concept_id: str) -> tuple[PerceptualObservation, ...]:
-        concept = self._find_concept(concept_id)
-        return tuple(concept.observations)
+        return tuple(self._find_concept(concept_id).observations)
 
     def _find_concept(self, concept_id: str) -> _ProvisionalConcept:
         for concept in self._concepts:
@@ -134,56 +145,107 @@ class ConceptLearner:
         gap = observation.sequence - previous.sequence
         if gap < 1 or gap > self.max_sequence_gap:
             return None
-        distance = dist(previous.position, observation.position)
-        if distance > self.max_position_distance:
+        predicted = concept.predicted_position(observation.sequence)
+        distance = dist(predicted, observation.position)
+        distance_limit = self.max_position_distance * gap
+        if distance > distance_limit:
             return None
         feature_score = self._feature_similarity(
             concept.feature_profile(), frozenset(observation.features)
         )
-        continuity_score = 1.0 - distance / self.max_position_distance
+        continuity_score = 1.0 - distance / distance_limit
         return (
             self.feature_weight * feature_score
             + self.continuity_weight * continuity_score
         )
 
     def observe(self, observation: PerceptualObservation) -> ConceptAssignment:
-        if not isinstance(observation, PerceptualObservation):
-            raise TypeError("observation must be a PerceptualObservation")
-        if observation.observation_id in self._seen_observation_ids:
-            raise ValueError(f"duplicate observation_id: {observation.observation_id}")
-        if observation.sequence <= self._last_sequence:
-            raise ValueError("observations must arrive in strictly increasing sequence order")
+        """Convenience API for a frame containing exactly one perception."""
+        return self.observe_frame(observation.sequence, (observation,))[0]
 
-        self._seen_observation_ids.add(observation.observation_id)
-        self._last_sequence = observation.sequence
-        ranked = [
-            ConceptMatch(concept.concept_id, score)
-            for concept in self._concepts
-            if (score := self._score(concept, observation)) is not None
-        ]
-        ranked.sort(key=lambda item: (-item.score, item.concept_id))
-        qualifying = [item for item in ranked if item.score >= self.match_threshold]
+    def observe_frame(
+        self, sequence: int, observations: tuple[PerceptualObservation, ...]
+    ) -> tuple[ConceptAssignment, ...]:
+        """Associate all perceptions in one frame without leaking world identity."""
+        if not isinstance(sequence, int) or sequence <= self._last_sequence:
+            raise ValueError("frame sequence must increase monotonically")
+        if not observations:
+            raise ValueError("a frame must contain at least one perception")
+        if any(not isinstance(item, PerceptualObservation) for item in observations):
+            raise TypeError("all frame items must be PerceptualObservation instances")
+        if any(item.sequence != sequence for item in observations):
+            raise ValueError("all perceptions in a frame must share its sequence")
+        identifiers = [item.observation_id for item in observations]
+        if len(set(identifiers)) != len(identifiers):
+            raise ValueError("observation IDs must be unique within a frame")
+        if any(item in self._seen_observation_ids for item in identifiers):
+            raise ValueError("observation IDs must be globally unique")
 
-        if len(qualifying) > 1 and (
-            qualifying[0].score - qualifying[1].score <= self.ambiguity_margin
-        ):
-            self._unassigned.append(observation)
-            return ConceptAssignment(
-                observation.observation_id, "AMBIGUOUS", None, tuple(qualifying)
+        self._last_sequence = sequence
+        self._seen_observation_ids.update(identifiers)
+
+        rankings: list[list[ConceptMatch]] = []
+        for observation in observations:
+            matches = [
+                ConceptMatch(concept.concept_id, score)
+                for concept in self._concepts
+                if (score := self._score(concept, observation)) is not None
+                and score >= self.match_threshold
+            ]
+            matches.sort(key=lambda item: (-item.score, item.concept_id))
+            rankings.append(matches)
+
+        # Only mutual, clearly separated best matches are accepted. This
+        # conservative rule avoids arbitrary greedy assignment at crossings.
+        proposed: dict[int, str] = {}
+        for observation_index, matches in enumerate(rankings):
+            if not matches:
+                continue
+            if len(matches) > 1 and (
+                matches[0].score - matches[1].score <= self.ambiguity_margin
+            ):
+                continue
+            proposed[observation_index] = matches[0].concept_id
+
+        accepted: dict[int, str] = {}
+        for observation_index, concept_id in proposed.items():
+            competing = [
+                other_index for other_index, other_id in proposed.items()
+                if other_id == concept_id and other_index != observation_index
+            ]
+            if not competing:
+                accepted[observation_index] = concept_id
+                continue
+            own_score = next(
+                match.score for match in rankings[observation_index]
+                if match.concept_id == concept_id
             )
+            competing_scores = [
+                next(match.score for match in rankings[index]
+                     if match.concept_id == concept_id)
+                for index in competing
+            ]
+            if own_score - max(competing_scores) > self.ambiguity_margin:
+                accepted[observation_index] = concept_id
 
-        if qualifying:
-            selected = qualifying[0]
-            self._find_concept(selected.concept_id).observations.append(observation)
-            return ConceptAssignment(
-                observation.observation_id, "ASSIGNED", selected.concept_id,
-                tuple(qualifying),
-            )
-
-        concept_id = f"concept-{len(self._concepts) + 1}"
-        self._concepts.append(
-            _ProvisionalConcept(concept_id, [observation])
-        )
-        return ConceptAssignment(
-            observation.observation_id, "CREATED", concept_id, tuple(ranked)
-        )
+        results: list[ConceptAssignment] = []
+        for index, observation in enumerate(observations):
+            matches = tuple(rankings[index])
+            if index in accepted:
+                concept_id = accepted[index]
+                self._find_concept(concept_id).observations.append(observation)
+                results.append(ConceptAssignment(
+                    observation.observation_id, "ASSIGNED", concept_id, matches
+                ))
+            elif matches:
+                self._unassigned.append(observation)
+                results.append(ConceptAssignment(
+                    observation.observation_id, "AMBIGUOUS", None, matches
+                ))
+            else:
+                concept_id = f"concept-{len(self._concepts) + 1}"
+                self._concepts.append(_ProvisionalConcept(concept_id, [observation]))
+                results.append(ConceptAssignment(
+                    observation.observation_id, "CREATED", concept_id, ()
+                ))
+        return tuple(results)
