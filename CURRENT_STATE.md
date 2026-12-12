@@ -277,3 +277,21 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Full CI Run #1647 succeeded on commit `77ff0fba33e065614e0f24af096314088fb6ad7f`; standard-library tests, controlled learner benchmark, multi-seed robustness, Chinese fact parser, and Chinese intent gate all passed.
 - This is still perceptual tracking, not invariant object recognition, visual understanding, or semantic concept learning. Viewpoint changes with entirely different feature signatures remain unresolved.
 - Next: define active exploration as a way for the individual to choose actions that distinguish competing perceptual hypotheses, without access to world truth.
+
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-12
+**Latest research:** Prototype 10 — descriptive perceptual feature recurrence
+**Prototype 10 files:** `nca/perceptual_variation.py`, `tests/test_perceptual_variation.py`, `docs/PERCEPTUAL_VARIATION_10.zh-CN.md`
+**Latest main/CI:** pending final workflow verification
+**Repository:** https://github.com/xinghunbuxiu/nca
+
+## Latest continuation — Prototype 10
+
+- Added a descriptive analysis over one individual's own provisional perceptual track.
+- For each feature actually observed, records count, denominator, and frequency; statuses are INSUFFICIENT, RECURRENT, OCCASIONAL, or INTERMITTENT.
+- Does not infer material, object essence, viewpoint invariance, causal action effects, or features never observed.
+- This analysis inherits errors from provisional concept tracking; a mistaken track association can contaminate its statistics.
+- Six tests cover recurrence, small samples, non-invention, duplicate IDs, sequence order, and invalid thresholds.
+- Next: introduce observable context records and controlled action/perception contrasts before attempting any causal or invariant-property claim.
