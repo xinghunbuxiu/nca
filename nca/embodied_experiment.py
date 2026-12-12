@@ -1,8 +1,8 @@
 """Explicit orchestration for perception, provisional concepts, action, and feedback.
 
 The coordinator connects existing components without granting the learner access
-to simulator state. Competing interpretations remain caller-supplied until a
-separate mechanism can derive them from an individual's own evidence.
+to simulator state. Ambiguous continuity candidates are derived from the
+individual's own provisional concept profiles; they are not semantic meanings.
 """
 from __future__ import annotations
 
@@ -54,6 +54,7 @@ class EmbodiedExperiment:
         self._perceptions: tuple[PerceivedObject, ...] = ()
         self._assignments: tuple[ConceptAssignment, ...] = ()
         self._concept_by_observation: dict[str, str] = {}
+        self._candidate_concepts_by_observation: dict[str, frozenset[str]] = {}
 
     @property
     def perceptions(self) -> tuple[PerceivedObject, ...]:
@@ -83,10 +84,18 @@ class EmbodiedExperiment:
             perceptions[0].sequence, observations
         )
         for assignment in assignments:
+            candidate_ids = frozenset(
+                item.concept_id for item in assignment.candidates
+            )
             if assignment.concept_id is not None:
                 self._concept_by_observation[assignment.observation_id] = (
                     assignment.concept_id
                 )
+                candidate_ids = candidate_ids | {assignment.concept_id}
+            if candidate_ids:
+                self._candidate_concepts_by_observation[
+                    assignment.observation_id
+                ] = candidate_ids
         return assignments
 
     def start(self) -> WorldStep:
@@ -122,16 +131,18 @@ class EmbodiedExperiment:
         )
         if target is None:
             raise KeyError(target_observation_id)
-        concept_id = self._concept_by_observation.get(target_observation_id)
-        if concept_id is None:
-            raise ValueError("target has no provisional concept assignment")
+        candidate_ids = self._candidate_concepts_by_observation.get(
+            target_observation_id, frozenset()
+        )
+        if not candidate_ids:
+            raise ValueError("target has no provisional concept candidates")
 
         result = self.world.execute(self.body, command)
         assignments = self._learn_frame(result.perceptions)
         matched = next(
             (
                 item for item in assignments
-                if item.status == "ASSIGNED" and item.concept_id == concept_id
+                if item.status == "ASSIGNED" and item.concept_id in candidate_ids
             ),
             None,
         )
@@ -158,6 +169,52 @@ class EmbodiedExperiment:
         self._assignments = assignments
         return ExperimentStep(result, assignments, target_status, recorded)
 
+    def hypotheses_for_observation(
+        self, observation_id: str
+    ) -> tuple[PerceptualHypothesis, ...]:
+        """Derive competing continuity hypotheses from one ambiguous perception."""
+        assignment = next(
+            (
+                item for item in self._assignments
+                if item.observation_id == observation_id
+            ),
+            None,
+        )
+        if assignment is None:
+            raise KeyError(observation_id)
+        if assignment.status != "AMBIGUOUS" or len(assignment.candidates) < 2:
+            return ()
+        return tuple(
+            PerceptualHypothesis(
+                candidate.concept_id,
+                self.concepts.feature_profile_for(candidate.concept_id),
+            )
+            for candidate in assignment.candidates
+        )
+
+    def choose_and_step_for_observation(
+        self,
+        commands: Iterable[MotorCommand],
+        *,
+        target_observation_id: str,
+    ) -> ExplorationStep:
+        """Derive candidates from the target's own evidence, then explore."""
+        if not self._started:
+            raise RuntimeError("call start() before choosing an action")
+        hypotheses = self.hypotheses_for_observation(target_observation_id)
+        if len(hypotheses) < 2:
+            choice = ExplorationChoice(
+                None, 0.0, (), "NO_COMPETING_PERCEPTUAL_HYPOTHESES"
+            )
+            return ExplorationStep(choice, None)
+        choice = self.explorer.choose(hypotheses, commands)
+        if choice.command is None:
+            return ExplorationStep(choice, None)
+        return ExplorationStep(
+            choice,
+            self.step(choice.command, target_observation_id=target_observation_id),
+        )
+
     def choose_and_step(
         self,
         hypotheses: Iterable[PerceptualHypothesis],
@@ -165,7 +222,7 @@ class EmbodiedExperiment:
         *,
         target_observation_id: str,
     ) -> ExplorationStep:
-        """Select using explicit competing hypotheses, then execute the choice."""
+        """Compatibility entry point for controlled experiments with explicit hypotheses."""
         if not self._started:
             raise RuntimeError("call start() before choosing an action")
         choice = self.explorer.choose(hypotheses, commands)
