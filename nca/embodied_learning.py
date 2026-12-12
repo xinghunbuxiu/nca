@@ -63,6 +63,35 @@ class ObservedPattern:
 
 
 @dataclass(frozen=True)
+class CommunicationEvent:
+    """A received signal and any co-present reference the listener perceived."""
+
+    message_id: str
+    speaker_id: str
+    signal_signature: str
+    co_present_reference_signature: str | None = None
+    source: str = field(default="COMMUNICATED", init=False)
+
+    def __post_init__(self) -> None:
+        for name in ("message_id", "speaker_id", "signal_signature"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+        reference = self.co_present_reference_signature
+        if reference is not None and (
+            not isinstance(reference, str) or not reference.strip()
+        ):
+            raise ValueError("co_present_reference_signature must be non-empty or None")
+
+
+@dataclass(frozen=True)
+class CommunicationAssociation:
+    exposures: int
+    ungrounded_exposures: int
+    reference_counts: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
 class ObserverReaction:
     """The observer's own bodily/affective response to a perceived event."""
 
@@ -140,6 +169,7 @@ class Individual:
         self._episodes: list[Episode] = []
         self._observations: list[ObservedEvent] = []
         self._observed_affect_episodes: list[ObservedAffectEpisode] = []
+        self._communications: list[CommunicationEvent] = []
         self._random = Random(seed)
         self._parameters = decision_parameters
 
@@ -163,6 +193,46 @@ class Individual:
             raise ValueError(f"duplicate observed event_id: {event.event_id}")
         self._observations.append(event)
         return event
+
+    @property
+    def communications(self) -> tuple[CommunicationEvent, ...]:
+        """Signals this individual actually received; no shared global inbox."""
+        return tuple(self._communications)
+
+    def receive_communication(self, event: CommunicationEvent) -> CommunicationEvent:
+        """Store a perceived signal without importing the speaker's private knowledge."""
+        if not self.alive:
+            raise RuntimeError("a deceased individual cannot receive communication")
+        if not isinstance(event, CommunicationEvent):
+            raise TypeError("event must be a CommunicationEvent")
+        if any(item.message_id == event.message_id for item in self._communications):
+            raise ValueError(f"duplicate communication message_id: {event.message_id}")
+        self._communications.append(event)
+        return event
+
+    def communication_associations_for(
+        self, signal_signature: str
+    ) -> CommunicationAssociation:
+        """Count signal/reference co-occurrences without assigning word meaning."""
+        if not signal_signature:
+            raise ValueError("signal_signature must not be empty")
+        matching = [
+            item for item in self._communications
+            if item.signal_signature == signal_signature
+        ]
+        counts: dict[str, int] = {}
+        ungrounded = 0
+        for item in matching:
+            reference = item.co_present_reference_signature
+            if reference is None:
+                ungrounded += 1
+            else:
+                counts[reference] = counts.get(reference, 0) + 1
+        return CommunicationAssociation(
+            exposures=len(matching),
+            ungrounded_exposures=ungrounded,
+            reference_counts=tuple(sorted(counts.items())),
+        )
 
     @property
     def observed_affect_episodes(self) -> tuple[ObservedAffectEpisode, ...]:

@@ -153,6 +153,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Adjudicator packets hide source answers and scores; they contain only the raw item and an independent task instruction.
 - Batch selection is deterministic, budget-limited, excludes adjudicated/pending IDs, and selects at most one item per context.
 - Validation: GitHub Actions Run #1635 succeeded on commit `a379aea498fa69c3820cdb324236d1feabbeec06`; all standard-library tests, controlled learner benchmark, multi-seed robustness sweep, Chinese fact parser corpus, and Chinese intent gate corpus passed.
+- Provenance hardening: Run #1636 succeeded after locking `ObservedEvent.source` to OBSERVED and adding a test that rejects source spoofing.
 
 
 ## 2026-12-12 — Observed-event memory prototype 02 (CI pending)
@@ -172,3 +173,11 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Learned anticipatory distress from observed events is kept separate from distress learned through direct eating experience.
 - The decision trace exposes both channels independently; observed self-response can increase refrain activation without copying the actor's hidden state.
 - No causal, toxicity, illness, or death inference is made from temporal association.
+
+
+## 2026-12-12 — Communication signal association prototype 04 (CI pending)
+
+- Added private per-listener receipt of communication signals.
+- Signal signatures are stored with an optional co-present reference signature; no predefined word or object meaning is loaded.
+- Repeated co-occurrence is counted, conflicting references remain visible, and unreferenced messages remain ungrounded.
+- Sender beliefs, evidence, truth status, and private memory are not transferred.

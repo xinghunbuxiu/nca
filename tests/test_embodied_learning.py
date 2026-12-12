@@ -225,5 +225,76 @@ class EmbodiedLearningTests(unittest.TestCase):
         self.assertEqual(expectation.anticipated_arousal, 0.0)
 
 
+    def test_communication_is_received_only_by_the_listener(self):
+        from nca.embodied_learning import CommunicationEvent
+
+        speaker = Individual()
+        listener = Individual()
+        event = CommunicationEvent("msg-1", "speaker-A", "sound-pattern-1", "visual-cue-X")
+        listener.receive_communication(event)
+        self.assertEqual(listener.communications, (event,))
+        self.assertEqual(speaker.communications, ())
+        self.assertEqual(listener.episodes, ())
+        self.assertEqual(listener.observations, ())
+
+    def test_repeated_signal_reference_cooccurrence_builds_private_association(self):
+        from nca.embodied_learning import CommunicationEvent
+
+        child = Individual()
+        child.receive_communication(CommunicationEvent("m1", "parent", "sound-A", "visual-cue-X"))
+        child.receive_communication(CommunicationEvent("m2", "parent", "sound-A", "visual-cue-X"))
+        association = child.communication_associations_for("sound-A")
+        self.assertEqual(association.exposures, 2)
+        self.assertEqual(association.reference_counts, (("visual-cue-X", 2),))
+        self.assertEqual(association.ungrounded_exposures, 0)
+
+    def test_different_signals_can_be_associated_with_same_reference(self):
+        from nca.embodied_learning import CommunicationEvent
+
+        child = Individual()
+        child.receive_communication(CommunicationEvent("m1", "speaker-A", "sound-A", "visual-cue-X"))
+        child.receive_communication(CommunicationEvent("m2", "speaker-B", "sound-B", "visual-cue-X"))
+        self.assertEqual(
+            child.communication_associations_for("sound-A").reference_counts,
+            (("visual-cue-X", 1),),
+        )
+        self.assertEqual(
+            child.communication_associations_for("sound-B").reference_counts,
+            (("visual-cue-X", 1),),
+        )
+
+    def test_unreferenced_and_conflicting_communication_are_not_resolved(self):
+        from nca.embodied_learning import CommunicationEvent
+
+        listener = Individual()
+        listener.receive_communication(CommunicationEvent("m1", "A", "sound-A"))
+        listener.receive_communication(CommunicationEvent("m2", "B", "sound-A", "visual-cue-X"))
+        listener.receive_communication(CommunicationEvent("m3", "C", "sound-A", "visual-cue-Y"))
+        association = listener.communication_associations_for("sound-A")
+        self.assertEqual(association.exposures, 3)
+        self.assertEqual(association.ungrounded_exposures, 1)
+        self.assertEqual(
+            association.reference_counts,
+            (("visual-cue-X", 1), ("visual-cue-Y", 1)),
+        )
+
+    def test_communication_does_not_import_speaker_truth_or_hidden_state(self):
+        from nca.embodied_learning import CommunicationEvent
+
+        listener = Individual()
+        listener.receive_communication(
+            CommunicationEvent("m1", "speaker-A", "signal-A", "cue-X")
+        )
+        received = listener.communications[0]
+        self.assertEqual(received.source, "COMMUNICATED")
+        self.assertFalse(hasattr(received, "speaker_belief"))
+        self.assertFalse(hasattr(received, "speaker_evidence"))
+        self.assertFalse(hasattr(received, "truth_value"))
+        with self.assertRaises(ValueError):
+            listener.receive_communication(
+                CommunicationEvent("m1", "speaker-A", "signal-A", "cue-X")
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
