@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-12
 **Latest active-exploration implementation:** `d3ba3c83326e8a27c99a72aa1d3e2547888cc7b3`
 **Active-exploration tests:** [Run #1651 — success](https://github.com/xinghunbuxiu/nca/actions/runs/48984529832)
-**Latest documentation update:** [Run #1652](https://github.com/xinghunxiu/nca/actions/runs/48984557781) — status to be rechecked  
+**Latest documentation update:** [Run #1652](https://github.com/xinghunbuxiu/nca/actions/runs/48984557781) — status to be rechecked  
 **Last verified implementation HEAD:** `9a4f99e1aacb90a5ece36da7def54d4d513f8eb7`  
 **Latest full CI:** [Run #77 — success](https://github.com/xinghunbuxiu/nca/actions/runs/46626277406)  
 **Repository:** https://github.com/xinghunbuxiu/nca  
