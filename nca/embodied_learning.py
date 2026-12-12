@@ -5,7 +5,7 @@ experience or a biologically calibrated model of hunger and emotion.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import exp
 from random import Random
 
@@ -46,7 +46,7 @@ class ObservedEvent:
     cue_signature: str
     observed_action_signature: str
     visible_result_signature: str
-    source: str = "OBSERVED"
+    source: str = field(default="OBSERVED", init=False)
 
     def __post_init__(self) -> None:
         for name in ("event_id", "actor_id", "cue_signature",

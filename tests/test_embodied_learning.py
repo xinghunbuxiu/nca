@@ -123,6 +123,8 @@ class EmbodiedLearningTests(unittest.TestCase):
         observer.observe(event)
         self.assertEqual(observer.observations, (event,))
         self.assertEqual(observer.episodes, ())
+        with self.assertRaises(TypeError):
+            ObservedEvent("evt-2", "person-B", "cue-X", "eat", "result", "DIRECT")
         self.assertEqual(
             {field.name for field in fields(ObservedEvent)},
             {"event_id", "actor_id", "cue_signature",

@@ -152,7 +152,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Source agreement is explicitly not treated as truth.
 - Adjudicator packets hide source answers and scores; they contain only the raw item and an independent task instruction.
 - Batch selection is deterministic, budget-limited, excludes adjudicated/pending IDs, and selects at most one item per context.
-- Validation: pending CI run for this commit.
+- Validation: GitHub Actions Run #1635 succeeded on commit `a379aea498fa69c3820cdb324236d1feabbeec06`; all standard-library tests, controlled learner benchmark, multi-seed robustness sweep, Chinese fact parser corpus, and Chinese intent gate corpus passed.
 
 
 ## 2026-12-12 — Observed-event memory prototype 02 (CI pending)

@@ -553,4 +553,4 @@ The early NCA-0–0.6 entries above are reconstructed summaries, not substitutes
 这是观察记录与来源隔离，不等于完整观察学习。当前不模拟注意、动作表征、情绪感染、动机变化，也不让观察直接改变行动选择。模拟记录不代表机器具有主观体验。
 
 ### 验证
-待本次 GitHub Actions 全量测试完成后记录。
+GitHub Actions Run #1635（commit `a379aea498fa69c3820cdb324236d1feabbeec06`）全量成功：标准库测试、受控学习基准、多随机种子鲁棒性测试、中文事实解析语料和中文意图门控语料全部通过。
