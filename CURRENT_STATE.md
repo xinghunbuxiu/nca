@@ -303,3 +303,21 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Corrected the corresponding count assertion.
 - GitHub Actions Run #1686 succeeded on commit `83e237dfa42258a8df951ad5b9a8fe4c5b0ac9e1`: https://github.com/xinghunbuxiu/nca/actions/runs/48991572702
 - Earlier Runs #1681–#1685 failed during the standard-library test stage; the fixture/count mismatch was corrected rather than hidden. Recheck the final archival HEAD after this state update.
+
+
+# NCA — Current State and Session Handoff
+
+**Last updated:** 2026-12-12
+**Latest research:** Prototype 11 — matched action outcome contrast
+**Files:** `nca/action_contrast.py`, `tests/test_action_contrast.py`, `docs/ACTION_CONTRAST_11.zh-CN.md`
+**Latest full CI:** pending
+**Repository:** https://github.com/xinghunbuxiu/nca
+
+## Latest continuation — Prototype 11
+
+- Compares two directly experienced motor commands only when their recorded starting feature sets are exactly equal.
+- Pairs repeated experiences one-to-one within each matching start context.
+- Compares post-action feature sets and preserves similar, different, mixed, and insufficient-evidence outcomes.
+- This is descriptive matched comparison, not causal inference: unobserved context may still differ.
+- Six tests cover matching, repeated pairs, different/mixed outcomes, unmatched contexts, and validation.
+- Next: test repeated trials with controlled or randomized action order and record observable context; do not inspect simulator-only state.
