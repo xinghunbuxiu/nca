@@ -95,6 +95,7 @@ class EmbodiedWorld:
         body.position = (body.position[0] + dx, body.position[1] + dy)
         force = min(float(command.contact), body.max_contact)
         contacts = 0
+        contact_responses: dict[str, int] = {}
 
         # Contact is resolved against actual geometry and physical resistance.
         for index, item in enumerate(self.__objects):
@@ -106,6 +107,7 @@ class EmbodiedWorld:
             if separation > threshold:
                 continue
             contacts += 1
+            contact_responses[item.object_id] = round(item.surface_response * force * 4)
             if force > item.resistance and separation > 0:
                 displacement = min(
                     self.contact_resolution,
@@ -133,9 +135,8 @@ class EmbodiedWorld:
             visual_bin = round(item.surface_response * 4)
             distance_bin = round(distance / self.contact_resolution)
             features = [f"visual:{visual_bin}", f"distance:{distance_bin}"]
-            if touching:
-                deformation_bin = round(item.surface_response * force * 4)
-                features.append(f"contact-response:{deformation_bin}")
+            if item.object_id in contact_responses:
+                features.append(f"contact-response:{contact_responses[item.object_id]}")
             visible.append((ox, oy, tuple(features), touching))
 
         # Stable perceptual ordering uses only observable coordinates/signals.
