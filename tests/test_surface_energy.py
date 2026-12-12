@@ -111,7 +111,7 @@ class SurfaceEnergyTests(unittest.TestCase):
             without.temperature_after_k,
         )
 
-    def test_invalid_time_step_and_unstable_step_are_rejected(self):
+    def test_invalid_time_step_and_nonphysical_step_are_rejected(self):
         with self.assertRaises(ValueError):
             advance_surface_temperature(
                 SurfaceThermalState(280.0), self.properties(),
@@ -126,10 +126,10 @@ class SurfaceEnergyTests(unittest.TestCase):
                     areal_heat_capacity_j_m2_k=1.0,
                 ),
                 self.forcing(
-                    direct_shortwave_w_m2=1e9,
+                    direct_shortwave_w_m2=0.0,
                     diffuse_shortwave_w_m2=0.0,
                     downwelling_longwave_w_m2=0.0,
-                    latent_heat_flux_w_m2=0.0,
+                    latent_heat_flux_w_m2=1e9,
                 ),
                 1000.0,
             )
