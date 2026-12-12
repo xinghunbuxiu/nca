@@ -379,3 +379,13 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Design document: `docs/WORLD_LIFE_SENSORY_PARAMETERS_01.zh-CN.md`.
 - Latest implementation documentation commit: `fda8535b36deb5fa87af9cf0d63926fba238ecc1`; its CI and subsequent archive commit must be verified.
 - Next: surface energy balance and thermal inertia, not another cognitive workflow.
+
+
+## Latest implementation — surface energy balance prototype 01 (2026-12-13)
+
+- Added `nca/surface_energy.py` for a lumped surface-layer energy balance using SI-unit heat capacity, albedo, emissivity, sensible transfer coefficient, shortwave/longwave radiation, latent heat and ground heat fluxes.
+- Atmospheric, hydrological and subsurface fluxes are explicit inputs; they are not fabricated by this module.
+- Added `tests/test_surface_energy.py`. Initial tests #1716–#1718 exposed an invalid expectation that a huge positive heating flux must be rejected; the model has no arbitrary temperature-jump cap. Test corrected to verify rejection only when the step produces a nonphysical temperature at/below absolute zero.
+- Test correction commit `3ce299b003dc56952783c0ed36052d1a4cb145c5`; Run #1719 pending at the time of this update.
+- Limitations: lumped grey surface, explicit Euler, no atmospheric/hydrological/subsurface process implementations; caller must choose suitable time step.
+- Design baseline: `docs/WORLD_LIFE_SENSORY_PARAMETERS_01.zh-CN.md`.
