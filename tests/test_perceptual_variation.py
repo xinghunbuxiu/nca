@@ -11,6 +11,7 @@ class PerceptualVariationTests(unittest.TestCase):
             PerceptualObservation("o2", 2, ("signal:a", "signal:y"), (0.1, 0.0)),
             PerceptualObservation("o3", 3, ("signal:a", "signal:x"), (0.2, 0.0)),
             PerceptualObservation("o4", 4, ("signal:b", "signal:y"), (0.3, 0.0)),
+            PerceptualObservation("o5", 5, ("signal:a", "signal:y"), (0.4, 0.0)),
         )
 
     def test_reports_recurrence_without_semantic_interpretation(self):
