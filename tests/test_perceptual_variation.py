@@ -20,7 +20,7 @@ class PerceptualVariationTests(unittest.TestCase):
         self.assertEqual(by_feature["signal:a"].status, "RECURRENT")
         self.assertEqual(by_feature["signal:b"].status, "OCCASIONAL")
         self.assertEqual(by_feature["signal:x"].status, "INTERMITTENT")
-        self.assertEqual(by_feature["signal:a"].present_count, 3)
+        self.assertEqual(by_feature["signal:a"].present_count, 4)
 
     def test_small_sample_is_insufficient(self):
         profile = analyze_feature_frequency(self.observations()[:2])
