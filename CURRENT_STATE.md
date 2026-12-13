@@ -697,3 +697,17 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Added `docs/CONDENSATE_SENSIBLE_ENERGY_38.zh-CN.md`.
 - Initial test run exposed floating-point overshoot at a surface retention limit; fixed by clamping final storage to the exact configured capacity before deriving overflow (no relaxed validation). Fix commit `aedbb083c209f199fa8b9a8a63125d2191fcd957` passed all CI steps in Run #1920: https://github.com/xinghunbuxiu/nca/actions/runs/49094400234. Final archive HEAD CI remains to be verified.
 - Limits: no droplet temperature distribution, impact/splash/rebound, film temperature gradient, evaporation/infiltration/phase change or runoff routing in this operator; this is local sensible-energy closure, not whole soil–plant–air enthalpy closure.
+
+## Latest cognitive prototype — 59: cross-context symbol grounding
+
+- Research direction: retain completed physiology modules as body mechanisms, but stop expanding cellular detail without a cognitive validation target. Resume the core question: how an individual forms concepts and learns symbols through its own perception and communication.
+- Added `nca/symbol_grounding.py`: a received signal can be associated with the individual's own provisional perceptual concept only after repeated unambiguous co-occurrence across multiple perceived contexts. Zero candidates remain ungrounded; multiple candidates and conflicting concepts remain ambiguous.
+- The module consumes provisional concept IDs from `ConceptLearner`; it does not accept world entity IDs, externally assigned semantic labels, or the speaker's private knowledge.
+- Added seven tests, including an end-to-end check that first forms a concept from the individual's own sequential perceptions and then grounds a received signal to that concept across contexts.
+- Added `docs/SYMBOL_GROUNDING_59.zh-CN.md` with thresholds, evidence semantics, limitations and test scope.
+- Final code/test/documentation HEAD: `3cc6bbbb7d79c9aa583649a0c1be852105fab611`; GitHub Actions Run #2005 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49110249737.
+- Limits: this is a conservative signal-to-provisional-concept association, not full word understanding, speech perception/generation, grammar, active reference, or context-sensitive polysemy resolution. Context signatures are caller-supplied perceptual proxies; different signatures do not prove independent evidence. Repeated signals from one speaker are not treated as independent testimony.
+
+## Immediate next research question
+
+Can the individual use a grounded signal to identify or refer to the same provisional concept in a new scene, and can it discover when a familiar signal is used for a different concept? The next prototype should test held-out contexts and active clarification without importing hidden world identity or speaker truth.
