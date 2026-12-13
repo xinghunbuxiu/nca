@@ -15,6 +15,7 @@ from nca.condensate_fate import (
 from nca.condensate_fate import SurfaceLiquidWaterState
 from nca.surface_mosaic import SurfacePatchElement
 from nca.surface_patch import SurfacePatchState
+from nca.surface_energy import SurfaceThermalState
 
 WATER_SPECIFIC_HEAT_J_KG_K = 4186.0
 from nca.vapour_thermodynamics import AirMoistureState
@@ -117,15 +118,14 @@ def distribute_condensate_to_patches(
             + droplet_heat_capacity * droplet_temperature_k
         ) / (surface_heat_capacity + droplet_heat_capacity)
         droplet_heat_to_surface = (
-            droplet_heat_capacity * WATER_SPECIFIC_HEAT_J_KG_K / WATER_SPECIFIC_HEAT_J_KG_K
-            * (droplet_temperature_k - temperature_after_contact)
+            droplet_heat_capacity * (droplet_temperature_k - temperature_after_contact)
         )
         updated_patch = SurfacePatchElement(
             patch_id=patch.patch_id,
             area_fraction=fraction,
             properties=patch.properties,
             state=SurfacePatchState(
-                thermal=type(patch.state.thermal)(temperature_after_contact),
+                thermal=SurfaceThermalState(temperature_after_contact),
                 liquid_water=SurfaceLiquidWaterState(final_storage),
             ),
         )
