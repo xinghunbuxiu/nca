@@ -109,7 +109,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         assessment, reassessment = session.record_direct_evidence(
             attempt_id="attempt-evidence", concept_id="concept-1",
             observation_id="p-later", evidence_id="direct-refutation",
-            proposition=ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"),
+            proposition=ObservableProposition("object_width", MeasurementOperator.GREATER_THAN, 0.35, "m"),
         )
         self.assertEqual(assessment.status, EvidenceStatus.CONFLICTED)
         self.assertIn(gesture_event.event_id, session.ledger.get(
@@ -328,8 +328,8 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         receiver.record_perception(
             PerceptualObservation(
                 "receiver-observation", 1, ("warm",), (1.0, 0.0),
-                (PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
-                 PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.92, "tactile")),
+                (PerceptualMeasurement("object_width", 0.38, "m", 0.95, "visual_geometry"),
+                 PerceptualMeasurement("object_width", 0.37, "m", 0.92, "tactile_contour")),
             ),
             ConceptAssignment("receiver-observation", "CREATED", "receiver-concept", ()),
         )
@@ -392,8 +392,8 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         proposition = ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC")
         session.record_perception(
             PerceptualObservation("cross-conflict", 1, ("surface",), (0.0, 0.0), (
-                PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
-                PerceptualMeasurement("surface_temperature", 20.0, "degC", 0.95, "tactile"),
+                PerceptualMeasurement("object_width", 0.38, "m", 0.95, "visual_geometry"),
+                PerceptualMeasurement("object_width", 0.20, "m", 0.95, "tactile_contour"),
             )),
             ConceptAssignment("cross-conflict", "CREATED", "surface", ()),
         )
