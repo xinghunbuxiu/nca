@@ -594,3 +594,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Initial CI exposed a water-ledger double count: evaporation was subtracted as an external loss even though the same mass was already represented by the increase in air vapour. The ledger was corrected to count the soil/surface-to-air transfer only once. No test expectation was weakened.
 - Final CI verification for the latest archival HEAD is pending.
 - Limits: explicit operator splitting; interface conductance is an explicit measured/configured parameter; infiltration is bounded by top-layer saturated conductivity rather than a full surface infiltration solution; no lateral flow, root uptake, plant transpiration, soil vapour diffusion, advective heat transport, freezing/thawing or groundwater boundary.
+
+
+## Latest continuation — Prototype 30: plant–soil–atmosphere water and leaf energy exchange
+
+- Added `nca/plant_hydraulics.py`: root uptake from layered soil water-potential gradients, a finite plant water store, explicit stem/leaf hydraulic supply, leaf transpiration into the air-vapour store, and a lumped leaf energy balance.
+- Exposed `soil_pressure_head_and_conductivity` from `nca/layered_soil.py`; plant uptake reuses the existing van Genuchten–Mualem relation rather than duplicating it.
+- Root fractions, per-layer root/soil conductance, plant storage capacity and water-potential endpoints, stem/leaf conductance, LAI, leaf vapour conductance, leaf heat capacity, emissivity, shortwave absorptance and sensible transfer coefficient are explicit.
+- Added `tests/test_plant_hydraulics.py` and `docs/PLANT_HYDRAULICS_30.zh-CN.md`.
+- Water ledgers separately expose layerwise root uptake, plant storage change, transpiration and air-vapour gain. Leaf energy residual is checked against the leaf heat store.
+- CI for final archival HEAD must be checked before marking verified.
+- Limits: one plant water pool; linear hydraulic conductance; no root-soil rhizosphere dynamics, xylem embolism, dynamic stomata, photosynthesis, canopy radiative transfer, leaf angle distribution, root growth or plant carbon allocation. Plant fluxes are not yet integrated into prototype 29's patch scheduler; regional callers must area-weight plant fluxes and update shared air once.
