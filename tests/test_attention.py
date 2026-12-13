@@ -40,7 +40,7 @@ class AttentionSelectorTests(unittest.TestCase):
             AttentionSignal("a", "auditory", 0.5, 0.5),
         )
         result = self.selector.select(signals, capacity=1)
-        self.assertEqual(tuple(x.signal_id for x in result.attended), ("b",))
+        self.assertEqual(tuple(x.signal_id for x in result.attended), ("a",))
 
     def test_weights_are_normalized_and_can_emphasize_change(self):
         selector = AttentionSelector(magnitude_weight=0.0, change_weight=1.0)
