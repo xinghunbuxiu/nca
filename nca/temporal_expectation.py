@@ -71,7 +71,7 @@ class TemporalExpectationMemory:
             self._expectations[key] = TemporalExpectation(
                 association.source, association.target, association.lag, total,
                 successes, misses, 0, successes / total if total else 0.0,
-                ExpectationStatus.ACTIVE, ticks[-1], ticks[-1], event_ids)
+                ExpectationStatus.ACTIVE, ticks[-1], ticks[-1], ())
         return self.expectations
 
     def observe_frame(self, signals: tuple[SensorySignalObservation, ...], *, event_id: str) -> tuple[TemporalExpectation, ...]:
