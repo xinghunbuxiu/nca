@@ -1,0 +1,261 @@
+"""Orchestrate grounded reference, clarification, and append-only episode records.
+
+This is a deterministic interaction pipeline, not a language model. Inputs are
+explicit receiver-side observations; speaker-private intent is never accepted.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from nca.clarification import (
+    ClarificationProtocol,
+    ClarificationRequest,
+    ClarificationResult,
+    PointingObservation,
+)
+from nca.concept_formation import ConceptAssignment, PerceptualObservation
+from nca.episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
+from nca.referential_interpretation import (
+    ReferenceAttempt,
+    ReferenceResolution,
+    ReferentialInterpreter,
+)
+from nca.symbol_grounding import (
+    GroundingAssessment,
+    GroundingExposure,
+    SymbolGroundingLearner,
+)
+
+
+@dataclass(frozen=True)
+class RecordedPerception:
+    event: EpisodeEvent
+    assignment: ConceptAssignment
+
+
+class CognitiveInteractionSession:
+    """Connect perception records to symbol learning and clarification episodes."""
+
+    def __init__(
+        self,
+        *,
+        grounding: SymbolGroundingLearner | None = None,
+        clarification: ClarificationProtocol | None = None,
+        ledger: EpisodeLedger | None = None,
+    ) -> None:
+        self.grounding = grounding or SymbolGroundingLearner()
+        self.clarification = clarification or ClarificationProtocol()
+        self.ledger = ledger or EpisodeLedger()
+        self.interpreter = ReferentialInterpreter(self.grounding)
+        self._perception_events: dict[str, EpisodeEvent] = {}
+        self._concept_events: dict[str, list[str]] = {}
+        self._signal_events: dict[str, list[str]] = {}
+        self._attempt_events: dict[str, str] = {}
+        self._resolutions: dict[str, ReferenceResolution] = {}
+        self._request_events: dict[str, str] = {}
+        self._reassessment_counts: dict[str, int] = {}
+
+    def record_perception(
+        self,
+        observation: PerceptualObservation,
+        assignment: ConceptAssignment,
+    ) -> RecordedPerception:
+        if not isinstance(observation, PerceptualObservation):
+            raise TypeError("observation must be a PerceptualObservation")
+        if not isinstance(assignment, ConceptAssignment):
+            raise TypeError("assignment must be a ConceptAssignment")
+        if assignment.observation_id != observation.observation_id:
+            raise ValueError("assignment must belong to the supplied observation")
+        if observation.observation_id in self._perception_events:
+            raise ValueError("perception already recorded")
+        parents: tuple[str, ...] = ()
+        if assignment.concept_id is not None:
+            prior = self._concept_events.get(assignment.concept_id, [])
+            if prior:
+                parents = (prior[-1],)
+        event = self.ledger.append(
+            event_id=f"perception:{observation.observation_id}",
+            event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION,
+            payload={
+                "observation_id": observation.observation_id,
+                "sequence": observation.sequence,
+                "features": list(observation.features),
+                "position": list(observation.position),
+                "assignment_status": assignment.status,
+                "concept_id": assignment.concept_id,
+                "candidate_concept_ids": [
+                    item.concept_id for item in assignment.candidates
+                ],
+            },
+            parent_event_ids=parents,
+        )
+        self._perception_events[observation.observation_id] = event
+        if assignment.concept_id is not None:
+            self._concept_events.setdefault(assignment.concept_id, []).append(event.event_id)
+        return RecordedPerception(event, assignment)
+
+    def receive_symbol(self, exposure: GroundingExposure) -> tuple[GroundingAssessment, EpisodeEvent]:
+        if not isinstance(exposure, GroundingExposure):
+            raise TypeError("exposure must be a GroundingExposure")
+        parents: list[str] = []
+        for concept_id in exposure.candidate_concept_ids:
+            concept_events = self._concept_events.get(concept_id)
+            if not concept_events:
+                raise ValueError(
+                    f"candidate concept has no recorded self-perception: {concept_id}"
+                )
+            parents.append(concept_events[-1])
+        assessment = self.grounding.observe(exposure)
+        event = self.ledger.append(
+            event_id=f"communication:{exposure.exposure_id}",
+            event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.RECEIVED_COMMUNICATION,
+            payload={
+                "exposure_id": exposure.exposure_id,
+                "signal_signature": exposure.signal_signature,
+                "candidate_concept_ids": list(exposure.candidate_concept_ids),
+                "context_signature": exposure.context_signature,
+                "assessment_status": assessment.status,
+            },
+            parent_event_ids=tuple(dict.fromkeys(parents)),
+        )
+        self._signal_events.setdefault(exposure.signal_signature, []).append(event.event_id)
+        return assessment, event
+
+    def interpret_reference(self, attempt: ReferenceAttempt) -> tuple[ReferenceResolution, EpisodeEvent]:
+        if not isinstance(attempt, ReferenceAttempt):
+            raise TypeError("attempt must be a ReferenceAttempt")
+        if attempt.attempt_id in self._attempt_events:
+            raise ValueError(f"attempt already recorded: {attempt.attempt_id}")
+        parents = list(self._signal_events.get(attempt.signal_signature, ()))
+        for concept_id in attempt.candidate_concept_ids:
+            concept_events = self._concept_events.get(concept_id)
+            if not concept_events:
+                raise ValueError(
+                    f"candidate concept has no recorded self-perception: {concept_id}"
+                )
+            parents.append(concept_events[-1])
+        resolution = self.interpreter.interpret(attempt)
+        event = self.ledger.append(
+            event_id=f"reference:{attempt.attempt_id}",
+            event_type=EpisodeEventType.REFERENCE_ATTEMPT,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "attempt_id": attempt.attempt_id,
+                "signal_signature": attempt.signal_signature,
+                "context_signature": attempt.context_signature,
+                "candidate_concept_ids": list(attempt.candidate_concept_ids),
+                "status": resolution.status,
+                "resolved_concept_id": resolution.concept_id,
+                "grounding_status": resolution.grounding_status,
+            },
+            parent_event_ids=tuple(dict.fromkeys(parents)),
+        )
+        self._attempt_events[attempt.attempt_id] = event.event_id
+        self._resolutions[attempt.attempt_id] = resolution
+        return resolution, event
+
+    def request_clarification(
+        self, attempt_id: str, request_id: str
+    ) -> tuple[ClarificationRequest | None, EpisodeEvent | None]:
+        if attempt_id not in self._resolutions:
+            raise KeyError(attempt_id)
+        request = self.clarification.request_for(self._resolutions[attempt_id], request_id)
+        if request is None:
+            return None, None
+        event = self.ledger.append(
+            event_id=f"clarification-request:{request_id}",
+            event_type=EpisodeEventType.CLARIFICATION_REQUEST,
+            source=EvidenceSource.SYSTEM_ACTION,
+            payload={
+                "request_id": request.request_id,
+                "attempt_id": request.attempt_id,
+                "signal_signature": request.signal_signature,
+                "reason": request.reason,
+                "candidate_concept_ids": list(request.candidate_concept_ids),
+            },
+            parent_event_ids=(self._attempt_events[attempt_id],),
+        )
+        self._request_events[request_id] = event.event_id
+        return request, event
+
+    def observe_pointing(
+        self, observation: PointingObservation
+    ) -> tuple[ClarificationResult, EpisodeEvent, EpisodeEvent]:
+        if not isinstance(observation, PointingObservation):
+            raise TypeError("observation must be a PointingObservation")
+        if observation.request_id not in self._request_events:
+            raise KeyError(observation.request_id)
+        request = next(
+            item for item in self.clarification.requests
+            if item.request_id == observation.request_id
+        )
+        for candidate in observation.candidates:
+            if candidate.concept_id not in self._concept_events:
+                raise ValueError(
+                    f"pointed candidate has no recorded self-perception: {candidate.concept_id}"
+                )
+        result = self.clarification.observe_pointing(observation)
+        request_event_id = self._request_events[observation.request_id]
+        gesture_event = self.ledger.append(
+            event_id=f"gesture:{observation.event_id}",
+            event_type=EpisodeEventType.GESTURE_OBSERVATION,
+            source=EvidenceSource.OBSERVED_GESTURE,
+            payload={
+                "event_id": observation.event_id,
+                "request_id": observation.request_id,
+                "context_signature": observation.context_signature,
+                "origin": list(observation.origin),
+                "direction": list(observation.direction),
+                "candidate_positions": [
+                    {"concept_id": item.concept_id, "position": list(item.position)}
+                    for item in observation.candidates
+                ],
+            },
+            parent_event_ids=(request_event_id,),
+        )
+        interpretation_event = self.ledger.append(
+            event_id=f"clarification-result:{observation.event_id}",
+            event_type=EpisodeEventType.INTERPRETATION,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "request_id": result.request_id,
+                "gesture_event_id": result.event_id,
+                "context_signature": result.context_signature,
+                "status": result.status,
+                "concept_id": result.concept_id,
+                "matches": [
+                    {"concept_id": item.concept_id, "angle_degrees": item.angle_degrees}
+                    for item in result.matches
+                ],
+            },
+            parent_event_ids=(self._attempt_events[request.attempt_id], gesture_event.event_id),
+        )
+        return result, gesture_event, interpretation_event
+
+    def reassess_reference(self, attempt_id: str) -> tuple[ReferenceResolution, EpisodeEvent]:
+        if attempt_id not in self._attempt_events:
+            raise KeyError(attempt_id)
+        resolution = self.interpreter.reassess(attempt_id)
+        original = next(
+            item for item in self.interpreter.attempts if item.attempt_id == attempt_id
+        )
+        parents = [self._attempt_events[attempt_id]]
+        parents.extend(self._signal_events.get(original.signal_signature, ()))
+        count = self._reassessment_counts.get(attempt_id, 0) + 1
+        self._reassessment_counts[attempt_id] = count
+        event = self.ledger.append(
+            event_id=f"reassessment:{attempt_id}:{count}",
+            event_type=EpisodeEventType.REASSESSMENT,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "attempt_id": attempt_id,
+                "status": resolution.status,
+                "resolved_concept_id": resolution.concept_id,
+                "grounding_status": resolution.grounding_status,
+                "reassessment_number": count,
+            },
+            parent_event_ids=tuple(dict.fromkeys(parents)),
+        )
+        return resolution, event
