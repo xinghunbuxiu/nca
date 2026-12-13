@@ -580,3 +580,17 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Final archival HEAD CI is pending.
 - Limits: explicit layer-centre finite-volume approximation, no nonlinear implicit Richards solver, no lateral flow, no groundwater boundary/capillary rise, no vapor transport, no freezing/thawing latent heat, and no thermal advection with moving water. Hydraulic parameters must come from measurements/reliable literature or explicitly labelled experiment assumptions.
 - The module is not yet wired into the existing surface-mosaic or unified atmosphere coupling. The surface film can be supplied as the top infiltration mass boundary; integration is a separate next step.
+
+
+## Latest continuation — Prototype 29: coupled surface mosaic, layered soil and shared air
+
+- Added `nca/layered_soil_surface_mosaic.py` as a separate coupled pathway, leaving the prior single-bucket prototype untouched.
+- Each heterogeneous patch owns a surface film and temperature plus a multi-layer soil column with independent hydraulic/thermal properties and states.
+- Precipitation enters the surface film; film evaporation is satisfied first; residual film infiltrates only into the top soil layer, bounded by the explicit top-layer saturated-conductivity rate and available pore space. Film above the configured surface retention capacity becomes explicit surface runoff.
+- Remaining evaporative demand is supplied from the top soil layer through the layered-soil top boundary; vertical Darcy water transfer and bottom free drainage continue through the soil column.
+- Surface/topsoil heat exchange uses an explicit per-patch interface conductance. The same signed heat amount is removed from the surface and added to the top soil layer; bottom soil heat flux remains an explicit boundary.
+- Patch evaporation and sensible heat are area-weighted; the shared air column is updated once and condensation is equilibrated once.
+- Added `tests/test_layered_soil_surface_mosaic.py` and `docs/LAYERED_SOIL_SURFACE_MOSAIC_29.zh-CN.md`.
+- Initial CI exposed a water-ledger double count: evaporation was subtracted as an external loss even though the same mass was already represented by the increase in air vapour. The ledger was corrected to count the soil/surface-to-air transfer only once. No test expectation was weakened.
+- Final CI verification for the latest archival HEAD is pending.
+- Limits: explicit operator splitting; interface conductance is an explicit measured/configured parameter; infiltration is bounded by top-layer saturated conductivity rather than a full surface infiltration solution; no lateral flow, root uptake, plant transpiration, soil vapour diffusion, advective heat transport, freezing/thawing or groundwater boundary.
