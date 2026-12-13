@@ -108,7 +108,6 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         assessment, reassessment = session.record_direct_evidence(
             attempt_id="attempt-evidence", concept_id="concept-1",
             observation_id="p-later", evidence_id="direct-refutation",
-            dependence_group="later-direct-observation",
             polarity=EvidencePolarity.REFUTES,
         )
         self.assertEqual(assessment.status, EvidenceStatus.CONFLICTED)
@@ -126,7 +125,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         for evidence_id, source_id in (("relay-1", "person-B"), ("relay-2", "person-C")):
             session.evidence.observe(ClaimEvidence(
                 evidence_id=evidence_id, claim_id="claim-relayed-gesture",
-                source_id=source_id, dependence_group="original-gesture-chain",
+                source_id=source_id, origin_event_ids=("gesture:original-event",),
                 kind=EvidenceKind.COMMUNICATION,
                 polarity=EvidencePolarity.SUPPORTS,
             ))
