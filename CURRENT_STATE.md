@@ -912,3 +912,11 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 - 新反证持续累积，可能使预期 WEAKENED；历史命中保留，不被覆盖。
 - 认知会话快照记录近期统计和证据新鲜度；预期记忆 schema 2 保存新字段。
 - tick 仍是离散实验序号，窗口是实验参数，不代表现实时间或生物学遗忘周期。
+
+
+## 原型77（2026-12-14）：记忆留存、可及性与线索唤起
+- EpisodeLedger 保持 append-only；低频访问不删除原始经历。
+- 新增独立 MemoryAccessibility：经历线索匹配、时间相关可及性、线索强度唤起与回想强化。
+- 每次回想追加 MEMORY_RETRIEVAL 情节事件，并链接到原始经历。
+- 可及性参数与记忆痕迹可序列化恢复。
+- 目前编码强度/线索由实验输入提供；tick 为离散实验序号。未实现自动重要性判断、语义联想或真正存储淘汰，不把低可及性称为彻底遗忘。
