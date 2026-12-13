@@ -1,16 +1,15 @@
 import unittest
 
 from nca.astronomy import PlanetOrbit, Star, SurfaceLocation
-from nca.atmospheric_transfer import NeutralVapourTransferProperties
 from nca.condensate_fate import (
-    CondensateSettlingProperties,
-    SurfaceLiquidWaterProperties,
+    CondensateSettlingProperties, SurfaceLiquidWaterProperties,
     SurfaceLiquidWaterState,
 )
 from nca.local_air import AirColumnProperties
 from nca.soil_hydrology import SoilHydrologyProperties, SoilWaterState
 from nca.shortwave_atmosphere import ShortwaveAtmosphere
 from nca.surface_energy import SurfaceThermalProperties, SurfaceThermalState
+from nca.surface_patch import SurfacePatchProperties, SurfacePatchState
 from nca.vapour_thermodynamics import AirMoistureState
 from nca.unified_water_energy import advance_unified_water_energy
 
@@ -22,7 +21,12 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
         self.location = SurfaceLocation(0.0, 0.0)
         self.atmosphere = ShortwaveAtmosphere(0.15, 0.9, 0.5)
         self.soil_properties = SoilHydrologyProperties(100.0, 1.0, 0.0, 2.0)
-        self.surface_properties = SurfaceThermalProperties(0.2, 0.95, 100000.0, 10.0)
+        self.surface_patch_properties = SurfacePatchProperties(
+            thermal=SurfaceThermalProperties(0.2, 0.95, 100000.0, 10.0),
+            liquid_water=SurfaceLiquidWaterProperties(0.1),
+            momentum_roughness_length_m=0.1,
+            scalar_roughness_length_m=0.01,
+        )
         self.air_properties = AirColumnProperties(1.2, 10.0, 1005.0)
         self.settling = CondensateSettlingProperties(
             droplet_radius_m=10e-6,
@@ -34,26 +38,22 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
 
     def step(self, *, soil_water=5.0, vapour=0.002, air_temp=290.0,
              surface_temp=290.0, surface_liquid=0.0, wind=2.0,
-             step_seconds=10.0):
+             step_seconds=10.0, patch_properties=None):
         return advance_unified_water_energy(
             star=self.star, planet=self.planet, location=self.location,
             atmosphere=self.atmosphere,
             soil_state=SoilWaterState(soil_water),
             soil_properties=self.soil_properties,
             precipitation_rate_kg_m2_s=0.0,
-            surface_state=SurfaceThermalState(surface_temp),
-            surface_properties=self.surface_properties,
-            surface_liquid_state=SurfaceLiquidWaterState(surface_liquid),
-            surface_liquid_properties=SurfaceLiquidWaterProperties(0.1),
+            surface_patch_state=SurfacePatchState(
+                thermal=SurfaceThermalState(surface_temp),
+                liquid_water=SurfaceLiquidWaterState(surface_liquid),
+            ),
+            surface_patch_properties=patch_properties or self.surface_patch_properties,
             air_moisture_state=AirMoistureState(air_temp, vapour),
             air_properties=self.air_properties,
-            vapour_transfer_properties=NeutralVapourTransferProperties(
-                wind_speed_m_s=wind,
-                measurement_height_m=2.0,
-                momentum_roughness_length_m=0.1,
-                scalar_roughness_length_m=0.01,
-                air_temperature_k=air_temp,
-            ),
+            wind_speed_m_s=wind,
+            measurement_height_m=2.0,
             condensate_settling_properties=self.settling,
             elapsed_seconds_from_epoch=0.0, step_seconds=step_seconds,
             downwelling_longwave_w_m2=300.0,
@@ -94,10 +94,7 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
     def test_wind_speed_controls_transfer_and_evaporation(self):
         low = self.step(wind=1.0)
         high = self.step(wind=4.0)
-        self.assertGreater(
-            high.vapour_transfer.aerodynamic_resistance_s_m,
-            0.0,
-        )
+        self.assertGreater(high.vapour_transfer.aerodynamic_resistance_s_m, 0.0)
         self.assertLess(
             high.vapour_transfer.aerodynamic_resistance_s_m,
             low.vapour_transfer.aerodynamic_resistance_s_m,
@@ -107,12 +104,8 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
     def test_supersaturation_condenses_and_condensate_settles(self):
         result = self.step(vapour=0.2, surface_temp=290.0)
         self.assertGreater(result.condensation.condensed_kg_m2, 0.0)
-        self.assertGreater(
-            result.condensate_fate.deposited_kg_m2, 0.0
-        )
-        self.assertGreater(
-            result.surface_liquid_state_after.storage_kg_m2, 0.0
-        )
+        self.assertGreater(result.condensate_fate.deposited_kg_m2, 0.0)
+        self.assertGreater(result.surface_liquid_state_after.storage_kg_m2, 0.0)
 
     def test_water_mass_conserved_across_all_stores_and_runoff(self):
         result = self.step(vapour=0.2, surface_liquid=0.003)
@@ -132,7 +125,16 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
             result.actual_evaporation_kg_m2 * 2.45e6,
         )
 
-    def test_transfer_air_temperature_must_match_air_state(self):
+    def test_patch_roughness_must_be_below_measurement_height(self):
+        with self.assertRaises(ValueError):
+            self.step(patch_properties=SurfacePatchProperties(
+                thermal=self.surface_patch_properties.thermal,
+                liquid_water=self.surface_patch_properties.liquid_water,
+                momentum_roughness_length_m=2.1,
+                scalar_roughness_length_m=0.01,
+            ))
+
+    def test_surface_patch_state_cannot_exceed_retention_capacity(self):
         with self.assertRaises(ValueError):
             advance_unified_water_energy(
                 star=self.star, planet=self.planet, location=self.location,
@@ -140,15 +142,14 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
                 soil_state=SoilWaterState(5.0),
                 soil_properties=self.soil_properties,
                 precipitation_rate_kg_m2_s=0.0,
-                surface_state=SurfaceThermalState(290.0),
-                surface_properties=self.surface_properties,
-                surface_liquid_state=SurfaceLiquidWaterState(0.0),
-                surface_liquid_properties=SurfaceLiquidWaterProperties(0.1),
+                surface_patch_state=SurfacePatchState(
+                    thermal=SurfaceThermalState(290.0),
+                    liquid_water=SurfaceLiquidWaterState(0.2),
+                ),
+                surface_patch_properties=self.surface_patch_properties,
                 air_moisture_state=AirMoistureState(290.0, 0.002),
                 air_properties=self.air_properties,
-                vapour_transfer_properties=NeutralVapourTransferProperties(
-                    2.0, 2.0, 0.1, 0.01, 291.0
-                ),
+                wind_speed_m_s=2.0, measurement_height_m=2.0,
                 condensate_settling_properties=self.settling,
                 elapsed_seconds_from_epoch=0.0, step_seconds=10.0,
                 downwelling_longwave_w_m2=300.0,
