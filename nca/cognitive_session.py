@@ -15,7 +15,7 @@ from nca.clarification import (
 )
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.evidence_assessment import ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind, EvidencePolarity
-from nca.proposition_grounding import MeasurementOperator, ObservableProposition, evaluate_proposition
+from nca.proposition_grounding import MeasurementOperator, ObservableProposition, evaluate_cross_modal_proposition
 from nca.episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
 from nca.referential_interpretation import (
     ReferenceAttempt,
@@ -425,15 +425,18 @@ class CognitiveInteractionSession:
         if not isinstance(proposition, ObservableProposition):
             raise TypeError("proposition must be an ObservableProposition")
         observation_event = self._perception_events[observation_id]
-        polarity = evaluate_proposition(proposition, observation_event.payload.get("measurements", []))
+        cross_modal = evaluate_cross_modal_proposition(proposition, observation_event.payload.get("measurements", []))
+        polarity = cross_modal.polarity
         parents = tuple(dict.fromkeys((*additional_parent_ids, observation_event.event_id)))
         if polarity is None:
             assessment = self.evidence.assess(claim_id)
             payload = {
                 "evidence_id": evidence_id, "claim_id": claim_id, "kind": kind.value,
                 "judgment": "UNDETERMINED",
-                "reason": "NO_MATCHING_RELIABLE_MEASUREMENT",
+                "reason": cross_modal.status.value,
                 "proposition": proposition.to_dict(), "observation_id": observation_id,
+                "cross_modal_status": cross_modal.status.value,
+                "modality_judgments": [{"modality": m, "judgment": p.value if p else "UNDETERMINED"} for m, p in cross_modal.modality_judgments],
                 "origin_event_ids": list(self.ledger.evidence_origin_ids(observation_event.event_id)),
                 "assessment_status": assessment.status.value,
             }
@@ -447,7 +450,9 @@ class CognitiveInteractionSession:
             assessment = self.evidence.observe(evidence)
             payload = self._assessment_payload(evidence, assessment)
             payload.update({"judgment": polarity.value, "proposition": proposition.to_dict(),
-                            "observation_id": observation_id})
+                            "observation_id": observation_id,
+                            "cross_modal_status": cross_modal.status.value,
+                            "modality_judgments": [{"modality": m, "judgment": p.value if p else "UNDETERMINED"} for m, p in cross_modal.modality_judgments]})
         event = self.ledger.append(
             event_id=f"evidence-assessment:{evidence_id}",
             event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
