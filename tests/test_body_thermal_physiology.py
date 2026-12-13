@@ -19,7 +19,7 @@ class BodyThermalPhysiologyTests(unittest.TestCase):
     def test_internal_heat_flows_from_warmer_core_to_skin(self):
         state = BodyThermalState(310.15, 305.15)
         step = advance_body_thermal_state(
-            state, self.properties, ambient_temperature_k=295.15,
+            state, self.properties, ambient_temperature_k=305.15,
             metabolic_heat_w_m2=0.0, elapsed_seconds=10.0,
         )
         self.assertGreater(step.core_to_skin_heat_w_m2, 0.0)
