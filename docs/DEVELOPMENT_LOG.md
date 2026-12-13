@@ -1503,7 +1503,7 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 - 新增冷液滴降温与既有水膜热容量测试。
 - 新增容量溢流携带显热测试、未捕获液滴显热输出测试。
 - 新增斑块遍历顺序不影响区域能量账本测试。
-- 测试与最终归档 CI 状态待确认。
+- 首轮测试 Run #1916 发现容量上限处浮点减法产生微小超限，导致 `SurfacePatchElement` 状态校验正确拒绝；已改为 `final_storage = min(available, capacity)`，再以 `available - final_storage` 计算溢流，未降低校验要求。修复提交 `aedbb083c209f199fa8b9a8a63125d2191fcd957` 的 Run #1920 全部 CI 步骤成功：https://github.com/xinghunbuxiu/nca/actions/runs/49094400234。最终文档归档 HEAD CI 待确认。
 
 ### 科学边界
 - 液滴温度由调用者提供，不从空气温度推断；单一代表性温度，不包含液滴粒径/温度分布。
