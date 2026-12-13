@@ -91,7 +91,7 @@ class LayeredSoilStep:
     total_energy_residual_j_m2: float
 
 
-def _retention_and_conductivity(
+def soil_pressure_head_and_conductivity(
     storage_kg_m2: float, p: SoilLayerProperties
 ) -> tuple[float, float]:
     theta = storage_kg_m2 / (WATER_DENSITY_KG_M3 * p.thickness_m)
@@ -147,8 +147,8 @@ def advance_layered_soil(
         depth += p.thickness_m
     water_fluxes = []
     for i in range(n - 1):
-        hu, ku = _retention_and_conductivity(states[i].water_storage_kg_m2, properties[i])
-        hl, kl = _retention_and_conductivity(states[i + 1].water_storage_kg_m2, properties[i + 1])
+        hu, ku = soil_pressure_head_and_conductivity(states[i].water_storage_kg_m2, properties[i])
+        hl, kl = soil_pressure_head_and_conductivity(states[i + 1].water_storage_kg_m2, properties[i + 1])
         total_u, total_l = hu - centres[i], hl - centres[i + 1]
         distance = centres[i + 1] - centres[i]
         flux = -_harmonic(ku, kl) * (total_l - total_u) / distance
@@ -162,7 +162,7 @@ def advance_layered_soil(
         water_fluxes.append(mass)
 
     # Bottom free drainage is K(theta) with unit downward hydraulic gradient.
-    _, bottom_k = _retention_and_conductivity(states[-1].water_storage_kg_m2, properties[-1])
+    _, bottom_k = soil_pressure_head_and_conductivity(states[-1].water_storage_kg_m2, properties[-1])
     bottom_drainage = min(bottom_k * WATER_DENSITY_KG_M3 * elapsed_seconds,
                           states[-1].water_storage_kg_m2)
 
