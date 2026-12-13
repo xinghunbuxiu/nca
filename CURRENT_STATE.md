@@ -475,3 +475,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Latest main implementation commits: `3b28327bced33b0a315542f3fa5a968cc4eac202`, `d1d5a31c69d773c223e6dc4286b6f61f9772b77c`, `4dfa601bb148890970ddcdb8663b52e8643a8563`.
 - CI for the current HEAD must be checked before marking prototype 20 verified.
 - Next: verify this prototype, then connect its derived coefficient to the unified water-energy step without changing the physical assumptions silently.
+
+
+## Latest continuation — Prototype 21: condensate fate
+
+- Added `nca/condensate_fate.py`: Stokes low-Reynolds-number settling from a well-mixed finite air column, explicit surface liquid retention capacity, overflow runoff, and surface-water re-evaporation back into air vapour.
+- Added `tests/test_condensate_fate.py` (9 tests) and `docs/CONDENSATE_FATE_21.zh-CN.md`.
+- Water accounting covers vapour, suspended condensate, surface liquid storage and runoff; settling and evaporation are internal transfers.
+- Scientific limits: single representative droplet radius, well-mixed column, Stokes validity restricted to droplet Reynolds number <= 0.1; no droplet spectrum, turbulent resuspension, collision/coalescence, or routed runoff.
+- Surface re-evaporation is not yet coupled to latent cooling of the surface temperature. This must be integrated in a later unified energy step.
+- CI for final archival HEAD must be checked before marking this prototype verified.
+- Next: integrate prototype 20's transfer estimate and prototype 21's condensate fate into one water/energy time step with explicit latent-energy accounting.
