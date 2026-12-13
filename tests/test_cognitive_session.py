@@ -4,7 +4,7 @@ from nca.clarification import PerceivedCandidatePosition, PointingObservation
 from nca.cognitive_session import CognitiveInteractionSession
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.referential_interpretation import ReferenceAttempt
-from nca.evidence_assessment import EvidencePolarity, EvidenceStatus
+from nca.evidence_assessment import EvidenceKind, EvidencePolarity, EvidenceStatus
 from nca.symbol_grounding import GroundingExposure
 from nca.proposition_grounding import MeasurementOperator, ObservableProposition, PerceptualMeasurement
 
