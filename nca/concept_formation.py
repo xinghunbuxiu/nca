@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from math import dist
 
+from nca.proposition_grounding import PerceptualMeasurement
+
 
 @dataclass(frozen=True)
 class PerceptualObservation:
@@ -15,6 +17,7 @@ class PerceptualObservation:
     sequence: int
     features: tuple[str, ...]
     position: tuple[float, float]
+    measurements: tuple[PerceptualMeasurement, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.observation_id, str) or not self.observation_id.strip():
@@ -29,6 +32,11 @@ class PerceptualObservation:
             raise ValueError("features must not contain duplicates")
         if len(self.position) != 2:
             raise ValueError("position must contain two perceived coordinates")
+        if not isinstance(self.measurements, tuple) or any(not isinstance(item, PerceptualMeasurement) for item in self.measurements):
+            raise TypeError("measurements must be a tuple of PerceptualMeasurement")
+        keys = [(item.attribute, item.unit) for item in self.measurements]
+        if len(keys) != len(set(keys)):
+            raise ValueError("measurement attribute/unit pairs must be unique per observation")
 
 
 @dataclass(frozen=True)
