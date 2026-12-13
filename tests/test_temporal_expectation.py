@@ -13,7 +13,7 @@ class TemporalExpectationTests(unittest.TestCase):
         for tick in range(8):
             active = {"a"} if tick in (0, 3, 6) else {"b"} if tick in (1, 4, 7) else set()
             learner.observe_frame(frame(tick, active))
-        memory = TemporalExpectationMemory(minimum_support=2)
+        memory = TemporalExpectationMemory(minimum_support=2, weaken_below=0.8)
         memory.learn_from(learner)
         expectation = next(x for x in memory.expectations if x.source[1] == "a" and x.target[1] == "b" and x.lag == 1)
         return memory, expectation
