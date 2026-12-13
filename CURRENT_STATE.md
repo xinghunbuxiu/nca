@@ -787,3 +787,17 @@ Evaluate the integrated pipeline on a controlled held-out interaction corpus wit
 ## Immediate next research question
 
 Can the individual distinguish evidence that is merely repeated by the same source from genuinely independent observations, and can it compare a speaker's pointing claim with subsequent directly perceived properties/events before updating a concept? Implement source-dependence-aware evidence aggregation and adversarial tests before building the dashboard.
+
+
+## Latest cognitive prototype — 65: dependence-aware evidence assessment
+
+- Added `nca/evidence_assessment.py`: qualitative claim evidence grouped by an explicitly supplied `dependence_group`.
+- Repeated reports within one dependence group count as one evidence group; contradictory items within that group become a conflict rather than two votes.
+- Independent supporting and refuting groups remain conflicted; a qualitative supported/refuted status requires the configured number of distinct groups.
+- Preserves evidence IDs, source IDs, kinds, and polarity. Does not infer independence from distinct source strings, compute probabilities, or equate record count with confidence.
+- Added eight tests and `docs/EVIDENCE_ASSESSMENT_65.zh-CN.md`.
+- Not yet connected automatically to the episode ledger or cognitive session. The next integration must derive dependence groups from provenance rather than arbitrary per-record IDs.
+
+## Immediate next research question
+
+Connect evidence assessment to episode provenance. A pointing gesture should create a hypothesis, not settle it. Later direct perception of the referenced object's features/events should create a new evidence event; repeated retellings of the same gesture must share a dependence group. Reassess the claim without rewriting the original interpretation. Add adversarial integration tests for repeated testimony, independent observation, and contradictory observations.
