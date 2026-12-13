@@ -348,5 +348,42 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         )
 
 
+    def test_claim_id_cannot_merge_different_communicated_propositions(self):
+        receiver = CognitiveInteractionSession()
+        first = ObservableProposition(
+            "surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"
+        )
+        contradictory = ObservableProposition(
+            "surface_temperature", MeasurementOperator.LESS_THAN, 10.0, "degC"
+        )
+        for message_id, proposition in (("claim-one", first), ("claim-two", contradictory)):
+            receiver.record_received_communication(
+                message_id=message_id, sender_id=f"sender-{message_id}",
+                content_signature=message_id, origin_event_ids=(),
+                claim_proposition=proposition,
+            )
+        receiver.record_perception(
+            PerceptualObservation(
+                "local-measurement", 1, ("warm",), (0.0, 0.0),
+                (PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95),),
+            ),
+            ConceptAssignment("local-measurement", "CREATED", "local-concept", ()),
+        )
+        receiver.record_communicated_evidence(
+            communication_event_id="communication-in:claim-one",
+            claim_id="same-claim-id", evidence_id="evidence-one",
+            observation_id="local-measurement",
+        )
+        with self.assertRaisesRegex(ValueError, "different communicated proposition"):
+            receiver.record_communicated_evidence(
+                communication_event_id="communication-in:claim-two",
+                claim_id="same-claim-id", evidence_id="evidence-two",
+                observation_id="local-measurement",
+            )
+        self.assertEqual(
+            receiver.evidence.assess("same-claim-id").supporting_groups, 1
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
