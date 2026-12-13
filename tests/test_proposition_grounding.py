@@ -3,7 +3,7 @@ import unittest
 from nca.evidence_assessment import EvidencePolarity
 from nca.proposition_grounding import (
     MeasurementOperator, ObservableProposition, PerceptualMeasurement,
-    evaluate_proposition,
+    evaluate_proposition, evaluate_cross_modal_proposition, CrossModalStatus,
 )
 
 
@@ -41,6 +41,43 @@ class PropositionGroundingTests(unittest.TestCase):
         ]
         self.assertIsNone(evaluate_proposition(self.proposition(), row))
 
+    def test_cross_modal_agreement_is_not_an_independent_source_count(self):
+        rows = [
+            PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual").to_dict(),
+            PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.92, "tactile").to_dict(),
+        ]
+        result = evaluate_cross_modal_proposition(self.proposition(), rows)
+        self.assertEqual(result.status, CrossModalStatus.CONVERGENT_SUPPORT)
+        self.assertEqual(result.polarity, EvidencePolarity.SUPPORTS)
+        self.assertEqual(result.valid_channel_count, 2)
+
+    def test_cross_modal_conflict_is_not_averaged(self):
+        rows = [
+            PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual").to_dict(),
+            PerceptualMeasurement("surface_temperature", 20.0, "degC", 0.95, "tactile").to_dict(),
+        ]
+        result = evaluate_cross_modal_proposition(self.proposition(), rows)
+        self.assertEqual(result.status, CrossModalStatus.CROSS_MODAL_CONFLICT)
+        self.assertIsNone(result.polarity)
+
+    def test_low_confidence_channel_does_not_create_false_convergence(self):
+        rows = [
+            PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual").to_dict(),
+            PerceptualMeasurement("surface_temperature", 20.0, "degC", 0.2, "tactile").to_dict(),
+        ]
+        result = evaluate_cross_modal_proposition(self.proposition(), rows)
+        self.assertEqual(result.status, CrossModalStatus.SINGLE_CHANNEL)
+        self.assertEqual(result.polarity, EvidencePolarity.SUPPORTS)
+
+    def test_duplicate_measurements_within_one_modality_are_ambiguous(self):
+        rows = [
+            PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual").to_dict(),
+            PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.95, "visual").to_dict(),
+            PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "tactile").to_dict(),
+        ]
+        result = evaluate_cross_modal_proposition(self.proposition(), rows)
+        self.assertEqual(result.status, CrossModalStatus.SINGLE_CHANNEL)
+        self.assertEqual(dict(result.modality_judgments)["visual"], None)
 
 if __name__ == "__main__":
     unittest.main()
