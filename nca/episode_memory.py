@@ -6,6 +6,7 @@ and later reassessed. It does not claim that a recorded statement is true.
 from __future__ import annotations
 
 import json
+from uuid import uuid4
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping
@@ -48,7 +49,7 @@ class EpisodeEvent:
 class EpisodeLedger:
     """Versioned append-only event history with a validated provenance DAG."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
     _FORBIDDEN_KEYS = {
         "world_entity_id",
         "intended_target",
@@ -56,7 +57,12 @@ class EpisodeLedger:
         "hidden_world_state",
     }
 
-    def __init__(self) -> None:
+    def __init__(self, *, origin_namespace: str | None = None) -> None:
+        if origin_namespace is None:
+            origin_namespace = uuid4().hex
+        if not isinstance(origin_namespace, str) or not origin_namespace.strip():
+            raise ValueError("origin_namespace must be a non-empty string")
+        self.origin_namespace = origin_namespace
         self._events: list[EpisodeEvent] = []
         self._by_id: dict[str, EpisodeEvent] = {}
 
@@ -89,7 +95,7 @@ class EpisodeLedger:
         if not inherited and not external and event.event_type in (
             EpisodeEventType.PERCEPTION, EpisodeEventType.GESTURE_OBSERVATION
         ):
-            origins.add(event_id)
+            origins.add(f"{self.origin_namespace}:{event_id}")
         return tuple(sorted(origins))
 
     def children_of(self, event_id: str) -> tuple[EpisodeEvent, ...]:
@@ -161,6 +167,7 @@ class EpisodeLedger:
     def to_json(self) -> str:
         document = {
             "schema_version": self.SCHEMA_VERSION,
+            "origin_namespace": self.origin_namespace,
             "events": [
                 {
                     "event_id": event.event_id,
@@ -189,7 +196,10 @@ class EpisodeLedger:
         rows = document.get("events")
         if not isinstance(rows, list):
             raise ValueError("events must be a list")
-        ledger = cls()
+        namespace = document.get("origin_namespace")
+        if not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("origin_namespace must be a non-empty string")
+        ledger = cls(origin_namespace=namespace)
         for expected_sequence, row in enumerate(rows):
             if not isinstance(row, dict):
                 raise ValueError("each event must be an object")
