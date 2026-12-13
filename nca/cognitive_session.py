@@ -23,6 +23,8 @@ from nca.referential_interpretation import (
     ReferentialInterpreter,
 )
 from nca.sensory_signal_bridge import SensorySignalObservation
+from nca.temporal_expectation import TemporalExpectationMemory
+from nca.temporal_signal_association import TemporalSignalAssociationLearner
 from nca.symbol_grounding import (
     GroundingAssessment,
     GroundingExposure,
@@ -88,6 +90,59 @@ class CognitiveInteractionSession:
                 "proposition_measurements": [],
             },
         )
+
+    def learn_temporal_expectations(
+        self, learner: TemporalSignalAssociationLearner,
+        memory: TemporalExpectationMemory,
+    ) -> tuple[EpisodeEvent, ...]:
+        """Bind learned expectations to the sensory episodes used by the learner."""
+        if not isinstance(learner, TemporalSignalAssociationLearner):
+            raise TypeError("learner must be a TemporalSignalAssociationLearner")
+        if not isinstance(memory, TemporalExpectationMemory):
+            raise TypeError("memory must be a TemporalExpectationMemory")
+        by_tick: dict[int, str] = {}
+        for event in self.ledger.events:
+            if event.event_type is EpisodeEventType.SENSORY_SIGNAL:
+                tick = event.payload.get("source_tick")
+                if tick in learner.observed_ticks:
+                    if tick in by_tick:
+                        raise ValueError("multiple sensory ledger events share one learner tick")
+                    by_tick[tick] = event.event_id
+        memory.learn_from(learner, ledger=self.ledger, frame_event_ids=by_tick)
+        recorded: list[EpisodeEvent] = []
+        prior_by_key: dict[tuple, str] = {}
+        for event in self.ledger.events:
+            if event.event_type is EpisodeEventType.TEMPORAL_EXPECTATION:
+                payload = event.payload
+                key = (tuple(payload["source"]), tuple(payload["target"]), payload["lag"])
+                prior_by_key[key] = event.event_id
+        for item in memory.expectations:
+            key = (item.source, item.target, item.lag)
+            parents = list(item.source_event_ids)
+            prior_id = prior_by_key.get(key)
+            if prior_id:
+                parents.append(prior_id)
+            payload = {
+                "source": [item.source[0], item.source[1], list(item.source[2])],
+                "target": [item.target[0], item.target[1], list(item.target[2])],
+                "lag": item.lag, "support": item.support,
+                "successes": item.successes, "misses": item.misses,
+                "unobserved": item.unobserved, "confidence": item.confidence,
+                "status": item.status.value, "created_tick": item.created_tick,
+                "last_updated_tick": item.last_updated_tick,
+                "source_event_ids": list(item.source_event_ids),
+                "evidence_origin_event_ids": list(item.source_event_ids),
+            }
+            event = self.ledger.append(
+                event_id=f"temporal-expectation:{len([x for x in self.ledger.events if x.event_type is EpisodeEventType.TEMPORAL_EXPECTATION])}",
+                event_type=EpisodeEventType.TEMPORAL_EXPECTATION,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload=payload,
+                parent_event_ids=tuple(dict.fromkeys(parents)),
+            )
+            recorded.append(event)
+            prior_by_key[key] = event.event_id
+        return tuple(recorded)
 
     def record_perception(
         self,
