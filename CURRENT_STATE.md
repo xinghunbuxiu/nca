@@ -565,3 +565,18 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Code/test HEAD passed CI Run #1824 (260 tests). Runs #1820–#1823 failed because the new test asserted the wrong sign for cooler droplets; implementation was not changed to satisfy the bad assertion.
 - Limits: bucket infiltration only, sequential splitting, instantaneous droplet/surface thermal equilibrium; no Richards flow, wetting front, impact/splash, phase change, or droplet runoff enthalpy.
 - Next: multi-layer soil water and heat transport with layerwise mass/energy conservation.
+
+
+
+## Latest continuation — Prototype 28: layered soil water and heat transport
+
+- Added `nca/layered_soil.py`: each layer has its own thickness, porosity, residual water content, van Genuchten alpha/n, saturated hydraulic conductivity, thermal conductivity, dry volumetric heat capacity, water storage and temperature.
+- Vertical water transfer uses van Genuchten pressure head, Mualem unsaturated conductivity, harmonic interface conductivity and Darcy total-head gradients. Both downward drainage and upward capillary redistribution are possible.
+- Top infiltration and evaporation are explicit mass boundaries; bottom drainage uses an explicitly stated free-drainage (unit-gradient) boundary.
+- Vertical heat transfer uses Fourier conduction and harmonic-mean interface thermal conductivity. Wet-layer heat capacity includes liquid-water sensible heat capacity.
+- The API returns per-layer water residuals, whole-column water residual, equal-and-opposite interface heat transfers, per-layer energy changes and whole-column energy residual.
+- Added `tests/test_layered_soil.py` and `docs/LAYERED_SOIL_28.zh-CN.md`.
+- The first CI attempt failed because the repository uses standard-library unittest and the new test imported pytest. After converting the test, a second failure exposed a mistaken test expectation: internal heat transfer must sum to zero across the closed pair, not to the downward interface transfer. The assertion was corrected; the physical implementation was not changed to satisfy the mistaken expectation.
+- Final archival HEAD CI is pending.
+- Limits: explicit layer-centre finite-volume approximation, no nonlinear implicit Richards solver, no lateral flow, no groundwater boundary/capillary rise, no vapor transport, no freezing/thawing latent heat, and no thermal advection with moving water. Hydraulic parameters must come from measurements/reliable literature or explicitly labelled experiment assumptions.
+- The module is not yet wired into the existing surface-mosaic or unified atmosphere coupling. The surface film can be supplied as the top infiltration mass boundary; integration is a separate next step.
