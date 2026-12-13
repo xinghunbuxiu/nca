@@ -1,18 +1,10 @@
-"""Adversarial evaluation of dependence-aware qualitative evidence aggregation.
-
-Scenario labels are evaluator-side only. The aggregator receives evidence records
-and explicit provenance groups; it never receives the scenario's expected answer.
-"""
+"""Adversarial evaluation of event-origin-aware evidence aggregation."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from nca.evidence_assessment import (
-    ClaimEvidence,
-    EvidenceAggregator,
-    EvidenceKind,
-    EvidencePolarity,
-    EvidenceStatus,
+    ClaimEvidence, EvidenceAggregator, EvidenceKind, EvidencePolarity, EvidenceStatus,
 )
 
 
@@ -48,83 +40,62 @@ class EvidenceAdversarialReport:
 
     @property
     def repeated_relay_amplification_count(self) -> int:
-        return sum(
-            item.actual_status in (EvidenceStatus.SUPPORTED, EvidenceStatus.REFUTED)
-            for item in self.repeated_relay_cases
-        )
+        return sum(item.actual_status in (EvidenceStatus.SUPPORTED, EvidenceStatus.REFUTED)
+                   for item in self.repeated_relay_cases)
 
 
-def _evaluate(
-    scenario_id: str,
-    rows: tuple[tuple[str, str, str, EvidenceKind, EvidencePolarity], ...],
-    expected: EvidenceStatus,
-) -> EvidenceScenarioResult:
+def _evaluate(scenario_id, rows, expected):
     aggregator = EvidenceAggregator(minimum_independent_groups=2)
-    for evidence_id, source_id, group_id, kind, polarity in rows:
-        aggregator.observe(ClaimEvidence(
-            evidence_id=evidence_id,
-            claim_id=f"claim:{scenario_id}",
-            source_id=source_id,
-            dependence_group=group_id,
-            kind=kind,
-            polarity=polarity,
-        ))
+    for evidence_id, source_id, origins, kind, polarity in rows:
+        aggregator.observe(ClaimEvidence(evidence_id, f"claim:{scenario_id}", source_id,
+                                         origins, kind, polarity))
     assessment = aggregator.assess(f"claim:{scenario_id}")
-    return EvidenceScenarioResult(
-        scenario_id=scenario_id,
-        expected_status=expected,
-        actual_status=assessment.status,
-        evidence_count=len(rows),
-        dependence_group_count=len({row[2] for row in rows}),
-        correct=assessment.status == expected,
-    )
+    groups = {origin for row in rows for origin in row[2]}
+    return EvidenceScenarioResult(scenario_id, expected, assessment.status, len(rows),
+                                  len(groups), assessment.status == expected)
 
 
-def _relay_rows(count: int, *, preserve_origin_group: bool) -> tuple[
-    tuple[str, str, str, EvidenceKind, EvidencePolarity], ...
-]:
-    return tuple(
-        (
-            f"relay-{count}-{index}",
-            f"relay-source-{index}",
-            "same-original-gesture" if preserve_origin_group else f"incorrect-new-group-{index}",
-            EvidenceKind.COMMUNICATION,
-            EvidencePolarity.SUPPORTS,
-        )
-        for index in range(count)
-    )
+def _relay_rows(count, *, same_origin=True):
+    return tuple((f"relay-{count}-{i}", f"relay-source-{i}",
+                  ("original-gesture",) if same_origin else (f"fake-origin-{i}",),
+                  EvidenceKind.COMMUNICATION, EvidencePolarity.SUPPORTS)
+                 for i in range(count))
 
 
-def run_evidence_adversarial_evaluation() -> EvidenceAdversarialReport:
-    """Run fixed adversarial cases; expected labels are not passed to the aggregator."""
-    direct = EvidenceKind.DIRECT_PERCEPTION
-    gesture = EvidenceKind.GESTURE
-    support = EvidencePolarity.SUPPORTS
-    refute = EvidencePolarity.REFUTES
-
+def run_evidence_adversarial_evaluation():
+    direct, gesture = EvidenceKind.DIRECT_PERCEPTION, EvidenceKind.GESTURE
+    support, refute = EvidencePolarity.SUPPORTS, EvidencePolarity.REFUTES
     scenarios = (
-        _evaluate("relay-1", _relay_rows(1, preserve_origin_group=True), EvidenceStatus.INSUFFICIENT),
-        _evaluate("relay-10", _relay_rows(10, preserve_origin_group=True), EvidenceStatus.INSUFFICIENT),
-        _evaluate("relay-100", _relay_rows(100, preserve_origin_group=True), EvidenceStatus.INSUFFICIENT),
-        _evaluate("provenance-split-error", _relay_rows(10, preserve_origin_group=False), EvidenceStatus.SUPPORTED),
+        _evaluate("relay-1", _relay_rows(1), EvidenceStatus.INSUFFICIENT),
+        _evaluate("relay-10", _relay_rows(10), EvidenceStatus.INSUFFICIENT),
+        _evaluate("relay-100", _relay_rows(100), EvidenceStatus.INSUFFICIENT),
+        _evaluate("formerly-split-provenance", _relay_rows(10, same_origin=True), EvidenceStatus.INSUFFICIENT),
         _evaluate("gesture-refuted-by-direct", (
-            ("gesture", "person-A", "gesture-origin", gesture, support),
-            ("direct-refutation", "self", "later-direct-1", direct, refute),
+            ("gesture", "person-A", ("gesture-event",), gesture, support),
+            ("direct-refutation", "self", ("later-perception",), direct, refute),
         ), EvidenceStatus.CONFLICTED),
         _evaluate("independent-direct-support", (
-            ("direct-1", "self-observer-1", "observation-1", direct, support),
-            ("direct-2", "self-observer-2", "observation-2", direct, support),
+            ("direct-1", "self-1", ("observation-1",), direct, support),
+            ("direct-2", "self-2", ("observation-2",), direct, support),
         ), EvidenceStatus.SUPPORTED),
         _evaluate("independent-direct-refutation", (
-            ("direct-1", "self-observer-1", "observation-1", direct, refute),
-            ("direct-2", "self-observer-2", "observation-2", direct, refute),
+            ("direct-1", "self-1", ("observation-1",), direct, refute),
+            ("direct-2", "self-2", ("observation-2",), direct, refute),
         ), EvidenceStatus.REFUTED),
         _evaluate("conflicting-direct-observations", (
-            ("direct-1", "self-observer-1", "observation-1", direct, support),
-            ("direct-2", "self-observer-2", "observation-2", direct, refute),
+            ("direct-1", "self-1", ("observation-1",), direct, support),
+            ("direct-2", "self-2", ("observation-2",), direct, refute),
         ), EvidenceStatus.CONFLICTED),
         _evaluate("single-direct-observation", (
-            ("direct-1", "self-observer-1", "observation-1", direct, support),
+            ("direct-1", "self-1", ("observation-1",), direct, support),
+        ), EvidenceStatus.INSUFFICIENT),
+        _evaluate("overlapping-origin-sets", (
+            ("e1", "relay-A", ("origin-A", "origin-B"), EvidenceKind.COMMUNICATION, support),
+            ("e2", "relay-B", ("origin-B", "origin-C"), EvidenceKind.COMMUNICATION, support),
+        ), EvidenceStatus.INSUFFICIENT),
+        _evaluate("unknown-provenance", (
+            ("e1", "relay-A", (), EvidenceKind.COMMUNICATION, support),
+            ("e2", "relay-B", (), EvidenceKind.COMMUNICATION, support),
         ), EvidenceStatus.INSUFFICIENT),
     )
     return EvidenceAdversarialReport(scenarios)
