@@ -773,3 +773,17 @@ The repository now has a testable, auditable pipeline for provisional concept ha
 ## Immediate next research question
 
 Evaluate the integrated pipeline on a controlled held-out interaction corpus with positive, ambiguous, occluded, misleading-pointing, and absent-target cases. Measure resolution accuracy, false-resolution rate, abstention, clarification utility, and provenance completeness separately. Do not start the dashboard until the evaluation demonstrates that the model's state and event data are stable enough to expose.
+
+
+## Latest cognitive prototype — 64: held-out evaluation and misleading-evidence failure case
+
+- Added `nca/cognitive_evaluation.py`: a deterministic six-case held-out harness. Expected targets are consulted only after the model emits its output; no target labels are passed to perception, grounding, reference, or gesture interpretation.
+- Cases: correct held-out reference, conflicting symbol meaning, occluded scene, target absent from current perception, honest pointing, and misleading pointing.
+- Reports initial reference resolution accuracy, false-resolution rate, abstention rate, and clarification accuracy as separate metrics.
+- The fixed corpus demonstrates conservative initial reference handling (one resolved case, three abstentions) and an important failure: misleading pointing is still accepted as a clarified result. Clarification accuracy is 1/2 on the two illustrative pointing cases.
+- Added four tests and `docs/COGNITIVE_EVALUATION_64.zh-CN.md`.
+- This is a small deterministic mechanism test, not a statistically meaningful benchmark or real image/audio evaluation. Next: add independent evidence checks and randomized held-out scenes; do not treat a pointing gesture as truth.
+
+## Immediate next research question
+
+Can the individual distinguish evidence that is merely repeated by the same source from genuinely independent observations, and can it compare a speaker's pointing claim with subsequent directly perceived properties/events before updating a concept? Implement source-dependence-aware evidence aggregation and adversarial tests before building the dashboard.
