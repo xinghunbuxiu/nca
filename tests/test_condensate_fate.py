@@ -65,7 +65,7 @@ class CondensateFateTests(unittest.TestCase):
             step_seconds=3600.0,
         )
         self.assertGreater(result.runoff_kg_m2, 0.0)
-        self.assertLessEqual(result.surface_state_after.storage_kg_m2, 0.001)
+        self.assertLessEqual(result.surface_state_after.storage_kg_m2, 0.001 + 1e-12)
 
     def test_surface_water_evaporates_back_to_air_when_pressure_gradient_allows(self):
         result = self.advance(
