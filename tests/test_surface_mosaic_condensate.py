@@ -108,6 +108,60 @@ class SurfaceMosaicCondensateTests(unittest.TestCase):
         self.assertEqual(result.settled_kg_m2, 0.0)
         self.assertEqual(result.patch_deposits[0].retained_kg_m2, 0.0)
 
+    def test_cold_droplets_exchange_heat_with_substrate_and_existing_film(self):
+        patches = (self.patch("wet", 1.0, 0.1, storage=0.01),)
+        result = distribute_condensate_to_patches(
+            air_state=AirMoistureState(290.0, 0.01, 0.02), patches=patches,
+            capture_properties=(PatchCondensateCapture("wet", 1.0),),
+            settling_properties=self.settling, step_seconds=60.0,
+            droplet_temperature_k=280.0,
+        )
+        deposit = result.patch_deposits[0]
+        self.assertLess(deposit.patch_after.state.thermal.temperature_k, 290.0)
+        self.assertLess(result.area_weighted_droplet_sensible_heat_j_m2, 0.0)
+        self.assertAlmostEqual(deposit.energy_balance_residual_j_m2, 0.0, places=8)
+        self.assertAlmostEqual(result.energy_balance_residual_j_m2, 0.0, places=8)
+
+    def test_capacity_overflow_exports_liquid_sensible_energy(self):
+        patches = (self.patch("limited", 1.0, 0.000001, storage=0.0),)
+        result = distribute_condensate_to_patches(
+            air_state=AirMoistureState(290.0, 0.01, 0.2), patches=patches,
+            capture_properties=(PatchCondensateCapture("limited", 1.0),),
+            settling_properties=self.settling, step_seconds=3600.0,
+            droplet_temperature_k=300.0,
+        )
+        deposit = result.patch_deposits[0]
+        self.assertGreater(deposit.overflow_runoff_kg_m2, 0.0)
+        self.assertGreater(deposit.runoff_sensible_energy_j_m2, 0.0)
+        self.assertAlmostEqual(deposit.energy_balance_residual_j_m2, 0.0, places=7)
+        self.assertAlmostEqual(result.energy_balance_residual_j_m2, 0.0, places=7)
+
+    def test_uncaptured_droplets_leave_with_incident_sensible_energy(self):
+        patches = (self.patch("reject", 1.0, 0.1),)
+        result = distribute_condensate_to_patches(
+            air_state=AirMoistureState(290.0, 0.01, 0.02), patches=patches,
+            capture_properties=(PatchCondensateCapture("reject", 0.0),),
+            settling_properties=self.settling, step_seconds=60.0,
+            droplet_temperature_k=280.0,
+        )
+        deposit = result.patch_deposits[0]
+        self.assertEqual(deposit.retained_kg_m2, 0.0)
+        self.assertAlmostEqual(deposit.runoff_sensible_energy_j_m2,
+                               deposit.total_runoff_kg_m2 * 4186.0 * 280.0)
+        self.assertAlmostEqual(result.energy_balance_residual_j_m2, 0.0, places=8)
+
+    def test_energy_ledger_is_independent_of_patch_iteration_order(self):
+        a, b = self.patch("a", 0.3, 0.01, storage=0.002), self.patch("b", 0.7, 0.03)
+        captures = (PatchCondensateCapture("a", 0.4), PatchCondensateCapture("b", 0.9))
+        kwargs = dict(air_state=AirMoistureState(290.0, 0.01, 0.05),
+                      capture_properties=captures, settling_properties=self.settling,
+                      step_seconds=300.0, droplet_temperature_k=285.0)
+        first = distribute_condensate_to_patches(patches=(a, b), **kwargs)
+        second = distribute_condensate_to_patches(patches=(b, a), **kwargs)
+        self.assertAlmostEqual(first.energy_balance_residual_j_m2, second.energy_balance_residual_j_m2, places=12)
+        self.assertAlmostEqual(first.area_weighted_surface_storage_energy_change_j_m2,
+                               second.area_weighted_surface_storage_energy_change_j_m2, places=10)
+
     def test_area_fraction_and_capture_mapping_are_validated(self):
         patches = (
             self.patch("a", 0.4, 0.1),
