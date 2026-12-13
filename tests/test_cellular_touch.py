@@ -15,7 +15,7 @@ class CellularTouchIntegrationTests(unittest.TestCase):
         touch = step.perceptions[0]
         self.assertTrue(touch.contact)
         self.assertGreater(touch.mechanical_strain, 0.0)
-        self.assertEqual(touch.body_surface_location, (-1.0, 0.0))
+        self.assertEqual(touch.body_surface_location, (1.0, 0.0))
 
     def test_different_contact_locations_activate_different_receptors(self):
         world = EmbodiedWorld((
