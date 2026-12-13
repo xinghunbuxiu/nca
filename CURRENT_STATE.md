@@ -436,3 +436,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Code commits: `c0c4fe53655a77f3b6c4f7cef1b334f7347d5095`, `66ff3f5228ab63cd36f62eb444c8a56ee4b5d2d3`; test fixture correction: `cc354b1ef020798a90fbc321ea9d220e822b47d8`.
 - Latest documentation and handoff commits are being recorded; full CI for final HEAD is pending.
 - Next: implement temperature-dependent saturation vapour pressure, vapour partial pressure/relative humidity, and a mass-conserving condensation boundary before clouds or precipitation.
+
+
+## 2026-12-13 — 水汽热力学与凝结质量边界原型 18
+
+- 新增 `nca/vapour_thermodynamics.py`：Buck 液态水饱和水汽压（限 0–50 °C）、由水汽质量/空气柱厚度计算水汽分压与相对湿度。
+- 新增 `AirMoistureState`：显式区分水汽质量与液态凝结水质量；世界模拟状态不暴露给个体认知。
+- 过饱和时联立求解凝结质量与潜热升温后的最终温度，最终水汽质量按最终温度饱和容量确定；凝结质量转入液态储量。
+- 返回水质量收支残差与潜热—空气显热能量残差；不生成云、降水或冰相。
+- 新增 8 项测试，覆盖饱和压参考点、未饱和/恰饱和/过饱和、质量守恒、潜热温升、温度反馈和非法输入。
+- 首轮 CI 暴露测试夹具错误：10 m 空气柱中 0.03 kg/m² 水汽仅约 17% 相对湿度，并非过饱和。将夹具改为 0.18 kg/m²；同时修正求解器边界，使其仅在实际平衡温度超出 Buck 适用范围时拒绝，而不是按“全部水汽都凝结”的极端上界过早拒绝。
+- 首轮失败 Runs #1752/#1753 保留；修正后最终归档 CI 仍待完成，不能提前标记通过。
+- 当前为独立热湿平衡函数，尚未接入土壤—地表—空气每步调度。下一步需统一蒸发、凝结和潜热状态，避免同一水/能量在模块间重复记账。
