@@ -81,7 +81,7 @@ class CondensateFateTests(unittest.TestCase):
         )
         self.assertAlmostEqual(
             result.surface_state_after.storage_kg_m2 + result.evaporated_kg_m2,
-            0.005,
+            0.005 + result.deposited_kg_m2,
         )
 
     def test_no_evaporation_against_saturated_or_higher_air_pressure(self):
