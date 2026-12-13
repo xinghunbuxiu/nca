@@ -22,6 +22,7 @@ from nca.referential_interpretation import (
     ReferenceResolution,
     ReferentialInterpreter,
 )
+from nca.sensory_signal_bridge import SensorySignalObservation
 from nca.symbol_grounding import (
     GroundingAssessment,
     GroundingExposure,
@@ -60,6 +61,33 @@ class CognitiveInteractionSession:
         self._resolutions: dict[str, ReferenceResolution] = {}
         self._request_events: dict[str, str] = {}
         self._reassessment_counts: dict[str, int] = {}
+
+    def record_sensory_signals(
+        self, *, frame_id: str, signals: tuple[SensorySignalObservation, ...]
+    ) -> EpisodeEvent:
+        """Append raw transduced body signals without inventing semantic measurements."""
+        self._validate_identifier(frame_id, "frame_id")
+        if not isinstance(signals, tuple) or not signals:
+            raise ValueError("signals must be a non-empty tuple")
+        if any(not isinstance(item, SensorySignalObservation) for item in signals):
+            raise TypeError("signals must contain SensorySignalObservation values")
+        ticks = {item.source_tick for item in signals}
+        if len(ticks) != 1:
+            raise ValueError("one sensory event must contain exactly one source tick")
+        if len({(item.modality, item.channel, item.location) for item in signals}) != len(signals):
+            raise ValueError("sensory signal locations/channels must be unique within a frame")
+        return self.ledger.append(
+            event_id=f"sensory:{frame_id}",
+            event_type=EpisodeEventType.SENSORY_SIGNAL,
+            source=EvidenceSource.SELF_PERCEPTION,
+            payload={
+                "frame_id": frame_id,
+                "source_tick": next(iter(ticks)),
+                "signals": [item.to_dict() for item in signals],
+                "semantic_interpretation": None,
+                "proposition_measurements": [],
+            },
+        )
 
     def record_perception(
         self,
