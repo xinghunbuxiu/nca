@@ -1,0 +1,203 @@
+"""Cue-dependent episodic accessibility without destructive forgetting.
+
+The ledger remains the durable history. This module models only how readily
+stored episodes can be retrieved under a current cue.
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import asdict, dataclass
+from typing import Iterable
+
+from nca.episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
+
+
+@dataclass(frozen=True)
+class MemoryTrace:
+    event_id: str
+    cue_signature: tuple[str, ...]
+    encoding_tick: int
+    encoding_strength: float
+    retrieval_count: int = 0
+    last_retrieval_tick: int | None = None
+
+
+@dataclass(frozen=True)
+class MemoryCandidate:
+    event_id: str
+    accessibility: float
+    cue_similarity: float
+    retrieval_score: float
+
+
+class MemoryAccessibility:
+    """A reversible retrieval layer over an append-only episode ledger."""
+
+    SCHEMA_VERSION = 1
+
+    def __init__(
+        self, ledger: EpisodeLedger, *, decay_rate: float = 0.02,
+        rehearsal_gain: float = 0.15,
+    ) -> None:
+        if not isinstance(ledger, EpisodeLedger):
+            raise TypeError("ledger must be an EpisodeLedger")
+        if not math.isfinite(decay_rate) or decay_rate < 0:
+            raise ValueError("decay_rate must be finite and non-negative")
+        if not math.isfinite(rehearsal_gain) or rehearsal_gain < 0:
+            raise ValueError("rehearsal_gain must be finite and non-negative")
+        self.ledger = ledger
+        self.decay_rate = float(decay_rate)
+        self.rehearsal_gain = float(rehearsal_gain)
+        self._traces: dict[str, MemoryTrace] = {}
+
+    @property
+    def traces(self) -> tuple[MemoryTrace, ...]:
+        return tuple(self._traces.values())
+
+    @staticmethod
+    def _tick(value: int, name: str) -> None:
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+
+    @staticmethod
+    def _cues(values: Iterable[str]) -> tuple[str, ...]:
+        if isinstance(values, (str, bytes)):
+            raise TypeError("cue_signature must be an iterable of distinct strings, not a string")
+        cues = tuple(values)
+        if not cues or any(not isinstance(x, str) or not x.strip() for x in cues):
+            raise ValueError("cue_signature must contain non-empty strings")
+        if len(cues) != len(set(cues)):
+            raise ValueError("cue_signature values must be unique")
+        return cues
+
+    def encode(
+        self, event_id: str, *, cue_signature: Iterable[str], tick: int,
+        encoding_strength: float,
+    ) -> MemoryTrace:
+        self._tick(tick, "tick")
+        cues = self._cues(cue_signature)
+        if event_id not in {event.event_id for event in self.ledger.events}:
+            raise KeyError(f"unknown episode event: {event_id}")
+        if event_id in self._traces:
+            raise ValueError(f"episode already has a memory trace: {event_id}")
+        if not math.isfinite(encoding_strength) or not 0 <= encoding_strength <= 1:
+            raise ValueError("encoding_strength must be between 0 and 1")
+        trace = MemoryTrace(event_id, cues, tick, float(encoding_strength))
+        self._traces[event_id] = trace
+        return trace
+
+    def accessibility(self, event_id: str, *, tick: int) -> float:
+        self._tick(tick, "tick")
+        trace = self._traces[event_id]
+        if tick < trace.encoding_tick:
+            raise ValueError("tick cannot precede memory encoding")
+        age = tick - trace.encoding_tick
+        decay = math.exp(-self.decay_rate * age)
+        rehearsal = 1.0 - math.exp(-self.rehearsal_gain * trace.retrieval_count)
+        return min(1.0, trace.encoding_strength * decay + rehearsal * (1.0 - trace.encoding_strength * decay))
+
+    def retrieve(
+        self, cue_signature: Iterable[str], *, tick: int, cue_strength: float = 1.0,
+        limit: int = 5, minimum_score: float = 0.0,
+    ) -> tuple[MemoryCandidate, ...]:
+        self._tick(tick, "tick")
+        cues = set(self._cues(cue_signature))
+        if not math.isfinite(cue_strength) or not 0 <= cue_strength <= 1:
+            raise ValueError("cue_strength must be between 0 and 1")
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if not math.isfinite(minimum_score) or not 0 <= minimum_score <= 1:
+            raise ValueError("minimum_score must be between 0 and 1")
+        candidates = []
+        for trace in self._traces.values():
+            if tick < trace.encoding_tick:
+                raise ValueError("tick cannot precede an encoded memory")
+            similarity = len(cues.intersection(trace.cue_signature)) / len(cues.union(trace.cue_signature))
+            if similarity == 0:
+                continue
+            access = self.accessibility(trace.event_id, tick=tick)
+            score = similarity * (access + cue_strength * (1.0 - access))
+            if score >= minimum_score:
+                candidates.append(MemoryCandidate(trace.event_id, access, similarity, score))
+        candidates.sort(key=lambda item: (-item.retrieval_score, -item.accessibility, item.event_id))
+        return tuple(candidates[:limit])
+
+    def recall(self, event_id: str, *, tick: int, cue_signature: Iterable[str],
+               cue_strength: float = 1.0) -> MemoryTrace:
+        self._tick(tick, "tick")
+        cues = self._cues(cue_signature)
+        trace = self._traces[event_id]
+        if tick < trace.encoding_tick or (trace.last_retrieval_tick is not None and tick < trace.last_retrieval_tick):
+            raise ValueError("retrieval ticks must not precede encoding or prior retrieval")
+        overlap = set(cues).intersection(trace.cue_signature)
+        if not overlap:
+            raise ValueError("retrieval cue does not match this memory")
+        if not math.isfinite(cue_strength) or not 0 <= cue_strength <= 1:
+            raise ValueError("cue_strength must be between 0 and 1")
+        before = self.accessibility(event_id, tick=tick)
+        event = self.ledger.append(
+            event_id=f"memory-retrieval:{event_id}:{trace.retrieval_count + 1}",
+            event_type=EpisodeEventType.MEMORY_RETRIEVAL,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "retrieved_event_id": event_id,
+                "cue_signature": list(cues),
+                "cue_strength": float(cue_strength),
+                "accessibility_before_retrieval": before,
+                "retrieval_count": trace.retrieval_count + 1,
+            },
+            parent_event_ids=(event_id,),
+        )
+        updated = MemoryTrace(
+            trace.event_id, trace.cue_signature, trace.encoding_tick,
+            trace.encoding_strength, trace.retrieval_count + 1, tick,
+        )
+        self._traces[event_id] = updated
+        return updated
+
+    def to_json(self) -> str:
+        document = {
+            "schema_version": self.SCHEMA_VERSION,
+            "decay_rate": self.decay_rate,
+            "rehearsal_gain": self.rehearsal_gain,
+            "traces": [asdict(item) for item in self._traces.values()],
+        }
+        return json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+    @classmethod
+    def from_json(cls, content: str, ledger: EpisodeLedger) -> "MemoryAccessibility":
+        try:
+            data = json.loads(content)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("invalid memory accessibility JSON") from exc
+        if not isinstance(data, dict) or data.get("schema_version") != cls.SCHEMA_VERSION:
+            raise ValueError("unsupported memory accessibility schema")
+        memory = cls(ledger, decay_rate=data.get("decay_rate"), rehearsal_gain=data.get("rehearsal_gain"))
+        rows = data.get("traces")
+        if not isinstance(rows, list):
+            raise ValueError("traces must be a list")
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("each memory trace must be an object")
+            trace = MemoryTrace(
+                row.get("event_id"), cls._cues(row.get("cue_signature", ())),
+                row.get("encoding_tick"), row.get("encoding_strength"),
+                row.get("retrieval_count", 0), row.get("last_retrieval_tick"),
+            )
+            cls._tick(trace.encoding_tick, "encoding_tick")
+            if trace.last_retrieval_tick is not None:
+                cls._tick(trace.last_retrieval_tick, "last_retrieval_tick")
+                if trace.last_retrieval_tick < trace.encoding_tick:
+                    raise ValueError("last retrieval cannot precede encoding")
+            if (trace.event_id not in {event.event_id for event in ledger.events}
+                    or trace.event_id in memory._traces
+                    or not isinstance(trace.retrieval_count, int)
+                    or isinstance(trace.retrieval_count, bool) or trace.retrieval_count < 0
+                    or not isinstance(trace.encoding_strength, (int, float))
+                    or isinstance(trace.encoding_strength, bool)
+                    or not math.isfinite(trace.encoding_strength)
+                    or not 0 <= trace.encoding_strength <= 1):
+                raise ValueError("invalid or duplicate memory trace")
+            memory._traces[trace.event_id] = trace
+        return memory
