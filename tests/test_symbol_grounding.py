@@ -1,5 +1,6 @@
 import unittest
 
+from nca.concept_formation import ConceptLearner, PerceptualObservation
 from nca.symbol_grounding import GroundingExposure, SymbolGroundingLearner
 
 
@@ -71,6 +72,28 @@ class SymbolGroundingTests(unittest.TestCase):
                 GroundingExposure(f"e{index}", "signal-A", ("concept-1",), "same-scene")
             )
         self.assertEqual(result.status, "INSUFFICIENT")
+
+    def test_grounding_uses_concepts_formed_from_the_individuals_perceptions(self):
+        perception = ConceptLearner()
+        symbol = SymbolGroundingLearner()
+        observations = (
+            PerceptualObservation("p1", 1, ("round", "red"), (0.0, 0.0)),
+            PerceptualObservation("p2", 2, ("round", "red"), (0.1, 0.0)),
+            PerceptualObservation("p3", 3, ("round", "red"), (0.2, 0.0)),
+        )
+        concept_ids = []
+        for observation in observations:
+            assignment = perception.observe(observation)
+            concept_ids.append(assignment.concept_id)
+        self.assertEqual(len(set(concept_ids)), 1)
+        for index, context in enumerate(("home", "garden", "market")):
+            result = symbol.observe(
+                GroundingExposure(
+                    f"word-{index}", "heard-signal", (concept_ids[index],), context
+                )
+            )
+        self.assertEqual(result.status, "GROUNDED")
+        self.assertEqual(result.concept_id, concept_ids[0])
 
     def test_duplicate_exposure_and_invalid_inputs_are_rejected(self):
         learner = SymbolGroundingLearner()
