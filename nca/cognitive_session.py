@@ -276,14 +276,115 @@ class CognitiveInteractionSession:
             "conflicting_groups": assessment.conflicting_groups,
         }
 
+    @staticmethod
+    def _validate_identifier(value: str, field_name: str) -> None:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field_name} must be a non-empty string")
+
+    def prepare_communication(
+        self, *, message_id: str, content_signature: str,
+        source_event_ids: tuple[str, ...],
+    ) -> EpisodeEvent:
+        """Create an outgoing message from events actually present in this individual's ledger.
+
+        The receiver gets only the flattened origin tokens and the observable
+        message signature; sender-private intent is never included.
+        """
+        self._validate_identifier(message_id, "message_id")
+        self._validate_identifier(content_signature, "content_signature")
+        if not isinstance(source_event_ids, tuple) or not source_event_ids:
+            raise ValueError("source_event_ids must be a non-empty tuple")
+        if len(source_event_ids) != len(set(source_event_ids)):
+            raise ValueError("source_event_ids must be unique")
+        origins: set[str] = set()
+        for event_id in source_event_ids:
+            if not isinstance(event_id, str) or event_id not in {
+                event.event_id for event in self.ledger.events
+            }:
+                raise KeyError(f"unknown local source event: {event_id}")
+            origins.update(self.ledger.evidence_origin_ids(event_id))
+        return self.ledger.append(
+            event_id=f"communication-out:{message_id}",
+            event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.SYSTEM_ACTION,
+            payload={
+                "message_id": message_id,
+                "content_signature": content_signature,
+                "external_evidence_origin_event_ids": sorted(origins),
+            },
+            parent_event_ids=source_event_ids,
+        )
+
+    def record_received_communication(
+        self, *, message_id: str, sender_id: str, content_signature: str,
+        origin_event_ids: tuple[str, ...],
+    ) -> EpisodeEvent:
+        """Record a received message and its transported source lineage.
+
+        Origin tokens are claims carried by the transport envelope, not proof
+        that the sender is honest or that the message content is true.
+        """
+        for value, name in (
+            (message_id, "message_id"),
+            (sender_id, "sender_id"),
+            (content_signature, "content_signature"),
+        ):
+            self._validate_identifier(value, name)
+        if not isinstance(origin_event_ids, tuple):
+            raise TypeError("origin_event_ids must be a tuple")
+        if any(not isinstance(item, str) or not item.strip() for item in origin_event_ids):
+            raise ValueError("origin_event_ids must contain non-empty strings")
+        if len(origin_event_ids) != len(set(origin_event_ids)):
+            raise ValueError("origin_event_ids must be unique")
+        return self.ledger.append(
+            event_id=f"communication-in:{message_id}",
+            event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.RECEIVED_COMMUNICATION,
+            payload={
+                "message_id": message_id,
+                "sender_id": sender_id,
+                "content_signature": content_signature,
+                "external_evidence_origin_event_ids": list(origin_event_ids),
+            },
+        )
+
+    def record_communicated_evidence(
+        self, *, communication_event_id: str, claim_id: str,
+        evidence_id: str, polarity: EvidencePolarity,
+    ) -> tuple[ClaimAssessment, EpisodeEvent]:
+        """Record a claim received through communication without upgrading its certainty."""
+        self._validate_identifier(claim_id, "claim_id")
+        self._validate_identifier(evidence_id, "evidence_id")
+        communication = self.ledger.get(communication_event_id)
+        if communication.event_type != EpisodeEventType.COMMUNICATION:
+            raise ValueError("communication_event_id must identify a communication event")
+        evidence = ClaimEvidence(
+            evidence_id=evidence_id,
+            claim_id=claim_id,
+            source_id=f"communication:{communication_event_id}",
+            origin_event_ids=self.ledger.evidence_origin_ids(communication_event_id),
+            kind=EvidenceKind.COMMUNICATION,
+            polarity=polarity,
+        )
+        assessment = self.evidence.observe(evidence)
+        event = self.ledger.append(
+            event_id=f"evidence-assessment:{evidence_id}",
+            event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload=self._assessment_payload(evidence, assessment),
+            parent_event_ids=(communication_event_id,),
+        )
+        self._evidence_events[evidence_id] = event.event_id
+        return assessment, event
+
     def record_direct_evidence(
         self, *, attempt_id: str, concept_id: str, observation_id: str,
         evidence_id: str, polarity: EvidencePolarity,
     ) -> tuple[ClaimAssessment, EpisodeEvent]:
         """Compare later self-perception with a provisional reference claim.
 
-        The caller supplies the observed relation and dependence group. This
-        method does not infer truth or statistical independence.
+        The caller supplies the observed relation. Source lineage is derived
+        from the recorded perception event; this method does not infer truth.
         """
         if attempt_id not in self._attempt_events:
             raise KeyError(attempt_id)
