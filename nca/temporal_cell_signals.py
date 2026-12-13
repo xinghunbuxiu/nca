@@ -56,7 +56,10 @@ class TemporalCellSignalNetwork:
             self._neighbors.setdefault(right, []).append((left, factor))
         self._pending: dict[int, list[TemporalSignal]] = {}
         self._tick = 0
-        self._history: dict[str, list[float]] = {}
+        known_cells = set(self._neighbors)
+        self._history: dict[str, list[float]] = {
+            cell_id: [] for cell_id in known_cells
+        }
 
     @property
     def tick(self) -> int:
@@ -77,6 +80,7 @@ class TemporalCellSignalNetwork:
             amplitude = float(raw_amplitude)
             if not isfinite(amplitude) or not 0.0 <= amplitude <= 1.0:
                 raise ValueError("stimulus amplitude must be finite and in [0, 1]")
+            self._history.setdefault(cell_id, [])
             if amplitude > 0.0:
                 current.append(TemporalSignal(cell_id, cell_id, amplitude, (cell_id,)))
 
@@ -104,9 +108,9 @@ class TemporalCellSignalNetwork:
                     )
                 )
 
-        active_cells = set(self._history)
-        active_cells.update(by_cell)
-        for cell_id in active_cells:
+        for cell_id in by_cell:
+            self._history.setdefault(cell_id, [])
+        for cell_id in self._history:
             self._history[cell_id].append(min(1.0, sum(by_cell.get(cell_id, ()))))
         self._tick = next_tick
         return TemporalSignalFrame(self._tick - 1, activities, tuple(current))
