@@ -54,7 +54,8 @@ class TemporalExpectationMemory:
         ticks = learner.observed_ticks
         if not ticks:
             return self.expectations
-        event_ids = tuple(self._event_ids[t] for t in ticks if t in self._event_ids)
+        if self._last_tick is None:
+            self._last_tick = ticks[-1]
         for association in learner.associations():
             if association.relation not in (TemporalRelation.SIMULTANEOUS_ASSOCIATION,
                                              TemporalRelation.PRECEDES_ASSOCIATION):
@@ -96,21 +97,32 @@ class TemporalExpectationMemory:
                 raise ValueError("duplicate signal key in frame")
             frame[key] = item.activation >= 0.1
 
-        for key, _trigger_event_id in self._pending.pop(tick, []):
-            expectation = self._expectations[key]
-            if expectation.target not in frame:
-                updated = self._revise(expectation, tick, unobserved=1)
-            elif frame[expectation.target]:
-                updated = self._revise(expectation, tick, success=1)
-            else:
-                updated = self._revise(expectation, tick, miss=1)
-            self._expectations[key] = updated
+        due_ticks = sorted(due for due in self._pending if due <= tick)
+        for due_tick in due_ticks:
+            for key, _trigger_event_id in self._pending.pop(due_tick):
+                expectation = self._expectations[key]
+                if due_tick < tick or expectation.target not in frame:
+                    updated = self._revise(expectation, tick, unobserved=1)
+                elif frame[expectation.target]:
+                    updated = self._revise(expectation, tick, success=1)
+                else:
+                    updated = self._revise(expectation, tick, miss=1)
+                self._expectations[key] = updated
 
         self._seen_event_ids.add(event_id)
         self._last_tick = tick
-        for key, expectation in self._expectations.items():
+        for key, expectation in tuple(self._expectations.items()):
             if frame.get(expectation.source) is True:
-                self._pending.setdefault(tick + expectation.lag, []).append((key, event_id))
+                if expectation.lag == 0:
+                    if expectation.target not in frame:
+                        updated = self._revise(expectation, tick, unobserved=1)
+                    elif frame[expectation.target]:
+                        updated = self._revise(expectation, tick, success=1)
+                    else:
+                        updated = self._revise(expectation, tick, miss=1)
+                    self._expectations[key] = updated
+                else:
+                    self._pending.setdefault(tick + expectation.lag, []).append((key, event_id))
         return self.expectations
 
     def _revise(self, item: TemporalExpectation, tick: int, *, success: int = 0,
