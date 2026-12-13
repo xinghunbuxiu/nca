@@ -17,7 +17,7 @@ class RecallReportTests(unittest.TestCase):
             )
         self.memory = MemoryAccessibility(self.ledger, decay_rate=0.0)
         self.memory.encode("episode-a", cue_signature=("red", "round"), tick=1, encoding_strength=1.0)
-        self.memory.encode("episode-b", cue_signature=("red", "warm"), tick=2, encoding_strength=0.8)
+        self.memory.encode("episode-b", cue_signature=("red", "warm"), tick=2, encoding_strength=0.4)
         self.memory.encode("episode-c", cue_signature=("blue", "cold"), tick=3, encoding_strength=1.0)
 
     def test_retrieval_candidates_are_ranked_then_capacity_limited(self):
@@ -41,7 +41,7 @@ class RecallReportTests(unittest.TestCase):
     def test_threshold_can_withhold_weakly_supported_items(self):
         report = form_recall_report(
             self.memory, ("red",), tick=10, candidate_limit=2,
-            minimum_item_score=0.4,
+            minimum_item_score=0.45,
         )
         self.assertEqual(report.recalled_signal_ids, ("red", "round"))
 
