@@ -664,4 +664,4 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Explicit thermal and vapour positivity timestep limits are enforced; no default layer count or transfer coefficients are invented.
 - Tests: `tests/test_stratified_air.py`; design/boundaries: `docs/STRATIFIED_AIR_35.zh-CN.md`.
 - Not yet coupled to prototype 34. No turbulence closure, wind/momentum, advection, top boundary, condensate settling, or water-vapour latent enthalpy transport. Full moist-enthalpy closure is not claimed.
-- Latest prototype commits are on `main`; verify the final push CI before treating this prototype as complete.
+- Final prototype 35 implementation HEAD: `4e55f1fcbbdc82029de3165fa59000221117ec9c`; CI Run #1898 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49090829643. Subsequent archive-only commits must still be checked independently.
