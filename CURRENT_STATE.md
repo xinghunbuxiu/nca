@@ -531,3 +531,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Runs #1799 and #1800 passed for implementation and type refinement. Test and documentation archive HEAD must be checked before marking prototype 24 verified.
 - Limits: no lateral conduction, inter-patch runoff, shadowing, aerodynamic wakes, patch microclimate, or shared-air-column feedback from area-weighted vapour/sensible fluxes.
 - Next: calculate each patch's evaporation and sensible exchange independently, area-weight those actual fluxes, and update the shared local air column once.
+
+
+## Latest continuation — Prototype 25: heterogeneous patches with one shared air column
+
+- Added `nca/surface_mosaic_air.py`: each patch calculates its own vapour-pressure gradient, neutral aerodynamic transfer, film-first/soil-residual evaporation and surface energy response.
+- Actual evaporation mass and sensible heat are area-weighted and applied to the shared air column once; condensation equilibrium is also performed once after all patch exchanges.
+- Regional water accounting includes area-weighted soil and film stores, shared vapour/airborne condensate, precipitation, soil runoff and drainage.
+- Added `tests/test_surface_mosaic_air.py` for patch-specific evaporation, wet/dry contrasts, area-weighted sensible exchange, single shared-air condensation, water conservation and internal exchange energy accounting.
+- Added `docs/SURFACE_MOSAIC_SHARED_AIR_25.zh-CN.md`.
+- Final CI for implementation/tests/archive HEAD must be checked before marking verified.
+- Limits: horizontally well-mixed air column, neutral bulk transfer, no advection/turbulent spatial structure/wakes/microclimate; condensate remains airborne and is not yet allocated to patch-specific interception/retention.
+- Next: distribute shared airborne condensate across heterogeneous patches using each patch's physical deposition/retention properties, with area-weighted water conservation.
