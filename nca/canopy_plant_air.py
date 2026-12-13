@@ -83,6 +83,8 @@ def advance_canopy_plant_air(
     diffuse_shortwave_w_m2: float,
     latent_heat_vaporization_j_kg: float,
     finalize_air_exchange: bool = True,
+    layer_air_states: tuple[AirMoistureState, ...] | None = None,
+    layer_air_properties: tuple[AirColumnProperties, ...] | None = None,
 ) -> CanopyPlantAirStep:
     """Advance one vertical canopy over shared soil and a well-mixed air column.
 
@@ -100,6 +102,14 @@ def advance_canopy_plant_air(
         raise ValueError("elapsed_seconds must be finite and positive")
     if not isfinite(latent_heat_vaporization_j_kg) or latent_heat_vaporization_j_kg <= 0:
         raise ValueError("latent heat must be finite and positive")
+
+    if layer_air_states is not None or layer_air_properties is not None:
+        if layer_air_states is None or layer_air_properties is None:
+            raise ValueError("layer air states and properties must be supplied together")
+        if len(layer_air_states) != len(plant_layers_top_to_bottom) or len(layer_air_properties) != len(plant_layers_top_to_bottom):
+            raise ValueError("each canopy plant layer must map to exactly one air layer")
+        if finalize_air_exchange:
+            raise ValueError("layer-local air mode requires deferred air finalization")
 
     optical_ids = [x.layer_id for x in optical_layers_top_to_bottom]
     plant_ids = [x.layer_id for x in plant_layers_top_to_bottom]
@@ -191,17 +201,19 @@ def advance_canopy_plant_air(
             incident_per_leaf = absorbed_ground_flux / (
                 p.leaf_area_index * p.leaf_shortwave_absorptance
             )
+        local_air_state = air_state if layer_air_states is None else layer_air_states[j]
+        local_air_properties = air_properties if layer_air_properties is None else layer_air_properties[j]
         plant_step = advance_plant_spac(
             properties=no_root,
             plant_state=plant_with_uptake,
             soil_properties=soil_properties,
             soil_states=tuple(soil_after),
-            air_state=air_state,
-            air_properties=air_properties,
+            air_state=local_air_state,
+            air_properties=local_air_properties,
             elapsed_seconds=elapsed_seconds,
             absorbed_shortwave_w_m2_leaf=incident_per_leaf,
             downwelling_longwave_w_m2=layer.downwelling_longwave_w_m2,
-            air_temperature_k=air_state.temperature_k,
+            air_temperature_k=local_air_state.temperature_k,
             step_latent_heat_j_kg=latent_heat_vaporization_j_kg,
         )
         after = CanopyPlantLayer(
