@@ -77,7 +77,7 @@ class PropositionGroundingTests(unittest.TestCase):
         ]
         result = evaluate_cross_modal_proposition(ObservableProposition("object_width", MeasurementOperator.GREATER_THAN, 0.35, "m"), rows)
         self.assertEqual(result.status, CrossModalStatus.SINGLE_CHANNEL)
-        self.assertEqual(dict(result.modality_judgments)["visual"], None)
+        self.assertEqual(dict(result.modality_judgments)["visual_geometry"], None)
 
 if __name__ == "__main__":
     unittest.main()
