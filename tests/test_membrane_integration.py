@@ -20,34 +20,31 @@ class PassiveConductanceMembraneTests(unittest.TestCase):
         )
 
     def test_excitatory_conductance_depolarizes_membrane(self):
-        membrane = PassiveConductanceMembrane(self.parameters)
-        frame = membrane.step(0.2, 0.0)
+        frame = PassiveConductanceMembrane(self.parameters).step(0.2, 0.0)
         self.assertGreater(frame.voltage_mv, -65.0)
         self.assertGreater(frame.excitatory_current_ua_per_cm2, 0.0)
 
     def test_inhibitory_conductance_with_negative_reversal_hyperpolarizes(self):
-        membrane = PassiveConductanceMembrane(self.parameters)
-        frame = membrane.step(0.0, 0.2)
+        frame = PassiveConductanceMembrane(self.parameters).step(0.0, 0.2)
         self.assertLess(frame.voltage_mv, -65.0)
         self.assertLess(frame.inhibitory_current_ua_per_cm2, 0.0)
 
     def test_inhibition_shunts_excitatory_depolarization(self):
-        without_inhibition = PassiveConductanceMembrane(self.parameters)
-        with_inhibition = PassiveConductanceMembrane(self.parameters)
-        no_inhibitory_input = without_inhibition.step(0.2, 0.0)
-        inhibitory_input = with_inhibition.step(0.2, 0.2)
-        self.assertGreater(no_inhibitory_input.voltage_mv, -65.0)
-        self.assertGreater(inhibitory_input.voltage_mv, -65.0)
-        self.assertLess(inhibitory_input.voltage_mv, no_inhibitory_input.voltage_mv)
+        no_inhibition = PassiveConductanceMembrane(self.parameters).step(0.2, 0.0)
+        with_inhibition = PassiveConductanceMembrane(self.parameters).step(0.2, 0.2)
+        self.assertGreater(no_inhibition.voltage_mv, -65.0)
+        self.assertGreater(with_inhibition.voltage_mv, -65.0)
+        self.assertLess(with_inhibition.voltage_mv, no_inhibition.voltage_mv)
 
-    def test_inhibitory_reversal_near_rest_can_shunt_without_hyperpolarizing(self):
+    def test_inhibitory_reversal_near_rest_shunts_without_hyperpolarizing(self):
         parameters = MembraneParameters(
             1.0, 0.1, -65.0, 0.0, -65.0, -65.0, 0.1, -50.0
         )
-        membrane = PassiveConductanceMembrane(parameters)
-        frame = membrane.step(0.2, 0.2)
-        self.assertGreater(frame.voltage_mv, -65.0)
-        self.assertLess(frame.voltage_mv, -65.0 + 0.1 * 0.2 * 65.0)
+        no_inhibition = PassiveConductanceMembrane(parameters).step(0.2, 0.0)
+        with_inhibition = PassiveConductanceMembrane(parameters).step(0.2, 0.2)
+        self.assertGreater(with_inhibition.voltage_mv, -65.0)
+        self.assertLess(with_inhibition.voltage_mv, no_inhibition.voltage_mv)
+        self.assertAlmostEqual(with_inhibition.inhibitory_current_ua_per_cm2, 0.0)
 
     def test_voltage_accumulates_over_repeated_synaptic_input(self):
         membrane = PassiveConductanceMembrane(self.parameters)
@@ -56,16 +53,9 @@ class PassiveConductanceMembraneTests(unittest.TestCase):
         self.assertGreater(second.voltage_mv, first.voltage_mv)
 
     def test_currents_follow_conductance_reversal_equation(self):
-        membrane = PassiveConductanceMembrane(self.parameters)
-        frame = membrane.step(0.2, 0.1)
-        self.assertAlmostEqual(
-            frame.excitatory_current_ua_per_cm2,
-            0.2 * (0.0 - (-65.0)),
-        )
-        self.assertAlmostEqual(
-            frame.inhibitory_current_ua_per_cm2,
-            0.1 * (-80.0 - (-65.0)),
-        )
+        frame = PassiveConductanceMembrane(self.parameters).step(0.2, 0.1)
+        self.assertAlmostEqual(frame.excitatory_current_ua_per_cm2, 0.2 * 65.0)
+        self.assertAlmostEqual(frame.inhibitory_current_ua_per_cm2, 0.1 * -15.0)
         self.assertAlmostEqual(
             frame.net_current_ua_per_cm2,
             frame.leak_current_ua_per_cm2
@@ -74,8 +64,7 @@ class PassiveConductanceMembraneTests(unittest.TestCase):
         )
 
     def test_threshold_is_reported_but_spikes_are_not_generated(self):
-        membrane = PassiveConductanceMembrane(self.parameters)
-        frame = membrane.step(0.2, 0.0)
+        frame = PassiveConductanceMembrane(self.parameters).step(0.2, 0.0)
         self.assertAlmostEqual(
             frame.threshold_margin_mv,
             self.parameters.spike_threshold_mv - frame.voltage_mv,
@@ -88,9 +77,7 @@ class PassiveConductanceMembraneTests(unittest.TestCase):
             membrane.step(-0.1, 0.0)
         with self.assertRaises(ValueError):
             membrane.step(0.0, float("nan"))
-        unstable = MembraneParameters(
-            1.0, 0.1, -65.0, 0.0, -80.0, -65.0, 1.0, -50.0
-        )
+        unstable = MembraneParameters(1.0, 0.1, -65.0, 0.0, -80.0, -65.0, 1.0, -50.0)
         with self.assertRaises(ValueError):
             PassiveConductanceMembrane(unstable).step(1.0, 0.0)
 
