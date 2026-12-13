@@ -307,7 +307,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         sender = CognitiveInteractionSession()
         receiver = CognitiveInteractionSession()
         proposition = ObservableProposition(
-            "surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"
+            "object_width", MeasurementOperator.GREATER_THAN, 0.35, "m"
         )
         sender.record_perception(
             PerceptualObservation("sender-observation", 1, ("warm",), (0.0, 0.0)),
