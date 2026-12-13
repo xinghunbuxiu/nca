@@ -695,5 +695,5 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Water specific heat is an explicit module constant (4186 J kg⁻¹ K⁻¹); no temperature-dependent cp.
 - Added tests for cold droplets, pre-existing film thermal capacity, overflow enthalpy, uncaptured-droplet sensible energy, and patch-order invariance.
 - Added `docs/CONDENSATE_SENSIBLE_ENERGY_38.zh-CN.md`.
-- Final CI and archive HEAD are pending verification.
+- Initial test run exposed floating-point overshoot at a surface retention limit; fixed by clamping final storage to the exact configured capacity before deriving overflow (no relaxed validation). Fix commit `aedbb083c209f199fa8b9a8a63125d2191fcd957` passed all CI steps in Run #1920: https://github.com/xinghunbuxiu/nca/actions/runs/49094400234. Final archive HEAD CI remains to be verified.
 - Limits: no droplet temperature distribution, impact/splash/rebound, film temperature gradient, evaporation/infiltration/phase change or runoff routing in this operator; this is local sensible-energy closure, not whole soil–plant–air enthalpy closure.
