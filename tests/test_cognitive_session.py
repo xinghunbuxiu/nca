@@ -109,7 +109,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         assessment, reassessment = session.record_direct_evidence(
             attempt_id="attempt-evidence", concept_id="concept-1",
             observation_id="p-later", evidence_id="direct-refutation",
-            proposition=ObservableProposition("object_width", MeasurementOperator.GREATER_THAN, 0.35, "m"),
+            proposition=ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"),
         )
         self.assertEqual(assessment.status, EvidenceStatus.CONFLICTED)
         self.assertIn(gesture_event.event_id, session.ledger.get(
