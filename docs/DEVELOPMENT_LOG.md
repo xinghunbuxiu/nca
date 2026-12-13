@@ -1853,3 +1853,25 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 
 ### 局限
 当前是精确键匹配的离散统计原型；tick 不是物理时间，置信度是样本命中比例，不是主观信念或校准概率。初始预期尚未接入 EpisodeLedger，source_event_ids 暂为空。未实现遗忘、位置泛化、不同采样频率对齐或因果识别。
+
+
+## 2026-12-13 — 原型75：预期记忆与情节账本连接
+
+### 研究问题
+原型74形成的暂时预期，是否能追溯到真实的感官经历，并在保存/恢复后继续更新，而不是只保存在内存对象里？
+
+### 实现
+- 扩展 `EpisodeEventType`，增加 `TEMPORAL_EXPECTATION`。
+- `TemporalExpectationMemory.learn_from()` 可接收 EpisodeLedger 和 tick→sensory event ID 映射；逐帧验证事件类型与 source_tick，拒绝缺失或错误的来源引用。
+- `CognitiveInteractionSession.learn_temporal_expectations()` 从真实账本构建映射，并将每个预期作为内部推断事件追加到情节账本。预期事件直接链接其训练窗口内的感官帧，并通过 `evidence_origin_event_ids` 保留来源根。
+- 后续命中、明确未命中和未观测均把触发/结果事件 ID 加入预期来源链；新状态以新的预期事件快照追加，旧事件不修改。未发生变化时不重复追加。
+- `observe_ledger_event()` 从已有感官事件重建信号帧；`to_json()/from_json()` 保存预期、待兑现预测、最后 tick 和事件去重集合。
+
+### 验证
+新增端到端测试：8 帧经验形成 A→B 预期；检查预期父事件、来源事件 ID 和 evidence origins；分别序列化恢复 EpisodeLedger 与 TemporalExpectationMemory；恢复后读取新账本感官事件，观察到 B 命中，并追加包含新旧事件关系的预期快照。
+
+### 失败与修正
+开发中间 CI 暴露字符串转义造成的 Python 语法错误，已根据 job log 修复；中间失败保留在 Actions 历史中，最终以最新 main commit 的 CI 结果为准。
+
+### 局限
+当前预期学习窗口将 learner 的全部输入帧作为训练来源集合，尚未精确裁剪到每条关联的逐样本贡献。预期状态是可追溯的统计快照，不是主观体验、因果知识或真实概率。账本和预期记忆目前分开序列化，调用方需成对保存/恢复；尚未提供原子化存储事务。
