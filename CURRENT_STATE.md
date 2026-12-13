@@ -665,3 +665,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Tests: `tests/test_stratified_air.py`; design/boundaries: `docs/STRATIFIED_AIR_35.zh-CN.md`.
 - Not yet coupled to prototype 34. No turbulence closure, wind/momentum, advection, top boundary, condensate settling, or water-vapour latent enthalpy transport. Full moist-enthalpy closure is not claimed.
 - Final prototype 35 implementation HEAD: `4e55f1fcbbdc82029de3165fa59000221117ec9c`; CI Run #1898 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49090829643. Subsequent archive-only commits must still be checked independently.
+
+
+## Latest world prototype — 36: canopy strata coupled to vertically stratified air
+
+- `advance_canopy_plant_air` accepts optional per-canopy-layer air states/properties while preserving the legacy single-column interface.
+- New `nca/stratified_environment.py` routes surface evaporation/sensible heat to the lowest air layer and each canopy stratum's transpiration/sensible heat to its explicitly mapped air layer.
+- Within each canopy patch, root uptake competition still occurs simultaneously over the same layered soil profile; soil is not duplicated per air layer.
+- Area-weighted local sources are committed once to the prototype-35 stratified air solver, which then performs adjacent-layer exchange and layer-local condensation.
+- Tests/docs: `tests/test_stratified_environment.py`, `docs/STRATIFIED_ENVIRONMENT_36.zh-CN.md`.
+- Limits: no turbulence closure, wind/advection, condensate settling/capture, or latent-enthalpy transport with interlayer vapour mass. Explicit split-step; no within-step feedback iteration.
+- Final CI for the archived HEAD is pending.
