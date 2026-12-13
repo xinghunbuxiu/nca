@@ -72,15 +72,27 @@ class EmbodiedWorld:
         *,
         vision_range: float = 5.0,
         contact_resolution: float = 0.1,
+        max_perceptions_per_frame: int | None = None,
+        position_resolution: float | None = None,
     ) -> None:
         items = tuple(objects)
         if len({item.object_id for item in items}) != len(items):
             raise ValueError("object IDs must be unique inside the simulator")
         if vision_range <= 0 or contact_resolution <= 0:
             raise ValueError("sensor and contact ranges must be positive")
+        if max_perceptions_per_frame is not None and (
+            not isinstance(max_perceptions_per_frame, int)
+            or isinstance(max_perceptions_per_frame, bool)
+            or max_perceptions_per_frame < 1
+        ):
+            raise ValueError("max_perceptions_per_frame must be a positive integer or None")
+        if position_resolution is not None and position_resolution <= 0:
+            raise ValueError("position_resolution must be positive or None")
         self.__objects = list(items)
         self.vision_range = vision_range
         self.contact_resolution = contact_resolution
+        self.max_perceptions_per_frame = max_perceptions_per_frame
+        self.position_resolution = position_resolution
         self._sequence = 0
 
     def execute(self, body: Body, command: MotorCommand) -> WorldStep:
@@ -137,16 +149,26 @@ class EmbodiedWorld:
             features = [f"visual:{visual_bin}", f"distance:{distance_bin}"]
             if item.object_id in contact_responses:
                 features.append(f"contact-response:{contact_responses[item.object_id]}")
-            visible.append((ox, oy, tuple(features), touching))
+            perceived_position = (ox, oy)
+            if self.position_resolution is not None:
+                resolution = self.position_resolution
+                perceived_position = (
+                    round(ox / resolution) * resolution,
+                    round(oy / resolution) * resolution,
+                )
+            visible.append((distance, perceived_position, tuple(features), touching))
 
-        # Stable perceptual ordering uses only observable coordinates/signals.
+        # Limited attention exposes only the nearest N detections. This is an
+        # experimental capacity constraint, not a claim about human vision.
         visible.sort(key=lambda row: (row[0], row[1], row[2]))
+        if self.max_perceptions_per_frame is not None:
+            visible = visible[: self.max_perceptions_per_frame]
         perceptions = tuple(
             PerceivedObject(
                 observation_id=f"perception-{self._sequence}-{index}",
                 sequence=self._sequence,
                 features=row[2],
-                position=row[:2],
+                position=row[1],
                 contact=row[3],
             )
             for index, row in enumerate(visible)
