@@ -811,3 +811,13 @@ Connect evidence assessment to episode provenance. A pointing gesture should cre
 - 新增集成测试：后续观察反驳手势、重复转述共用依赖组、原事件保持不变、JSON 账本往返保留证据事件。
 - 设计边界：目前 JSON 恢复只恢复事件账本，尚未从旧账本重建整个会话对象及聚合器内存索引；原始图像/声音感知和自动语义极性判断尚未实现。
 - 文档：`docs/COGNITIVE_EVIDENCE_INTEGRATION_66.zh-CN.md`。
+
+
+## 最新认知原型 — 67：依赖感知证据对抗评估
+
+- 新增 `nca/evidence_adversarial_evaluation.py` 与对应测试，使用九个固定场景检查重复转述、独立直接观察、正反冲突和来源元数据错误。
+- 同一手势转述1/10/100次，只要共用一个依赖组，状态均保持 INSUFFICIENT；不会因记录数量增加而升级为支持。
+- 两个独立直接观察可形成 SUPPORT/REFUTE；支持与反驳并存时保留 CONFLICTED。
+- 显式失败注入：同一手势被错误拆成10个依赖组，会被误判为 SUPPORTED。说明当前核心风险在上游依赖关系标注，而不在聚合器阈值。
+- 边界：依赖组仍由调用者提供；本原型没有从情节来源图自动计算共同根来源，也没有自动从原始感官特征判断证据极性。
+- 文档：`docs/EVIDENCE_ADVERSARIAL_EVALUATION_67.zh-CN.md`。
