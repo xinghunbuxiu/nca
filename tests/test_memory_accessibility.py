@@ -63,7 +63,7 @@ class MemoryAccessibilityTests(unittest.TestCase):
     def test_invalid_trace_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.memory.encode("ordinary", cue_signature=("again",), tick=1, encoding_strength=0.5)
-        with self.assertRaises(ValueError):
+        with self.assertRaises(KeyError):
             self.memory.encode("missing", cue_signature=("x",), tick=1, encoding_strength=0.5)
         with self.assertRaises(ValueError):
             MemoryAccessibility(self.ledger, decay_rate=-1)
