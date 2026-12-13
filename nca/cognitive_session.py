@@ -295,7 +295,9 @@ class CognitiveInteractionSession:
             evidence_id=evidence_id,
             claim_id=self._target_claim_id(attempt_id, concept_id),
             source_id=f"self-perception:{observation_id}",
-            origin_event_ids=self.ledger.evidence_origin_ids(\n                self._perception_events[observation_id].event_id\n            ),
+            origin_event_ids=self.ledger.evidence_origin_ids(
+                self._perception_events[observation_id].event_id
+            ),
             kind=EvidenceKind.DIRECT_PERCEPTION,
             polarity=polarity,
         )
