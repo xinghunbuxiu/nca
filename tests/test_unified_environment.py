@@ -103,6 +103,20 @@ class UnifiedEnvironmentTests(unittest.TestCase):
         # The scheduler's only committed air state is the final combined state.
         self.assertEqual(result.air_state_before, self.air)
         self.assertNotEqual(result.air_state_after_sensible_and_vapour, self.air)
+        for exchange in result.patch_exchanges:
+            self.assertAlmostEqual(
+                exchange.surface_exchange.patch_after.surface.state.liquid_water.storage_kg_m2
+                - exchange.surface_exchange.patch_after.surface.state.liquid_water.storage_kg_m2,
+                0.0, places=12,
+            )
+            self.assertAlmostEqual(exchange.surface_exchange.soil_step.total_water_residual_kg_m2,
+                                   0.0, places=10)
+            self.assertAlmostEqual(exchange.surface_exchange.patch_after.soil_states[0].water_storage_kg_m2
+                                   - exchange.surface_exchange.patch_after.soil_states[0].water_storage_kg_m2,
+                                   0.0, places=12)
+            if exchange.canopy_step is not None:
+                self.assertAlmostEqual(exchange.canopy_step.air_water_residual_kg_m2,
+                                       0.0, places=10)
 
 
 if __name__ == "__main__":
