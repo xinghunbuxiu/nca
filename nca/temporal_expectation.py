@@ -117,12 +117,18 @@ class TemporalExpectationMemory:
             return TemporalEvidenceFreshness.STALE
         return TemporalEvidenceFreshness.CURRENT
 
-    @staticmethod
-    def recent_counts(expectation: TemporalExpectation) -> tuple[int, int]:
-        """Return (successes, misses) retained in the configured tick window."""
+    def recent_counts(self, expectation: TemporalExpectation) -> tuple[int, int]:
+        """Return recent (successes, misses), excluding outcomes outside the current tick window."""
+        if expectation not in self.expectations:
+            raise ValueError("expectation does not belong to this memory")
+        if self._last_tick is None:
+            return (0, 0)
+        recent = ((at, outcome) for at, outcome in expectation.recent_outcomes
+                  if self._last_tick - at <= self.freshness_window_ticks)
+        outcomes = tuple(recent)
         return (
-            sum(1 for _, outcome in expectation.recent_outcomes if outcome),
-            sum(1 for _, outcome in expectation.recent_outcomes if not outcome),
+            sum(1 for _, outcome in outcomes if outcome),
+            sum(1 for _, outcome in outcomes if not outcome),
         )
 
     def observe_frame(
