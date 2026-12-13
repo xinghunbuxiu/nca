@@ -138,6 +138,30 @@ class SurfaceMosaicSharedAirTests(unittest.TestCase):
                 exchange.soil_step.mass_balance_residual_kg_m2, 0.0, places=12
             )
 
+
+    def test_remaining_surface_film_infiltrates_into_its_own_soil_bucket(self):
+        patch = self.patch(
+            "infiltration", 1.0, albedo=0.2, capacity=100000.0,
+            roughness=0.01, soil_water=5.0, film_water=0.01,
+        )
+        patch = MosaicWaterPatch(
+            surface=patch.surface,
+            soil_state=patch.soil_state,
+            soil_properties=SoilHydrologyProperties(10.0, 0.0005, 0.0, 2.0),
+            precipitation_rate_kg_m2_s=0.0,
+            wind_speed_m_s=patch.wind_speed_m_s,
+            measurement_height_m=patch.measurement_height_m,
+        )
+        result = self.advance((patch,), vapour=0.002)
+        exchange = result.patch_exchanges[0]
+        self.assertGreater(exchange.film_infiltration_kg_m2, 0.0)
+        self.assertLessEqual(exchange.film_infiltration_kg_m2, 0.005)
+        self.assertAlmostEqual(
+            exchange.patch_after.soil_state.water_storage_kg_m2,
+            exchange.soil_step.storage_after_kg_m2 + exchange.film_infiltration_kg_m2,
+        )
+        self.assertAlmostEqual(result.water_balance_residual_kg_m2, 0.0, places=10)
+
     def test_area_fraction_must_sum_to_one(self):
         patches = (
             self.patch("a", 0.4, albedo=0.2, capacity=100000.0, roughness=0.01),
