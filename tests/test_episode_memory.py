@@ -128,14 +128,13 @@ class EpisodeLedgerTests(unittest.TestCase):
                     "external_evidence_origin_event_ids": ["same", "same"],
                 },
             )
-        ledger.append(
-            event_id="empty-message",
-            event_type=EpisodeEventType.COMMUNICATION,
-            source=EvidenceSource.RECEIVED_COMMUNICATION,
-            payload={"external_evidence_origin_event_ids": [""]},
-        )
         with self.assertRaises(ValueError):
-            ledger.evidence_origin_ids("empty-message")
+            ledger.append(
+                event_id="empty-message",
+                event_type=EpisodeEventType.COMMUNICATION,
+                source=EvidenceSource.RECEIVED_COMMUNICATION,
+                payload={"external_evidence_origin_event_ids": [""]},
+            )
 
     def test_serialization_round_trip_is_deterministic(self):
         ledger = EpisodeLedger()
