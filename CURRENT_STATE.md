@@ -603,5 +603,5 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Root fractions, per-layer root/soil conductance, plant storage capacity and water-potential endpoints, stem/leaf conductance, LAI, leaf vapour conductance, leaf heat capacity, emissivity, shortwave absorptance and sensible transfer coefficient are explicit.
 - Added `tests/test_plant_hydraulics.py` and `docs/PLANT_HYDRAULICS_30.zh-CN.md`.
 - Water ledgers separately expose layerwise root uptake, plant storage change, transpiration and air-vapour gain. Leaf energy residual is checked against the leaf heat store.
-- CI for final archival HEAD must be checked before marking verified.
+- Final verified HEAD: `6c31eb20fc768e4e0196995fa99a88f3dbc07619`; GitHub Actions Run #1855 succeeded (all CI jobs, including standard-library tests, learner benchmark, multi-seed robustness sweep, Chinese fact parser and intent gate): https://github.com/xinghunbuxiu/nca/actions/runs/49072529497.
 - Limits: one plant water pool; linear hydraulic conductance; no root-soil rhizosphere dynamics, xylem embolism, dynamic stomata, photosynthesis, canopy radiative transfer, leaf angle distribution, root growth or plant carbon allocation. Plant fluxes are not yet integrated into prototype 29's patch scheduler; regional callers must area-weight plant fluxes and update shared air once.
