@@ -161,7 +161,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         )
         self.assertEqual(
             person_c.ledger.evidence_origin_ids(received_c.event_id),
-            ("perception:a-observation",),
+            (f"{person_a.ledger.origin_namespace}:perception:a-observation",),
         )
         assessment, evidence_event = person_c.record_communicated_evidence(
             communication_event_id=received_c.event_id,
@@ -242,7 +242,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         )
         self.assertEqual(
             person_c.ledger.evidence_origin_ids(received_c.event_id),
-            ("perception:a-source", "perception:b-source"),
+            tuple(sorted((f"{person_a.ledger.origin_namespace}:perception:a-source", f"{person_b.ledger.origin_namespace}:perception:b-source"))),
         )
 
     def test_outgoing_communication_requires_local_source_events(self):
