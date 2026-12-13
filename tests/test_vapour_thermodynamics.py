@@ -36,14 +36,14 @@ class VapourThermodynamicsTests(unittest.TestCase):
         self.assertEqual(result.condensed_kg_m2, 0.0)
 
     def test_supersaturated_air_condenses_to_saturation(self):
-        state = AirMoistureState(293.15, 0.03)
+        state = AirMoistureState(293.15, 0.18)
         result = equilibrate_condensation(state, self.air)
         self.assertGreater(result.condensed_kg_m2, 0.0)
         self.assertAlmostEqual(result.diagnostics_after.relative_humidity, 1.0, places=8)
         self.assertGreater(result.state_after.temperature_k, state.temperature_k)
 
     def test_water_mass_is_conserved_and_liquid_store_increases(self):
-        state = AirMoistureState(293.15, 0.03, 0.001)
+        state = AirMoistureState(293.15, 0.18, 0.001)
         result = equilibrate_condensation(state, self.air)
         self.assertAlmostEqual(
             state.water_vapour_kg_m2 + state.liquid_condensate_kg_m2,
@@ -57,23 +57,23 @@ class VapourThermodynamicsTests(unittest.TestCase):
         )
 
     def test_condensation_latent_heat_warms_air_conservatively(self):
-        result = equilibrate_condensation(AirMoistureState(293.15, 0.03), self.air)
+        result = equilibrate_condensation(AirMoistureState(293.15, 0.18), self.air)
         self.assertGreater(result.latent_heat_released_j_m2, 0.0)
         self.assertAlmostEqual(result.energy_balance_residual_j_m2, 0.0, places=7)
 
     def test_warming_changes_saturation_capacity_and_pressure(self):
-        result = equilibrate_condensation(AirMoistureState(293.15, 0.03), self.air)
+        result = equilibrate_condensation(AirMoistureState(293.15, 0.18), self.air)
         self.assertGreater(
             saturation_vapour_pressure_pa(result.state_after.temperature_k),
             saturation_vapour_pressure_pa(293.15),
         )
-        self.assertLess(result.state_after.water_vapour_kg_m2, 0.03)
+        self.assertLess(result.state_after.water_vapour_kg_m2, 0.18)
 
     def test_invalid_inputs_and_out_of_range_temperature_are_rejected(self):
         with self.assertRaises(ValueError):
             saturation_vapour_pressure_pa(260.0)
         with self.assertRaises(ValueError):
-            equilibrate_condensation(AirMoistureState(293.15, 0.03), self.air, latent_heat_vaporization_j_kg=0.0)
+            equilibrate_condensation(AirMoistureState(293.15, 0.18), self.air, latent_heat_vaporization_j_kg=0.0)
         with self.assertRaises(ValueError):
             AirMoistureState(293.15, -0.1)
 
