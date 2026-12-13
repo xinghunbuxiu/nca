@@ -1419,3 +1419,8 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 - 空气仍为水平充分混合柱，无冠层垂直温湿梯度、湍流、平流和斑块尾流。
 - 空气湿度状态尚无水汽焓储量，因此不声称土壤—植物—空气总焓严格闭合。
 - 当前是统一单步调度，不是隐式同步求解器。
+
+
+### Prototype 34 deferred-ledger verification
+- Corrected deferred submodel diagnostics so local water-balance residuals include the submodel's virtual outgoing vapour transfer even though the shared air state is deliberately not committed there. This preserves closed local ledgers without double-updating shared air.
+- Added assertions that the deferred canopy vapour ledger closes; CI Run #1889 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089278412
