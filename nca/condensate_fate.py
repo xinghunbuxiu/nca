@@ -163,7 +163,7 @@ def advance_condensate_fate(
         + surface_state.storage_kg_m2
         - air_after.water_vapour_kg_m2
         - air_after.liquid_condensate_kg_m2
-        - surface_after.storage_kg_m2
+        - surface_after
         - overflow
     )
     return CondensateFateStep(
