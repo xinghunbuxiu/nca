@@ -486,3 +486,12 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Surface re-evaporation is not yet coupled to latent cooling of the surface temperature. This must be integrated in a later unified energy step.
 - CI for final archival HEAD must be checked before marking this prototype verified.
 - Next: integrate prototype 20's transfer estimate and prototype 21's condensate fate into one water/energy time step with explicit latent-energy accounting.
+
+
+## Latest verification — Prototype 21
+
+- Initial CI exposed one implementation defect in the mass-balance diagnostic (scalar treated as a state object), corrected in commit `1de6971581fcb1de1696cbfc2fe38d2eafec407d`.
+- Further CI exposed invalid test assumptions: the no-evaporation fixture was not above surface saturation pressure, the surface evaporation assertion omitted condensate deposited during the same step, and a capacity assertion needed floating-point tolerance.
+- Corrected only the diagnostic and test fixtures/assertions; no physical model clamps or hidden fallback were introduced.
+- Final full CI Run #1781 succeeded on `a3c392da9ad9d1eb25444f6e5146d16bcbc91e13`: https://github.com/xinghunbuxiu/nca/actions/runs/49063626486
+- Prototype 21 is verified. Its re-evaporation latent cooling remains intentionally unintegrated; next stage must combine film evaporation and soil evaporation under one shared vapour-transfer demand and charge the same actual evaporated mass to surface latent heat.
