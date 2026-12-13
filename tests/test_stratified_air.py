@@ -42,7 +42,8 @@ class StratifiedAirTests(unittest.TestCase):
             self.layer("upper", 1.0, 2.0, 295.0, 0.005),
         )
         result = advance_stratified_air(
-            layers_bottom_to_top=layers, adjacent_exchanges=(),
+            layers_bottom_to_top=layers,
+            adjacent_exchanges=(AirLayerExchange("lower", "upper", 0.0, 0.0),),
             local_sources=(AirLayerSource("upper", 500.0, 0.002),),
             elapsed_seconds=10.0, latent_heat_vaporization_j_kg=2.45e6,
         )
@@ -59,7 +60,8 @@ class StratifiedAirTests(unittest.TestCase):
             self.layer("upper", 1.0, 2.0, 293.15, 0.005),
         )
         result = advance_stratified_air(
-            layers_bottom_to_top=layers, adjacent_exchanges=(),
+            layers_bottom_to_top=layers,
+            adjacent_exchanges=(AirLayerExchange("lower", "upper", 0.0, 0.0),),
             local_sources=(), elapsed_seconds=1.0,
             latent_heat_vaporization_j_kg=2.45e6,
         )
