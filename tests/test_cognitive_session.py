@@ -133,6 +133,126 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         self.assertEqual(assessment.supporting_groups, 1)
         self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
 
+    def test_communication_relay_preserves_origin_across_three_individuals(self):
+        person_a = CognitiveInteractionSession()
+        person_b = CognitiveInteractionSession()
+        person_c = CognitiveInteractionSession()
+        person_a.record_perception(
+            PerceptualObservation("a-observation", 1, ("red", "round"), (0.0, 0.0)),
+            ConceptAssignment("a-observation", "CREATED", "a-concept", ()),
+        )
+        outgoing_a = person_a.prepare_communication(
+            message_id="a-to-b", content_signature="claim-red",
+            source_event_ids=("perception:a-observation",),
+        )
+        received_b = person_b.record_received_communication(
+            message_id="b-from-a", sender_id="person-A",
+            content_signature="claim-red",
+            origin_event_ids=person_a.ledger.evidence_origin_ids(outgoing_a.event_id),
+        )
+        outgoing_b = person_b.prepare_communication(
+            message_id="b-to-c", content_signature="claim-red",
+            source_event_ids=(received_b.event_id,),
+        )
+        received_c = person_c.record_received_communication(
+            message_id="c-from-b", sender_id="person-B",
+            content_signature="claim-red",
+            origin_event_ids=person_b.ledger.evidence_origin_ids(outgoing_b.event_id),
+        )
+        self.assertEqual(
+            person_c.ledger.evidence_origin_ids(received_c.event_id),
+            ("perception:a-observation",),
+        )
+        assessment, evidence_event = person_c.record_communicated_evidence(
+            communication_event_id=received_c.event_id,
+            claim_id="claim-red", evidence_id="c-evidence",
+            polarity=EvidencePolarity.SUPPORTS,
+        )
+        self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
+        self.assertEqual(evidence_event.parent_event_ids, (received_c.event_id,))
+
+    def test_two_routes_from_same_origin_do_not_become_independent(self):
+        person_a = CognitiveInteractionSession()
+        person_b = CognitiveInteractionSession()
+        person_c = CognitiveInteractionSession()
+        person_a.record_perception(
+            PerceptualObservation("origin-observation", 1, ("warm",), (0.0, 0.0)),
+            ConceptAssignment("origin-observation", "CREATED", "concept-A", ()),
+        )
+        first_message = person_a.prepare_communication(
+            message_id="route-one", content_signature="same-claim",
+            source_event_ids=("perception:origin-observation",),
+        )
+        second_message = person_a.prepare_communication(
+            message_id="route-two", content_signature="same-claim",
+            source_event_ids=("perception:origin-observation",),
+        )
+        first_received = person_c.record_received_communication(
+            message_id="receive-one", sender_id="person-A",
+            content_signature="same-claim",
+            origin_event_ids=person_a.ledger.evidence_origin_ids(first_message.event_id),
+        )
+        second_received = person_c.record_received_communication(
+            message_id="receive-two", sender_id="person-A-via-B",
+            content_signature="same-claim",
+            origin_event_ids=person_a.ledger.evidence_origin_ids(second_message.event_id),
+        )
+        person_c.record_communicated_evidence(
+            communication_event_id=first_received.event_id,
+            claim_id="same-claim", evidence_id="route-evidence-1",
+            polarity=EvidencePolarity.SUPPORTS,
+        )
+        assessment, _ = person_c.record_communicated_evidence(
+            communication_event_id=second_received.event_id,
+            claim_id="same-claim", evidence_id="route-evidence-2",
+            polarity=EvidencePolarity.SUPPORTS,
+        )
+        self.assertEqual(assessment.supporting_groups, 1)
+        self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
+
+    def test_relay_can_add_local_observation_without_losing_upstream_origin(self):
+        person_a = CognitiveInteractionSession()
+        person_b = CognitiveInteractionSession()
+        person_c = CognitiveInteractionSession()
+        person_a.record_perception(
+            PerceptualObservation("a-source", 1, ("bright",), (0.0, 0.0)),
+            ConceptAssignment("a-source", "CREATED", "concept-A", ()),
+        )
+        outgoing_a = person_a.prepare_communication(
+            message_id="a-to-b-with-source", content_signature="shared-claim",
+            source_event_ids=("perception:a-source",),
+        )
+        received_b = person_b.record_received_communication(
+            message_id="b-receive-a", sender_id="person-A",
+            content_signature="shared-claim",
+            origin_event_ids=person_a.ledger.evidence_origin_ids(outgoing_a.event_id),
+        )
+        person_b.record_perception(
+            PerceptualObservation("b-source", 1, ("bright",), (1.0, 0.0)),
+            ConceptAssignment("b-source", "CREATED", "concept-B", ()),
+        )
+        outgoing_b = person_b.prepare_communication(
+            message_id="b-to-c-combined", content_signature="shared-claim",
+            source_event_ids=(received_b.event_id, "perception:b-source"),
+        )
+        received_c = person_c.record_received_communication(
+            message_id="c-receive-combined", sender_id="person-B",
+            content_signature="shared-claim",
+            origin_event_ids=person_b.ledger.evidence_origin_ids(outgoing_b.event_id),
+        )
+        self.assertEqual(
+            person_c.ledger.evidence_origin_ids(received_c.event_id),
+            ("perception:a-source", "perception:b-source"),
+        )
+
+    def test_outgoing_communication_requires_local_source_events(self):
+        session = CognitiveInteractionSession()
+        with self.assertRaises(KeyError):
+            session.prepare_communication(
+                message_id="forged", content_signature="claim",
+                source_event_ids=("invented-origin",),
+            )
+
     def test_perception_must_be_recorded_before_communication_uses_concept(self):
         session = CognitiveInteractionSession()
         with self.assertRaises(ValueError):
