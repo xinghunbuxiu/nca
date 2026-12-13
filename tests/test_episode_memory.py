@@ -75,9 +75,19 @@ class EpisodeLedgerTests(unittest.TestCase):
         ledger.append(event_id="ordinary-message", event_type=EpisodeEventType.COMMUNICATION,
                       source=EvidenceSource.RECEIVED_COMMUNICATION, payload={},
                       parent_event_ids=("p1",))
-        self.assertEqual(ledger.evidence_origin_ids("p2"), ("p2",))
-        self.assertEqual(ledger.evidence_origin_ids("relay"), ("p1", "p2"))
+        self.assertEqual(ledger.evidence_origin_ids("p2"), (f"{ledger.origin_namespace}:p2",))
+        self.assertEqual(ledger.evidence_origin_ids("relay"), tuple(sorted((f"{ledger.origin_namespace}:p1", f"{ledger.origin_namespace}:p2"))))
         self.assertEqual(ledger.evidence_origin_ids("ordinary-message"), ())
+
+    def test_origin_namespace_is_unique_by_default_and_persisted(self):
+        first = EpisodeLedger()
+        second = EpisodeLedger()
+        self.assertNotEqual(first.origin_namespace, second.origin_namespace)
+        first.append(event_id="p", event_type=EpisodeEventType.PERCEPTION,
+                     source=EvidenceSource.SELF_PERCEPTION, payload={})
+        restored = EpisodeLedger.from_json(first.to_json())
+        self.assertEqual(restored.origin_namespace, first.origin_namespace)
+        self.assertEqual(restored.evidence_origin_ids("p"), first.evidence_origin_ids("p"))
 
     def test_evidence_origin_references_must_exist(self):
         ledger = EpisodeLedger()
