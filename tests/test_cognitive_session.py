@@ -142,23 +142,26 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             PerceptualObservation("a-observation", 1, ("red", "round"), (0.0, 0.0)),
             ConceptAssignment("a-observation", "CREATED", "a-concept", ()),
         )
+        proposition = ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC")
         outgoing_a = person_a.prepare_communication(
             message_id="a-to-b", content_signature="claim-red",
-            source_event_ids=("perception:a-observation",),
+            source_event_ids=("perception:a-observation",), claim_proposition=proposition,
         )
         received_b = person_b.record_received_communication(
             message_id="b-from-a", sender_id="person-A",
             content_signature="claim-red",
             origin_event_ids=person_a.ledger.evidence_origin_ids(outgoing_a.event_id),
+            claim_proposition=proposition,
         )
         outgoing_b = person_b.prepare_communication(
             message_id="b-to-c", content_signature="claim-red",
-            source_event_ids=(received_b.event_id,),
+            source_event_ids=(received_b.event_id,), claim_proposition=proposition,
         )
         received_c = person_c.record_received_communication(
             message_id="c-from-b", sender_id="person-B",
             content_signature="claim-red",
             origin_event_ids=person_b.ledger.evidence_origin_ids(outgoing_b.event_id),
+            claim_proposition=proposition,
         )
         self.assertEqual(
             person_c.ledger.evidence_origin_ids(received_c.event_id),
@@ -172,7 +175,6 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             communication_event_id=received_c.event_id,
             claim_id="claim-red", evidence_id="c-evidence",
             observation_id="c-local-observation",
-            proposition=ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC"),
         )
         self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
         self.assertEqual(evidence_event.payload["judgment"], "UNDETERMINED")
@@ -186,37 +188,39 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             PerceptualObservation("origin-observation", 1, ("warm",), (0.0, 0.0)),
             ConceptAssignment("origin-observation", "CREATED", "concept-A", ()),
         )
+        proposition = ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC")
         first_message = person_a.prepare_communication(
             message_id="route-one", content_signature="same-claim",
-            source_event_ids=("perception:origin-observation",),
+            source_event_ids=("perception:origin-observation",), claim_proposition=proposition,
         )
         second_message = person_a.prepare_communication(
             message_id="route-two", content_signature="same-claim",
-            source_event_ids=("perception:origin-observation",),
+            source_event_ids=("perception:origin-observation",), claim_proposition=proposition,
         )
         first_received = person_c.record_received_communication(
             message_id="receive-one", sender_id="person-A",
             content_signature="same-claim",
             origin_event_ids=person_a.ledger.evidence_origin_ids(first_message.event_id),
+            claim_proposition=proposition,
         )
         second_received = person_c.record_received_communication(
             message_id="receive-two", sender_id="person-A-via-B",
             content_signature="same-claim",
             origin_event_ids=person_a.ledger.evidence_origin_ids(second_message.event_id),
+            claim_proposition=proposition,
         )
         person_c.record_perception(
             PerceptualObservation("c-local", 1, ("warm",), (0.0, 0.0),
                 (PerceptualMeasurement("temperature", 22.0, "degC", 0.95),)),
             ConceptAssignment("c-local", "CREATED", "c-concept", ()),
         )
-        proposition = ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC")
         person_c.record_communicated_evidence(
             communication_event_id=first_received.event_id, claim_id="same-claim",
-            evidence_id="route-evidence-1", observation_id="c-local", proposition=proposition,
+            evidence_id="route-evidence-1", observation_id="c-local",
         )
         assessment, _ = person_c.record_communicated_evidence(
             communication_event_id=second_received.event_id, claim_id="same-claim",
-            evidence_id="route-evidence-2", observation_id="c-local", proposition=proposition,
+            evidence_id="route-evidence-2", observation_id="c-local",
         )
         self.assertEqual(assessment.supporting_groups, 1)
         self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
