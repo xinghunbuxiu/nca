@@ -191,14 +191,7 @@ def advance_layered_soil(
             raise ArithmeticError("explicit water step exceeded a layer storage bound")
         storage = min(p.water_capacity_kg_m2, max(0.0, storage))
         water_after.append(storage)
-        water_residuals.append(s.water_storage_kg_m2 + (top_infiltration if i == 0 else 0.0)
-                               - (top_evaporation if i == 0 else 0.0)
-                               - (bottom_drainage if i == n - 1 else 0.0)
-                               + (max(0.0, -water_fluxes[i - 1]) if i > 0 else 0.0)
-                               - (max(0.0, water_fluxes[i - 1]) if i > 0 else 0.0)
-                               + (max(0.0, -water_fluxes[i]) if i < n - 1 else 0.0)
-                               - (max(0.0, water_fluxes[i]) if i < n - 1 else 0.0)
-                               - storage)
+        water_residuals.append(s.water_storage_kg_m2 + incoming - outgoing - storage)
 
     # Fourier heat fluxes; interface conductivity is the harmonic mean.
     heat_fluxes = []
