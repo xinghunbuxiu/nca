@@ -30,7 +30,8 @@ from nca.soil_hydrology import (
 )
 from nca.soil_surface_coupling import LATENT_HEAT_VAPORIZATION_WATER_J_KG
 from nca.shortwave_atmosphere import ShortwaveAtmosphere
-from nca.surface_energy import SurfaceThermalProperties, SurfaceThermalState
+from nca.surface_energy import SurfaceThermalState
+from nca.surface_patch import SurfacePatchProperties, SurfacePatchState
 from nca.local_environment import LocalEnvironmentStep, advance_local_surface
 from nca.vapour_thermodynamics import (
     AirMoistureDiagnostics, AirMoistureState, CondensationStep,
@@ -46,6 +47,7 @@ class UnifiedWaterEnergyStep:
     environment: LocalEnvironmentStep
     surface_state_after: SurfaceThermalState
     surface_liquid_state_after: SurfaceLiquidWaterState
+    surface_patch_state_after: SurfacePatchState
     moisture_before: AirMoistureDiagnostics
     moisture_after_sensible_exchange: AirMoistureDiagnostics
     condensation: CondensationStep
@@ -70,13 +72,12 @@ def advance_unified_water_energy(
     soil_state: SoilWaterState,
     soil_properties: SoilHydrologyProperties,
     precipitation_rate_kg_m2_s: float,
-    surface_state: SurfaceThermalState,
-    surface_properties: SurfaceThermalProperties,
-    surface_liquid_state: SurfaceLiquidWaterState,
-    surface_liquid_properties: SurfaceLiquidWaterProperties,
+    surface_patch_state: SurfacePatchState,
+    surface_patch_properties: SurfacePatchProperties,
     air_moisture_state: AirMoistureState,
     air_properties: AirColumnProperties,
-    vapour_transfer_properties: NeutralVapourTransferProperties,
+    wind_speed_m_s: float,
+    measurement_height_m: float,
     condensate_settling_properties: CondensateSettlingProperties,
     elapsed_seconds_from_epoch: float,
     step_seconds: float,
@@ -110,8 +111,16 @@ def advance_unified_water_energy(
         raise ValueError("step and latent heat must be positive")
     if downwelling_longwave_w_m2 < 0:
         raise ValueError("downwelling longwave radiation cannot be negative")
-    if abs(vapour_transfer_properties.air_temperature_k - air_moisture_state.temperature_k) > 1e-6:
-        raise ValueError("transfer-property air temperature must match the air moisture state")
+    surface_patch_properties.validate_state(surface_patch_state)
+    surface_state = surface_patch_state.thermal
+    surface_properties = surface_patch_properties.thermal
+    surface_liquid_state = surface_patch_state.liquid_water
+    surface_liquid_properties = surface_patch_properties.liquid_water
+    vapour_transfer_properties = surface_patch_properties.transfer_properties(
+        wind_speed_m_s=wind_speed_m_s,
+        measurement_height_m=measurement_height_m,
+        air_temperature_k=air_moisture_state.temperature_k,
+    )
     if abs(condensate_settling_properties.column_depth_m - air_properties.depth_m) > 1e-9:
         raise ValueError("settling column depth must match the air moisture column")
 
@@ -233,6 +242,10 @@ def advance_unified_water_energy(
             environment.surface_energy.temperature_after_k
         ),
         surface_liquid_state_after=condensate_fate.surface_state_after,
+        surface_patch_state_after=SurfacePatchState(
+            thermal=SurfaceThermalState(environment.surface_energy.temperature_after_k),
+            liquid_water=condensate_fate.surface_state_after,
+        ),
         moisture_before=moisture_before,
         moisture_after_sensible_exchange=moisture_after_sensible,
         condensation=condensation,
