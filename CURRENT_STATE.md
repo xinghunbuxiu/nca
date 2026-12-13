@@ -423,3 +423,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Implementation commit: `3646042e08524444c0040e963dca3383738708f5`; test commit: `5e7cd8bb18490575d57c6c68b29dc77e0f3ad228`。
 - Latest full CI: pending verification; do not treat this HEAD as verified until Actions completes.
 - Next: local air heat/moisture state and physically bounded exchange with the surface.
+
+
+## 2026-12-13 continuation — finite local air column
+
+- Added `nca/local_air.py`: finite-depth dry-air column with areal heat capacity, air temperature, water-vapour mass and a separate latent-energy store.
+- Added `nca/soil_air_coupling.py`: advances soil water, surface energy and air state on one shared time step. Surface sensible heat is applied as equal-and-opposite energy exchange to surface and air.
+- Actual soil evaporation is removed from soil water and added with identical mass to air-column vapour storage; associated latent energy is tracked separately from dry-air sensible temperature.
+- Added `tests/test_local_air_coupling.py` for sensible exchange, vapour mass transfer, dry-soil boundary, latent-energy accounting and air-temperature feedback.
+- General test forcing uses a bounded potential evaporation rate of 1e-5 kg m-2 s-1 to avoid an intentionally unstable explicit-Euler surface step; dry-soil test retains higher demand to verify zero actual evaporation.
+- Scientific limits: no advection, wind, turbulence, vertical layers, saturation/relative humidity, condensation, clouds, precipitation or atmospheric longwave transfer. Potential evaporation remains external. Only sensible exchange is an equal-and-opposite internal energy transfer; total system energy remains subject to external radiative/ground boundaries.
+- Code commits: `c0c4fe53655a77f3b6c4f7cef1b334f7347d5095`, `66ff3f5228ab63cd36f62eb444c8a56ee4b5d2d3`; test fixture correction: `cc354b1ef020798a90fbc321ea9d220e822b47d8`.
+- Latest documentation and handoff commits are being recorded; full CI for final HEAD is pending.
+- Next: implement temperature-dependent saturation vapour pressure, vapour partial pressure/relative humidity, and a mass-conserving condensation boundary before clouds or precipitation.
