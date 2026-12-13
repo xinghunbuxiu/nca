@@ -149,6 +149,19 @@ class TemporalExpectationTests(unittest.TestCase):
         self.assertEqual(restored.recent_counts(item), (1, 0))
         self.assertEqual(restored.freshness(item), TemporalEvidenceFreshness.CURRENT)
 
+    def test_recent_counts_expire_even_without_new_outcomes(self):
+        memory, before = self.trained()
+        memory.freshness_window_ticks = 2
+        memory.observe_frame(frame(8, {"a"}), event_id="recent-trigger")
+        memory.observe_frame(frame(9, {"b"}), event_id="recent-success")
+        after = next(x for x in memory.expectations if x.source == before.source and x.target == before.target and x.lag == 1)
+        self.assertEqual(memory.recent_counts(after), (1, 0))
+        for tick in (10, 11, 12):
+            memory.observe_frame(frame(tick, set()), event_id=f"no-new-outcome-{tick}")
+        stale = next(x for x in memory.expectations if x.source == before.source and x.target == before.target and x.lag == 1)
+        self.assertEqual(memory.freshness(stale), TemporalEvidenceFreshness.STALE)
+        self.assertEqual(memory.recent_counts(stale), (0, 0))
+
     def test_duplicate_event_id_rejected(self):
         memory, _ = self.trained()
         memory.observe_frame(frame(8, {"a"}), event_id="same")
