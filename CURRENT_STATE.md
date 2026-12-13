@@ -725,3 +725,18 @@ Can the individual use a grounded signal to identify or refer to the same provis
 ## Immediate next research question
 
 How can an individual notice that its current perception is insufficient to resolve a reference, then actively request and interpret additional observable evidence (for example, a speaker's pointing gesture), without importing the speaker's private answer? The next prototype should model a clarification interaction as a new perceptual event and retain its provenance.
+
+
+## Latest cognitive prototype — 61: active clarification from observed pointing
+
+- Added `nca/clarification.py`: uncertain referential interpretations can produce an explicit clarification request; the request is then resolved only from a receiver-observed pointing event and the receiver's own current perceived candidate positions.
+- A pointing gesture is modeled as a noisy 2-D ray. Candidates behind the origin or outside the configured angular tolerance are excluded; near-collinear candidates remain ambiguous; a unique candidate is accepted only when the angular margin is sufficient.
+- Requests and gesture events have unique IDs; repeated requests/events are rejected. The observation schema contains no speaker-private intended target or world entity ID.
+- Added nine tests and `docs/CLARIFICATION_61.zh-CN.md`.
+- Experimental angle thresholds are configuration values, not measured human gesture-recognition accuracy.
+- Limits: no camera/keypoint extraction, 3-D body geometry, dynamic arm trajectory, gaze integration, speaker-intent inference, or natural-language question generation. This is an auditable clarification loop over supplied perceptual observations, not free conversation.
+- Implementation, tests, and design documentation committed sequentially on `main`; matching CI must be checked before marking verified.
+
+## Immediate next research question
+
+Can clarification evidence be integrated into the individual's durable episodic memory and provenance graph, so that later concept updates can reassess the original utterance without overwriting what was originally perceived? Then evaluate a multi-step interaction on held-out scenes, including misleading, ambiguous, and absent-target cases.
