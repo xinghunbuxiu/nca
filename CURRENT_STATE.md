@@ -711,3 +711,17 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 ## Immediate next research question
 
 Can the individual use a grounded signal to identify or refer to the same provisional concept in a new scene, and can it discover when a familiar signal is used for a different concept? The next prototype should test held-out contexts and active clarification without importing hidden world identity or speaker truth.
+
+
+## Latest cognitive prototype — 60: referential interpretation in held-out scenes
+
+- Added `nca/referential_interpretation.py`: applies a symbol association learned by `SymbolGroundingLearner` to the individual's current perceptual concept candidates in a new scene.
+- Resolution states distinguish `RESOLVED`, `NOT_IN_CURRENT_PERCEPTION`, `NO_PERCEIVED_CANDIDATES`, `UNRESOLVED`, and `AMBIGUOUS`. The system does not treat an unseen target as proof that a speaker is wrong or that the object does not exist.
+- Past unresolved attempts can be reassessed after new learning without modifying the original attempt record.
+- Added six tests and `docs/REFERENTIAL_INTERPRETATION_60.zh-CN.md`.
+- Final implementation commit `89390deab4606af9ceb01e0a7f24b1efbb143974`; final tested implementation commit `df785469c519727682933f65634c2784f84934f7`; Run #2010 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49110690199.
+- Limits: this is candidate matching in held-out contexts, not full language understanding. It does not yet infer speaker intent, resolve polysemy by context, understand pointing, ask clarification questions, or generate language.
+
+## Immediate next research question
+
+How can an individual notice that its current perception is insufficient to resolve a reference, then actively request and interpret additional observable evidence (for example, a speaker's pointing gesture), without importing the speaker's private answer? The next prototype should model a clarification interaction as a new perceptual event and retain its provenance.
