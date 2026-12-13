@@ -543,3 +543,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Final CI for implementation/tests/archive HEAD must be checked before marking verified.
 - Limits: horizontally well-mixed air column, neutral bulk transfer, no advection/turbulent spatial structure/wakes/microclimate; condensate remains airborne and is not yet allocated to patch-specific interception/retention.
 - Next: distribute shared airborne condensate across heterogeneous patches using each patch's physical deposition/retention properties, with area-weighted water conservation.
+
+
+## Latest continuation — Prototype 26: condensate settling and capture across surface patches
+
+- Added `nca/surface_mosaic_condensate.py`: shared airborne condensate settles under the existing Stokes approximation; each patch receives the same local areal settling amount under the well-mixed-column assumption.
+- Patch-specific `collection_efficiency` controls capture; captured liquid enters the patch film, retention-capacity excess becomes overflow, and uncaptured liquid is explicitly accounted as non-retained runoff/output.
+- Airborne condensate is reduced by the total settled mass. Surface stores and runoff are area-weighted for the regional water balance.
+- Added `tests/test_surface_mosaic_condensate.py` and `docs/SURFACE_MOSAIC_CONDENSATE_26.zh-CN.md`.
+- Final CI for test and archival HEAD must be checked before marking verified.
+- Limits: no droplet impact/bounce/splash/canopy-throughfall mechanics, no sensible heat transfer from settling droplets, no infiltration from film into soil, and no lateral runoff routing.
+- Next: couple retained film evaporation/infiltration and droplet sensible heat to the unified patch/air water-energy step.
