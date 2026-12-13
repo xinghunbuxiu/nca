@@ -649,3 +649,8 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Added `tests/test_unified_environment.py` and `docs/UNIFIED_ENVIRONMENT_34.zh-CN.md`.
 - Prototype 34 CI Run #1883 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089130601
 - Remaining boundaries: explicit operator splitting (surface step precedes root uptake); all transfer diagnostics use the initial shared-air state; horizontally well-mixed air; no canopy vertical air gradients/turbulence/advection; no full soil–plant–air enthalpy ledger because AirMoistureState does not retain vapour enthalpy. This is a unified single-step scheduler, not yet a fully implicit simultaneous solver.
+
+
+### Prototype 34 deferred-ledger verification
+- Corrected deferred submodel diagnostics so local water-balance residuals include the submodel's virtual outgoing vapour transfer even though the shared air state is deliberately not committed there. This preserves closed local ledgers without double-updating shared air.
+- Added assertions that the deferred canopy vapour ledger closes; CI Run #1889 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089278412
