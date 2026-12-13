@@ -1,7 +1,7 @@
 """Experience-derived, revisable expectations over ledger-backed sensory signals."""
 from __future__ import annotations
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from enum import Enum
 from nca.episode_memory import EpisodeEventType, EpisodeLedger
 from nca.sensory_signal_bridge import SensorySignalObservation
