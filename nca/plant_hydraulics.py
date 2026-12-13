@@ -173,7 +173,7 @@ def advance_plant_spac(
     )
 
     lai = properties.leaf_area_index
-    absorbed_sw = absorbed_shortwave_w_m2_leaf * lai * elapsed_seconds
+    absorbed_sw = (absorbed_shortwave_w_m2_leaf * properties.leaf_shortwave_absorptance\n                   * lai * elapsed_seconds)
     emitted_lw_flux = (properties.leaf_longwave_emissivity * STEFAN_BOLTZMANN_W_M2_K4
                        * plant_state.leaf_temperature_k ** 4)
     absorbed_lw_flux = properties.leaf_longwave_emissivity * downwelling_longwave_w_m2
