@@ -956,3 +956,18 @@ Build a delayed retrieval evaluation that keeps complete stimulus ground truth o
 ## Immediate next research question
 
 Separate cue-triggered memory candidates from the individual's final recall report. Evaluate candidate competition under partial cues, delay, and repeated retrieval while keeping experiment ground truth inaccessible until scoring.
+
+
+## Latest continuation — Prototype 82: bounded recall report formation (2026-12-14)
+
+- Added `nca/recall_report.py`: retrieves episodic candidates from the individual's own `MemoryAccessibility`, ranks them, and applies finite `candidate_limit`.
+- `cue_strength` is exposed to control how current cue strength compensates for accessibility decay. Report items are extracted only from selected encoded traces.
+- Each reported signal retains its strongest supporting episode IDs; scores from repeated episodes are not summed.
+- The report exposes candidate event IDs/scores, recalled signal IDs, and item-level evidence. A minimum item score can suppress weakly supported items.
+- Report formation does not access `ExperimentGroundTruth`, does not mutate the ledger or memory, and does not create retrieval-rehearsal side effects.
+- Six tests cover candidate ranking/capacity, candidate competition, non-additive support, threshold suppression, unrelated cues, state immutability, and invalid inputs.
+- Intermediate CI failures are preserved in Actions history. Latest verified main implementation/test HEAD: `8e4f9ea49667c8b3a3f7a32f6869399db18e289c`; CI Run #2195 / [Run 49136531178 success](https://github.com/xinghunbuxiu/nca/actions/runs/49136531178).
+- Scope: structured signal-ID report only; no natural-language reconstruction, semantic memory, or automatic false-memory generation. Retrieval scores are heuristics, not calibrated probabilities.
+
+### Immediate next experiment
+Connect `RecallReport.recalled_signal_ids` to the prototype 81 evaluator only after the report has been formed and frozen. Keep ground truth outside all individual-facing APIs. Compare delays, cue strength, candidate capacity, and encoding strength; measure correct recall, omissions, and false reports separately.
