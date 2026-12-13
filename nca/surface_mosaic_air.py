@@ -94,6 +94,7 @@ class MosaicPatchExchange:
     surface_film_evaporation_kg_m2: float
     soil_evaporation_kg_m2: float
     actual_evaporation_kg_m2: float
+    film_infiltration_kg_m2: float
 
 
 @dataclass(frozen=True)
@@ -188,6 +189,15 @@ def advance_surface_mosaic_shared_air(
             step_seconds,
         )
         actual_evaporation = film_evaporation + soil_step.evaporation_kg_m2
+        # End-of-step operator split: remaining surface film infiltrates into
+        # the patch soil, limited by soil hydraulic capacity and storage room.
+        infiltration = min(
+            film_after,
+            patch.soil_properties.infiltration_capacity_kg_m2_s * step_seconds,
+            patch.soil_properties.water_capacity_kg_m2 - soil_step.storage_after_kg_m2,
+        )
+        film_after -= infiltration
+        soil_storage_after = soil_step.storage_after_kg_m2 + infiltration
         latent_flux = (
             actual_evaporation * latent_heat_vaporization_j_kg / step_seconds
         )
@@ -216,7 +226,7 @@ def advance_surface_mosaic_shared_air(
         )
         patch_after = MosaicWaterPatch(
             surface=surface_after,
-            soil_state=SoilWaterState(soil_step.storage_after_kg_m2),
+            soil_state=SoilWaterState(soil_storage_after),
             soil_properties=patch.soil_properties,
             precipitation_rate_kg_m2_s=patch.precipitation_rate_kg_m2_s,
             wind_speed_m_s=patch.wind_speed_m_s,
@@ -233,6 +243,7 @@ def advance_surface_mosaic_shared_air(
             surface_film_evaporation_kg_m2=film_evaporation,
             soil_evaporation_kg_m2=soil_step.evaporation_kg_m2,
             actual_evaporation_kg_m2=actual_evaporation,
+            film_infiltration_kg_m2=infiltration,
         ))
 
         weighted_evaporation += fraction * actual_evaporation
@@ -247,7 +258,7 @@ def advance_surface_mosaic_shared_air(
         weighted_soil_losses += fraction * (
             soil_step.runoff_kg_m2 + soil_step.drainage_kg_m2
         )
-        weighted_final_soil += fraction * soil_step.storage_after_kg_m2
+        weighted_final_soil += fraction * soil_storage_after
         weighted_final_film += fraction * film_after
 
     sensible_energy_to_air = weighted_sensible * step_seconds
