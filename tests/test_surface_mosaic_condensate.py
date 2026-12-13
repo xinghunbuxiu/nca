@@ -45,6 +45,7 @@ class SurfaceMosaicCondensateTests(unittest.TestCase):
             capture_properties=captures,
             settling_properties=self.settling,
             step_seconds=step,
+            droplet_temperature_k=280.0,
         )
 
     def test_uniform_capture_adds_same_local_deposit_per_patch_area(self):
@@ -53,6 +54,8 @@ class SurfaceMosaicCondensateTests(unittest.TestCase):
             self.patch("b", 0.75, 0.1),
         )
         result = self.distribute(patches)
+        self.assertLess(result.patch_deposits[0].patch_after.state.thermal.temperature_k, 290.0)
+        self.assertGreater(result.area_weighted_droplet_sensible_heat_j_m2, 0.0)
         self.assertAlmostEqual(
             result.patch_deposits[0].settled_kg_m2,
             result.patch_deposits[1].settled_kg_m2,
@@ -119,6 +122,7 @@ class SurfaceMosaicCondensateTests(unittest.TestCase):
                 capture_properties=(PatchCondensateCapture("other", 1.0),),
                 settling_properties=self.settling,
                 step_seconds=10.0,
+                droplet_temperature_k=280.0,
             )
 
 
