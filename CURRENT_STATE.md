@@ -866,3 +866,11 @@ Connect evidence assessment to episode provenance. A pointing gesture should cre
 ## Immediate next research question
 
 Evaluate proposition evidence across repeated local observations: duplicate use of the same perception event must not become independent evidence; genuinely new local perception events should remain separately traceable; support/refutation conflicts and undetermined measurements must remain distinct. Then assess how to restore the claim-binding index from persisted episodes without mutating historical records.
+
+
+## 原型71：多感官交叉核验
+- 感知测量增加 modality 字段；同一属性/单位可以有不同感知通道的读数。
+- 新增跨通道一致性判断：通道一致支持、通道一致反驳、跨通道冲突、单通道、证据不足。
+- 冲突不通过平均值消除；无有效一致判断时保留 UNDETERMINED。
+- 多通道一致只说明一次感知事件内部的通道一致性；多个通道共享同一个事件来源，不增加独立证据组数量。
+- 当前 modality 与数值仍由模拟器/实验输入提供，尚未实现真实视觉、触觉传感器及其物理标定。
