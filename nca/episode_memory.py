@@ -67,6 +67,24 @@ class EpisodeLedger:
     def get(self, event_id: str) -> EpisodeEvent:
         return self._by_id[event_id]
 
+    def evidence_origin_ids(self, event_id: str) -> tuple[str, ...]:
+        """Resolve explicit evidence lineage without treating temporal parents as origins."""
+        event = self.get(event_id)
+        payload = event.payload
+        inherited = payload.get("evidence_origin_event_ids")
+        if inherited is not None:
+            if not isinstance(inherited, list) or not inherited:
+                raise ValueError("evidence_origin_event_ids must be a non-empty list")
+            origins: set[str] = set()
+            for origin_id in inherited:
+                if not isinstance(origin_id, str) or origin_id not in self._by_id:
+                    raise KeyError(f"unknown evidence origin event: {origin_id}")
+                origins.update(self.evidence_origin_ids(origin_id))
+            return tuple(sorted(origins))
+        if event.event_type in (EpisodeEventType.PERCEPTION, EpisodeEventType.GESTURE_OBSERVATION):
+            return (event_id,)
+        return ()
+
     def children_of(self, event_id: str) -> tuple[EpisodeEvent, ...]:
         if event_id not in self._by_id:
             raise KeyError(event_id)
