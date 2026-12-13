@@ -37,6 +37,7 @@ def form_recall_report(
     candidate_limit: int = 3,
     minimum_candidate_score: float = 0.0,
     minimum_item_score: float = 0.0,
+    cue_strength: float = 1.0,
 ) -> RecallReport:
     """Retrieve, rank, and report remembered cue IDs under bounded capacity.
 
@@ -56,6 +57,7 @@ def form_recall_report(
     for name, value in (
         ("minimum_candidate_score", minimum_candidate_score),
         ("minimum_item_score", minimum_item_score),
+        ("cue_strength", cue_strength),
     ):
         if (not isinstance(value, (int, float)) or isinstance(value, bool)
                 or not math.isfinite(value) or not 0 <= value <= 1):
@@ -63,7 +65,7 @@ def form_recall_report(
 
     candidates = memory.retrieve(
         cue_signature, tick=tick, limit=max(candidate_limit, 1),
-        minimum_score=minimum_candidate_score,
+        minimum_score=minimum_candidate_score, cue_strength=cue_strength,
     )[:candidate_limit]
     traces = {trace.event_id: trace for trace in memory.traces}
     support: dict[str, tuple[float, set[str]]] = {}
