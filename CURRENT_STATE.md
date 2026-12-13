@@ -676,3 +676,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Tests/docs: `tests/test_stratified_environment.py`, `docs/STRATIFIED_ENVIRONMENT_36.zh-CN.md`.
 - Limits: no turbulence closure, wind/advection, condensate settling/capture, or latent-enthalpy transport with interlayer vapour mass. Explicit split-step; no within-step feedback iteration.
 - Final CI for the archived HEAD is pending.
+
+
+## Latest world prototype — 37: stratified-air vapour latent-energy transport
+
+- Updated `nca/stratified_air.py`: vapour mass transferred between adjacent layers now carries latent energy using the same explicitly supplied `L_v` (`dm * L_v`), with equal-and-opposite layer budgets.
+- Local evaporation/transpiration sources add vapour latent storage; they do not directly heat air a second time because the surface/leaf energy models already account for evaporative cooling.
+- Condensation converts vapour latent storage into air sensible heat through the existing coupled equilibrium solver.
+- Added per-layer and regional moist-air energy diagnostics alongside existing water and sensible-energy residuals.
+- Added `tests/test_stratified_air.py` regressions and `docs/STRATIFIED_AIR_ENERGY_37.zh-CN.md`.
+- Code commit `f3578cdca0ac4d03b5100b456e342e5e183c8087`: [Run #1908 success](https://github.com/xinghunbuxiu/nca/actions/runs/49093722314). Test commit `e50a8afe578bf43eb18bb7811140b04edfeec586`: [Run #1909 success](https://github.com/xinghunbuxiu/nca/actions/runs/49093745295). Final archive HEAD and its CI must still be checked.
+- Limits: constant uniform `L_v`; no vapour sensible enthalpy, liquid condensate sensible heat, pressure work, kinetic/potential energy, condensate settling/capture/re-evaporation, or full soil–plant–air enthalpy closure. No turbulence closure or advection.
