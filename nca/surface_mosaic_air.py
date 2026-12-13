@@ -17,6 +17,7 @@ from nca.soil_hydrology import (
     SoilHydrologyProperties, SoilWaterForcing, SoilWaterState, SoilWaterStep,
     advance_soil_water,
 )
+from nca.condensate_fate import SurfaceLiquidWaterState
 from nca.surface_energy import (
     SurfaceEnergyForcing, SurfaceEnergyStep, SurfaceThermalState,
     advance_surface_temperature,
@@ -210,7 +211,7 @@ def advance_surface_mosaic_shared_air(
             properties=surface.properties,
             state=SurfacePatchState(
                 thermal=SurfaceThermalState(surface_energy.temperature_after_k),
-                liquid_water=type(surface.state.liquid_water)(film_after),
+                liquid_water=SurfaceLiquidWaterState(film_after),
             ),
         )
         patch_after = MosaicWaterPatch(
