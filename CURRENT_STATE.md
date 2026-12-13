@@ -495,3 +495,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Corrected only the diagnostic and test fixtures/assertions; no physical model clamps or hidden fallback were introduced.
 - Final full CI Run #1781 succeeded on `a3c392da9ad9d1eb25444f6e5146d16bcbc91e13`: https://github.com/xinghunbuxiu/nca/actions/runs/49063626486
 - Prototype 21 is verified. Its re-evaporation latent cooling remains intentionally unintegrated; next stage must combine film evaporation and soil evaporation under one shared vapour-transfer demand and charge the same actual evaporated mass to surface latent heat.
+
+
+## Latest continuation — Prototype 22: unified local water cycle and surface energy
+
+- Updated `nca/unified_water_energy.py` to integrate prototype 20 neutral aerodynamic transfer and prototype 21 condensate settling/retention into the shared water-energy step.
+- Replaced caller-supplied transfer coefficient with explicit wind/height/roughness properties; air reference temperature must match moisture state and settling column depth must match air-column depth.
+- One aerodynamic evaporation demand is shared: surface film evaporates first, and only residual demand is offered to the soil bucket. Combined actual evaporation sets one latent heat flux and enters air vapour.
+- Condensation follows sensible exchange; newly formed condensate settles at step end. Newly deposited water is available for evaporation from the next step, avoiding unaccounted same-step latent cooling.
+- Unified water balance includes soil, vapour, airborne condensate, surface film, precipitation, soil runoff/drainage and surface overflow.
+- Updated integration tests. Run #1785 failed because tests still used the superseded prototype 19 input API; tests were updated to the explicit physical inputs. Run #1786 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49063862855
+- Added `docs/UNIFIED_WATER_ENERGY_22.zh-CN.md`.
+- Scientific limits: neutral stability bulk transfer, single-radius Stokes settling, one surface-film store, externally supplied precipitation/downwelling longwave/ground heat, no cloud microphysics or precipitation formation.
+- Latest full code/test CI success: commit `ffb2aa6816654071fa7427f6334414abe7a67759`, Run #1786. Documentation/archive HEAD requires its own final CI verification.
