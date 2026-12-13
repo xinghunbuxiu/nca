@@ -464,3 +464,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Earlier Runs #1760/#1761 failed due the test's invalid absolute-cooling expectation and are retained.
 - Limitations: mass-transfer coefficient is explicit input, not yet derived from wind/turbulence/boundary-layer resistance; precipitation, downwelling longwave and ground heat remain external; no cloud microphysics, precipitation formation, horizontal transport or vertical stratification.
 - Next: add physically grounded atmospheric transport resistance and condensate fate (retention/deposition/evaporation) without inventing rainfall.
+
+ 
+## Latest continuation — Prototype 20: neutral-boundary-layer vapour transfer
+
+- Added `nca/atmospheric_transfer.py`: derives aerodynamic resistance from wind speed, measurement height, momentum roughness and scalar roughness under a neutral logarithmic-profile approximation.
+- Converts vapour-pressure difference to a mass-transfer coefficient using `rho_v=e/(R_v*T_air)`; the result can be passed into prototype 19's existing pressure-based coefficient input.
+- Added six tests and `docs/ATMOSPHERIC_TRANSFER_20.zh-CN.md`.
+- Scientific limits: neutral stability only; no Monin–Obukhov correction, displacement height, canopy wind, gusts, spatial wind field or free convection. Roughness values must be sourced for the actual surface. A common air reference temperature is used for pressure-to-density conversion.
+- Latest main implementation commits: `3b28327bced33b0a315542f3fa5a968cc4eac202`, `d1d5a31c69d773c223e6dc4286b6f61f9772b77c`, `4dfa601bb148890970ddcdb8663b52e8643a8563`.
+- CI for the current HEAD must be checked before marking prototype 20 verified.
+- Next: verify this prototype, then connect its derived coefficient to the unified water-energy step without changing the physical assumptions silently.
