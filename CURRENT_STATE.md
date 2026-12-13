@@ -625,3 +625,16 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Intercepted energy is partitioned into leaf absorption, downward redistribution, and upward loss using explicit optical parameters. Bottom transmission and direct/diffuse energy residuals are returned.
 - This module is intentionally independent of plant hydraulic state and does not yet drive leaf temperature or the shared air column.
 - CI for the final archival HEAD is pending.
+
+
+## Latest continuation — Prototype 33: vertical canopy–plant–air coupling
+
+- Added `nca/canopy_plant_air.py`: vertically overlapping canopy strata share one multi-layer soil profile and one finite, well-mixed air column. This deliberately does not reuse prototype 31's `PlantCohort.area_fraction`, which means mutually exclusive ground occupancy rather than vertical canopy overlap.
+- Each optical layer maps one-to-one to a plant hydraulic layer. Optical LAI and plant LAI must match on a ground-area basis; shortwave absorptance must also match.
+- Canopy-absorbed shortwave (W/m² ground) is converted to leaf-model incident flux (W/m² leaf) by dividing by LAI and absorptance; the leaf model applies those factors once, avoiding double absorption.
+- Root uptake requests from all vertical layers use the same initial soil state, are limited by each plant store, then allocated proportionally against each soil layer's available water.
+- Layer transpiration and sensible heat are aggregated; shared air vapour is incremented once and air temperature is updated once. One condensation equilibrium follows the aggregate exchange.
+- Added `tests/test_canopy_plant_air.py` and `docs/CANOPY_PLANT_AIR_33.zh-CN.md`.
+- Final code/documentation HEAD: `81679df0377dc0ee2082c88b496ffab4d37ef39c`; GitHub Actions Run #1876 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49075543286
+- Known boundaries: one plant hydraulic layer per optical layer; no multiple functional types within one optical layer, canopy longwave radiative transfer, vertical air gradients, turbulent transport, or root spatial geometry. Air moisture state does not store vapour enthalpy, so this prototype does not claim total soil–plant–air enthalpy closure. It also does not call prototype 29's full soil-surface-air step; doing so sequentially would double-advance shared air. A single orchestrator integrating soil-surface and canopy fluxes remains necessary.
+
