@@ -51,6 +51,7 @@ class CognitiveInteractionSession:
         self.ledger = ledger or EpisodeLedger()
         self.evidence = evidence_aggregator or EvidenceAggregator()
         self._evidence_events: dict[str, str] = {}
+        self._communicated_claim_propositions: dict[str, ObservableProposition] = {}
         self.interpreter = ReferentialInterpreter(self.grounding)
         self._perception_events: dict[str, EpisodeEvent] = {}
         self._concept_events: dict[str, list[str]] = {}
@@ -383,11 +384,18 @@ class CognitiveInteractionSession:
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("received communication contains an invalid claim proposition") from exc
-        return self._assess_local_perception(
+        previous = self._communicated_claim_propositions.get(claim_id)
+        if previous is not None and previous != proposition:
+            raise ValueError(
+                "claim_id is already bound to a different communicated proposition"
+            )
+        result = self._assess_local_perception(
             claim_id=claim_id, evidence_id=evidence_id, observation_id=observation_id,
             proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
             additional_parent_ids=(communication_event_id,),
         )
+        self._communicated_claim_propositions[claim_id] = proposition
+        return result
 
     def record_direct_evidence(
         self, *, attempt_id: str, concept_id: str, observation_id: str,
