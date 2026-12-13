@@ -128,7 +128,7 @@ class EmbodiedWorld:
             penetration = max(0.0, threshold - separation)
             strain = min(1.0, penetration / body.radius)
             if separation > 0:
-                location = (-vx / separation, -vy / separation)
+                location = (vx / separation, vy / separation)
             else:
                 location = (1.0, 0.0)
             contact_mechanics[item.object_id] = (strain, location)
