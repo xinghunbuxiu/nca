@@ -63,7 +63,7 @@ class PlantCommunityTests(unittest.TestCase):
                           root_soil_conductance_kg_m2_s_m_per_layer=(1e-2, 1e-2))
                   for c in cohorts)
         cohorts = tuple(replace(c, properties=pp) for c, pp in zip(cohorts, p))
-        result = run(cohorts, (SoilLayerState(12.0, 290.0), SoilLayerState(12.0, 290.0)))
+        result = run(cohorts, (SoilLayerState(30.0, 290.0), SoilLayerState(30.0, 290.0)))
         self.assertAlmostEqual(
             result.exchanges[0].root_uptake_patch_basis_kg_m2,
             result.exchanges[1].root_uptake_patch_basis_kg_m2,
@@ -102,8 +102,8 @@ class PlantCommunityTests(unittest.TestCase):
     def test_cohort_order_does_not_change_simultaneous_root_allocation(self):
         a = PlantCohort("a", 0.5, plant(), PlantState(0.0, 295.0))
         b = PlantCohort("b", 0.5, plant(), PlantState(0.0, 295.0))
-        first = run((a, b), (SoilLayerState(12.0, 290.0), SoilLayerState(12.0, 290.0)))
-        second = run((b, a), (SoilLayerState(12.0, 290.0), SoilLayerState(12.0, 290.0)))
+        first = run((a, b), (SoilLayerState(30.0, 290.0), SoilLayerState(30.0, 290.0)))
+        second = run((b, a), (SoilLayerState(30.0, 290.0), SoilLayerState(30.0, 290.0)))
         self.assertAlmostEqual(first.soil_states_after[0].water_storage_kg_m2,
                                second.soil_states_after[0].water_storage_kg_m2, places=12)
         first_by_id = {e.cohort_id: e.root_uptake_patch_basis_kg_m2 for e in first.exchanges}
