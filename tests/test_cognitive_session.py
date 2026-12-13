@@ -389,7 +389,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
 
     def test_cross_modal_conflict_is_unknown_and_not_added_as_evidence(self):
         session = CognitiveInteractionSession()
-        proposition = ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC")
+        proposition = ObservableProposition("object_width", MeasurementOperator.GREATER_THAN, 0.35, "m")
         session.record_perception(
             PerceptualObservation("cross-conflict", 1, ("surface",), (0.0, 0.0), (
                 PerceptualMeasurement("object_width", 0.38, "m", 0.95, "visual_geometry"),
@@ -398,7 +398,7 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             ConceptAssignment("cross-conflict", "CREATED", "surface", ()),
         )
         assessment, event = session._assess_local_perception(
-            claim_id="hot-surface", evidence_id="conflict", observation_id="cross-conflict",
+            claim_id="wide-object", evidence_id="conflict", observation_id="cross-conflict",
             proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
         )
         self.assertEqual(event.payload["cross_modal_status"], "CROSS_MODAL_CONFLICT")
@@ -408,16 +408,16 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
 
     def test_cross_modal_agreement_creates_only_one_origin_group(self):
         session = CognitiveInteractionSession()
-        proposition = ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC")
+        proposition = ObservableProposition("object_width", MeasurementOperator.GREATER_THAN, 0.35, "m")
         session.record_perception(
             PerceptualObservation("cross-agree", 1, ("surface",), (0.0, 0.0), (
-                PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
-                PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.95, "tactile"),
+                PerceptualMeasurement("object_width", 0.38, "m", 0.95, "visual_geometry"),
+                PerceptualMeasurement("object_width", 0.37, "m", 0.95, "tactile_contour"),
             )),
             ConceptAssignment("cross-agree", "CREATED", "surface", ()),
         )
         assessment, event = session._assess_local_perception(
-            claim_id="hot-surface", evidence_id="agreement", observation_id="cross-agree",
+            claim_id="wide-object", evidence_id="agreement", observation_id="cross-agree",
             proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
         )
         self.assertEqual(event.payload["cross_modal_status"], "CONVERGENT_SUPPORT")
