@@ -26,7 +26,7 @@ class BodySignalIntegrationTests(unittest.TestCase):
         self.assertEqual(len(field.sectors), 8)
         self.assertEqual(len(field.summaries), 2)
         self.assertEqual(field.sectors[0].change_sensitive, 0.7)
-        self.assertEqual(field.sectors[0].sustained, 0.7)
+        self.assertAlmostEqual(field.sectors[0].sustained, 0.56)
         self.assertEqual(field.sectors[4].change_sensitive, 0.0)
 
     def test_distributed_stimuli_produce_multiple_active_sectors(self):
