@@ -929,3 +929,17 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 - 联想关系不代表因果或语义相似；回忆不等于当前感知，候选不自动等于事实。
 - 关联图由记忆痕迹派生，不单独持久化；序列化恢复后结果一致。
 - 情绪/身体变化尚未自动参与编码，本原型不将“重大事故”硬编码为高记忆权重。
+
+
+## Latest cognitive prototype — 80: attention-gated episodic encoding
+
+- Added `nca/attentional_encoding.py`: only signal IDs selected by finite-capacity attention become memory cues in `MemoryAccessibility`.
+- Unattended signal IDs are not copied into the individual's memory trace; if no signal is attended, no memory trace is created.
+- Encoding strength remains an independent experimental input and is not inferred from attention priority.
+- Added four tests and `docs/ATTENTIONAL_ENCODING_80.zh-CN.md`.
+- CI passed for implementation commit `9ee2118070cb715752ac8c5e38645a21562eef61`, test commit `d72fe4ee55c9ebd4312cdccee1c3fb43e85e9847`, and documentation commit `95b9c1103f6df31276dd61f4568059d140e77618`; development-log and handoff updates are being committed afterward and require their own final CI check.
+- Limits: encoding strength is still experimentally supplied; raw sensory feature extraction, delayed retrieval accuracy evaluation, and false-recall modeling are not implemented.
+
+## Immediate next research question
+
+Build a delayed retrieval evaluation that keeps complete stimulus ground truth outside the individual's accessible memory. Measure correct retrieval, omission, and false recall separately. A cue-triggered memory candidate is not automatically an accurate recollection.
