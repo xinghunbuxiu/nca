@@ -15,6 +15,7 @@ from nca.clarification import (
 )
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.evidence_assessment import ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind, EvidencePolarity
+from nca.proposition_grounding import ObservableProposition, evaluate_proposition
 from nca.episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
 from nca.referential_interpretation import (
     ReferenceAttempt,
@@ -86,6 +87,7 @@ class CognitiveInteractionSession:
                 "sequence": observation.sequence,
                 "features": list(observation.features),
                 "position": list(observation.position),
+                "measurements": [item.to_dict() for item in observation.measurements],
                 "assignment_status": assignment.status,
                 "concept_id": assignment.concept_id,
                 "candidate_concept_ids": [
@@ -350,68 +352,82 @@ class CognitiveInteractionSession:
 
     def record_communicated_evidence(
         self, *, communication_event_id: str, claim_id: str,
-        evidence_id: str, polarity: EvidencePolarity,
+        evidence_id: str, observation_id: str,
+        proposition: ObservableProposition,
     ) -> tuple[ClaimAssessment, EpisodeEvent]:
-        """Record a claim received through communication without upgrading its certainty."""
-        self._validate_identifier(claim_id, "claim_id")
-        self._validate_identifier(evidence_id, "evidence_id")
+        """Test an untrusted communicated proposition against local perception.
+
+        The message itself is never counted as evidence for its own claim.
+        Only a matching, sufficiently reliable local measurement can yield a
+        polarity. Missing or mismatched measurements remain UNDETERMINED.
+        """
         communication = self.ledger.get(communication_event_id)
         if communication.event_type != EpisodeEventType.COMMUNICATION:
             raise ValueError("communication_event_id must identify a communication event")
-        evidence = ClaimEvidence(
-            evidence_id=evidence_id,
-            claim_id=claim_id,
-            source_id=f"communication:{communication_event_id}",
-            origin_event_ids=self.ledger.evidence_origin_ids(communication_event_id),
-            kind=EvidenceKind.COMMUNICATION,
-            polarity=polarity,
+        if communication.source != EvidenceSource.RECEIVED_COMMUNICATION:
+            raise ValueError("only a received communication can be assessed")
+        return self._assess_local_perception(
+            claim_id=claim_id, evidence_id=evidence_id, observation_id=observation_id,
+            proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
+            additional_parent_ids=(communication_event_id,),
         )
-        assessment = self.evidence.observe(evidence)
-        event = self.ledger.append(
-            event_id=f"evidence-assessment:{evidence_id}",
-            event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
-            source=EvidenceSource.INTERNAL_INFERENCE,
-            payload=self._assessment_payload(evidence, assessment),
-            parent_event_ids=(communication_event_id,),
-        )
-        self._evidence_events[evidence_id] = event.event_id
-        return assessment, event
 
     def record_direct_evidence(
         self, *, attempt_id: str, concept_id: str, observation_id: str,
-        evidence_id: str, polarity: EvidencePolarity,
+        evidence_id: str, proposition: ObservableProposition,
     ) -> tuple[ClaimAssessment, EpisodeEvent]:
-        """Compare later self-perception with a provisional reference claim.
-
-        The caller supplies the observed relation. Source lineage is derived
-        from the recorded perception event; this method does not infer truth.
-        """
+        """Derive evidence polarity by comparing a typed proposition to perception."""
         if attempt_id not in self._attempt_events:
             raise KeyError(attempt_id)
-        if observation_id not in self._perception_events:
-            raise KeyError(observation_id)
         if concept_id not in self._concept_events:
             raise KeyError(concept_id)
-        evidence = ClaimEvidence(
-            evidence_id=evidence_id,
+        return self._assess_local_perception(
             claim_id=self._target_claim_id(attempt_id, concept_id),
-            source_id=f"self-perception:{observation_id}",
-            origin_event_ids=self.ledger.evidence_origin_ids(
-                self._perception_events[observation_id].event_id
-            ),
-            kind=EvidenceKind.DIRECT_PERCEPTION,
-            polarity=polarity,
+            evidence_id=evidence_id, observation_id=observation_id,
+            proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
+            additional_parent_ids=(self._attempt_events[attempt_id],),
         )
-        assessment = self.evidence.observe(evidence)
+
+    def _assess_local_perception(
+        self, *, claim_id: str, evidence_id: str, observation_id: str,
+        proposition: ObservableProposition, kind: EvidenceKind,
+        additional_parent_ids: tuple[str, ...] = (),
+    ) -> tuple[ClaimAssessment, EpisodeEvent]:
+        self._validate_identifier(claim_id, "claim_id")
+        self._validate_identifier(evidence_id, "evidence_id")
+        if observation_id not in self._perception_events:
+            raise KeyError(observation_id)
+        if not isinstance(proposition, ObservableProposition):
+            raise TypeError("proposition must be an ObservableProposition")
+        observation_event = self._perception_events[observation_id]
+        polarity = evaluate_proposition(proposition, observation_event.payload.get("measurements", []))
+        parents = tuple(dict.fromkeys((*additional_parent_ids, observation_event.event_id)))
+        if polarity is None:
+            assessment = self.evidence.assess(claim_id)
+            payload = {
+                "evidence_id": evidence_id, "claim_id": claim_id, "kind": kind.value,
+                "judgment": "UNDETERMINED",
+                "reason": "NO_MATCHING_RELIABLE_MEASUREMENT",
+                "proposition": proposition.to_dict(), "observation_id": observation_id,
+                "origin_event_ids": list(self.ledger.evidence_origin_ids(observation_event.event_id)),
+                "assessment_status": assessment.status.value,
+            }
+        else:
+            evidence = ClaimEvidence(
+                evidence_id=evidence_id, claim_id=claim_id,
+                source_id=f"self-perception:{observation_id}",
+                origin_event_ids=self.ledger.evidence_origin_ids(observation_event.event_id),
+                kind=kind, polarity=polarity,
+            )
+            assessment = self.evidence.observe(evidence)
+            payload = self._assessment_payload(evidence, assessment)
+            payload.update({"judgment": polarity.value, "proposition": proposition.to_dict(),
+                            "observation_id": observation_id})
         event = self.ledger.append(
             event_id=f"evidence-assessment:{evidence_id}",
             event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
             source=EvidenceSource.INTERNAL_INFERENCE,
-            payload=self._assessment_payload(evidence, assessment),
-            parent_event_ids=(
-                self._attempt_events[attempt_id],
-                self._perception_events[observation_id].event_id,
-            ),
+            payload=payload, parent_event_ids=parents,
         )
         self._evidence_events[evidence_id] = event.event_id
         return assessment, event
