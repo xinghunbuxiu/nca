@@ -242,7 +242,7 @@ class CognitiveInteractionSession:
                 evidence_id=f"evidence:gesture:{observation.event_id}",
                 claim_id=self._target_claim_id(request.attempt_id, result.concept_id),
                 source_id=f"gesture:{observation.event_id}",
-                dependence_group=f"gesture-origin:{observation.event_id}",
+                origin_event_ids=self.ledger.evidence_origin_ids(gesture_event.event_id),
                 kind=EvidenceKind.GESTURE,
                 polarity=EvidencePolarity.SUPPORTS,
             )
@@ -267,7 +267,7 @@ class CognitiveInteractionSession:
             "evidence_id": evidence.evidence_id,
             "claim_id": evidence.claim_id,
             "source_id": evidence.source_id,
-            "dependence_group": evidence.dependence_group,
+            "origin_event_ids": list(evidence.origin_event_ids),
             "kind": evidence.kind.value,
             "polarity": evidence.polarity.value,
             "assessment_status": assessment.status.value,
@@ -278,7 +278,7 @@ class CognitiveInteractionSession:
 
     def record_direct_evidence(
         self, *, attempt_id: str, concept_id: str, observation_id: str,
-        evidence_id: str, dependence_group: str, polarity: EvidencePolarity,
+        evidence_id: str, polarity: EvidencePolarity,
     ) -> tuple[ClaimAssessment, EpisodeEvent]:
         """Compare later self-perception with a provisional reference claim.
 
@@ -295,7 +295,7 @@ class CognitiveInteractionSession:
             evidence_id=evidence_id,
             claim_id=self._target_claim_id(attempt_id, concept_id),
             source_id=f"self-perception:{observation_id}",
-            dependence_group=dependence_group,
+            origin_event_ids=self.ledger.evidence_origin_ids(\n                self._perception_events[observation_id].event_id\n            ),
             kind=EvidenceKind.DIRECT_PERCEPTION,
             polarity=polarity,
         )
