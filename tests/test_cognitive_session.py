@@ -303,6 +303,50 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             session.interpret_reference(attempt)
 
+    def test_communicated_proposition_is_carried_and_checked_only_against_local_perception(self):
+        sender = CognitiveInteractionSession()
+        receiver = CognitiveInteractionSession()
+        proposition = ObservableProposition(
+            "surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"
+        )
+        sender.record_perception(
+            PerceptualObservation("sender-observation", 1, ("warm",), (0.0, 0.0)),
+            ConceptAssignment("sender-observation", "CREATED", "sender-concept", ()),
+        )
+        outgoing = sender.prepare_communication(
+            message_id="temperature-claim", content_signature="claim-35c",
+            source_event_ids=("perception:sender-observation",),
+            claim_proposition=proposition,
+        )
+        received = receiver.record_received_communication(
+            message_id="received-temperature-claim", sender_id="sender",
+            content_signature="claim-35c",
+            origin_event_ids=sender.ledger.evidence_origin_ids(outgoing.event_id),
+            claim_proposition=proposition,
+        )
+        self.assertEqual(received.payload["claim_proposition"], proposition.to_dict())
+        receiver.record_perception(
+            PerceptualObservation(
+                "receiver-observation", 1, ("warm",), (1.0, 0.0),
+                (PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95),),
+            ),
+            ConceptAssignment("receiver-observation", "CREATED", "receiver-concept", ()),
+        )
+        assessment, event = receiver.record_communicated_evidence(
+            communication_event_id=received.event_id, claim_id="claim-35c",
+            evidence_id="receiver-check", observation_id="receiver-observation",
+        )
+        self.assertEqual(event.payload["judgment"], EvidencePolarity.SUPPORTS.value)
+        self.assertEqual(assessment.supporting_groups, 1)
+        self.assertEqual(
+            event.payload["origin_event_ids"],
+            [f"{receiver.ledger.origin_namespace}:perception:receiver-observation"],
+        )
+        self.assertNotIn(
+            f"{sender.ledger.origin_namespace}:perception:sender-observation",
+            event.payload["origin_event_ids"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
