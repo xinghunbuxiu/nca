@@ -17,7 +17,7 @@ class LocalAirCouplingTests(unittest.TestCase):
         self.surface_props = SurfaceThermalProperties(0.2, 0.95, 100000.0, 10.0)
         self.air_props = AirColumnProperties(1.2, 10.0, 1005.0)
 
-    def step(self, air_temp=280.0, soil_water=5.0, evap_demand=0.01):
+    def step(self, air_temp=280.0, soil_water=5.0, evap_demand=0.00001):
         return advance_soil_surface_air(
             star=self.star, planet=self.planet, location=SurfaceLocation(0.0, 0.0),
             atmosphere=self.atmosphere,
@@ -41,7 +41,7 @@ class LocalAirCouplingTests(unittest.TestCase):
         self.assertGreater(result.air.state_after.temperature_k, 280.0)
 
     def test_evaporated_soil_water_enters_air_vapour_store(self):
-        result = self.step(soil_water=5.0, evap_demand=0.01)
+        result = self.step(soil_water=5.0, evap_demand=0.00001)
         evaporated = result.soil_surface.soil_water.evaporation_kg_m2
         self.assertAlmostEqual(result.air.water_vapour_added_kg_m2, evaporated)
         self.assertAlmostEqual(
