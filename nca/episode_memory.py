@@ -71,19 +71,26 @@ class EpisodeLedger:
         """Resolve explicit evidence lineage without treating temporal parents as origins."""
         event = self.get(event_id)
         payload = event.payload
-        inherited = payload.get("evidence_origin_event_ids")
-        if inherited is not None:
-            if not isinstance(inherited, list) or not inherited:
-                raise ValueError("evidence_origin_event_ids must be a non-empty list")
-            origins: set[str] = set()
-            for origin_id in inherited:
-                if not isinstance(origin_id, str) or origin_id not in self._by_id:
-                    raise KeyError(f"unknown evidence origin event: {origin_id}")
-                origins.update(self.evidence_origin_ids(origin_id))
-            return tuple(sorted(origins))
-        if event.event_type in (EpisodeEventType.PERCEPTION, EpisodeEventType.GESTURE_OBSERVATION):
-            return (event_id,)
-        return ()
+        inherited = payload.get("evidence_origin_event_ids", [])
+        external = payload.get("external_evidence_origin_event_ids", [])
+        for field_name, values in (("evidence_origin_event_ids", inherited),
+                                   ("external_evidence_origin_event_ids", external)):
+            if not isinstance(values, list):
+                raise ValueError(f"{field_name} must be a list")
+            if any(not isinstance(item, str) or not item.strip() for item in values):
+                raise ValueError(f"{field_name} must contain non-empty strings")
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must contain unique IDs")
+        origins: set[str] = set(external)
+        for origin_id in inherited:
+            if origin_id not in self._by_id:
+                raise KeyError(f"unknown local evidence origin event: {origin_id}")
+            origins.update(self.evidence_origin_ids(origin_id))
+        if not inherited and not external and event.event_type in (
+            EpisodeEventType.PERCEPTION, EpisodeEventType.GESTURE_OBSERVATION
+        ):
+            origins.add(event_id)
+        return tuple(sorted(origins))
 
     def children_of(self, event_id: str) -> tuple[EpisodeEvent, ...]:
         if event_id not in self._by_id:
