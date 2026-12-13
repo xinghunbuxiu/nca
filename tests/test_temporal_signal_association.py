@@ -39,7 +39,7 @@ class TemporalSignalAssociationTests(unittest.TestCase):
         learner = TemporalSignalAssociationLearner(max_lag=1, minimum_support=1)
         learner.observe_frame(frame(0, {"a"},))
         # At the next tick only A is sampled; B is unknown, not inactive.
-        learner.observe_frame(tuple(SensorySignalObservation(1, "touch", "a", (0.0, 0.0), 0.0),))
+        learner.observe_frame((SensorySignalObservation(1, "touch", "a", (0.0, 0.0), 0.0),))
         self.assertFalse(any(x.source[1] == "a" and x.target[1] == "b"
                              for x in learner.associations()))
 
