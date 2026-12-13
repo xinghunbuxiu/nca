@@ -801,3 +801,13 @@ Can the individual distinguish evidence that is merely repeated by the same sour
 ## Immediate next research question
 
 Connect evidence assessment to episode provenance. A pointing gesture should create a hypothesis, not settle it. Later direct perception of the referenced object's features/events should create a new evidence event; repeated retellings of the same gesture must share a dependence group. Reassess the claim without rewriting the original interpretation. Add adversarial integration tests for repeated testimony, independent observation, and contradictory observations.
+
+
+## 最新认知原型 — 66：证据评估接入认知情节记忆
+
+- `CognitiveInteractionSession` 接入 `EvidenceAggregator`；澄清手势产生针对当前指称候选的 GESTURE 证据，解释事件明确标记为 `PROVISIONAL`。
+- 后续直接感知通过 `record_direct_evidence` 追加证据；调用者必须显式提供证据极性与依赖组，本原型不从特征字符串自动推断语义真伪。
+- 新增 `EVIDENCE_ASSESSMENT` 情节事件，链接原始指称/手势解释和后续直接感知；原始事件不被覆盖。
+- 新增集成测试：后续观察反驳手势、重复转述共用依赖组、原事件保持不变、JSON 账本往返保留证据事件。
+- 设计边界：目前 JSON 恢复只恢复事件账本，尚未从旧账本重建整个会话对象及聚合器内存索引；原始图像/声音感知和自动语义极性判断尚未实现。
+- 文档：`docs/COGNITIVE_EVIDENCE_INTEGRATION_66.zh-CN.md`。
