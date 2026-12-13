@@ -24,6 +24,16 @@ class MemoryTrace:
 
 
 @dataclass(frozen=True)
+class AssociativeMemoryCandidate:
+    event_id: str
+    activation: float
+    accessibility: float
+    retrieval_score: float
+    cue_path: tuple[str, ...]
+    association_event_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class MemoryCandidate:
     event_id: str
     accessibility: float
@@ -155,6 +165,89 @@ class MemoryAccessibility:
         )
         self._traces[event_id] = updated
         return updated
+
+
+    def retrieve_associative(
+        self, cue_signature: Iterable[str], *, tick: int, cue_strength: float = 1.0,
+        max_hops: int = 2, spread_factor: float = 0.65,
+        minimum_activation: float = 0.1, limit: int = 5,
+    ) -> tuple[AssociativeMemoryCandidate, ...]:
+        """Spread activation through cues co-experienced in recorded episodes.
+
+        Edges are derived from each trace's unique cue set. They are associative
+        links only: they do not imply causation, semantic similarity, or truth.
+        """
+        self._tick(tick, "tick")
+        seeds = self._cues(cue_signature)
+        if not math.isfinite(cue_strength) or not 0 <= cue_strength <= 1:
+            raise ValueError("cue_strength must be between 0 and 1")
+        if not isinstance(max_hops, int) or isinstance(max_hops, bool) or not 0 <= max_hops <= 8:
+            raise ValueError("max_hops must be an integer between 0 and 8")
+        if not math.isfinite(spread_factor) or not 0 <= spread_factor <= 1:
+            raise ValueError("spread_factor must be between 0 and 1")
+        if not math.isfinite(minimum_activation) or not 0 <= minimum_activation <= 1:
+            raise ValueError("minimum_activation must be between 0 and 1")
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+
+        # Each co-occurrence edge retains the episode(s) that actually supplied it.
+        adjacency: dict[str, dict[str, set[str]]] = {}
+        for trace in self._traces.values():
+            for index, left in enumerate(trace.cue_signature):
+                for right in trace.cue_signature[index + 1:]:
+                    adjacency.setdefault(left, {}).setdefault(right, set()).add(trace.event_id)
+                    adjacency.setdefault(right, {}).setdefault(left, set()).add(trace.event_id)
+
+        activations: dict[str, float] = {}
+        paths: dict[str, tuple[str, ...]] = {}
+        path_sources: dict[str, tuple[str, ...]] = {}
+        frontier: list[tuple[str, float, int]] = []
+        for cue in seeds:
+            activations[cue] = cue_strength
+            paths[cue] = (cue,)
+            path_sources[cue] = ()
+            frontier.append((cue, cue_strength, 0))
+
+        while frontier:
+            cue, activation, hops = frontier.pop(0)
+            if hops >= max_hops:
+                continue
+            neighbors = adjacency.get(cue, {})
+            for neighbor in sorted(neighbors):
+                next_activation = activation * spread_factor
+                if next_activation < minimum_activation:
+                    continue
+                if next_activation <= activations.get(neighbor, -1.0):
+                    continue
+                activations[neighbor] = next_activation
+                paths[neighbor] = paths[cue] + (neighbor,)
+                edge_sources = tuple(sorted(neighbors[neighbor]))
+                path_sources[neighbor] = tuple(dict.fromkeys(path_sources[cue] + edge_sources))
+                frontier.append((neighbor, next_activation, hops + 1))
+
+        candidates: list[AssociativeMemoryCandidate] = []
+        for trace in self._traces.values():
+            if tick < trace.encoding_tick:
+                raise ValueError("tick cannot precede an encoded memory")
+            matches = [cue for cue in trace.cue_signature if cue in activations]
+            if not matches:
+                continue
+            target_cue = max(matches, key=lambda cue: (activations[cue], cue))
+            activation = activations[target_cue]
+            access = self.accessibility(trace.event_id, tick=tick)
+            # A bounded heuristic score: activation remains useful for remote,
+            # low-accessibility memories without making accessibility irrelevant.
+            score = activation * (0.5 + 0.5 * access)
+            candidates.append(AssociativeMemoryCandidate(
+                event_id=trace.event_id,
+                activation=activation,
+                accessibility=access,
+                retrieval_score=score,
+                cue_path=paths[target_cue],
+                association_event_ids=path_sources[target_cue],
+            ))
+        candidates.sort(key=lambda item: (-item.retrieval_score, -item.activation, item.event_id))
+        return tuple(candidates[:limit])
 
     def to_json(self) -> str:
         document = {
