@@ -55,7 +55,7 @@ class StratifiedAirTests(unittest.TestCase):
 
     def test_condensation_is_diagnosed_independently_in_each_layer(self):
         layers = (
-            self.layer("lower", 0.0, 1.0, 293.15, 0.040),
+            self.layer("lower", 0.0, 1.0, 293.15, 0.020),
             self.layer("upper", 1.0, 2.0, 293.15, 0.005),
         )
         result = advance_stratified_air(
