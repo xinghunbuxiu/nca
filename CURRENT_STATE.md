@@ -943,3 +943,16 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 ## Immediate next research question
 
 Build a delayed retrieval evaluation that keeps complete stimulus ground truth outside the individual's accessible memory. Measure correct retrieval, omission, and false recall separately. A cue-triggered memory candidate is not automatically an accurate recollection.
+
+
+## Latest cognitive prototype — 81: delayed recall accuracy evaluation
+
+- Added `nca/recall_evaluation.py` with experiment-side `ExperimentGroundTruth` and delayed recall evaluation.
+- Ground truth remains outside individual memory; evaluation occurs only after recall candidates are submitted.
+- Separately classifies correct target recall, target omission, and concrete false reports of non-target items; preserves target/recalled denominators and reports recall rate and precision.
+- Added six tests, including an explicit check that unattended stimulus IDs do not enter the individual's ledger or memory serialization.
+- Current boundary: recall candidates are still supplied by the experiment flow; memory retrieval is not yet converted into a participant-side report, and false memories are not generated.
+
+## Immediate next research question
+
+Separate cue-triggered memory candidates from the individual's final recall report. Evaluate candidate competition under partial cues, delay, and repeated retrieval while keeping experiment ground truth inaccessible until scoring.
