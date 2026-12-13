@@ -1424,3 +1424,14 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 ### Prototype 34 deferred-ledger verification
 - Corrected deferred submodel diagnostics so local water-balance residuals include the submodel's virtual outgoing vapour transfer even though the shared air state is deliberately not committed there. This preserves closed local ledgers without double-updating shared air.
 - Added assertions that the deferred canopy vapour ledger closes; CI Run #1889 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089278412
+
+
+## 2026-12-13 — 原型35：垂直分层空气控制体
+
+- 新增 `nca/stratified_air.py`：每个空气层有独立高度范围、干空气质量、显热容量、温度、水汽与凝结水状态。
+- 新增相邻层显热和水汽交换接口；按层间温度差、比湿差和显式给定导度计算通量，两侧控制体等量反向更新。
+- 局地显热/水汽输入可指定进入某一层，为后续叶片层—空气层映射提供接口；交换后逐层执行凝结平衡。
+- 对每层显热与水汽交换施加显式稳定性/正值限制；超限报错，不自动裁剪通量或伪造默认参数。
+- 新增 `tests/test_stratified_air.py` 与 `docs/STRATIFIED_AIR_35.zh-CN.md`。
+- 科学边界：尚未接入原型34调度器；无风场、湍流闭合、平流、冠层尾流、顶部边界通量或凝结物沉降；水汽跨层质量守恒，但尚未追踪水汽潜热焓随质量迁移，不宣称完整湿空气焓守恒。交换导度和层结构必须显式提供。
+- 本次 CI 以最终文档/状态归档提交对应的 main push workflow 为准，待检查。
