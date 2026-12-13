@@ -41,7 +41,7 @@ class TemporalSignalAssociationTests(unittest.TestCase):
         # At the next tick only A is sampled; B is unknown, not inactive.
         learner.observe_frame(tuple(SensorySignalObservation(1, "touch", "a", (0.0, 0.0), 0.0),))
         self.assertFalse(any(x.source[1] == "a" and x.target[1] == "b"
-                             for x in learner.assess()))
+                             for x in learner.associations()))
 
     def test_duplicate_and_nonmonotonic_frames_rejected(self):
         learner = TemporalSignalAssociationLearner()
