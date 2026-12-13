@@ -73,6 +73,17 @@ class PlantCommunityTests(unittest.TestCase):
         self.assertAlmostEqual(result.soil_water_residual_kg_m2, 0.0, places=10)
         self.assertAlmostEqual(result.plant_water_residual_kg_m2, 0.0, places=10)
 
+
+    def test_total_root_uptake_cannot_exceed_each_cohorts_storage_room(self):
+        p = plant(conductance=(1e-2, 1e-2))
+        cohort = PlantCohort("nearly-full", 0.5, p, PlantState(4.9, 295.0))
+        result = run((cohort,), (SoilLayerState(70.0, 290.0), SoilLayerState(40.0, 290.0)))
+        self.assertLessEqual(
+            result.exchanges[0].root_uptake_patch_basis_kg_m2,
+            (p.plant_storage_capacity_kg_m2 - cohort.state.stored_water_kg_m2)
+            * cohort.area_fraction + 1e-12,
+        )
+
     def test_shared_air_receives_area_weighted_transpiration_once(self):
         cohorts = (
             PlantCohort("a", 0.4, plant(), PlantState(2.0, 300.0)),
