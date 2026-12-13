@@ -554,3 +554,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Final CI for test and archival HEAD must be checked before marking verified.
 - Limits: no droplet impact/bounce/splash/canopy-throughfall mechanics, no sensible heat transfer from settling droplets, no infiltration from film into soil, and no lateral runoff routing.
 - Next: couple retained film evaporation/infiltration and droplet sensible heat to the unified patch/air water-energy step.
+
+
+## Latest continuation — Prototype 27: surface-film infiltration and droplet sensible heat
+
+- Updated `nca/surface_mosaic_air.py`: residual patch film infiltrates into its own soil bucket after the current step's evaporation/drainage operator split, limited by infiltration capacity and remaining soil storage.
+- Actual infiltration is exposed as `MosaicPatchExchange.film_infiltration_kg_m2` and treated as an internal transfer in the regional water ledger.
+- Updated `nca/surface_mosaic_condensate.py`: droplet temperature is an explicit input; captured droplets and the surface layer undergo instantaneous heat-capacity-weighted contact equilibrium. Area-weighted sensible heat to the surface is reported with sign.
+- Added tests for infiltration and cooler-droplet surface cooling/heat-flow sign.
+- Code/test HEAD passed CI Run #1824 (260 tests). Runs #1820–#1823 failed because the new test asserted the wrong sign for cooler droplets; implementation was not changed to satisfy the bad assertion.
+- Limits: bucket infiltration only, sequential splitting, instantaneous droplet/surface thermal equilibrium; no Richards flow, wetting front, impact/splash, phase change, or droplet runoff enthalpy.
+- Next: multi-layer soil water and heat transport with layerwise mass/energy conservation.
