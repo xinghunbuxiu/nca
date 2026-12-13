@@ -851,3 +851,5 @@ Connect evidence assessment to episode provenance. A pointing gesture should cre
 - 收到的交流只提供待核验命题，不计入其自身的支持证据；证据来源绑定接收者本地感知事件。
 - 无匹配/多重/低置信度测量保留为 UNDETERMINED。
 - 限制：尚无自然语言解析、单位换算、原始传感器输入或因果推断。
+
+- 原型70补充：结构化命题已写入通信事件负载；接收端核验从通信事件读取命题，证据来源只绑定接收者自己的测量事件。
