@@ -119,14 +119,14 @@ def equilibrate_condensation(
     max_temperature = state.temperature_k + (
         initial_vapour * latent_heat_vaporization_j_kg / heat_capacity
     )
-    if max_temperature > MAX_LIQUID_WATER_TEMPERATURE_K:
-        raise ValueError("condensation step exceeds the liquid-water model temperature range")
-
     def residual(temperature: float) -> float:
         condensed = initial_vapour - _saturated_vapour_mass_kg_m2(temperature, properties)
         return temperature - state.temperature_k - max(0.0, condensed) * latent_heat_vaporization_j_kg / heat_capacity
 
-    low, high = state.temperature_k, max_temperature
+    low = state.temperature_k
+    high = min(max_temperature, MAX_LIQUID_WATER_TEMPERATURE_K)
+    if residual(high) < 0.0:
+        raise ValueError("condensation equilibrium lies outside the liquid-water model range")
     for _ in range(100):
         midpoint = (low + high) / 2.0
         if residual(midpoint) > 0.0:
