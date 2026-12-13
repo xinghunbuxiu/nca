@@ -34,3 +34,8 @@ initial vapour + airborne condensate + surface liquid
 ## 验证
 
 新增 `nca/condensate_fate.py` 和 `tests/test_condensate_fate.py`。测试覆盖 Stokes 适用范围、沉降随时间增加、零凝结物边界、地表容量与径流、表面水再蒸发、无正压差时不蒸发、总质量守恒和非法输入。
+
+
+## Verification record
+
+Prototype 21's initial CI runs exposed a scalar/object diagnostic defect and three invalid test expectations (air pressure below surface saturation, omitted same-step deposition in the surface-water balance, and floating-point capacity comparison). These were corrected without adding model clamps or changing the physical transfer rules. Final HEAD `a3c392da9ad9d1eb25444f6e5146d16bcbc91e13` passed full CI Run #1781.
