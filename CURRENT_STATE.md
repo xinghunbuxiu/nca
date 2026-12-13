@@ -904,3 +904,11 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 - `TemporalExpectationMemory.to_json()/from_json()` 保存预期、计数、待兑现预测窗口和去重事件 ID。可从 EpisodeLedger 与预期记忆分别恢复，再继续更新。
 - `observe_ledger_event()` 直接从账本重放感官帧，避免调用方重建数据。
 - 新增端到端测试：形成预期、检查父事件和 evidence origins、双账本序列化恢复、恢复后命中并追加更新快照。
+
+
+## 原型76（2026-12-13）：长期预期稳定性与证据新鲜度
+- 区分累计历史统计、近期验证结果与证据新鲜度；历史命中率不因单纯时间流逝而衰减。
+- 增加最近有效证据 tick、近期命中/未命中窗口及 CURRENT/STALE 状态；STALE 仅表示近期缺少有效验证，不代表遗忘或反驳。
+- 新反证持续累积，可能使预期 WEAKENED；历史命中保留，不被覆盖。
+- 认知会话快照记录近期统计和证据新鲜度；预期记忆 schema 2 保存新字段。
+- tick 仍是离散实验序号，窗口是实验参数，不代表现实时间或生物学遗忘周期。
