@@ -40,11 +40,15 @@ class PassiveConductanceMembraneTests(unittest.TestCase):
         parameters = MembraneParameters(
             1.0, 0.1, -65.0, 0.0, -65.0, -65.0, 0.1, -50.0
         )
-        no_inhibition = PassiveConductanceMembrane(parameters).step(0.2, 0.0)
-        with_inhibition = PassiveConductanceMembrane(parameters).step(0.2, 0.2)
+        no_inhibition_membrane = PassiveConductanceMembrane(parameters)
+        with_inhibition_membrane = PassiveConductanceMembrane(parameters)
+        no_inhibition_membrane.step(0.2, 0.0)
+        with_inhibition_membrane.step(0.2, 0.0)
+        no_inhibition = no_inhibition_membrane.step(0.2, 0.0)
+        with_inhibition = with_inhibition_membrane.step(0.2, 0.2)
         self.assertGreater(with_inhibition.voltage_mv, -65.0)
         self.assertLess(with_inhibition.voltage_mv, no_inhibition.voltage_mv)
-        self.assertAlmostEqual(with_inhibition.inhibitory_current_ua_per_cm2, 0.0)
+        self.assertLess(with_inhibition.inhibitory_current_ua_per_cm2, 0.0)
 
     def test_voltage_accumulates_over_repeated_synaptic_input(self):
         membrane = PassiveConductanceMembrane(self.parameters)
