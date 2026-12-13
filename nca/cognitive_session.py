@@ -140,6 +140,10 @@ class CognitiveInteractionSession:
                 "unobserved": item.unobserved, "confidence": item.confidence,
                 "status": item.status.value, "created_tick": item.created_tick,
                 "last_updated_tick": item.last_updated_tick,
+                "last_evidence_tick": item.last_evidence_tick,
+                "recent_successes": memory.recent_counts(item)[0],
+                "recent_misses": memory.recent_counts(item)[1],
+                "evidence_freshness": memory.freshness(item).value,
                 "source_event_ids": list(item.source_event_ids),
                 "evidence_origin_event_ids": list(item.source_event_ids),
             }
