@@ -63,6 +63,7 @@ class TemporalExpectationTests(unittest.TestCase):
             learner.observe_frame(signals)
         recorded = session.learn_temporal_expectations(learner, memory)
         self.assertTrue(recorded)
+        self.assertEqual(session.record_temporal_expectation_updates(memory), ())
         expectation_event = next(x for x in recorded
                                  if x.payload["source"][1] == "a"
                                  and x.payload["target"][1] == "b"
