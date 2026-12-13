@@ -34,7 +34,7 @@ class PerceptualObservation:
             raise ValueError("position must contain two perceived coordinates")
         if not isinstance(self.measurements, tuple) or any(not isinstance(item, PerceptualMeasurement) for item in self.measurements):
             raise TypeError("measurements must be a tuple of PerceptualMeasurement")
-        keys = [(item.attribute, item.unit) for item in self.measurements]
+        keys = [(item.attribute, item.unit, item.modality) for item in self.measurements]
         if len(keys) != len(set(keys)):
             raise ValueError("measurement attribute/unit pairs must be unique per observation")
 
