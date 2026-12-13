@@ -150,6 +150,10 @@ def advance_plant_spac(
 
     root_total = sum(uptake)
     plant_available = plant_state.stored_water_kg_m2 + root_total
+    post_uptake_fraction = plant_available / properties.plant_storage_capacity_kg_m2
+    post_uptake_head = (properties.plant_water_potential_dry_m
+                        + post_uptake_fraction * (properties.plant_water_potential_full_m
+                                                  - properties.plant_water_potential_dry_m))
     # Stem/leaf pathway conductance is in kg m-2 s-1 per metre of water head.
     # The leaf water potential is represented by the same storage-dependent
     # plant potential in this minimal single-pool model.
@@ -162,7 +166,7 @@ def advance_plant_spac(
     stem_supply = min(
         plant_available,
         properties.stem_leaf_conductance_kg_m2_s_m
-        * max(0.0, plant_head - properties.plant_water_potential_dry_m)
+        * max(0.0, post_uptake_head - properties.plant_water_potential_dry_m)
         * elapsed_seconds,
     )
     transpiration = min(vapour_demand, stem_supply, plant_available)
@@ -185,8 +189,8 @@ def advance_plant_spac(
     net_energy = absorbed_sw + net_lw - sensible - latent
     leaf_capacity_ground = properties.leaf_heat_capacity_j_m2_leaf_k * lai
     leaf_temp_after = plant_state.leaf_temperature_k + net_energy / leaf_capacity_ground
-    if not 0 < leaf_temp_after:
-        raise ValueError("leaf energy step produced non-physical temperature")
+    if not 273.15 <= leaf_temp_after <= 323.15:
+        raise ValueError("leaf energy step left the liquid-water saturation model range")
     # Report closure against the explicit lumped leaf heat store.
     stored_leaf_energy = leaf_capacity_ground * (leaf_temp_after - plant_state.leaf_temperature_k)
     energy_residual = net_energy - stored_leaf_energy
