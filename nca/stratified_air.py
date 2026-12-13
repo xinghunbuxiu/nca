@@ -78,6 +78,12 @@ class AirLayerStep:
     sensible_source_energy_j_m2: float
     interlayer_sensible_energy_j_m2: float
     interlayer_vapour_mass_kg_m2: float
+    source_vapour_latent_energy_j_m2: float
+    interlayer_vapour_latent_energy_j_m2: float
+    vapour_latent_energy_before_j_m2: float
+    vapour_latent_energy_after_j_m2: float
+    sensible_storage_change_j_m2: float
+    moist_energy_balance_residual_j_m2: float
     condensation: CondensationStep
 
 
@@ -89,6 +95,10 @@ class StratifiedAirStep:
     vapour_exchange_residual_kg_m2: float
     water_balance_residual_kg_m2: float
     sensible_energy_balance_residual_j_m2: float
+    initial_vapour_latent_energy_j_m2: float
+    final_vapour_latent_energy_j_m2: float
+    source_vapour_latent_energy_j_m2: float
+    moist_energy_balance_residual_j_m2: float
 
 
 def advance_stratified_air(
@@ -181,6 +191,11 @@ def advance_stratified_air(
     results = []
     layers_after = []
     total_source_heat = total_condensation_heat = 0.0
+    total_source_vapour_latent = 0.0
+    initial_vapour_latent = sum(
+        x.state.water_vapour_kg_m2 * latent_heat_vaporization_j_kg
+        for x in layers_bottom_to_top
+    )
     initial_water = sum(x.state.water_vapour_kg_m2 + x.state.liquid_condensate_kg_m2
                         for x in layers_bottom_to_top)
     for layer in layers_bottom_to_top:
@@ -210,11 +225,15 @@ def advance_stratified_air(
             layer.properties, after,
         )
         layers_after.append(updated_layer)
-        results.append(AirLayerStep(
-            layer.layer_id, layer.state, exchanged, after, sensible_source,
-            heat_budget[layer.layer_id], vapour_budget[layer.layer_id], condensation,
-        ))
+        source_vapour_latent = source.vapour_mass_kg_m2 * latent_heat_vaporization_j_kg
+        interlayer_vapour_latent = vapour_budget[layer.layer_id] * latent_heat_vaporization_j_kg
+        vapour_latent_before = layer.state.water_vapour_kg_m2 * latent_heat_vaporization_j_kg
+        vapour_latent_after = after.water_vapour_kg_m2 * latent_heat_vaporization_j_kg
+        sensible_storage_change = layer.properties.areal_heat_capacity_j_m2_k * (after.temperature_k - layer.state.temperature_k)
+        layer_energy_residual = sensible_storage_change + vapour_latent_after - vapour_latent_before - sensible_source - heat_budget[layer.layer_id] - source_vapour_latent - interlayer_vapour_latent
+        results.append(AirLayerStep(layer.layer_id, layer.state, exchanged, after, sensible_source, heat_budget[layer.layer_id], vapour_budget[layer.layer_id], source_vapour_latent, interlayer_vapour_latent, vapour_latent_before, vapour_latent_after, sensible_storage_change, layer_energy_residual, condensation))
         total_source_heat += sensible_source
+        total_source_vapour_latent += source_vapour_latent
         total_condensation_heat += condensation.latent_heat_released_j_m2
 
     heat_exchange_residual = sum(heat_budget.values())
@@ -229,7 +248,6 @@ def advance_stratified_air(
         for before, after in zip(layers_bottom_to_top, layers_after)
     )
     energy_residual = sensible_change - total_source_heat - total_condensation_heat
-    return StratifiedAirStep(
-        tuple(layers_after), tuple(results), heat_exchange_residual,
-        vapour_exchange_residual, water_residual, energy_residual,
-    )
+    final_vapour_latent = sum(x.state.water_vapour_kg_m2 * latent_heat_vaporization_j_kg for x in layers_after)
+    moist_energy_residual = sensible_change + final_vapour_latent - initial_vapour_latent - total_source_heat - total_source_vapour_latent
+    return StratifiedAirStep(tuple(layers_after), tuple(results), heat_exchange_residual, vapour_exchange_residual, water_residual, energy_residual, initial_vapour_latent, final_vapour_latent, total_source_vapour_latent, moist_energy_residual)
