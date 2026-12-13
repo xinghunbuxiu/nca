@@ -14,6 +14,7 @@ from typing import Any, Mapping
 
 class EpisodeEventType(str, Enum):
     PERCEPTION = "PERCEPTION"
+    SENSORY_SIGNAL = "SENSORY_SIGNAL"
     COMMUNICATION = "COMMUNICATION"
     REFERENCE_ATTEMPT = "REFERENCE_ATTEMPT"
     CLARIFICATION_REQUEST = "CLARIFICATION_REQUEST"
@@ -93,7 +94,8 @@ class EpisodeLedger:
                 raise KeyError(f"unknown local evidence origin event: {origin_id}")
             origins.update(self.evidence_origin_ids(origin_id))
         if not inherited and not external and event.event_type in (
-            EpisodeEventType.PERCEPTION, EpisodeEventType.GESTURE_OBSERVATION
+            EpisodeEventType.PERCEPTION, EpisodeEventType.SENSORY_SIGNAL,
+            EpisodeEventType.GESTURE_OBSERVATION
         ):
             origins.add(f"{self.origin_namespace}:{event_id}")
         return tuple(sorted(origins))
