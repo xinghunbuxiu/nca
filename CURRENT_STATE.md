@@ -519,3 +519,15 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Initial interface CI Run #1792 failed because the test caller still used the superseded split-property API; tests were migrated to the patch bundle and Run #1793 succeeded. A further integrated roughness contrast test was added afterward; final archival HEAD CI remains to be checked.
 - Limits: one homogeneous patch, one thermal layer, neutral bulk transfer; no patch fractions, lateral exchange, contact-angle hysteresis, pore geometry, leaf geometry, or canopy wind profile.
 - Next: spatially distinct surface patches with area-weighted boundary fluxes while preserving each patch's own nonlinear temperature and water state.
+
+
+## Latest continuation — Prototype 24: heterogeneous surface mosaic
+
+- Added `nca/surface_mosaic.py`: multiple spatial patches retain separate properties, temperatures and liquid-water stores; each patch is advanced independently, then energy fluxes are area-weighted.
+- Patch IDs are spatial keys only. Area fractions must sum to one, IDs must be unique, and each patch must have exactly one forcing.
+- No pre-averaging of albedo, emissivity, heat capacity or temperature. Nonlinear longwave emission is calculated per patch before area-weighted aggregation.
+- Added `tests/test_surface_mosaic.py` for independent states, weighted shortwave absorption, single-patch equivalence, area-fraction validation and forcing/ID mapping.
+- Added `docs/SURFACE_MOSAIC_24.zh-CN.md`.
+- Runs #1799 and #1800 passed for implementation and type refinement. Test and documentation archive HEAD must be checked before marking prototype 24 verified.
+- Limits: no lateral conduction, inter-patch runoff, shadowing, aerodynamic wakes, patch microclimate, or shared-air-column feedback from area-weighted vapour/sensible fluxes.
+- Next: calculate each patch's evaporation and sensible exchange independently, area-weight those actual fluxes, and update the shared local air column once.
