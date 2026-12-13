@@ -6,6 +6,7 @@ from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.referential_interpretation import ReferenceAttempt
 from nca.evidence_assessment import EvidencePolarity, EvidenceStatus
 from nca.symbol_grounding import GroundingExposure
+from nca.proposition_grounding import MeasurementOperator, ObservableProposition, PerceptualMeasurement
 
 
 class CognitiveInteractionSessionTests(unittest.TestCase):
@@ -102,13 +103,13 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         claim_id = "reference-target:attempt-evidence:concept-1"
         self.assertEqual(session.evidence.assess(claim_id).status, EvidenceStatus.INSUFFICIENT)
         session.record_perception(
-            PerceptualObservation("p-later", 3, ("rough", "heavy"), (3.0, 0.0)),
+            PerceptualObservation("p-later", 3, ("rough", "heavy"), (3.0, 0.0), (PerceptualMeasurement("surface_temperature", 20.0, "degC", 0.95),)),
             ConceptAssignment("p-later", "ASSIGNED", "concept-2", ()),
         )
         assessment, reassessment = session.record_direct_evidence(
             attempt_id="attempt-evidence", concept_id="concept-1",
             observation_id="p-later", evidence_id="direct-refutation",
-            polarity=EvidencePolarity.REFUTES,
+            proposition=ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC"),
         )
         self.assertEqual(assessment.status, EvidenceStatus.CONFLICTED)
         self.assertIn(gesture_event.event_id, session.ledger.get(
@@ -163,13 +164,19 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             person_c.ledger.evidence_origin_ids(received_c.event_id),
             (f"{person_a.ledger.origin_namespace}:perception:a-observation",),
         )
+        person_c.record_perception(
+            PerceptualObservation("c-local-observation", 1, ("warm",), (0.0, 0.0)),
+            ConceptAssignment("c-local-observation", "CREATED", "c-concept", ()),
+        )
         assessment, evidence_event = person_c.record_communicated_evidence(
             communication_event_id=received_c.event_id,
             claim_id="claim-red", evidence_id="c-evidence",
-            polarity=EvidencePolarity.SUPPORTS,
+            observation_id="c-local-observation",
+            proposition=ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC"),
         )
         self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
-        self.assertEqual(evidence_event.parent_event_ids, (received_c.event_id,))
+        self.assertEqual(evidence_event.payload["judgment"], "UNDETERMINED")
+        self.assertIn(received_c.event_id, evidence_event.parent_event_ids)
 
     def test_two_routes_from_same_origin_do_not_become_independent(self):
         person_a = CognitiveInteractionSession()
@@ -197,15 +204,19 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             content_signature="same-claim",
             origin_event_ids=person_a.ledger.evidence_origin_ids(second_message.event_id),
         )
+        person_c.record_perception(
+            PerceptualObservation("c-local", 1, ("warm",), (0.0, 0.0),
+                (PerceptualMeasurement("temperature", 22.0, "degC", 0.95),)),
+            ConceptAssignment("c-local", "CREATED", "c-concept", ()),
+        )
+        proposition = ObservableProposition("temperature", MeasurementOperator.GREATER_THAN, 15.0, "degC")
         person_c.record_communicated_evidence(
-            communication_event_id=first_received.event_id,
-            claim_id="same-claim", evidence_id="route-evidence-1",
-            polarity=EvidencePolarity.SUPPORTS,
+            communication_event_id=first_received.event_id, claim_id="same-claim",
+            evidence_id="route-evidence-1", observation_id="c-local", proposition=proposition,
         )
         assessment, _ = person_c.record_communicated_evidence(
-            communication_event_id=second_received.event_id,
-            claim_id="same-claim", evidence_id="route-evidence-2",
-            polarity=EvidencePolarity.SUPPORTS,
+            communication_event_id=second_received.event_id, claim_id="same-claim",
+            evidence_id="route-evidence-2", observation_id="c-local", proposition=proposition,
         )
         self.assertEqual(assessment.supporting_groups, 1)
         self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
