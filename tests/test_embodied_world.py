@@ -61,7 +61,8 @@ class EmbodiedWorldTests(unittest.TestCase):
         names = {item.name for item in fields(perception)}
         self.assertEqual(
             names,
-            {"observation_id", "sequence", "features", "position", "contact"},
+            {"observation_id", "sequence", "features", "position", "contact",
+             "mechanical_strain", "body_surface_location"},
         )
         self.assertFalse(hasattr(perception, "object_id"))
         self.assertFalse(hasattr(perception, "resistance"))
