@@ -109,6 +109,14 @@ class CognitiveInteractionSession:
                         raise ValueError("multiple sensory ledger events share one learner tick")
                     by_tick[tick] = event.event_id
         memory.learn_from(learner, ledger=self.ledger, frame_event_ids=by_tick)
+        return self.record_temporal_expectation_updates(memory)
+
+    def record_temporal_expectation_updates(
+        self, memory: TemporalExpectationMemory,
+    ) -> tuple[EpisodeEvent, ...]:
+        """Append changed expectation snapshots while preserving their sensory lineage."""
+        if not isinstance(memory, TemporalExpectationMemory):
+            raise TypeError("memory must be a TemporalExpectationMemory")
         recorded: list[EpisodeEvent] = []
         prior_by_key: dict[tuple, str] = {}
         for event in self.ledger.events:
