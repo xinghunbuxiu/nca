@@ -116,9 +116,8 @@ class StratifiedEnvironmentTests(unittest.TestCase):
 
     def test_each_canopy_layer_requires_one_distinct_air_mapping(self):
         base = self.canopy().canopy
-        bad = StratifiedCanopyPatchSystem(base, ("upper_air",))
         with self.assertRaisesRegex(ValueError, "each canopy stratum"):
-            self.run_step(canopy=bad)
+            StratifiedCanopyPatchSystem(base, ("upper_air",))
 
 
 if __name__ == "__main__":
