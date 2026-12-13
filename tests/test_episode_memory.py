@@ -87,6 +87,46 @@ class EpisodeLedgerTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             ledger.evidence_origin_ids("bad-relay")
 
+    def test_external_origin_tokens_survive_received_message_serialization(self):
+        ledger = EpisodeLedger()
+        ledger.append(
+            event_id="received-message",
+            event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.RECEIVED_COMMUNICATION,
+            payload={
+                "external_evidence_origin_event_ids": ["remote:person-A:event-1"],
+            },
+        )
+        self.assertEqual(
+            ledger.evidence_origin_ids("received-message"),
+            ("remote:person-A:event-1",),
+        )
+        restored = EpisodeLedger.from_json(ledger.to_json())
+        self.assertEqual(
+            restored.evidence_origin_ids("received-message"),
+            ("remote:person-A:event-1",),
+        )
+
+    def test_external_origin_tokens_must_be_unique_nonempty_strings(self):
+        ledger = EpisodeLedger()
+        with self.assertRaises(ValueError):
+            ledger.append(
+                event_id="bad-message",
+                event_type=EpisodeEventType.COMMUNICATION,
+                source=EvidenceSource.RECEIVED_COMMUNICATION,
+                payload={
+                    "external_evidence_origin_event_ids": ["same", "same"],
+                },
+            )
+        ledger.append(
+            event_id="empty-message",
+            event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.RECEIVED_COMMUNICATION,
+            payload={"external_evidence_origin_event_ids": [""]},
+        )
+        with self.assertRaises(ValueError):
+            ledger.evidence_origin_ids("empty-message")
+
     def test_serialization_round_trip_is_deterministic(self):
         ledger = EpisodeLedger()
         ledger.append(
