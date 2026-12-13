@@ -70,6 +70,34 @@ class StratifiedAirTests(unittest.TestCase):
         self.assertAlmostEqual(result.water_balance_residual_kg_m2, 0.0, places=10)
         self.assertAlmostEqual(result.sensible_energy_balance_residual_j_m2, 0.0, places=6)
 
+    def test_vapour_transport_carries_latent_energy_equal_and_opposite(self):
+        layers = (self.layer("lower", 0.0, 1.0, 295.0, 0.001), self.layer("upper", 1.0, 2.0, 295.0, 0.020))
+        result = advance_stratified_air(layers_bottom_to_top=layers, adjacent_exchanges=(AirLayerExchange("lower", "upper", 0.0, 0.01),), local_sources=(), elapsed_seconds=10.0, latent_heat_vaporization_j_kg=2.45e6)
+        lower, upper = result.layer_steps
+        self.assertGreater(lower.interlayer_vapour_latent_energy_j_m2, 0.0)
+        self.assertAlmostEqual(lower.interlayer_vapour_latent_energy_j_m2 + upper.interlayer_vapour_latent_energy_j_m2, 0.0, places=8)
+        self.assertAlmostEqual(result.moist_energy_balance_residual_j_m2, 0.0, places=7)
+        for step in result.layer_steps:
+            self.assertAlmostEqual(step.moist_energy_balance_residual_j_m2, 0.0, places=7)
+
+    def test_evaporation_source_adds_vapour_latent_storage_without_air_sensible_heating(self):
+        layers = (self.layer("lower", 0.0, 1.0, 295.0, 0.005),)
+        result = advance_stratified_air(layers_bottom_to_top=layers, adjacent_exchanges=(), local_sources=(AirLayerSource("lower", 0.0, 0.002),), elapsed_seconds=10.0, latent_heat_vaporization_j_kg=2.45e6)
+        step = result.layer_steps[0]
+        self.assertAlmostEqual(step.source_vapour_latent_energy_j_m2, 4900.0, places=9)
+        self.assertAlmostEqual(step.vapour_latent_energy_after_j_m2 - step.vapour_latent_energy_before_j_m2, 4900.0, places=8)
+        self.assertAlmostEqual(step.sensible_storage_change_j_m2, 0.0, places=8)
+        self.assertAlmostEqual(result.moist_energy_balance_residual_j_m2, 0.0, places=7)
+
+    def test_condensation_converts_vapour_latent_storage_to_sensible_heat(self):
+        layers = (self.layer("lower", 0.0, 1.0, 293.15, 0.020),)
+        result = advance_stratified_air(layers_bottom_to_top=layers, adjacent_exchanges=(), local_sources=(), elapsed_seconds=1.0, latent_heat_vaporization_j_kg=2.45e6)
+        step = result.layer_steps[0]
+        self.assertGreater(step.condensation.condensed_kg_m2, 0.0)
+        self.assertAlmostEqual(step.sensible_storage_change_j_m2, step.condensation.latent_heat_released_j_m2, places=6)
+        self.assertAlmostEqual(step.vapour_latent_energy_before_j_m2 - step.vapour_latent_energy_after_j_m2, step.condensation.latent_heat_released_j_m2, places=6)
+        self.assertAlmostEqual(result.moist_energy_balance_residual_j_m2, 0.0, places=6)
+
     def test_explicit_exchange_stability_limits_are_enforced(self):
         layers = (
             self.layer("lower", 0.0, 1.0, 290.0, 0.001),
