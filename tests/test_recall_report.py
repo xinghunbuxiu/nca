@@ -30,7 +30,7 @@ class RecallReportTests(unittest.TestCase):
 
     def test_multiple_candidates_compete_without_summing_support(self):
         report = form_recall_report(
-            self.memory, ("red",), tick=10, candidate_limit=2,
+            self.memory, ("red",), tick=10, candidate_limit=2, cue_strength=0.0,
         )
         self.assertEqual(report.candidate_event_ids, ("episode-a", "episode-b"))
         self.assertEqual(report.recalled_signal_ids, ("red", "round", "warm"))
@@ -41,7 +41,7 @@ class RecallReportTests(unittest.TestCase):
     def test_threshold_can_withhold_weakly_supported_items(self):
         report = form_recall_report(
             self.memory, ("red",), tick=10, candidate_limit=2,
-            minimum_item_score=0.45,
+            minimum_item_score=0.45, cue_strength=0.0,
         )
         self.assertEqual(report.recalled_signal_ids, ("red", "round"))
 
