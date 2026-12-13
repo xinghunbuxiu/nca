@@ -49,8 +49,14 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
 
     def test_evaporation_cools_surface_and_adds_air_vapour(self):
         result = self.step()
+        no_evaporation = self.step(transfer=0.0)
         self.assertGreater(result.actual_evaporation_kg_m2, 0.0)
-        self.assertLess(result.surface_state_after.temperature_k, 290.0)
+        # Solar/radiative forcing may still warm the surface; evaporation
+        # must cool it relative to the otherwise identical no-evaporation step.
+        self.assertLess(
+            result.surface_state_after.temperature_k,
+            no_evaporation.surface_state_after.temperature_k,
+        )
         self.assertGreater(
             result.condensation.state_before.water_vapour_kg_m2, 0.002
         )
