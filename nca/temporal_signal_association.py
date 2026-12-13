@@ -78,13 +78,22 @@ class TemporalSignalAssociationLearner:
                 for target in keys:
                     if lag == 0 and source == target:
                         continue
-                    src_n = sum(self._frames[a].get(source, False) for a, _ in pairs)
+                    # A pair is evaluable only when both channels were sampled
+                    # at their respective ticks. Missing keys are unknown.
+                    eligible = [(a, b) for a, b in pairs
+                                if source in self._frames[a] and target in self._frames[b]]
+                    if not eligible:
+                        continue
+                    src_n = sum(self._frames[a][source] for a, _ in eligible)
                     if not src_n:
                         continue
-                    joint = sum(self._frames[a].get(source, False) and
-                                self._frames[b].get(target, False) for a, b in pairs)
-                    tgt_n = sum(self._frames[b].get(target, False) for _, b in pairs)
-                    baseline, conditional = tgt_n / len(pairs), joint / src_n
+                    joint = sum(self._frames[a][source] and self._frames[b][target]
+                                for a, b in eligible)
+                    target_observed = [self._frames[b][target] for _, b in pairs
+                                       if target in self._frames[b]]
+                    tgt_n = sum(target_observed)
+                    baseline = tgt_n / len(target_observed) if target_observed else 0.0
+                    conditional = joint / src_n
                     lift = conditional / baseline if baseline else None
                     if src_n < self.minimum_support or baseline == 0:
                         status = TemporalRelation.INSUFFICIENT_DATA
@@ -94,7 +103,7 @@ class TemporalSignalAssociationLearner:
                     else:
                         status = TemporalRelation.NO_ASSOCIATION
                     out.append(TemporalAssociation(source, target, lag, status, src_n,
-                                len(pairs), joint, tgt_n, conditional, baseline, lift))
+                                len(eligible), joint, tgt_n, conditional, baseline, lift))
         return tuple(out)
 
     def associations(self) -> tuple[TemporalAssociation, ...]:
