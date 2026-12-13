@@ -14,6 +14,7 @@ from nca.clarification import (
     PointingObservation,
 )
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
+from nca.evidence_assessment import ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind, EvidencePolarity
 from nca.episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
 from nca.referential_interpretation import (
     ReferenceAttempt,
@@ -42,10 +43,13 @@ class CognitiveInteractionSession:
         grounding: SymbolGroundingLearner | None = None,
         clarification: ClarificationProtocol | None = None,
         ledger: EpisodeLedger | None = None,
+        evidence_aggregator: EvidenceAggregator | None = None,
     ) -> None:
         self.grounding = grounding or SymbolGroundingLearner()
         self.clarification = clarification or ClarificationProtocol()
         self.ledger = ledger or EpisodeLedger()
+        self.evidence = evidence_aggregator or EvidenceAggregator()
+        self._evidence_events: dict[str, str] = {}
         self.interpreter = ReferentialInterpreter(self.grounding)
         self._perception_events: dict[str, EpisodeEvent] = {}
         self._concept_events: dict[str, list[str]] = {}
@@ -225,6 +229,7 @@ class CognitiveInteractionSession:
                 "context_signature": result.context_signature,
                 "status": result.status,
                 "concept_id": result.concept_id,
+                "certainty": "PROVISIONAL" if result.concept_id is not None else "UNRESOLVED",
                 "matches": [
                     {"concept_id": item.concept_id, "angle_degrees": item.angle_degrees}
                     for item in result.matches
@@ -232,7 +237,81 @@ class CognitiveInteractionSession:
             },
             parent_event_ids=(self._attempt_events[request.attempt_id], gesture_event.event_id),
         )
+        if result.concept_id is not None:
+            evidence = ClaimEvidence(
+                evidence_id=f"evidence:gesture:{observation.event_id}",
+                claim_id=self._target_claim_id(request.attempt_id, result.concept_id),
+                source_id=f"gesture:{observation.event_id}",
+                dependence_group=f"gesture-origin:{observation.event_id}",
+                kind=EvidenceKind.GESTURE,
+                polarity=EvidencePolarity.SUPPORTS,
+            )
+            assessment = self.evidence.observe(evidence)
+            evidence_event = self.ledger.append(
+                event_id=f"evidence:gesture:{observation.event_id}",
+                event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload=self._assessment_payload(evidence, assessment),
+                parent_event_ids=(gesture_event.event_id, interpretation_event.event_id),
+            )
+            self._evidence_events[evidence.evidence_id] = evidence_event.event_id
         return result, gesture_event, interpretation_event
+
+    @staticmethod
+    def _target_claim_id(attempt_id: str, concept_id: str) -> str:
+        return f"reference-target:{attempt_id}:{concept_id}"
+
+    @staticmethod
+    def _assessment_payload(evidence: ClaimEvidence, assessment: ClaimAssessment) -> dict:
+        return {
+            "evidence_id": evidence.evidence_id,
+            "claim_id": evidence.claim_id,
+            "source_id": evidence.source_id,
+            "dependence_group": evidence.dependence_group,
+            "kind": evidence.kind.value,
+            "polarity": evidence.polarity.value,
+            "assessment_status": assessment.status.value,
+            "supporting_groups": assessment.supporting_groups,
+            "refuting_groups": assessment.refuting_groups,
+            "conflicting_groups": assessment.conflicting_groups,
+        }
+
+    def record_direct_evidence(
+        self, *, attempt_id: str, concept_id: str, observation_id: str,
+        evidence_id: str, dependence_group: str, polarity: EvidencePolarity,
+    ) -> tuple[ClaimAssessment, EpisodeEvent]:
+        """Compare later self-perception with a provisional reference claim.
+
+        The caller supplies the observed relation and dependence group. This
+        method does not infer truth or statistical independence.
+        """
+        if attempt_id not in self._attempt_events:
+            raise KeyError(attempt_id)
+        if observation_id not in self._perception_events:
+            raise KeyError(observation_id)
+        if concept_id not in self._concept_events:
+            raise KeyError(concept_id)
+        evidence = ClaimEvidence(
+            evidence_id=evidence_id,
+            claim_id=self._target_claim_id(attempt_id, concept_id),
+            source_id=f"self-perception:{observation_id}",
+            dependence_group=dependence_group,
+            kind=EvidenceKind.DIRECT_PERCEPTION,
+            polarity=polarity,
+        )
+        assessment = self.evidence.observe(evidence)
+        event = self.ledger.append(
+            event_id=f"evidence-assessment:{evidence_id}",
+            event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload=self._assessment_payload(evidence, assessment),
+            parent_event_ids=(
+                self._attempt_events[attempt_id],
+                self._perception_events[observation_id].event_id,
+            ),
+        )
+        self._evidence_events[evidence_id] = event.event_id
+        return assessment, event
 
     def reassess_reference(self, attempt_id: str) -> tuple[ReferenceResolution, EpisodeEvent]:
         if attempt_id not in self._attempt_events:
