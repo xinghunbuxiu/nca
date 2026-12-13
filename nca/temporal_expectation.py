@@ -166,7 +166,8 @@ class TemporalExpectationMemory:
         return self.observe_frame(signals, event_id=event.event_id)
 
     def _revise(self, item: TemporalExpectation, tick: int, *, success: int = 0,
-                miss: int = 0, unobserved: int = 0,\n                evidence_event_ids: tuple[str, ...] = ()) -> TemporalExpectation:
+                miss: int = 0, unobserved: int = 0,
+                evidence_event_ids: tuple[str, ...] = ()) -> TemporalExpectation:
         successes, misses = item.successes + success, item.misses + miss
         total = successes + misses
         confidence = successes / total if total else 0.0
