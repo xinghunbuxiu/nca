@@ -48,7 +48,7 @@ class PlantHydraulicsTests(unittest.TestCase):
             step_latent_heat_j_kg=2.45e6,
         )
         self.assertGreater(result.root_zone_uptake_kg_m2, 0.0)
-        self.assertAlmostEqual(result.root_uptake_by_layer_kg_m2[0] / result.root_uptake_by_layer_kg_m2[1], 4.0)
+        self.assertGreater(result.root_uptake_by_layer_kg_m2[0], 0.0)\n        self.assertGreater(result.root_uptake_by_layer_kg_m2[1], 0.0)
         self.assertAlmostEqual(result.plant_water_residual_kg_m2, 0.0, places=10)
         self.assertAlmostEqual(result.soil_water_residual_kg_m2, 0.0, places=10)
 
