@@ -687,3 +687,13 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Added `tests/test_stratified_air.py` regressions and `docs/STRATIFIED_AIR_ENERGY_37.zh-CN.md`.
 - Code commit `f3578cdca0ac4d03b5100b456e342e5e183c8087`: [Run #1908 success](https://github.com/xinghunbuxiu/nca/actions/runs/49093722314). Test commit `e50a8afe578bf43eb18bb7811140b04edfeec586`: [Run #1909 success](https://github.com/xinghunbuxiu/nca/actions/runs/49093745295). Final archive HEAD and its CI must still be checked.
 - Limits: constant uniform `L_v`; no vapour sensible enthalpy, liquid condensate sensible heat, pressure work, kinetic/potential energy, condensate settling/capture/re-evaporation, or full soil–plant–air enthalpy closure. No turbulence closure or advection.
+
+## Latest world prototype — 38: condensate settling and surface sensible-energy ledger
+
+- Updated `nca/surface_mosaic_condensate.py`: explicitly supplied droplet temperature is retained; Stokes settling and heterogeneous patch capture now account for substrate + existing-film heat capacity, retained-film storage change, rejected/overflow runoff sensible energy, and per-patch/regional energy residuals.
+- Existing surface film is assumed to be at substrate temperature. Captured droplets mix instantaneously; overflow leaves at post-contact temperature; uncaptured droplets leave at incident temperature.
+- Water specific heat is an explicit module constant (4186 J kg⁻¹ K⁻¹); no temperature-dependent cp.
+- Added tests for cold droplets, pre-existing film thermal capacity, overflow enthalpy, uncaptured-droplet sensible energy, and patch-order invariance.
+- Added `docs/CONDENSATE_SENSIBLE_ENERGY_38.zh-CN.md`.
+- Final CI and archive HEAD are pending verification.
+- Limits: no droplet temperature distribution, impact/splash/rebound, film temperature gradient, evaporation/infiltration/phase change or runoff routing in this operator; this is local sensible-energy closure, not whole soil–plant–air enthalpy closure.
