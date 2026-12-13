@@ -740,3 +740,17 @@ How can an individual notice that its current perception is insufficient to reso
 ## Immediate next research question
 
 Can clarification evidence be integrated into the individual's durable episodic memory and provenance graph, so that later concept updates can reassess the original utterance without overwriting what was originally perceived? Then evaluate a multi-step interaction on held-out scenes, including misleading, ambiguous, and absent-target cases.
+
+
+## Latest cognitive prototype — 62: portable episodic memory and provenance DAG
+
+- Added `nca/episode_memory.py`: append-only `EpisodeLedger` with typed event/source categories, monotonic sequence numbers, explicit parent-event links, child lookup, and versioned JSON export/restore.
+- Event payloads are defensively copied and canonicalized; callers cannot mutate stored history through original or returned dictionaries.
+- Unknown/future parents, duplicate event IDs, duplicate parent links, invalid JSON values, non-finite numbers, schema corruption, and reserved hidden/private fields are rejected.
+- Added nine tests and `docs/EPISODE_MEMORY_62.zh-CN.md`.
+- The ledger is not yet automatically wired into the perception/communication/clarification pipeline; it is the portable storage and provenance primitive for that next integration step.
+- CI for the final state/archive commit must be checked before marking verified.
+
+## Immediate next research question
+
+Build a small cognitive interaction orchestrator that records the actual sequence—perception, received signal, reference attempt, clarification request, observed gesture, interpretation, and later reassessment—into the episode ledger. Verify that replay/restore preserves the exact history and that new knowledge appends a revision rather than overwriting the original interpretation.
