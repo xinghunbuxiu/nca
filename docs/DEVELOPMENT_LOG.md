@@ -1335,4 +1335,5 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 - 该模型目前作为独立耦合模块，尚未并入原型29的斑块调度器；测试参数是实验夹具，不是自然界通用参数。
 
 ### 验证状态
-- 代码、测试、文档和状态记录已提交 main；最终 HEAD 的 GitHub Actions 结果待确认。未通过全量 CI 前不标记原型30完成。
+- 初次 CI 暴露测试代码中的转义换行错误；修正后暴露测试夹具使用了不存在的空气比热字段名，均按真实接口修正，没有放宽测试。
+- 最终验证 HEAD `6c31eb20fc768e4e0196995fa99a88f3dbc07619`，GitHub Actions Run #1855 全部成功（标准库测试、受控学习基准、多随机种子稳健性、中文事实解析和意图门控）：https://github.com/xinghunbuxiu/nca/actions/runs/49072529497。
