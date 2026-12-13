@@ -897,7 +897,7 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 - 新增测试覆盖预期形成、命中、明确零值未命中、未采样未知、事件 ID 去重及缺失通道统计。最终 CI 待验证。
 
 
-## 原型75：预期记忆与情节账本连接（CI待最终确认）
+## 原型75：预期记忆与情节账本连接（CI通过）
 - `TemporalExpectationMemory.learn_from(..., ledger=..., frame_event_ids=...)` 要求每个学习 tick 都能对应真实的 `SENSORY_SIGNAL` 事件，并校验事件类型和 source_tick。
 - `CognitiveInteractionSession.learn_temporal_expectations()` 从账本建立 tick→event ID 映射，将学习出的预期追加为 `TEMPORAL_EXPECTATION` 事件；预期事件携带支持经历的父事件和显式 evidence origin。
 - 后续命中、未命中、未观测均把触发帧/结果帧追加到预期来源链。更新采用追加快照，不覆盖旧预期事件；没有变化时不重复写入。
