@@ -60,6 +60,65 @@ class MemoryAccessibilityTests(unittest.TestCase):
         self.assertEqual(restored.accessibility("important", tick=20),
                          self.memory.accessibility("important", tick=20))
 
+    def test_single_cue_spreads_to_other_cues_in_same_episode(self):
+        result = self.memory.retrieve_associative(("rain",), tick=10, max_hops=1)
+        candidate = next(item for item in result if item.event_id == "important")
+        self.assertEqual(candidate.cue_path, ("rain",))
+        self.assertEqual(candidate.activation, 1.0)
+
+    def test_association_spreads_across_related_episodes_with_traceable_path(self):
+        self.ledger.append(
+            event_id="episode-two", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["sound", "smell"]},
+        )
+        self.ledger.append(
+            event_id="episode-three", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["smell", "body-change"]},
+        )
+        self.memory.encode("episode-two", cue_signature=("sound", "smell"), tick=1, encoding_strength=0.8)
+        self.memory.encode("episode-three", cue_signature=("smell", "body-change"), tick=2, encoding_strength=0.7)
+        result = self.memory.retrieve_associative(
+            ("rain",), tick=20, max_hops=2, spread_factor=0.7, minimum_activation=0.1,
+        )
+        candidate = next(item for item in result if item.event_id == "episode-three")
+        self.assertEqual(candidate.cue_path, ("rain", "sound", "smell"))
+        self.assertEqual(set(candidate.association_event_ids), {"important", "episode-two"})
+        self.assertAlmostEqual(candidate.activation, 0.49)
+
+    def test_association_does_not_cross_unrelated_episodes(self):
+        result = self.memory.retrieve_associative(("rain",), tick=10, max_hops=4)
+        self.assertNotIn("ordinary", {item.event_id for item in result})
+
+    def test_association_strength_decays_with_each_hop_and_can_be_bounded(self):
+        self.ledger.append(
+            event_id="episode-two", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["sound", "smell"]},
+        )
+        self.ledger.append(
+            event_id="episode-three", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["smell", "body-change"]},
+        )
+        self.memory.encode("episode-two", cue_signature=("sound", "smell"), tick=1, encoding_strength=0.8)
+        self.memory.encode("episode-three", cue_signature=("smell", "body-change"), tick=2, encoding_strength=0.7)
+        one_hop = self.memory.retrieve_associative(("rain",), tick=10, max_hops=1)
+        two_hops = self.memory.retrieve_associative(("rain",), tick=10, max_hops=2)
+        self.assertNotIn("episode-three", {item.event_id for item in one_hop})
+        distant = next(item for item in two_hops if item.event_id == "episode-three")
+        self.assertLess(distant.activation, 1.0)
+
+    def test_association_retrieval_is_derived_and_survives_serialization(self):
+        self.ledger.append(
+            event_id="episode-two", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["sound", "smell"]},
+        )
+        self.memory.encode("episode-two", cue_signature=("sound", "smell"), tick=1, encoding_strength=0.8)
+        restored_ledger = EpisodeLedger.from_json(self.ledger.to_json())
+        restored = MemoryAccessibility.from_json(self.memory.to_json(), restored_ledger)
+        self.assertEqual(
+            restored.retrieve_associative(("rain",), tick=10),
+            self.memory.retrieve_associative(("rain",), tick=10),
+        )
+
     def test_invalid_trace_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.memory.encode("ordinary", cue_signature=("again",), tick=1, encoding_strength=0.5)
