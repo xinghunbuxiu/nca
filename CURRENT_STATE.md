@@ -508,3 +508,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Added `docs/UNIFIED_WATER_ENERGY_22.zh-CN.md`.
 - Scientific limits: neutral stability bulk transfer, single-radius Stokes settling, one surface-film store, externally supplied precipitation/downwelling longwave/ground heat, no cloud microphysics or precipitation formation.
 - Latest full code/test CI success: commit `ffb2aa6816654071fa7427f6334414abe7a67759`, Run #1786. Documentation/archive HEAD requires its own final CI verification.
+
+
+## Latest continuation — Prototype 23: continuous surface patch parameters
+
+- Added `nca/surface_patch.py` with `SurfacePatchProperties` and `SurfacePatchState`. A patch is not assigned a semantic material category; it is described by explicit thermal, liquid-retention, and aerodynamic roughness parameters.
+- Unified water-energy input now accepts the patch bundle and derives neutral aerodynamic transfer inputs from its roughness plus current wind, measurement height and air temperature. It rejects an initial liquid store above the patch's configured retention capacity.
+- Added tests showing albedo changes absorbed shortwave and temperature response; areal heat capacity changes thermal response; roughness changes aerodynamic resistance and integrated evaporation; invalid roughness and over-capacity initial storage are rejected.
+- No default soil/rock/leaf parameter presets were added. Parameters must come from target-surface measurements, reliable literature, or clearly labelled experiment assumptions.
+- Initial interface CI Run #1792 failed because the test caller still used the superseded split-property API; tests were migrated to the patch bundle and Run #1793 succeeded. A further integrated roughness contrast test was added afterward; final archival HEAD CI remains to be checked.
+- Limits: one homogeneous patch, one thermal layer, neutral bulk transfer; no patch fractions, lateral exchange, contact-angle hysteresis, pore geometry, leaf geometry, or canopy wind profile.
+- Next: spatially distinct surface patches with area-weighted boundary fluxes while preserving each patch's own nonlinear temperature and water state.
