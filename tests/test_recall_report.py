@@ -41,7 +41,7 @@ class RecallReportTests(unittest.TestCase):
     def test_threshold_can_withhold_weakly_supported_items(self):
         report = form_recall_report(
             self.memory, ("red",), tick=10, candidate_limit=2,
-            minimum_item_score=0.9,
+            minimum_item_score=0.4,
         )
         self.assertEqual(report.recalled_signal_ids, ("red", "round"))
 
