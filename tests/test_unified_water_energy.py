@@ -125,6 +125,30 @@ class UnifiedWaterEnergyTests(unittest.TestCase):
             result.actual_evaporation_kg_m2 * 2.45e6,
         )
 
+    def test_patch_roughness_controls_integrated_evaporation(self):
+        smoother = SurfacePatchProperties(
+            thermal=self.surface_patch_properties.thermal,
+            liquid_water=self.surface_patch_properties.liquid_water,
+            momentum_roughness_length_m=0.001,
+            scalar_roughness_length_m=0.0001,
+        )
+        rougher = SurfacePatchProperties(
+            thermal=self.surface_patch_properties.thermal,
+            liquid_water=self.surface_patch_properties.liquid_water,
+            momentum_roughness_length_m=0.1,
+            scalar_roughness_length_m=0.01,
+        )
+        smooth_result = self.step(patch_properties=smoother)
+        rough_result = self.step(patch_properties=rougher)
+        self.assertGreater(
+            smooth_result.vapour_transfer.aerodynamic_resistance_s_m,
+            rough_result.vapour_transfer.aerodynamic_resistance_s_m,
+        )
+        self.assertGreater(
+            rough_result.actual_evaporation_kg_m2,
+            smooth_result.actual_evaporation_kg_m2,
+        )
+
     def test_patch_roughness_must_be_below_measurement_height(self):
         with self.assertRaises(ValueError):
             self.step(patch_properties=SurfacePatchProperties(
