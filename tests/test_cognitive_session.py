@@ -328,7 +328,8 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         receiver.record_perception(
             PerceptualObservation(
                 "receiver-observation", 1, ("warm",), (1.0, 0.0),
-                (PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95),),
+                (PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
+                 PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.92, "tactile")),
             ),
             ConceptAssignment("receiver-observation", "CREATED", "receiver-concept", ()),
         )
@@ -337,6 +338,8 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             evidence_id="receiver-check", observation_id="receiver-observation",
         )
         self.assertEqual(event.payload["judgment"], EvidencePolarity.SUPPORTS.value)
+        self.assertEqual(event.payload["cross_modal_status"], "CONVERGENT_SUPPORT")
+        self.assertEqual(len(event.payload["modality_judgments"]), 2)
         self.assertEqual(assessment.supporting_groups, 1)
         self.assertEqual(
             event.payload["origin_event_ids"],
@@ -384,6 +387,42 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
             receiver.evidence.assess("same-claim-id").supporting_groups, 1
         )
 
+    def test_cross_modal_conflict_is_unknown_and_not_added_as_evidence(self):
+        session = CognitiveInteractionSession()
+        proposition = ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC")
+        session.record_perception(
+            PerceptualObservation("cross-conflict", 1, ("surface",), (0.0, 0.0), (
+                PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
+                PerceptualMeasurement("surface_temperature", 20.0, "degC", 0.95, "tactile"),
+            )),
+            ConceptAssignment("cross-conflict", "CREATED", "surface", ()),
+        )
+        assessment, event = session._assess_local_perception(
+            claim_id="hot-surface", evidence_id="conflict", observation_id="cross-conflict",
+            proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
+        )
+        self.assertEqual(event.payload["cross_modal_status"], "CROSS_MODAL_CONFLICT")
+        self.assertEqual(event.payload["judgment"], "UNDETERMINED")
+        self.assertEqual(assessment.supporting_groups, 0)
+        self.assertEqual(assessment.refuting_groups, 0)
+
+    def test_cross_modal_agreement_creates_only_one_origin_group(self):
+        session = CognitiveInteractionSession()
+        proposition = ObservableProposition("surface_temperature", MeasurementOperator.GREATER_THAN, 35.0, "degC")
+        session.record_perception(
+            PerceptualObservation("cross-agree", 1, ("surface",), (0.0, 0.0), (
+                PerceptualMeasurement("surface_temperature", 38.0, "degC", 0.95, "visual"),
+                PerceptualMeasurement("surface_temperature", 37.0, "degC", 0.95, "tactile"),
+            )),
+            ConceptAssignment("cross-agree", "CREATED", "surface", ()),
+        )
+        assessment, event = session._assess_local_perception(
+            claim_id="hot-surface", evidence_id="agreement", observation_id="cross-agree",
+            proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
+        )
+        self.assertEqual(event.payload["cross_modal_status"], "CONVERGENT_SUPPORT")
+        self.assertEqual(assessment.supporting_groups, 1)
+        self.assertEqual(len(event.payload["modality_judgments"]), 2)
 
 if __name__ == "__main__":
     unittest.main()
