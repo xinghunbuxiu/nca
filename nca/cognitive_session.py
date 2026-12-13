@@ -122,7 +122,9 @@ class CognitiveInteractionSession:
         for event in self.ledger.events:
             if event.event_type is EpisodeEventType.TEMPORAL_EXPECTATION:
                 payload = event.payload
-                key = ((payload["source"][0], payload["source"][1], tuple(payload["source"][2])),\n                       (payload["target"][0], payload["target"][1], tuple(payload["target"][2])),\n                       payload["lag"])
+                key = ((payload["source"][0], payload["source"][1], tuple(payload["source"][2])),
+                       (payload["target"][0], payload["target"][1], tuple(payload["target"][2])),
+                       payload["lag"])
                 prior_by_key[key] = event.event_id
         for item in memory.expectations:
             key = (item.source, item.target, item.lag)
