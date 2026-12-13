@@ -229,7 +229,7 @@ class EpisodeLedgerTests(unittest.TestCase):
         document["schema_version"] = 999
         with self.assertRaises(ValueError):
             EpisodeLedger.from_json(json.dumps(document))
-        document["schema_version"] = 1
+        document["schema_version"] = EpisodeLedger.SCHEMA_VERSION
         document["events"][0]["sequence"] = 4
         with self.assertRaises(ValueError):
             EpisodeLedger.from_json(json.dumps(document))
