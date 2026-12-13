@@ -675,7 +675,7 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Area-weighted local sources are committed once to the prototype-35 stratified air solver, which then performs adjacent-layer exchange and layer-local condensation.
 - Tests/docs: `tests/test_stratified_environment.py`, `docs/STRATIFIED_ENVIRONMENT_36.zh-CN.md`.
 - Limits: no turbulence closure, wind/advection, condensate settling/capture, or latent-enthalpy transport with interlayer vapour mass. Explicit split-step; no within-step feedback iteration.
-- Final CI for the archived HEAD is pending.
+- Final archived main HEAD: `fa815927f1f2ca6166a4f3210cea556e560832fd`; GitHub Actions Run #1912 succeeded, including standard tests, controlled learner benchmark, multi-seed robustness sweep, Chinese fact parser evaluation and Chinese intent gate evaluation: https://github.com/xinghunbuxiu/nca/actions/runs/49093820827
 
 
 ## Latest world prototype — 37: stratified-air vapour latent-energy transport
