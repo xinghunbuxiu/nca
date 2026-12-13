@@ -72,7 +72,7 @@ class HomeostaticRegulator:
         self.memory = memory or ExperienceMemory()
         self.exploration_probability = exploration_probability
         self._random = Random(seed)
-        self._sequence = 0
+        self._sequence = max((item.sequence for item in self.memory.experiences), default=0)
 
     @property
     def deviation(self) -> tuple[float, ...]:
