@@ -874,3 +874,11 @@ Evaluate proposition evidence across repeated local observations: duplicate use 
 - 冲突不通过平均值消除；无有效一致判断时保留 UNDETERMINED。
 - 多通道一致只说明一次感知事件内部的通道一致性；多个通道共享同一个事件来源，不增加独立证据组数量。
 - 当前 modality 与数值仍由模拟器/实验输入提供，尚未实现真实视觉、触觉传感器及其物理标定。
+
+
+## 原型72：感官转导信号接入情节记忆（实现中）
+- 新增 `nca/sensory_signal_bridge.py`：机械感受器输出映射为身体扇区坐标下的变化敏感/持续通道信号；热传入场保留皮肤/核心、冷/暖敏感通道和局部坐标。
+- `CognitiveInteractionSession.record_sensory_signals` 将同一来源帧写入 `SENSORY_SIGNAL` 情节事件，标记为个体自身感知。
+- 信号没有被自动转成疼痛、温暖、危险或属性测量；多通道保留为同一帧内的活动，不扩张独立证据来源。
+- 测试覆盖通道、空间位置、时间、账本来源和无语义测量约束。
+- 首轮 CI 暴露测试时序和热场稀疏输入假设错误，已修正；最终验证待完成。
