@@ -83,7 +83,10 @@ class AdaptiveMechanoreceptor:
             signal = min(1.0, change * self.parameters.gain)
         else:
             rate = self.parameters.adaptation_rate
-            self._adaptation_state += rate * (1.0 - self._adaptation_state)
+            if drive > 0.0:
+                self._adaptation_state += rate * (1.0 - self._adaptation_state)
+            else:
+                self._adaptation_state *= 1.0 - rate
             attenuation = self.parameters.adaptation_depth * self._adaptation_state
             signal = min(1.0, drive * (1.0 - attenuation))
 
