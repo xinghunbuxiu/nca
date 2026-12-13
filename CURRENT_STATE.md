@@ -615,4 +615,4 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Cohort area fractions convert cohort-basis plant storage and fluxes to shared patch-ground-area water budgets. The fractions must sum to no more than one.
 - Transpiration is area-weighted and added to the shared air moisture state once after all cohorts are advanced.
 - Leaf energy outputs are separately area-weighted. Air sensible heat, condensation, canopy radiative transfer and coupling to the prototype 29 patch scheduler remain outside this module.
-- Final verification is pending; do not mark prototype 31 complete until CI for the final archival HEAD succeeds.
+- Final code/test HEAD `04ca8c12ef47a148015e57ead0d2174be7de8236` passed CI Run #1864; final documentation/archive HEAD `7d0ffeab23c674c776c370985ca87262e5654ff4` passed all CI jobs in Run #1865: https://github.com/xinghunbuxiu/nca/actions/runs/49074326290.
