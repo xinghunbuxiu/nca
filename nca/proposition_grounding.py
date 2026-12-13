@@ -27,19 +27,22 @@ class PerceptualMeasurement:
     value: float
     unit: str
     confidence: float = 1.0
+    modality: str = "unspecified"
 
     def __post_init__(self) -> None:
         if not isinstance(self.attribute, str) or not self.attribute.strip():
             raise ValueError("attribute must be non-empty")
         if not isinstance(self.unit, str) or not self.unit.strip():
             raise ValueError("unit must be non-empty")
+        if not isinstance(self.modality, str) or not self.modality.strip():
+            raise ValueError("modality must be non-empty")
         if isinstance(self.value, bool) or not isinstance(self.value, (int, float)) or not isfinite(self.value):
             raise ValueError("measurement value must be finite numeric data")
         if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)) or not isfinite(self.confidence) or not 0.0 <= self.confidence <= 1.0:
             raise ValueError("confidence must be finite and in [0, 1]")
 
     def to_dict(self) -> dict[str, Any]:
-        return {"attribute": self.attribute, "value": self.value, "unit": self.unit, "confidence": self.confidence}
+        return {"attribute": self.attribute, "value": self.value, "unit": self.unit, "confidence": self.confidence, "modality": self.modality}
 
 
 @dataclass(frozen=True)
@@ -68,6 +71,7 @@ def evaluate_proposition(
     measurements: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...],
     *,
     minimum_confidence: float = 0.7,
+    modality: str | None = None,
 ) -> EvidencePolarity | None:
     """Return SUPPORTS/REFUTES only for one matching reliable measurement.
 
@@ -83,6 +87,7 @@ def evaluate_proposition(
         if isinstance(item, Mapping)
         and item.get("attribute") == proposition.attribute
         and item.get("unit") == proposition.unit
+        and (modality is None or item.get("modality", "unspecified") == modality)
     ]
     if len(matches) != 1:
         return None
@@ -104,3 +109,52 @@ def evaluate_proposition(
         MeasurementOperator.LESS_OR_EQUAL: actual <= expected,
     }
     return EvidencePolarity.SUPPORTS if checks[proposition.operator] else EvidencePolarity.REFUTES
+
+
+class CrossModalStatus(str, Enum):
+    CONVERGENT_SUPPORT = "CONVERGENT_SUPPORT"
+    CONVERGENT_REFUTATION = "CONVERGENT_REFUTATION"
+    CROSS_MODAL_CONFLICT = "CROSS_MODAL_CONFLICT"
+    SINGLE_CHANNEL = "SINGLE_CHANNEL"
+    INSUFFICIENT = "INSUFFICIENT"
+
+
+@dataclass(frozen=True)
+class CrossModalAssessment:
+    status: CrossModalStatus
+    polarity: EvidencePolarity | None
+    modality_judgments: tuple[tuple[str, EvidencePolarity | None], ...]
+    valid_channel_count: int
+
+
+def evaluate_cross_modal_proposition(
+    proposition: ObservableProposition,
+    measurements: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...],
+    *,
+    minimum_confidence: float = 0.7,
+) -> CrossModalAssessment:
+    """Assess channel agreement without treating channels as independent evidence."""
+    modalities = sorted({
+        str(item.get("modality", "unspecified"))
+        for item in measurements
+        if isinstance(item, Mapping)
+        and item.get("attribute") == proposition.attribute
+        and item.get("unit") == proposition.unit
+    })
+    judgments = tuple(
+        (modality, evaluate_proposition(
+            proposition, measurements, minimum_confidence=minimum_confidence,
+            modality=modality,
+        ))
+        for modality in modalities
+    )
+    valid = [judgment for _, judgment in judgments if judgment is not None]
+    if not valid:
+        return CrossModalAssessment(CrossModalStatus.INSUFFICIENT, None, judgments, 0)
+    if len(valid) == 1:
+        return CrossModalAssessment(CrossModalStatus.SINGLE_CHANNEL, valid[0], judgments, 1)
+    if all(item == EvidencePolarity.SUPPORTS for item in valid):
+        return CrossModalAssessment(CrossModalStatus.CONVERGENT_SUPPORT, EvidencePolarity.SUPPORTS, judgments, len(valid))
+    if all(item == EvidencePolarity.REFUTES for item in valid):
+        return CrossModalAssessment(CrossModalStatus.CONVERGENT_REFUTATION, EvidencePolarity.REFUTES, judgments, len(valid))
+    return CrossModalAssessment(CrossModalStatus.CROSS_MODAL_CONFLICT, None, judgments, len(valid))
