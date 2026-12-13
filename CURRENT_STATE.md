@@ -638,3 +638,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Final code/documentation HEAD: `81679df0377dc0ee2082c88b496ffab4d37ef39c`; GitHub Actions Run #1876 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49075543286
 - Known boundaries: one plant hydraulic layer per optical layer; no multiple functional types within one optical layer, canopy longwave radiative transfer, vertical air gradients, turbulent transport, or root spatial geometry. Air moisture state does not store vapour enthalpy, so this prototype does not claim total soil–plant–air enthalpy closure. It also does not call prototype 29's full soil-surface-air step; doing so sequentially would double-advance shared air. A single orchestrator integrating soil-surface and canopy fluxes remains necessary.
 
+
+
+## Latest continuation — Prototype 34: unified soil–surface–canopy–air scheduler
+
+- Added `nca/unified_environment.py`. `CanopyPatchSystem` maps optional vertical canopy strata to individual heterogeneous surface patches; bare patches remain valid and share the same regional air column.
+- Added deferred-air-update modes to `advance_layered_soil_surface_mosaic` and `advance_canopy_plant_air`. In deferred mode, these submodels return local state/exchange results without committing a shared-air update or condensation.
+- Unified step order is explicit: surface rainfall/film evaporation/infiltration/soil evaporation/soil heat; canopy root uptake and transpiration using the resulting soil state; aggregate area-weighted surface evaporation plus canopy transpiration; aggregate surface and leaf sensible energy; update shared air once; equilibrate condensation once.
+- Root uptake, plant storage, transpiration, surface water and soil water are included in a single domain water ledger. Precipitation, surface runoff and bottom drainage are the only external water terms.
+- Added `tests/test_unified_environment.py` and `docs/UNIFIED_ENVIRONMENT_34.zh-CN.md`.
+- Prototype 34 CI Run #1883 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089130601
+- Remaining boundaries: explicit operator splitting (surface step precedes root uptake); all transfer diagnostics use the initial shared-air state; horizontally well-mixed air; no canopy vertical air gradients/turbulence/advection; no full soil–plant–air enthalpy ledger because AirMoistureState does not retain vapour enthalpy. This is a unified single-step scheduler, not yet a fully implicit simultaneous solver.
