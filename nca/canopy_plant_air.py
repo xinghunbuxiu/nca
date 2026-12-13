@@ -256,10 +256,15 @@ def advance_canopy_plant_air(
     initial_plant = sum(x.state.stored_water_kg_m2 for x in plant_layers_top_to_bottom)
     final_plant = sum(x.state.stored_water_kg_m2 for x in layers_after)
     plant_residual = initial_plant + sum(layer_uptake) - total_transpiration - final_plant
+    ledger_air_after = air_after if finalize_air_exchange else AirMoistureState(
+        air_state.temperature_k,
+        air_state.water_vapour_kg_m2 + total_transpiration,
+        air_state.liquid_condensate_kg_m2,
+    )
     air_water_residual = (
         air_state.water_vapour_kg_m2 + air_state.liquid_condensate_kg_m2
         + total_transpiration
-        - air_after.water_vapour_kg_m2 - air_after.liquid_condensate_kg_m2
+        - ledger_air_after.water_vapour_kg_m2 - ledger_air_after.liquid_condensate_kg_m2
     )
     return CanopyPlantAirStep(
         radiation, tuple(layers_after), tuple(exchanges), tuple(soil_after),
