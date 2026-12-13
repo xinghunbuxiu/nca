@@ -13,6 +13,11 @@ class ExpectationStatus(str, Enum):
     WEAKENED = "WEAKENED"
 
 
+class TemporalEvidenceFreshness(str, Enum):
+    CURRENT = "CURRENT"
+    STALE = "STALE"
+
+
 @dataclass(frozen=True)
 class TemporalExpectation:
     source: SignalKey
@@ -27,19 +32,24 @@ class TemporalExpectation:
     created_tick: int
     last_updated_tick: int
     source_event_ids: tuple[str, ...]
+    last_evidence_tick: int
+    recent_outcomes: tuple[tuple[int, bool], ...]
 
 
 class TemporalExpectationMemory:
     """Statistical expectations with explicit sensory-event provenance."""
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
-    def __init__(self, *, minimum_support: int = 2, weaken_below: float = 0.5) -> None:
+    def __init__(self, *, minimum_support: int = 2, weaken_below: float = 0.5, freshness_window_ticks: int = 20) -> None:
         if not isinstance(minimum_support, int) or isinstance(minimum_support, bool) or minimum_support < 1:
             raise ValueError("minimum_support must be a positive integer")
         if isinstance(weaken_below, bool) or not 0.0 <= float(weaken_below) <= 1.0:
             raise ValueError("weaken_below must be in [0, 1]")
+        if not isinstance(freshness_window_ticks, int) or isinstance(freshness_window_ticks, bool) or freshness_window_ticks < 1:
+            raise ValueError("freshness_window_ticks must be a positive integer")
         self.minimum_support = minimum_support
         self.weaken_below = float(weaken_below)
+        self.freshness_window_ticks = freshness_window_ticks
         self._expectations: dict[tuple[SignalKey, SignalKey, int], TemporalExpectation] = {}
         self._seen_event_ids: set[str] = set()
         self._pending: dict[int, list[tuple[tuple[SignalKey, SignalKey, int], str]]] = {}
@@ -93,10 +103,27 @@ class TemporalExpectationMemory:
                 association.source, association.target, association.lag, total,
                 successes, misses, 0, successes / total if total else 0.0,
                 ExpectationStatus.ACTIVE, ticks[-1], ticks[-1], source_ids,
+                ticks[-1], (),
             )
         if self._last_tick is None:
             self._last_tick = ticks[-1]
         return self.expectations
+
+    def freshness(self, expectation: TemporalExpectation) -> TemporalEvidenceFreshness:
+        """Freshness is based on recent observed outcomes, not elapsed wall-clock time."""
+        if expectation not in self.expectations:
+            raise ValueError("expectation does not belong to this memory")
+        if self._last_tick is None or self._last_tick - expectation.last_evidence_tick > self.freshness_window_ticks:
+            return TemporalEvidenceFreshness.STALE
+        return TemporalEvidenceFreshness.CURRENT
+
+    @staticmethod
+    def recent_counts(expectation: TemporalExpectation) -> tuple[int, int]:
+        """Return (successes, misses) retained in the configured tick window."""
+        return (
+            sum(1 for _, outcome in expectation.recent_outcomes if outcome),
+            sum(1 for _, outcome in expectation.recent_outcomes if not outcome),
+        )
 
     def observe_frame(
         self, signals: tuple[SensorySignalObservation, ...], *, event_id: str
@@ -171,11 +198,18 @@ class TemporalExpectationMemory:
         successes, misses = item.successes + success, item.misses + miss
         total = successes + misses
         confidence = successes / total if total else 0.0
+        outcomes = item.recent_outcomes
+        if success or miss:
+            outcomes = outcomes + ((tick, bool(success)),)
+        outcomes = tuple((at, result) for at, result in outcomes
+                         if tick - at <= self.freshness_window_ticks)
+        last_evidence_tick = tick if success or miss else item.last_evidence_tick
         return TemporalExpectation(
             item.source, item.target, item.lag, item.support + success + miss,
             successes, misses, item.unobserved + unobserved, confidence,
             ExpectationStatus.WEAKENED if total and confidence < self.weaken_below else ExpectationStatus.ACTIVE,
             item.created_tick, tick, tuple(dict.fromkeys(item.source_event_ids + evidence_event_ids)),
+            last_evidence_tick, outcomes,
         )
 
     @staticmethod
@@ -200,6 +234,8 @@ class TemporalExpectationMemory:
                 "confidence": item.confidence, "status": item.status.value,
                 "created_tick": item.created_tick, "last_updated_tick": item.last_updated_tick,
                 "source_event_ids": list(item.source_event_ids),
+                "last_evidence_tick": item.last_evidence_tick,
+                "recent_outcomes": [[tick, outcome] for tick, outcome in item.recent_outcomes],
             })
         pending = []
         for tick in sorted(self._pending):
@@ -208,7 +244,8 @@ class TemporalExpectationMemory:
                                 "trigger_event_id": trigger_id})
         return json.dumps({
             "schema_version": self.SCHEMA_VERSION, "minimum_support": self.minimum_support,
-            "weaken_below": self.weaken_below, "last_tick": self._last_tick,
+            "weaken_below": self.weaken_below, "freshness_window_ticks": self.freshness_window_ticks,
+            "last_tick": self._last_tick,
             "seen_event_ids": sorted(self._seen_event_ids), "expectations": rows, "pending": pending,
         }, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -220,7 +257,8 @@ class TemporalExpectationMemory:
             raise ValueError("invalid temporal expectation JSON") from exc
         if not isinstance(data, dict) or data.get("schema_version") != cls.SCHEMA_VERSION:
             raise ValueError("unsupported temporal expectation schema")
-        memory = cls(minimum_support=data.get("minimum_support"), weaken_below=data.get("weaken_below"))
+        memory = cls(minimum_support=data.get("minimum_support"), weaken_below=data.get("weaken_below"),
+                     freshness_window_ticks=data.get("freshness_window_ticks"))
         seen = data.get("seen_event_ids")
         rows = data.get("expectations")
         pending = data.get("pending")
@@ -243,11 +281,18 @@ class TemporalExpectationMemory:
             item = TemporalExpectation(
                 source, target, row["lag"], row["support"], row["successes"], row["misses"],
                 row["unobserved"], row["confidence"], ExpectationStatus(row["status"]),
-                row["created_tick"], row["last_updated_tick"], tuple(ids))
+                row["created_tick"], row["last_updated_tick"], tuple(ids),
+                row["last_evidence_tick"],
+                tuple((entry[0], entry[1]) for entry in row["recent_outcomes"]))
             if (not isinstance(item.lag, int) or item.lag < 0 or
                     any(not isinstance(x, int) or x < 0 for x in
                         (item.support, item.successes, item.misses, item.unobserved,
-                         item.created_tick, item.last_updated_tick)) or
+                         item.created_tick, item.last_updated_tick, item.last_evidence_tick)) or
+                    any(not isinstance(entry, tuple) or len(entry) != 2 or
+                        not isinstance(entry[0], int) or entry[0] < 0 or
+                        not isinstance(entry[1], bool) for entry in item.recent_outcomes) or
+                    any(item.last_updated_tick - at > memory.freshness_window_ticks
+                        for at, _ in item.recent_outcomes) or
                     item.support != item.successes + item.misses or
                     not 0.0 <= float(item.confidence) <= 1.0):
                 raise ValueError("invalid temporal expectation counters")
