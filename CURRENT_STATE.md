@@ -448,3 +448,19 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - 首轮 CI 暴露测试夹具错误：10 m 空气柱中 0.03 kg/m² 水汽仅约 17% 相对湿度，并非过饱和。将夹具改为 0.18 kg/m²；同时修正求解器边界，使其仅在实际平衡温度超出 Buck 适用范围时拒绝，而不是按“全部水汽都凝结”的极端上界过早拒绝。
 - 首轮失败 Runs #1752/#1753 保留；修正后最终归档 CI 仍待完成，不能提前标记通过。
 - 当前为独立热湿平衡函数，尚未接入土壤—地表—空气每步调度。下一步需统一蒸发、凝结和潜热状态，避免同一水/能量在模块间重复记账。
+
+
+## Latest verified — Prototype 19: unified local water–energy coupling
+
+- Added `nca/unified_water_energy.py` and `tests/test_unified_water_energy.py`.
+- One shared time step now connects soil storage, surface energy, local air moisture and condensation.
+- Evaporation demand is driven by the positive surface-to-air vapour-pressure difference multiplied by an explicit mass-transfer coefficient; actual evaporation remains limited by soil water.
+- Actual evaporation removes water from soil, cools the surface through latent heat, and adds the same mass to air vapour.
+- Surface sensible heat changes air sensible temperature with equal/opposite surface exchange.
+- Supersaturated air condenses after sensible exchange; liquid condensate remains an explicit water store and released latent heat warms air.
+- Water balance includes soil water, vapour, condensate, precipitation, runoff and drainage. Internal exchange residuals are returned.
+- Initial test incorrectly expected absolute surface cooling despite concurrent solar/radiative heating. Corrected the fixture to compare against an otherwise identical no-evaporation case; no physical model clamp was added.
+- GitHub Actions Run #1762 succeeded on test-corrected commit `47f7551e78ab2ef250bfa4255f30ace174847bc2`: https://github.com/xinghunbuxiu/nca/actions/runs/49057246340
+- Earlier Runs #1760/#1761 failed due the test's invalid absolute-cooling expectation and are retained.
+- Limitations: mass-transfer coefficient is explicit input, not yet derived from wind/turbulence/boundary-layer resistance; precipitation, downwelling longwave and ground heat remain external; no cloud microphysics, precipitation formation, horizontal transport or vertical stratification.
+- Next: add physically grounded atmospheric transport resistance and condensate fate (retention/deposition/evaporation) without inventing rainfall.
