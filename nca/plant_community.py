@@ -129,6 +129,17 @@ def advance_plant_community(
                        * elapsed_seconds * cohort.area_fraction)
             layer_requests[j][i] = min(request, room_patch_basis, available)
 
+    # Enforce each cohort's finite storage room across all layers before
+    # competition is resolved; otherwise independent layer requests could
+    # jointly overfill one plant's storage pool.
+    for j, cohort in enumerate(cohorts):
+        room_patch = (cohort.properties.plant_storage_capacity_kg_m2
+                      - cohort.state.stored_water_kg_m2) * cohort.area_fraction
+        requested_total = sum(layer_requests[j])
+        if requested_total > room_patch and requested_total > 0.0:
+            scale = room_patch / requested_total
+            layer_requests[j] = [value * scale for value in layer_requests[j]]
+
     # Layer-wise proportional allocation preserves symmetry between cohorts.
     allocations = [[0.0 for _ in soil_states] for _ in cohorts]
     layer_totals = []
