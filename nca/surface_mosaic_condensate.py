@@ -15,6 +15,8 @@ from nca.condensate_fate import (
 from nca.condensate_fate import SurfaceLiquidWaterState
 from nca.surface_mosaic import SurfacePatchElement
 from nca.surface_patch import SurfacePatchState
+
+WATER_SPECIFIC_HEAT_J_KG_K = 4186.0
 from nca.vapour_thermodynamics import AirMoistureState
 
 
@@ -51,6 +53,7 @@ class SurfaceMosaicCondensateStep:
     area_weighted_retained_kg_m2: float
     area_weighted_runoff_kg_m2: float
     water_balance_residual_kg_m2: float
+    area_weighted_droplet_sensible_heat_j_m2: float
 
 
 def distribute_condensate_to_patches(
@@ -60,12 +63,15 @@ def distribute_condensate_to_patches(
     capture_properties: tuple[PatchCondensateCapture, ...],
     settling_properties: CondensateSettlingProperties,
     step_seconds: float,
+    droplet_temperature_k: float,
 ) -> SurfaceMosaicCondensateStep:
     """Settle shared airborne liquid and allocate it to local patch stores."""
     if not patches:
         raise ValueError("at least one surface patch is required")
     if not isfinite(step_seconds) or step_seconds <= 0:
         raise ValueError("step_seconds must be finite and positive")
+    if not isfinite(droplet_temperature_k) or droplet_temperature_k <= 0:
+        raise ValueError("droplet temperature must be finite and above absolute zero")
     patch_ids = [patch.patch_id for patch in patches]
     capture_ids = [item.patch_id for item in capture_properties]
     if len(set(patch_ids)) != len(patch_ids) or len(set(capture_ids)) != len(capture_ids):
@@ -88,6 +94,7 @@ def distribute_condensate_to_patches(
     weighted_final_surface = 0.0
     weighted_retained = 0.0
     weighted_runoff = 0.0
+    weighted_droplet_heat = 0.0
     for patch in patches:
         fraction = patch.area_fraction
         efficiency = capture_by_id[patch.patch_id]
@@ -100,12 +107,25 @@ def distribute_condensate_to_patches(
         overflow = max(0.0, available - capacity)
         final_storage = available - overflow
         runoff = rejected + overflow
+        # Captured droplets exchange sensible heat with the surface layer.
+        # A perfectly mixed, instantaneous contact is assumed for this step.
+        surface_heat_capacity = patch.properties.thermal.areal_heat_capacity_j_m2_k
+        droplet_heat_capacity = retained_input * WATER_SPECIFIC_HEAT_J_KG_K
+        surface_temperature = patch.state.thermal.temperature_k
+        temperature_after_contact = (
+            surface_heat_capacity * surface_temperature
+            + droplet_heat_capacity * droplet_temperature_k
+        ) / (surface_heat_capacity + droplet_heat_capacity)
+        droplet_heat_to_surface = (
+            droplet_heat_capacity * WATER_SPECIFIC_HEAT_J_KG_K / WATER_SPECIFIC_HEAT_J_KG_K
+            * (droplet_temperature_k - temperature_after_contact)
+        )
         updated_patch = SurfacePatchElement(
             patch_id=patch.patch_id,
             area_fraction=fraction,
             properties=patch.properties,
             state=SurfacePatchState(
-                thermal=patch.state.thermal,
+                thermal=type(patch.state.thermal)(temperature_after_contact),
                 liquid_water=SurfaceLiquidWaterState(final_storage),
             ),
         )
@@ -122,6 +142,7 @@ def distribute_condensate_to_patches(
         weighted_final_surface += fraction * final_storage
         weighted_retained += fraction * (retained_input - overflow)
         weighted_runoff += fraction * runoff
+        weighted_droplet_heat += fraction * droplet_heat_to_surface
 
     air_after = AirMoistureState(
         temperature_k=air_state.temperature_k,
@@ -142,4 +163,5 @@ def distribute_condensate_to_patches(
         area_weighted_retained_kg_m2=weighted_retained,
         area_weighted_runoff_kg_m2=weighted_runoff,
         water_balance_residual_kg_m2=residual,
+        area_weighted_droplet_sensible_heat_j_m2=weighted_droplet_heat,
     )
