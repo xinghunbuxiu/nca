@@ -126,11 +126,11 @@ class TemporalExpectationMemory:
             for key, _trigger_event_id in self._pending.pop(due_tick):
                 expectation = self._expectations[key]
                 if due_tick < tick or expectation.target not in frame:
-                    updated = self._revise(expectation, tick, unobserved=1)
+                    updated = self._revise(expectation, tick, unobserved=1, evidence_event_ids=(_trigger_event_id, event_id))
                 elif frame[expectation.target]:
-                    updated = self._revise(expectation, tick, success=1)
+                    updated = self._revise(expectation, tick, success=1, evidence_event_ids=(_trigger_event_id, event_id))
                 else:
-                    updated = self._revise(expectation, tick, miss=1)
+                    updated = self._revise(expectation, tick, miss=1, evidence_event_ids=(_trigger_event_id, event_id))
                 self._expectations[key] = updated
 
         self._seen_event_ids.add(event_id)
@@ -139,11 +139,11 @@ class TemporalExpectationMemory:
             if frame.get(expectation.source) is True:
                 if expectation.lag == 0:
                     if expectation.target not in frame:
-                        updated = self._revise(expectation, tick, unobserved=1)
+                        updated = self._revise(expectation, tick, unobserved=1, evidence_event_ids=(event_id,))
                     elif frame[expectation.target]:
-                        updated = self._revise(expectation, tick, success=1)
+                        updated = self._revise(expectation, tick, success=1, evidence_event_ids=(event_id,))
                     else:
-                        updated = self._revise(expectation, tick, miss=1)
+                        updated = self._revise(expectation, tick, miss=1, evidence_event_ids=(event_id,))
                     self._expectations[key] = updated
                 else:
                     self._pending.setdefault(tick + expectation.lag, []).append((key, event_id))
@@ -166,7 +166,7 @@ class TemporalExpectationMemory:
         return self.observe_frame(signals, event_id=event.event_id)
 
     def _revise(self, item: TemporalExpectation, tick: int, *, success: int = 0,
-                miss: int = 0, unobserved: int = 0) -> TemporalExpectation:
+                miss: int = 0, unobserved: int = 0,\n                evidence_event_ids: tuple[str, ...] = ()) -> TemporalExpectation:
         successes, misses = item.successes + success, item.misses + miss
         total = successes + misses
         confidence = successes / total if total else 0.0
