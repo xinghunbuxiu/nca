@@ -1,0 +1,182 @@
+"""Append-only, portable episodic memory with explicit provenance links.
+
+The ledger stores what the individual perceived, received, requested, inferred,
+and later reassessed. It does not claim that a recorded statement is true.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Mapping
+
+
+class EpisodeEventType(str, Enum):
+    PERCEPTION = "PERCEPTION"
+    COMMUNICATION = "COMMUNICATION"
+    REFERENCE_ATTEMPT = "REFERENCE_ATTEMPT"
+    CLARIFICATION_REQUEST = "CLARIFICATION_REQUEST"
+    GESTURE_OBSERVATION = "GESTURE_OBSERVATION"
+    INTERPRETATION = "INTERPRETATION"
+    REASSESSMENT = "REASSESSMENT"
+
+
+class EvidenceSource(str, Enum):
+    SELF_PERCEPTION = "SELF_PERCEPTION"
+    RECEIVED_COMMUNICATION = "RECEIVED_COMMUNICATION"
+    OBSERVED_GESTURE = "OBSERVED_GESTURE"
+    INTERNAL_INFERENCE = "INTERNAL_INFERENCE"
+    SYSTEM_ACTION = "SYSTEM_ACTION"
+
+
+@dataclass(frozen=True)
+class EpisodeEvent:
+    event_id: str
+    sequence: int
+    event_type: EpisodeEventType
+    source: EvidenceSource
+    parent_event_ids: tuple[str, ...]
+    payload_json: str
+
+    @property
+    def payload(self) -> dict[str, Any]:
+        """Return a fresh decoded copy; callers cannot mutate stored history.""" 
+        return json.loads(self.payload_json)
+
+
+class EpisodeLedger:
+    """Versioned append-only event history with a validated provenance DAG."""
+
+    SCHEMA_VERSION = 1
+    _FORBIDDEN_KEYS = {
+        "world_entity_id",
+        "intended_target",
+        "speaker_private_state",
+        "hidden_world_state",
+    }
+
+    def __init__(self) -> None:
+        self._events: list[EpisodeEvent] = []
+        self._by_id: dict[str, EpisodeEvent] = {}
+
+    @property
+    def events(self) -> tuple[EpisodeEvent, ...]:
+        return tuple(self._events)
+
+    def get(self, event_id: str) -> EpisodeEvent:
+        return self._by_id[event_id]
+
+    def children_of(self, event_id: str) -> tuple[EpisodeEvent, ...]:
+        if event_id not in self._by_id:
+            raise KeyError(event_id)
+        return tuple(
+            event for event in self._events if event_id in event.parent_event_ids
+        )
+
+    @classmethod
+    def _check_forbidden_keys(cls, value: Any) -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if str(key).strip().lower() in cls._FORBIDDEN_KEYS:
+                    raise ValueError(f"forbidden private/hidden field: {key}")
+                cls._check_forbidden_keys(item)
+        elif isinstance(value, list):
+            for item in value:
+                cls._check_forbidden_keys(item)
+
+    def append(
+        self,
+        *,
+        event_id: str,
+        event_type: EpisodeEventType,
+        source: EvidenceSource,
+        payload: Mapping[str, Any],
+        parent_event_ids: tuple[str, ...] = (),
+    ) -> EpisodeEvent:
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("event_id must be non-empty")
+        if event_id in self._by_id:
+            raise ValueError(f"duplicate event_id: {event_id}")
+        if not isinstance(event_type, EpisodeEventType):
+            raise TypeError("event_type must be an EpisodeEventType")
+        if not isinstance(source, EvidenceSource):
+            raise TypeError("source must be an EvidenceSource")
+        if not isinstance(payload, Mapping):
+            raise TypeError("payload must be a mapping")
+        if not isinstance(parent_event_ids, tuple):
+            raise TypeError("parent_event_ids must be a tuple")
+        if len(parent_event_ids) != len(set(parent_event_ids)):
+            raise ValueError("parent event IDs must be unique")
+        missing = [item for item in parent_event_ids if item not in self._by_id]
+        if missing:
+            raise KeyError(f"unknown parent event IDs: {missing}")
+        copied_payload = dict(payload)
+        self._check_forbidden_keys(copied_payload)
+        try:
+            payload_json = json.dumps(
+                copied_payload, ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"), allow_nan=False,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"payload must be finite JSON data: {exc}") from exc
+
+        event = EpisodeEvent(
+            event_id=event_id,
+            sequence=len(self._events),
+            event_type=event_type,
+            source=source,
+            parent_event_ids=parent_event_ids,
+            payload_json=payload_json,
+        )
+        self._events.append(event)
+        self._by_id[event_id] = event
+        return event
+
+    def to_json(self) -> str:
+        document = {
+            "schema_version": self.SCHEMA_VERSION,
+            "events": [
+                {
+                    "event_id": event.event_id,
+                    "sequence": event.sequence,
+                    "event_type": event.event_type.value,
+                    "source": event.source.value,
+                    "parent_event_ids": list(event.parent_event_ids),
+                    "payload": event.payload,
+                }
+                for event in self._events
+            ],
+        }
+        return json.dumps(
+            document, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"), allow_nan=False,
+        )
+
+    @classmethod
+    def from_json(cls, content: str) -> "EpisodeLedger":
+        try:
+            document = json.loads(content)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("invalid episode JSON") from exc
+        if not isinstance(document, dict) or document.get("schema_version") != cls.SCHEMA_VERSION:
+            raise ValueError("unsupported episode schema version")
+        rows = document.get("events")
+        if not isinstance(rows, list):
+            raise ValueError("events must be a list")
+        ledger = cls()
+        for expected_sequence, row in enumerate(rows):
+            if not isinstance(row, dict):
+                raise ValueError("each event must be an object")
+            if row.get("sequence") != expected_sequence:
+                raise ValueError("event sequence must be contiguous and ordered")
+            parents = row.get("parent_event_ids")
+            if not isinstance(parents, list):
+                raise ValueError("parent_event_ids must be a list")
+            ledger.append(
+                event_id=row.get("event_id"),
+                event_type=EpisodeEventType(row.get("event_type")),
+                source=EvidenceSource(row.get("source")),
+                payload=row.get("payload"),
+                parent_event_ids=tuple(parents),
+            )
+        return ledger
