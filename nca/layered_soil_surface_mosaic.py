@@ -109,6 +109,7 @@ def advance_layered_soil_surface_mosaic(
     air_properties: AirColumnProperties,
     step_seconds: float,
     latent_heat_vaporization_j_kg: float = LATENT_HEAT_VAPORIZATION_WATER_J_KG,
+    finalize_air_exchange: bool = True,
 ) -> LayeredSoilMosaicAirStep:
     if not patches:
         raise ValueError("at least one patch is required")
@@ -225,20 +226,31 @@ def advance_layered_soil_surface_mosaic(
         weighted_final_water += frac * (sum(s.water_storage_kg_m2 for s in soil_step.states_after) + film_after)
         weighted_surface_soil_heat += frac * interface_energy
 
-    air_sensible_energy = weighted_sensible * step_seconds
-    air_temp = air_state.temperature_k + air_sensible_energy / air_properties.areal_heat_capacity_j_m2_k
-    if not isfinite(air_temp) or air_temp <= 0:
-        raise ValueError("sensible exchange produced non-physical air temperature")
-    air_after_sensible = AirMoistureState(
-        air_temp, air_state.water_vapour_kg_m2 + weighted_evap,
-        air_state.liquid_condensate_kg_m2,
-    )
-    moisture_after_sensible = diagnose_air_moisture(air_after_sensible, air_properties)
-    condensation = equilibrate_condensation(
-        air_after_sensible, air_properties,
-        latent_heat_vaporization_j_kg=latent_heat_vaporization_j_kg,
-    )
-    air_after = condensation.state_after
+    if finalize_air_exchange:
+        air_sensible_energy = weighted_sensible * step_seconds
+        air_temp = air_state.temperature_k + air_sensible_energy / air_properties.areal_heat_capacity_j_m2_k
+        if not isfinite(air_temp) or air_temp <= 0:
+            raise ValueError("sensible exchange produced non-physical air temperature")
+        air_after_sensible = AirMoistureState(
+            air_temp, air_state.water_vapour_kg_m2 + weighted_evap,
+            air_state.liquid_condensate_kg_m2,
+        )
+        moisture_after_sensible = diagnose_air_moisture(air_after_sensible, air_properties)
+        condensation = equilibrate_condensation(
+            air_after_sensible, air_properties,
+            latent_heat_vaporization_j_kg=latent_heat_vaporization_j_kg,
+        )
+        air_after = condensation.state_after
+    else:
+        # A coupled outer scheduler will combine all surface and canopy fluxes
+        # before changing the shared air state exactly once.
+        air_after_sensible = air_state
+        moisture_after_sensible = moisture_before
+        condensation = CondensationStep(
+            air_state, air_state, moisture_before, moisture_before,
+            0.0, 0.0, 0.0, 0.0,
+        )
+        air_after = air_state
     initial_total = weighted_initial_water + air_state.water_vapour_kg_m2 + air_state.liquid_condensate_kg_m2
     final_total = weighted_final_water + air_after.water_vapour_kg_m2 + air_after.liquid_condensate_kg_m2
     # Evaporation is already represented by the matching increase in air vapour;
