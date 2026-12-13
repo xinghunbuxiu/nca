@@ -126,8 +126,8 @@ def distribute_condensate_to_patches(
         captured = settled * efficiency
         rejected = settled - captured
         available = initial_storage + captured
-        overflow = max(0.0, available - capacity)
-        final_storage = available - overflow
+        final_storage = min(available, capacity)
+        overflow = available - final_storage
 
         # Existing film and substrate start at the same temperature.
         # Captured droplets join this thermal pool before capacity overflow.
