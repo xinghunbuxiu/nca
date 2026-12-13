@@ -26,7 +26,13 @@
 
 持续敏感通道：
 
+当有效刺激存在时：
+
 `adaptation_t = adaptation_(t-1) + rate × (1 - adaptation_(t-1))`
+
+当刺激解除时，适应状态逐步恢复：
+
+`adaptation_t = adaptation_(t-1) × (1 - rate)`
 
 `signal_t = min(1, drive_t × (1 - depth × adaptation_t))`
 
