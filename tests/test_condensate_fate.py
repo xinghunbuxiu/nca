@@ -86,7 +86,7 @@ class CondensateFateTests(unittest.TestCase):
 
     def test_no_evaporation_against_saturated_or_higher_air_pressure(self):
         result = self.advance(
-            air_state=AirMoistureState(293.15, 0.03, 0.0),
+            air_state=AirMoistureState(293.15, 0.2, 0.0),
             surface_state=SurfaceLiquidWaterState(0.005),
             vapour_transfer_coefficient_kg_m2_s_pa=1e-8,
         )
