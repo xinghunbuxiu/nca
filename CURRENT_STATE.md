@@ -605,3 +605,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Water ledgers separately expose layerwise root uptake, plant storage change, transpiration and air-vapour gain. Leaf energy residual is checked against the leaf heat store.
 - Final verified HEAD: `6c31eb20fc768e4e0196995fa99a88f3dbc07619`; GitHub Actions Run #1855 succeeded (all CI jobs, including standard-library tests, learner benchmark, multi-seed robustness sweep, Chinese fact parser and intent gate): https://github.com/xinghunbuxiu/nca/actions/runs/49072529497.
 - Limits: one plant water pool; linear hydraulic conductance; no root-soil rhizosphere dynamics, xylem embolism, dynamic stomata, photosynthesis, canopy radiative transfer, leaf angle distribution, root growth or plant carbon allocation. Plant fluxes are not yet integrated into prototype 29's patch scheduler; regional callers must area-weight plant fluxes and update shared air once.
+
+
+## Latest continuation — Prototype 31: plant community competition on shared soil
+
+- Added `nca/plant_community.py` and `tests/test_plant_community.py`.
+- Multiple plant cohorts retain independent root distributions, plant water stores and leaf states while competing for one shared layered soil profile.
+- Root uptake requests are computed against the same pre-step soil water potentials. Per-cohort requests are first capped by total storage room across all layers; each soil layer then allocates available water proportionally across cohort requests. This avoids cohort iteration-order priority and plant storage overfill.
+- Cohort area fractions convert cohort-basis plant storage and fluxes to shared patch-ground-area water budgets. The fractions must sum to no more than one.
+- Transpiration is area-weighted and added to the shared air moisture state once after all cohorts are advanced.
+- Leaf energy outputs are separately area-weighted. Air sensible heat, condensation, canopy radiative transfer and coupling to the prototype 29 patch scheduler remain outside this module.
+- Final verification is pending; do not mark prototype 31 complete until CI for the final archival HEAD succeeds.
