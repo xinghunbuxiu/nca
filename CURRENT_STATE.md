@@ -754,3 +754,22 @@ Can clarification evidence be integrated into the individual's durable episodic 
 ## Immediate next research question
 
 Build a small cognitive interaction orchestrator that records the actual sequence—perception, received signal, reference attempt, clarification request, observed gesture, interpretation, and later reassessment—into the episode ledger. Verify that replay/restore preserves the exact history and that new knowledge appends a revision rather than overwriting the original interpretation.
+
+
+## Latest cognitive prototype — 63: integrated interaction and automatic episode recording
+
+- Added `nca/cognitive_session.py`: composes the existing concept-assignment handoff, symbol grounding, referential interpretation, clarification protocol, and append-only episode ledger into one deterministic interaction session.
+- The session records receiver-side perception events, received symbol exposures, reference attempts, clarification requests, observed pointing gestures, interpretations, and later reassessments.
+- Provenance links connect each interpretation to the perception/communication/gesture events that support it. New learning creates a reassessment event; the original reference event remains unchanged.
+- The session rejects communication candidates that have no recorded self-perception, rejects unrecorded concepts during reference/gesture handling, and does not accept speaker-private targets or hidden world IDs.
+- Clarification evidence is local to that interaction and does not silently rewrite global symbol grounding; context-sensitive polysemy remains unresolved.
+- Added six end-to-end integration tests and `docs/COGNITIVE_SESSION_63.zh-CN.md`.
+- Final verification is tied to the archive commit and matching CI run listed below after completion.
+
+## Current cognitive milestone status
+
+The repository now has a testable, auditable pipeline for provisional concept handoff, cross-context symbol grounding, held-out referential interpretation, active clarification from observed 2-D pointing, and append-only episodic provenance. It still does not have raw image/audio perception, speech recognition/generation, grammar, context-sensitive polysemy, general-purpose reasoning, software authoring/execution, or a deployed interactive dashboard.
+
+## Immediate next research question
+
+Evaluate the integrated pipeline on a controlled held-out interaction corpus with positive, ambiguous, occluded, misleading-pointing, and absent-target cases. Measure resolution accuracy, false-resolution rate, abstention, clarification utility, and provenance completeness separately. Do not start the dashboard until the evaluation demonstrates that the model's state and event data are stable enough to expose.
