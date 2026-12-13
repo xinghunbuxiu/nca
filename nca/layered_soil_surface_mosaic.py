@@ -251,8 +251,13 @@ def advance_layered_soil_surface_mosaic(
             0.0, 0.0, 0.0, 0.0,
         )
         air_after = air_state
+    ledger_air_after = air_after if finalize_air_exchange else AirMoistureState(
+        air_state.temperature_k,
+        air_state.water_vapour_kg_m2 + weighted_evap,
+        air_state.liquid_condensate_kg_m2,
+    )
     initial_total = weighted_initial_water + air_state.water_vapour_kg_m2 + air_state.liquid_condensate_kg_m2
-    final_total = weighted_final_water + air_after.water_vapour_kg_m2 + air_after.liquid_condensate_kg_m2
+    final_total = weighted_final_water + ledger_air_after.water_vapour_kg_m2 + ledger_air_after.liquid_condensate_kg_m2
     # Evaporation is already represented by the matching increase in air vapour;
     # subtracting it again here would double-count this internal transfer.
     water_residual = initial_total + weighted_precip - weighted_runoff - weighted_drainage - final_total
