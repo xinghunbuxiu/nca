@@ -61,6 +61,32 @@ class EpisodeLedgerTests(unittest.TestCase):
         self.assertEqual(ledger.get("interpretation").parent_event_ids,
                          ("attempt", "gesture"))
 
+    def test_evidence_origins_ignore_temporal_parents_and_follow_explicit_lineage(self):
+        ledger = EpisodeLedger()
+        ledger.append(event_id="p1", event_type=EpisodeEventType.PERCEPTION,
+                      source=EvidenceSource.SELF_PERCEPTION, payload={})
+        ledger.append(event_id="p2", event_type=EpisodeEventType.PERCEPTION,
+                      source=EvidenceSource.SELF_PERCEPTION, payload={},
+                      parent_event_ids=("p1",))
+        ledger.append(event_id="relay", event_type=EpisodeEventType.COMMUNICATION,
+                      source=EvidenceSource.RECEIVED_COMMUNICATION, payload={
+                          "evidence_origin_event_ids": ["p1", "p2"],
+                      }, parent_event_ids=("p2",))
+        ledger.append(event_id="ordinary-message", event_type=EpisodeEventType.COMMUNICATION,
+                      source=EvidenceSource.RECEIVED_COMMUNICATION, payload={},
+                      parent_event_ids=("p1",))
+        self.assertEqual(ledger.evidence_origin_ids("p2"), ("p2",))
+        self.assertEqual(ledger.evidence_origin_ids("relay"), ("p1", "p2"))
+        self.assertEqual(ledger.evidence_origin_ids("ordinary-message"), ())
+
+    def test_evidence_origin_references_must_exist(self):
+        ledger = EpisodeLedger()
+        ledger.append(event_id="bad-relay", event_type=EpisodeEventType.COMMUNICATION,
+                      source=EvidenceSource.RECEIVED_COMMUNICATION,
+                      payload={"evidence_origin_event_ids": ["missing"]})
+        with self.assertRaises(KeyError):
+            ledger.evidence_origin_ids("bad-relay")
+
     def test_serialization_round_trip_is_deterministic(self):
         ledger = EpisodeLedger()
         ledger.append(
