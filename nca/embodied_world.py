@@ -53,6 +53,8 @@ class PerceivedObject:
     features: tuple[str, ...]
     position: tuple[float, float]
     contact: bool
+    mechanical_strain: float = 0.0
+    body_surface_location: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,7 @@ class EmbodiedWorld:
         force = min(float(command.contact), body.max_contact)
         contacts = 0
         contact_responses: dict[str, int] = {}
+        contact_mechanics: dict[str, tuple[float, tuple[float, float]]] = {}
 
         # Contact is resolved against actual geometry and physical resistance.
         for index, item in enumerate(self.__objects):
@@ -120,6 +123,15 @@ class EmbodiedWorld:
                 continue
             contacts += 1
             contact_responses[item.object_id] = round(item.surface_response * force * 4)
+            # Local geometric compression proxy. This is not a measured
+            # biological strain value; it is derived only from overlap geometry.
+            penetration = max(0.0, threshold - separation)
+            strain = min(1.0, penetration / body.radius)
+            if separation > 0:
+                location = (-vx / separation, -vy / separation)
+            else:
+                location = (1.0, 0.0)
+            contact_mechanics[item.object_id] = (strain, location)
             if force > item.resistance and separation > 0:
                 displacement = min(
                     self.contact_resolution,
@@ -156,7 +168,9 @@ class EmbodiedWorld:
                     round(ox / resolution) * resolution,
                     round(oy / resolution) * resolution,
                 )
-            visible.append((distance, perceived_position, tuple(features), touching))
+            mechanics = contact_mechanics.get(item.object_id)
+            strain, surface_location = mechanics if mechanics is not None else (0.0, None)
+            visible.append((distance, perceived_position, tuple(features), touching, strain, surface_location))
 
         # Limited attention exposes only the nearest N detections. This is an
         # experimental capacity constraint, not a claim about human vision.
@@ -170,6 +184,8 @@ class EmbodiedWorld:
                 features=row[2],
                 position=row[1],
                 contact=row[3],
+                mechanical_strain=row[4],
+                body_surface_location=row[5],
             )
             for index, row in enumerate(visible)
         )
