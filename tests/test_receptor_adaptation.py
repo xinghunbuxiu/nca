@@ -40,6 +40,17 @@ class ReceptorAdaptationTests(unittest.TestCase):
         self.assertEqual(fast_trace, [0.0, 0.6, 0.0, 0.0])
         self.assertGreater(slow_trace[-1], 0.0)
 
+    def test_adaptation_state_recovers_after_stimulation_ends(self):
+        receptor = AdaptiveMechanoreceptor(AdaptationParameters(
+            mode=AdaptationMode.SUSTAINED,
+            adaptation_rate=0.25,
+        ))
+        receptor.step(0.8)
+        adapted = receptor.step(0.8).adaptation_state
+        released = receptor.step(0.0).adaptation_state
+        self.assertGreater(adapted, 0.0)
+        self.assertLess(released, adapted)
+
     def test_reset_clears_previous_stimulus_and_adaptation(self):
         receptor = AdaptiveMechanoreceptor(AdaptationParameters(
             mode=AdaptationMode.SUSTAINED,
