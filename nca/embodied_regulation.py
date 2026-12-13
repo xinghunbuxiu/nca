@@ -150,7 +150,10 @@ class HomeostaticRegulator:
         after = _vector("body_state_after", body_state_after)
         if len(after) != len(self.state):
             raise ValueError("body-state dimensions must remain consistent")
-        self._sequence += 1
+        self._sequence = max(
+            self._sequence,
+            max((item.sequence for item in self.memory.experiences), default=0),
+        ) + 1
         experience, error = self.memory.experience(
             self._sequence, cue_features, selection.candidate.signature,
             selection.body_before, after,
