@@ -1479,7 +1479,7 @@ GitHub Actions Run #1647（commit `77ff0fba33e065614e0f24af096314088fb6ad7f`）�
 - 新增跨层水汽潜热能量等量反向测试。
 - 新增局地蒸发水汽源潜热储能测试，验证不产生额外空气显热。
 - 新增凝结潜热转换测试，验证水汽潜热储能减少量与显热增加量一致。
-- 原型37代码提交 `f3578cdca0ac4d03b5100b456e342e5e183c8087` 对应 Run #1908 success；测试提交 `e50a8afe578bf43eb18bb7811140b04edfeec586` 对应 Run #1909 success。最终归档提交 CI 待确认。
+- 原型37代码提交 `f3578cdca0ac4d03b5100b456e342e5e183c8087` 对应 Run #1908 success；测试提交 `e50a8afe578bf43eb18bb7811140b04edfeec586` 对应 Run #1909 success；文档与开发日志归档 Run #1911 success；最终状态归档 HEAD `fa815927f1f2ca6166a4f3210cea556e560832fd` 对应 Run #1912 success。
 
 ### 科学边界
 - `L_v` 在所有层和本步内取同一常数；未处理其温度依赖、冰相相变或混合相云水。
