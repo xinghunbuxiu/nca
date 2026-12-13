@@ -654,3 +654,14 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 ### Prototype 34 deferred-ledger verification
 - Corrected deferred submodel diagnostics so local water-balance residuals include the submodel's virtual outgoing vapour transfer even though the shared air state is deliberately not committed there. This preserves closed local ledgers without double-updating shared air.
 - Added assertions that the deferred canopy vapour ledger closes; CI Run #1889 succeeded: https://github.com/xinghunbuxiu/nca/actions/runs/49089278412
+
+
+## Latest world prototype — 35: vertically stratified air
+
+- Added `nca/stratified_air.py`: independent air-layer geometry, dry-air mass/heat capacity, temperature, vapour and condensate state.
+- Adjacent sensible-heat and vapour exchange is explicit, pairwise equal-and-opposite, and driven by caller-supplied conductances.
+- Layer-local heat/vapour sources and layer-local condensation are supported.
+- Explicit thermal and vapour positivity timestep limits are enforced; no default layer count or transfer coefficients are invented.
+- Tests: `tests/test_stratified_air.py`; design/boundaries: `docs/STRATIFIED_AIR_35.zh-CN.md`.
+- Not yet coupled to prototype 34. No turbulence closure, wind/momentum, advection, top boundary, condensate settling, or water-vapour latent enthalpy transport. Full moist-enthalpy closure is not claimed.
+- Latest prototype commits are on `main`; verify the final push CI before treating this prototype as complete.
