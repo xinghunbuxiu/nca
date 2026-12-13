@@ -175,7 +175,7 @@ class TemporalExpectationMemory:
             item.source, item.target, item.lag, item.support + success + miss,
             successes, misses, item.unobserved + unobserved, confidence,
             ExpectationStatus.WEAKENED if total and confidence < self.weaken_below else ExpectationStatus.ACTIVE,
-            item.created_tick, tick, item.source_event_ids,
+            item.created_tick, tick, tuple(dict.fromkeys(item.source_event_ids + evidence_event_ids)),
         )
 
     @staticmethod
