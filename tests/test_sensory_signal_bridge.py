@@ -32,11 +32,13 @@ class SensorySignalBridgeTests(unittest.TestCase):
                                  ThermalPolarity.COOL_SENSITIVE, 0.3),
         ])
         signals = thermal_signals(frame)
-        self.assertEqual(len(signals), 2)
-        self.assertEqual({item.modality for item in signals}, {"thermal_afferent"})
-        self.assertEqual({item.channel for item in signals},
+        self.assertEqual(len(signals), 8)  # two locations × four retained channels
+        active = [item for item in signals if item.activation > 0.0]
+        self.assertEqual(len(active), 2)
+        self.assertEqual({item.modality for item in active}, {"thermal_afferent"})
+        self.assertEqual({item.channel for item in active},
                          {"skin:warm_sensitive", "core:cool_sensitive"})
-        self.assertEqual(signals[0].location, (-1.0, 0.0))
+        self.assertEqual({item.location for item in active}, {(-1.0, 0.0), (0.0, 1.0)})
 
     def test_session_records_raw_signals_without_claim_measurements(self):
         frame = ThermalSignalIntegrator().integrate([
