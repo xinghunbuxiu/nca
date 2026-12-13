@@ -58,7 +58,9 @@ class LayeredSoilTests(unittest.TestCase):
         self.assertLess(result.states_after[0].temperature_k, states[0].temperature_k)
         self.assertGreater(result.states_after[1].temperature_k, states[1].temperature_k)
         self.assertAlmostEqual(result.total_energy_residual_j_m2, 0.0, places=9)
-        self.assertAlmostEqual(sum(result.layer_energy_changes_j_m2), heat)
+        self.assertAlmostEqual(result.layer_energy_changes_j_m2[0], -heat)
+        self.assertAlmostEqual(result.layer_energy_changes_j_m2[1], heat)
+        self.assertAlmostEqual(sum(result.layer_energy_changes_j_m2), 0.0)
 
     def test_boundary_heat_fluxes_close_energy_accounting(self):
         props = (layer(), layer())
