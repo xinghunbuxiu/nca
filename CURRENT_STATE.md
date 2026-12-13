@@ -853,3 +853,16 @@ Connect evidence assessment to episode provenance. A pointing gesture should cre
 - 限制：尚无自然语言解析、单位换算、原始传感器输入或因果推断。
 
 - 原型70补充：结构化命题已写入通信事件负载；接收端核验从通信事件读取命题，证据来源只绑定接收者自己的测量事件。
+
+
+## Latest cognitive prototype — 71: communicated proposition identity isolation
+
+- `CognitiveInteractionSession` now binds a receiver-local `claim_id` to the first structured `ObservableProposition` successfully assessed under that ID.
+- Reusing the same ID with a different attribute, operator, value, or unit is rejected before evidence aggregation, preventing incompatible claims from contaminating one evidence assessment.
+- Added regression coverage and `docs/COMMUNICATED_PROPOSITION_IDENTITY_71.zh-CN.md`.
+- The binding is session-local; restoring only the episode ledger does not reconstruct it. This is structured identity integrity, not natural-language equivalence or unit normalization.
+- Implementation commit: `67482e203bbcffbffc9b6d69b5d0fc8bf1bc8578`; regression test commit: `dc36b89fa88c55ee887e0fce095ef817ef47dd5e`; documentation commit: `93da14af4277a89f09c2acf140a2561beb85ba8a`; development log commit: `c71e528516f66d91e7a2ea721c396cd497cf7612`. Final archive HEAD and matching CI must be checked.
+
+## Immediate next research question
+
+Evaluate proposition evidence across repeated local observations: duplicate use of the same perception event must not become independent evidence; genuinely new local perception events should remain separately traceable; support/refutation conflicts and undetermined measurements must remain distinct. Then assess how to restore the claim-binding index from persisted episodes without mutating historical records.
