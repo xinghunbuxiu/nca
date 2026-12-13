@@ -616,3 +616,12 @@ Append the actual question decomposition, hypotheses, decisions, files changed, 
 - Transpiration is area-weighted and added to the shared air moisture state once after all cohorts are advanced.
 - Leaf energy outputs are separately area-weighted. Air sensible heat, condensation, canopy radiative transfer and coupling to the prototype 29 patch scheduler remain outside this module.
 - Final code/test HEAD `04ca8c12ef47a148015e57ead0d2174be7de8236` passed CI Run #1864; final documentation/archive HEAD `7d0ffeab23c674c776c370985ca87262e5654ff4` passed all CI jobs in Run #1865: https://github.com/xinghunbuxiu/nca/actions/runs/49074326290.
+
+
+## Latest continuation — Prototype 32: vertically layered canopy shortwave transfer
+
+- Added `nca/canopy_radiation.py`, `tests/test_canopy_radiation.py`, and `docs/CANOPY_RADIATION_32.zh-CN.md`.
+- Ordered canopy layers receive direct and diffuse shortwave separately; each uses an explicit effective Beer-Lambert extinction coefficient and LAI.
+- Intercepted energy is partitioned into leaf absorption, downward redistribution, and upward loss using explicit optical parameters. Bottom transmission and direct/diffuse energy residuals are returned.
+- This module is intentionally independent of plant hydraulic state and does not yet drive leaf temperature or the shared air column.
+- CI for the final archival HEAD is pending.
