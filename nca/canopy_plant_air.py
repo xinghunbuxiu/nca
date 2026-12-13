@@ -82,6 +82,7 @@ def advance_canopy_plant_air(
     direct_shortwave_w_m2: float,
     diffuse_shortwave_w_m2: float,
     latent_heat_vaporization_j_kg: float,
+    finalize_air_exchange: bool = True,
 ) -> CanopyPlantAirStep:
     """Advance one vertical canopy over shared soil and a well-mixed air column.
 
@@ -219,23 +220,33 @@ def advance_canopy_plant_air(
         total_plant_residual += plant_step.plant_water_residual_kg_m2
 
     # All leaf sensible heat and transpired vapour enter the shared air once.
-    air_temperature_after_sensible = (
-        air_state.temperature_k
-        + total_sensible / air_properties.areal_heat_capacity_j_m2_k
-    )
-    if not isfinite(air_temperature_after_sensible) or not 273.15 <= air_temperature_after_sensible <= 323.15:
-        raise ValueError("leaf sensible exchange moved air outside the liquid-water model range")
-    air_after_sensible = AirMoistureState(
-        air_temperature_after_sensible,
-        air_state.water_vapour_kg_m2 + total_transpiration,
-        air_state.liquid_condensate_kg_m2,
-    )
-    moisture_after_sensible = diagnose_air_moisture(air_after_sensible, air_properties)
-    condensation = equilibrate_condensation(
-        air_after_sensible, air_properties,
-        latent_heat_vaporization_j_kg=latent_heat_vaporization_j_kg,
-    )
-    air_after = condensation.state_after
+    if finalize_air_exchange:
+        air_temperature_after_sensible = (
+            air_state.temperature_k
+            + total_sensible / air_properties.areal_heat_capacity_j_m2_k
+        )
+        if not isfinite(air_temperature_after_sensible) or not 273.15 <= air_temperature_after_sensible <= 323.15:
+            raise ValueError("leaf sensible exchange moved air outside the liquid-water model range")
+        air_after_sensible = AirMoistureState(
+            air_temperature_after_sensible,
+            air_state.water_vapour_kg_m2 + total_transpiration,
+            air_state.liquid_condensate_kg_m2,
+        )
+        moisture_after_sensible = diagnose_air_moisture(air_after_sensible, air_properties)
+        condensation = equilibrate_condensation(
+            air_after_sensible, air_properties,
+            latent_heat_vaporization_j_kg=latent_heat_vaporization_j_kg,
+        )
+        air_after = condensation.state_after
+    else:
+        # The unified scheduler applies combined surface+canopy fluxes once.
+        air_after_sensible = air_state
+        moisture_after_sensible = moisture_before
+        condensation = CondensationStep(
+            air_state, air_state, moisture_before, moisture_before,
+            0.0, 0.0, 0.0, 0.0,
+        )
+        air_after = air_state
 
     soil_residual = (
         sum(s.water_storage_kg_m2 for s in soil_states)
