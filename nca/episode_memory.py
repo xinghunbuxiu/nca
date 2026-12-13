@@ -143,6 +143,14 @@ class EpisodeLedger:
         if missing:
             raise KeyError(f"unknown parent event IDs: {missing}")
         copied_payload = dict(payload)
+        external_origins = copied_payload.get("external_evidence_origin_event_ids")
+        if external_origins is not None:
+            if not isinstance(external_origins, list):
+                raise ValueError("external_evidence_origin_event_ids must be a list")
+            if any(not isinstance(item, str) or not item.strip() for item in external_origins):
+                raise ValueError("external evidence origin IDs must be non-empty strings")
+            if len(external_origins) != len(set(external_origins)):
+                raise ValueError("external evidence origin IDs must be unique")
         self._check_forbidden_keys(copied_payload)
         try:
             payload_json = json.dumps(
