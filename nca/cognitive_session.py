@@ -15,7 +15,7 @@ from nca.clarification import (
 )
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.evidence_assessment import ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind, EvidencePolarity
-from nca.proposition_grounding import ObservableProposition, evaluate_proposition
+from nca.proposition_grounding import MeasurementOperator, ObservableProposition, evaluate_proposition
 from nca.episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
 from nca.referential_interpretation import (
     ReferenceAttempt,
@@ -286,6 +286,7 @@ class CognitiveInteractionSession:
     def prepare_communication(
         self, *, message_id: str, content_signature: str,
         source_event_ids: tuple[str, ...],
+        claim_proposition: ObservableProposition | None = None,
     ) -> EpisodeEvent:
         """Create an outgoing message from events actually present in this individual's ledger.
 
@@ -294,6 +295,8 @@ class CognitiveInteractionSession:
         """
         self._validate_identifier(message_id, "message_id")
         self._validate_identifier(content_signature, "content_signature")
+        if claim_proposition is not None and not isinstance(claim_proposition, ObservableProposition):
+            raise TypeError("claim_proposition must be an ObservableProposition or None")
         if not isinstance(source_event_ids, tuple) or not source_event_ids:
             raise ValueError("source_event_ids must be a non-empty tuple")
         if len(source_event_ids) != len(set(source_event_ids)):
@@ -312,6 +315,7 @@ class CognitiveInteractionSession:
             payload={
                 "message_id": message_id,
                 "content_signature": content_signature,
+                "claim_proposition": claim_proposition.to_dict() if claim_proposition else None,
                 "external_evidence_origin_event_ids": sorted(origins),
             },
             parent_event_ids=source_event_ids,
@@ -320,6 +324,7 @@ class CognitiveInteractionSession:
     def record_received_communication(
         self, *, message_id: str, sender_id: str, content_signature: str,
         origin_event_ids: tuple[str, ...],
+        claim_proposition: ObservableProposition | None = None,
     ) -> EpisodeEvent:
         """Record a received message and its transported source lineage.
 
@@ -332,8 +337,9 @@ class CognitiveInteractionSession:
             (content_signature, "content_signature"),
         ):
             self._validate_identifier(value, name)
-        if not isinstance(origin_event_ids, tuple):
-            raise TypeError("origin_event_ids must be a tuple")
+        if claim_proposition is not None and not isinstance(claim_proposition, ObservableProposition):
+            raise TypeError("claim_proposition must be an ObservableProposition or None")
+        if not isinstance(origin_event_ids, tuple):            raise TypeError("origin_event_ids must be a tuple")
         if any(not isinstance(item, str) or not item.strip() for item in origin_event_ids):
             raise ValueError("origin_event_ids must contain non-empty strings")
         if len(origin_event_ids) != len(set(origin_event_ids)):
@@ -346,6 +352,7 @@ class CognitiveInteractionSession:
                 "message_id": message_id,
                 "sender_id": sender_id,
                 "content_signature": content_signature,
+                "claim_proposition": claim_proposition.to_dict() if claim_proposition else None,
                 "external_evidence_origin_event_ids": list(origin_event_ids),
             },
         )
@@ -353,7 +360,6 @@ class CognitiveInteractionSession:
     def record_communicated_evidence(
         self, *, communication_event_id: str, claim_id: str,
         evidence_id: str, observation_id: str,
-        proposition: ObservableProposition,
     ) -> tuple[ClaimAssessment, EpisodeEvent]:
         """Test an untrusted communicated proposition against local perception.
 
@@ -366,6 +372,17 @@ class CognitiveInteractionSession:
             raise ValueError("communication_event_id must identify a communication event")
         if communication.source != EvidenceSource.RECEIVED_COMMUNICATION:
             raise ValueError("only a received communication can be assessed")
+        proposition_data = communication.payload.get("claim_proposition")
+        if not isinstance(proposition_data, dict):
+            raise ValueError("received communication has no structured claim proposition")
+        try:
+            proposition = ObservableProposition(
+                attribute=proposition_data["attribute"],
+                operator=MeasurementOperator(proposition_data["operator"]),
+                value=proposition_data["value"], unit=proposition_data["unit"],
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("received communication contains an invalid claim proposition") from exc
         return self._assess_local_perception(
             claim_id=claim_id, evidence_id=evidence_id, observation_id=observation_id,
             proposition=proposition, kind=EvidenceKind.DIRECT_PERCEPTION,
