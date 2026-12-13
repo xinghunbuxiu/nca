@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from math import isclose, isfinite
 
 from nca.surface_energy import (
-    SurfaceEnergyForcing, SurfaceEnergyStep, advance_surface_temperature,
+    SurfaceEnergyForcing, SurfaceEnergyStep, SurfaceThermalState, advance_surface_temperature,
 )
 from nca.surface_patch import SurfacePatchProperties, SurfacePatchState
 
@@ -104,7 +104,7 @@ def advance_surface_mosaic(
             elapsed_seconds,
         )
         updated_state = SurfacePatchState(
-            thermal=type(patch.state.thermal)(step.temperature_after_k),
+            thermal=SurfaceThermalState(step.temperature_after_k),
             liquid_water=patch.state.liquid_water,
         )
         updated.append(SurfacePatchElement(
