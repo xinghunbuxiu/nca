@@ -241,7 +241,9 @@ def advance_layered_soil_surface_mosaic(
     air_after = condensation.state_after
     initial_total = weighted_initial_water + air_state.water_vapour_kg_m2 + air_state.liquid_condensate_kg_m2
     final_total = weighted_final_water + air_after.water_vapour_kg_m2 + air_after.liquid_condensate_kg_m2
-    water_residual = initial_total + weighted_precip - weighted_evap - weighted_runoff - weighted_drainage - final_total
+    # Evaporation is already represented by the matching increase in air vapour;
+    # subtracting it again here would double-count this internal transfer.
+    water_residual = initial_total + weighted_precip - weighted_runoff - weighted_drainage - final_total
     interface_residual = sum(
         p.surface.area_fraction * (
             e.surface_energy_step.ground_heat_flux_w_m2 * step_seconds
