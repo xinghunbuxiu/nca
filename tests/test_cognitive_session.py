@@ -4,6 +4,7 @@ from nca.clarification import PerceivedCandidatePosition, PointingObservation
 from nca.cognitive_session import CognitiveInteractionSession
 from nca.concept_formation import ConceptAssignment, PerceptualObservation
 from nca.referential_interpretation import ReferenceAttempt
+from nca.evidence_assessment import EvidencePolarity, EvidenceStatus
 from nca.symbol_grounding import GroundingExposure
 
 
@@ -78,6 +79,60 @@ class CognitiveInteractionSessionTests(unittest.TestCase):
         self.assertEqual(revision_event.event_type.value, "REASSESSMENT")
         self.assertEqual(session.ledger.get("reference:attempt-2"), original_event)
         self.assertIn("reference:attempt-2", revision_event.parent_event_ids)
+
+    def test_gesture_is_provisional_and_direct_perception_can_refute_it(self):
+        session = self.make_session_with_two_concepts()
+        initial, attempt_event = session.interpret_reference(ReferenceAttempt(
+            "attempt-evidence", "unknown-word", ("concept-1", "concept-2"), "scene"
+        ))
+        self.assertEqual(initial.status, "UNRESOLVED")
+        session.request_clarification("attempt-evidence", "question-evidence")
+        result, gesture_event, interpretation_event = session.observe_pointing(
+            PointingObservation(
+                "gesture-evidence", "question-evidence", "scene",
+                (0.0, 0.0), (1.0, 0.0),
+                (
+                    PerceivedCandidatePosition("concept-1", (3.0, 0.0)),
+                    PerceivedCandidatePosition("concept-2", (3.0, 2.0)),
+                ),
+            )
+        )
+        self.assertEqual(result.concept_id, "concept-1")
+        self.assertEqual(interpretation_event.payload["certainty"], "PROVISIONAL")
+        claim_id = "reference-target:attempt-evidence:concept-1"
+        self.assertEqual(session.evidence.assess(claim_id).status, EvidenceStatus.INSUFFICIENT)
+        session.record_perception(
+            PerceptualObservation("p-later", 3, ("rough", "heavy"), (3.0, 0.0)),
+            ConceptAssignment("p-later", "ASSIGNED", "concept-2", ()),
+        )
+        assessment, reassessment = session.record_direct_evidence(
+            attempt_id="attempt-evidence", concept_id="concept-1",
+            observation_id="p-later", evidence_id="direct-refutation",
+            dependence_group="later-direct-observation",
+            polarity=EvidencePolarity.REFUTES,
+        )
+        self.assertEqual(assessment.status, EvidenceStatus.CONFLICTED)
+        self.assertIn(gesture_event.event_id, session.ledger.get(
+            "evidence:gesture:gesture-evidence"
+        ).parent_event_ids)
+        self.assertIn(attempt_event.event_id, reassessment.parent_event_ids)
+        self.assertEqual(session.ledger.get("reference:attempt-evidence"), attempt_event)
+        restored = type(session.ledger).from_json(session.ledger.to_json())
+        self.assertEqual(restored.to_json(), session.ledger.to_json())
+
+    def test_repeated_relay_of_gesture_uses_one_dependence_group(self):
+        from nca.evidence_assessment import ClaimEvidence, EvidenceKind
+        session = self.make_session_with_two_concepts()
+        for evidence_id, source_id in (("relay-1", "person-B"), ("relay-2", "person-C")):
+            session.evidence.observe(ClaimEvidence(
+                evidence_id=evidence_id, claim_id="claim-relayed-gesture",
+                source_id=source_id, dependence_group="original-gesture-chain",
+                kind=EvidenceKind.COMMUNICATION,
+                polarity=EvidencePolarity.SUPPORTS,
+            ))
+        assessment = session.evidence.assess("claim-relayed-gesture")
+        self.assertEqual(assessment.supporting_groups, 1)
+        self.assertEqual(assessment.status, EvidenceStatus.INSUFFICIENT)
 
     def test_perception_must_be_recorded_before_communication_uses_concept(self):
         session = CognitiveInteractionSession()
