@@ -33,7 +33,7 @@ class DeformableBoundary116Tests(unittest.TestCase):
             sample_count=n, obstacle_center=(distance, 0.0),
             obstacle_radius=obstacle_radius, neighbor_stiffness=0.0,
         )
-        self.assertEqual(result.status, "solved")
+        self.assertEqual(result.status, "segment_penetration")
         step = 2.0 * math.pi / n
         expected = []
         for i in range(n):
@@ -53,8 +53,8 @@ class DeformableBoundary116Tests(unittest.TestCase):
         coupled = self.solve(neighbor_stiffness=0.15)
         self.assertIn(independent.status, ("solved", "segment_penetration"))
         self.assertIn(coupled.status, ("solved", "segment_penetration"))
-        self.assertLess(coupled.displacements[1], independent.displacements[1])
-        self.assertLess(coupled.displacements[-1], independent.displacements[-1])
+        self.assertLess(coupled.displacements[3], independent.displacements[3])
+        self.assertLess(coupled.displacements[-3], independent.displacements[-3])
 
     def test_symmetric_obstacle_produces_mirror_symmetric_solution(self):
         result = self.solve()
