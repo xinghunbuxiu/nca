@@ -1110,3 +1110,8 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 新增8项测试、实验和中文协议；验证可及性变化与原始经历 payload、cue_signature、encoding_tick、encoding_strength、来源链相互独立。
 - 局限：retrieval_count 是简化强化代理；尚未建模回忆难度、注意投入、成功程度或内容重构。实验参数不是生理常数。
 - 最终 main HEAD 与 CI 结果待本轮完整验证后补记。
+
+
+### 原型93验证修正
+- 首轮测试把跨时间可及性误判为应单调增加，忽略时间衰减；现改为在每个回忆发生的同一 tick 比较回忆前后，并以共同评估时刻比较不同回忆次数。
+- 失败 Run #2310、#2311 已记入开发日志；修正后最终 HEAD CI 待确认。
