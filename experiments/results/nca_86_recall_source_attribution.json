@@ -1,0 +1,21 @@
+{
+  "experiment": "NCA prototype 86 source attribution and context binding",
+  "candidate_event_ids": ["episode-a", "episode-b"],
+  "evaluation": {
+    "target_count": 5,
+    "correct_count": 5,
+    "omission_count": 0,
+    "false_recall_count": 3
+  },
+  "items": [
+    {"signal_id":"detail:blue","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-a","context_signal_ids":["place:kitchen","time:morning"]}]},
+    {"signal_id":"detail:red","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-b","context_signal_ids":["place:office","time:evening"]}]},
+    {"signal_id":"detail:scratch","attribution_status":"AMBIGUOUS","source_bindings":[{"event_id":"episode-a","context_signal_ids":["place:kitchen","time:morning"]},{"event_id":"episode-b","context_signal_ids":["place:office","time:evening"]}]},
+    {"signal_id":"object:cup","attribution_status":"AMBIGUOUS","source_bindings":[{"event_id":"episode-a","context_signal_ids":["place:kitchen","time:morning"]},{"event_id":"episode-b","context_signal_ids":["place:office","time:evening"]}]},
+    {"signal_id":"place:kitchen","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-a","context_signal_ids":["place:kitchen","time:morning"]}]},
+    {"signal_id":"place:office","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-b","context_signal_ids":["place:office","time:evening"]}]},
+    {"signal_id":"time:evening","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-b","context_signal_ids":["place:office","time:evening"]}]},
+    {"signal_id":"time:morning","attribution_status":"UNIQUE","source_bindings":[{"event_id":"episode-a","context_signal_ids":["place:kitchen","time:morning"]}]}
+  ],
+  "interpretation_boundary": "Context is an explicitly supplied set of attended signal IDs, not an automatically understood semantic scene. Multiple source episodes are marked ambiguous; this is a provenance mechanism test, not a human study."
+}
