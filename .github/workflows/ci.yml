@@ -150,3 +150,7 @@ jobs:
         run: python -m unittest tests.test_spatial_coupling_comparison_113
       - name: Run spatial coupling comparison experiment
         run: python -m experiments.spatial_coupling_comparison_113
+      - name: Run circle boundary overlap profile regression tests
+        run: python -m unittest tests.test_circle_boundary_overlap_profile_114
+      - name: Run circle boundary overlap profile experiment
+        run: python -m experiments.circle_boundary_overlap_profile_114
