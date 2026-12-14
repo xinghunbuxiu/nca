@@ -35,6 +35,7 @@ class RecallReport:
     candidate_scores: tuple[tuple[str, float], ...]
     recalled_signal_ids: tuple[str, ...]
     evidence: tuple[RecallEvidence, ...]
+    candidate_contexts: tuple[RecallSourceBinding, ...]
 
 
 def form_recall_report(
@@ -73,6 +74,7 @@ def form_recall_report(
     )
     traces = {trace.event_id: trace for trace in memory.traces}
     support: dict[str, tuple[float, dict[str, RecallSourceBinding]]] = {}
+    candidate_contexts = []
     for candidate in candidates:
         trace = traces[candidate.event_id]
         event = memory.ledger.get(candidate.event_id)
@@ -83,6 +85,7 @@ def form_recall_report(
                 or not set(raw_context).issubset(trace.cue_signature)):
             raise ValueError("episode context must be unique encoded signal IDs")
         binding_context = tuple(raw_context)
+        candidate_contexts.append(RecallSourceBinding(candidate.event_id, binding_context))
         for signal_id in trace.cue_signature:
             current = support.get(signal_id)
             binding = RecallSourceBinding(candidate.event_id, binding_context)
@@ -109,4 +112,5 @@ def form_recall_report(
         candidate_scores=tuple((item.event_id, item.retrieval_score) for item in candidates),
         recalled_signal_ids=tuple(item.signal_id for item in evidence),
         evidence=evidence,
+        candidate_contexts=tuple(candidate_contexts),
     )
