@@ -89,7 +89,7 @@ def derive_context_from_perception_and_memory(
                     continue
                 associative_events.append(candidate.event_id)
                 for cue in trace.cue_signature:
-                    if cue not in perceptual and cue not in recalled_ids:
+                    if cue not in perceptual and cue != signal_id:
                         associative_cues.append(cue)
 
         output.append(RecallContextFormation(
