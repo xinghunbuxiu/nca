@@ -997,3 +997,15 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 最新完整 CI：GitHub Actions Run #2215 成功（`872ffbffa6350e5dd8cd84b404ba759166f4fff4`），[Run 49196814621](https://github.com/xinghunbuxiu/nca/actions/runs/49196814621)。
 - 局限：每条件仅一个确定性试次，存在延迟与线索天花板效应，编码强度断点受固定阈值影响。
 - 下一步：加入多段相关经历与干扰项目，研究候选竞争及来源混淆。
+
+
+## 最新认知实验 — 原型85：多段经历与回忆竞争（2026-12-14）
+
+- 新增 `nca/multi_episode_recall.py`：多段经历按时间顺序独立经过注意、编码，再通过共同线索竞争检索。
+- 修正 `nca/recall_report.py`：同一项目在多个入选经历中出现时，完整保留所有来源事件 ID；分数仍取最强单一来源，不累加。
+- 可复现实验：`experiments/multi_episode_recall_85.py`；结果：`experiments/results/nca_85_multi_episode_recall.json`；设计：`docs/MULTI_EPISODE_RECALL_85.zh-CN.md`。
+- 候选容量1：正确3、错误0、遗漏0，精确率100%；容量2：正确3、错误2、遗漏0，精确率60%。两项错误输出都来自另一段真实经历，不是凭空生成。
+- 实验真值中的目标经历角色只在回忆报告冻结后用于评估；个体账本保留正常事件 ID，但不包含目标角色标记。
+- 首轮CI发现旧来源断言与新完整来源追踪目标冲突；第二轮发现测试误把事件 ID 当成目标角色泄漏。修正后 Run #2226 成功，实验脚本/CI命令 Run #2227 成功。
+- 局限：确定性结构化 ID 模型；没有自然语言重建、时间归属、细节绑定错误或个体差异。
+- 下一步：显式表示“回忆内容—来源经历—上下文”绑定，验证多经历竞争时是否出现来源错配。
