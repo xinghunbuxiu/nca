@@ -43,8 +43,12 @@ class DeformableBoundary116Tests(unittest.TestCase):
             if disc < 0:
                 expected.append(0.0)
             else:
-                bound = (projection - math.sqrt(max(0.0, disc))) / radius - 1.0
-                expected.append(max(-1.0 + 1e-6, min(0.0, bound)))
+                near_root = projection - math.sqrt(max(0.0, disc))
+                if near_root <= 0.0:
+                    expected.append(0.0)
+                else:
+                    bound = near_root / radius - 1.0
+                    expected.append(max(-1.0 + 1e-6, min(0.0, bound)))
         for actual, reference in zip(result.displacements, expected):
             self.assertAlmostEqual(actual, reference, places=9)
 
