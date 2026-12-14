@@ -1,5 +1,31 @@
 # NCA 当前状态（2026-12-14 更新）
 
+**最新研究：** 原型95——线索匹配度与记忆新近性的竞争  
+**最新代码/文档提交：** 待最终 CI 验证  
+**仓库：** https://github.com/xinghunbuxiu/nca  
+**工作方式：** 直接在 main 上推进；最终必须核对最新 main HEAD 对应的 CI。
+
+## 原型95
+- 复用 `MemoryAccessibility.retrieve`，未增加重复机制。
+- 新增 `tests/test_cue_match_vs_recency_95.py`（7项）、`experiments/cue_match_vs_recency_95.py`、`docs/CUE_MATCH_VS_RECENCY_95.zh-CN.md`。
+- 固定当前线索 rain/roof/indoor；旧经历匹配度0.75、tick 0编码；新经历匹配度0.25、tick 40编码；tick 50评估。
+- 比较 cue_strength 0、0.1、0.2、0.5、1.0，检验近期性与匹配度的排序翻转。
+- CI 已加入原型95测试与实验步骤。
+
+## 认知边界
+- cue similarity 是结构化线索 Jaccard 重叠，不代表语义理解。
+- cue_strength 是检索公式实验参数，不是生理常数。
+- 排名不代表记忆真实、准确或重要。
+- 未引入身体状态、情绪、主动抑制或记忆重巩固。
+- 继续区分客观世界、个体感知、记忆、推断和实验真值；不把相关当因果，不把重复来源当独立证据。
+
+## 下一步
+原型96：同一当前线索通过多条联想路径激活记忆时，路径来源、线索匹配与候选排序的关系；防止相关路径被误计为独立证据。
+
+---
+
+# NCA 当前状态（2026-12-14 更新）
+
 **最新研究：** 原型94——近期经历对旧记忆检索竞争的影响  
 **原型94代码与测试提交：** `30a9835277b9dc6f887d63fe3c9919612252cebd`  
 **原型94验证：** [GitHub Actions Run #2325 — success](https://github.com/xinghunbuxiu/nca/actions/runs/49214207463)  
