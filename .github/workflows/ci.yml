@@ -30,3 +30,5 @@ jobs:
         run: python -m experiments.evaluate_chinese_corpus
       - name: Evaluate Chinese intent gate corpus
         run: python -m experiments.evaluate_chinese_intent
+      - name: Run controlled delayed-recall parameter sweep
+        run: python -m experiments.delayed_recall_sweep
