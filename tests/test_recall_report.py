@@ -38,6 +38,14 @@ class RecallReportTests(unittest.TestCase):
         self.assertEqual(red.support_score, 0.5)
         self.assertEqual(red.source_event_ids, ("episode-a",))
 
+    def test_shared_item_retains_all_selected_episode_sources(self):
+        report = form_recall_report(
+            self.memory, ("red",), tick=10, candidate_limit=2, cue_strength=0.0,
+        )
+        red = next(item for item in report.evidence if item.signal_id == "red")
+        self.assertEqual(red.source_event_ids, ("episode-a", "episode-b"))
+        self.assertEqual(red.support_score, 0.5)
+
     def test_threshold_can_withhold_weakly_supported_items(self):
         report = form_recall_report(
             self.memory, ("red",), tick=10, candidate_limit=2,
