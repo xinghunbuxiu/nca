@@ -9,7 +9,7 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
             ("skin", "relay", 0.5),
             ("relay", "central", 0.4),
         ))
-        first = network.advance((("skin", 0.8),))
+        first = network.advance((("stimulus-1", "skin", 0.8),))
         self.assertEqual([(a.cell_id, a.amplitude) for a in first.activity],
                          [("skin", 0.8)])
         second = network.advance()
@@ -22,12 +22,12 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
     def test_sustained_and_transient_inputs_have_distinct_temporal_traces(self):
         transient = TemporalCellSignalNetwork((("skin", "relay", 0.5),))
         sustained = TemporalCellSignalNetwork((("skin", "relay", 0.5),))
-        transient.advance((("skin", 0.8),))
+        transient.advance((("transient-1", "skin", 0.8),))
         transient.advance()
         transient.advance()
-        sustained.advance((("skin", 0.8),))
-        sustained.advance((("skin", 0.8),))
-        sustained.advance((("skin", 0.8),))
+        sustained.advance((("sustained-1", "skin", 0.8),))
+        sustained.advance((("sustained-2", "skin", 0.8),))
+        sustained.advance((("sustained-3", "skin", 0.8),))
         self.assertEqual(transient.history("skin"), (0.8, 0.0, 0.0))
         self.assertEqual(sustained.history("skin"), (0.8, 0.8, 0.8))
         self.assertEqual(sustained.history("relay"), (0.0, 0.4, 0.4))
@@ -37,7 +37,10 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
             ("left-skin", "left-relay", 0.5),
             ("right-skin", "right-relay", 0.5),
         ))
-        frame = network.advance((("left-skin", 0.6), ("right-skin", 0.9)))
+        frame = network.advance((
+            ("left-event", "left-skin", 0.6),
+            ("right-event", "right-skin", 0.9),
+        ))
         self.assertEqual(
             {item.cell_id: item.amplitude for item in frame.activity},
             {"left-skin": 0.6, "right-skin": 0.9},
@@ -58,7 +61,7 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
         network = TemporalCellSignalNetwork((
             ("a", "b", 1.0), ("b", "c", 1.0),
         ))
-        network.advance((("a", 1.0),))
+        network.advance((("cycle-event", "a", 1.0),))
         network.advance()
         third = network.advance()
         self.assertEqual([item.cell_id for item in third.activity], ["c"])
@@ -69,44 +72,93 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
             TemporalCellSignalNetwork((("a", "b", 1.2),))
         network = TemporalCellSignalNetwork(())
         with self.assertRaises(ValueError):
-            network.advance((("a", float("nan")),))
+            network.advance((("bad-amplitude", "a", float("nan")),))
 
-
-    def test_converging_paths_remain_distinct_and_keep_original_source(self):
+    def test_converging_paths_keep_stimulus_identity_and_path_identity(self):
         network = TemporalCellSignalNetwork((
             ("origin", "left", 0.5),
             ("origin", "right", 0.5),
             ("left", "junction", 0.5),
             ("right", "junction", 0.5),
         ))
-        network.advance((("origin", 0.8),))
+        network.advance((("stimulus-main", "origin", 0.8),))
         second = network.advance()
         self.assertEqual(
-            {(item.source_cell, item.target_cell, item.path, item.amplitude)
-             for item in second.delivered},
+            {(item.stimulus_event_id, item.source_cell, item.target_cell,
+              item.path, item.amplitude) for item in second.delivered},
             {
-                ("origin", "left", ("origin", "left"), 0.4),
-                ("origin", "right", ("origin", "right"), 0.4),
+                ("stimulus-main", "origin", "left", ("origin", "left"), 0.4),
+                ("stimulus-main", "origin", "right", ("origin", "right"), 0.4),
             },
         )
         third = network.advance()
         arrivals = [item for item in third.delivered if item.target_cell == "junction"]
         self.assertEqual(len(arrivals), 2)
-        self.assertEqual({item.source_cell for item in arrivals}, {"origin"})
+        self.assertEqual({item.stimulus_event_id for item in arrivals}, {"stimulus-main"})
         self.assertEqual(
-            {item.path for item in arrivals},
+            {item.propagation_id for item in arrivals},
             {
-                ("origin", "left", "junction"),
-                ("origin", "right", "junction"),
+                ("stimulus-main", ("origin", "left", "junction")),
+                ("stimulus-main", ("origin", "right", "junction")),
             },
         )
         junction = next(item for item in third.activity if item.cell_id == "junction")
         self.assertEqual(junction.event_count, 2)
+        self.assertEqual(junction.stimulus_count, 1)
         self.assertAlmostEqual(junction.amplitude, 0.4)
+
+    def test_same_source_cell_at_different_ticks_is_two_stimuli(self):
+        network = TemporalCellSignalNetwork((("source", "target", 0.5),))
+        first = network.advance((("stimulus-early", "source", 0.8),))
+        second = network.advance((("stimulus-late", "source", 0.4),))
+        self.assertEqual(
+            {event.stimulus_event_id for event in first.delivered},
+            {"stimulus-early"},
+        )
+        self.assertEqual(
+            {event.stimulus_event_id for event in second.delivered},
+            {"stimulus-early", "stimulus-late"},
+        )
+        self.assertEqual(
+            {event.stimulus_event_id for event in second.activity
+             if event.cell_id == "source"},
+            set(),
+        )
+        target_frame = network.advance()
+        target_events = [event for event in target_frame.delivered
+                         if event.target_cell == "target"]
+        self.assertEqual(
+            {event.stimulus_event_id for event in target_events},
+            {"stimulus-early", "stimulus-late"},
+        )
+        target_activity = next(
+            item for item in target_frame.activity if item.cell_id == "target"
+        )
+        self.assertEqual(target_activity.event_count, 2)
+        self.assertEqual(target_activity.stimulus_count, 2)
+        self.assertAlmostEqual(target_activity.amplitude, 0.6)
+
+    def test_same_stimulus_id_cannot_be_reused_at_a_later_tick(self):
+        network = TemporalCellSignalNetwork(())
+        network.advance((("one-time-only", "cell", 0.5),))
+        with self.assertRaises(ValueError):
+            network.advance((("one-time-only", "cell", 0.5),))
+
+    def test_duplicate_ids_in_one_batch_are_rejected_without_partial_reservation(self):
+        network = TemporalCellSignalNetwork(())
+        with self.assertRaises(ValueError):
+            network.advance((
+                ("duplicate", "a", 0.2),
+                ("duplicate", "b", 0.3),
+            ))
+        # The failed batch did not reserve the ID or advance the network.
+        self.assertEqual(network.tick, 0)
+        frame = network.advance((("duplicate", "a", 0.2),))
+        self.assertEqual(frame.activity[0].stimulus_count, 1)
 
     def test_zero_transmission_does_not_deliver_a_signal(self):
         network = TemporalCellSignalNetwork((("a", "b", 0.0),))
-        network.advance((("a", 1.0),))
+        network.advance((("zero-edge-event", "a", 1.0),))
         second = network.advance()
         self.assertEqual(second.activity, ())
         self.assertEqual(network.history("b"), (0.0, 0.0))
