@@ -2357,3 +2357,24 @@ GitHub Actions Run 49134180434 在文档提交 `95b9c1103f6df31276dd61f4568059d1
 - 一次回忆与三次回忆的最后回忆时刻均为 tick 40，三次回忆条件在更早时刻增加了两次实际回忆。
 - 三个条件的原始经历 payload、cue_signature、encoding_tick、encoding_strength 均保持不变；痕迹数量均为1；回忆事件分别为0、1、3，且每个回忆事件的父事件均指向原始经历。
 - 修正后的测试提交 Run #2315 成功；包含测试、实验、协议与 CI 的最终验证 HEAD `974e8af89df533fe2f0c13f1142198bba2279492` 的 Run #2317 成功（646项标准测试及全部实验步骤通过）。
+
+
+## 2026-12-14 — 原型94：近期经历对旧记忆检索竞争的影响
+
+### 研究问题
+较新的经历是否会在共享线索下更容易进入回忆候选？旧经历是否会被覆盖，还是只是在有限候选容量下暂时落选？
+
+### 机制核查与实现
+- 检查现有 `MemoryAccessibility.retrieve`，确认系统没有独立的近期奖励参数；时间优势来自 `accessibility` 的年龄衰减，以及候选排序的 accessibility 次级键。
+- 检索分数公式为 cue similarity × (accessibility + cue_strength × (1 - accessibility))。当 cue_strength=1 时，分数本身不体现可及性差异，但排序次级键仍偏向可及性更高的近期记忆。
+- 新增 `tests/test_recent_memory_competition_94.py`、`experiments/recent_memory_competition_94.py` 和 `docs/RECENT_MEMORY_COMPETITION_94.zh-CN.md`；未增加重复的生产记忆机制。
+- 固定旧经历 tick 0、新经历 tick 40、共同评估 tick 50、相同 cue 和 encoding_strength=0.9，关闭 rehearsal 以隔离年龄效应。
+- 测试覆盖近期候选领先、候选容量造成的暂时遗漏、旧经历仍保留、cue_strength=1 的分数抵消与次级排序、关闭衰减后的年龄效应消失，以及原始内容/来源不变。
+
+### 当前预期解释边界
+- 近期记忆排前不等于旧记忆被破坏；候选容量为1时，旧经历只是没有出现在本轮 shortlist。
+- 排序靠前不代表更真实、更准确或更重要。
+- 这是对当前确定性公式的验证，不是人类生理定律；没有引入主动抑制、重巩固或内容重构。
+
+### 下一步
+原型95研究部分重叠线索下，记忆年龄与线索匹配度如何共同决定排序，并检查排序翻转条件。
