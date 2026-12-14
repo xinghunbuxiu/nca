@@ -6,7 +6,7 @@ from nca.segment_contact_cuts import generate_segment_contact_cut
 
 class SegmentContactCutTests(unittest.TestCase):
     def test_cut_coefficients_reconstruct_the_supporting_projection(self):
-        values = [0.0, -0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        values = [0.0, -0.1] + [0.0] * 14
         cut = generate_segment_contact_cut(
             values, segment_index=0, interpolation=0.5,
             body_center=(0.0, 0.0), body_radius=1.0,
@@ -72,7 +72,7 @@ class SegmentContactCutTests(unittest.TestCase):
             generate_segment_contact_cut(
                 [0.0] * 8, segment_index=0, interpolation=0.5,
                 body_center=(0.0, 0.0), body_radius=1.0,
-                obstacle_center=(math.cos(math.pi/8), math.sin(math.pi/8)),
+                obstacle_center=((1.0 + math.cos(math.pi/4)) / 2.0, math.sin(math.pi/4) / 2.0),
                 obstacle_radius=0.5,
             )
 
