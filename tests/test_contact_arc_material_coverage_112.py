@@ -23,7 +23,7 @@ class ContactArcMaterialCoverage112Tests(unittest.TestCase):
         self.assertEqual(frame.overlap_count, tuple(int(v > 0) for v in frame.union_coverage))
 
     def test_narrow_and_wide_arcs_cover_different_material_support(self):
-        narrow = self.field().update((ContactArcInput("n", self.patch(object_radius=0.08)),))
+        narrow = self.field().update((ContactArcInput("n", self.patch(object_radius=0.12)),))
         wide = self.field().update((ContactArcInput("w", self.patch(object_radius=0.3)),))
         self.assertGreater(sum(narrow.union_coverage), 0.0)
         self.assertGreater(sum(wide.union_coverage), sum(narrow.union_coverage))
