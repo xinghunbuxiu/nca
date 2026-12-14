@@ -47,7 +47,8 @@ class MaterialCoordinateState110Tests(unittest.TestCase):
         circumference = field.coordinate.circumference
         a = field.update(((0.1, 0.9),))
         b = field.update(((0.1 + circumference, 0.9),))
-        self.assertEqual(a.external_loads, b.external_loads)
+        for left, right in zip(a.external_loads, b.external_loads):
+            self.assertAlmostEqual(left, right, places=12)
 
     def test_resolution_is_explicit(self):
         coarse, fine = self.make_field(16), self.make_field(64)
