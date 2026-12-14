@@ -1009,3 +1009,18 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 首轮CI发现旧来源断言与新完整来源追踪目标冲突；第二轮发现测试误把事件 ID 当成目标角色泄漏。修正后 Run #2226 成功，实验脚本/CI命令 Run #2227 成功。
 - 局限：确定性结构化 ID 模型；没有自然语言重建、时间归属、细节绑定错误或个体差异。
 - 下一步：显式表示“回忆内容—来源经历—上下文”绑定，验证多经历竞争时是否出现来源错配。
+
+
+## 最新认知实验：原型86（2026-12-14）
+
+- 已实现回忆内容的来源经历与上下文绑定。
+- 每个回忆项目携带 `source_bindings`：来源事件 ID + 该来源自己的上下文信号 ID。
+- 唯一来源标记 `UNIQUE`；多个来源标记 `AMBIGUOUS`，不强行选择来源、不合并不同经历上下文。
+- 上下文受注意门控；未被注意的上下文不会被写入或推断补全。
+- 实验结果：episode-a 蓝色细节唯一绑定厨房/早晨；episode-b 红色细节唯一绑定办公室/傍晚；共同划痕/对象保留双来源。目标经历正确5、遗漏0、混入另一经历的真实细节3项。
+- 实现：`nca/recall_report.py`、`nca/multi_episode_recall.py`；测试：`tests/test_recall_source_attribution.py`；实验：`experiments/recall_source_attribution_86.py`；结果：`experiments/results/nca_86_recall_source_attribution.json`；设计：`docs/RECALL_SOURCE_ATTRIBUTION_86.zh-CN.md`。
+- 最终 main HEAD：`90d12eef89ec9c2301a7f66f9c2b707225064ccc`；CI Run #2239 成功。
+- 局限：上下文由结构化实验信号输入，尚未从原始连续感官流自动形成；UNIQUE 仅表示当前候选中的唯一已记录来源。
+
+### 下一步
+原型87：相似经历中的细节来源错配。研究同一对象在不同经历中属性改变时，是否把某次经历的属性绑定到另一次经历；分别保留内容正确性、来源归属、来源不确定性与虚构内容，禁止把它们混为同一错误类型。
