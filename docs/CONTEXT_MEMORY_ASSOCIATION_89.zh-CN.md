@@ -32,3 +32,7 @@
 ## 运行
 `python -m unittest tests.test_context_memory_association_89 -v`
 `python -m experiments.context_memory_association_89`
+
+
+## 首轮失败与修正
+首轮 CI 中4项断言失败：过滤器把本轮所有已回忆信号都当成禁止线索，连独立环境记忆中的地点线索也被整体排除。修正为只排除当前待归属项目本身；候选经历及经过候选经历的关联路径仍然排除。失败记录保留在 GitHub Actions Run #2262–#2264。
