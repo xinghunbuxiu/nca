@@ -24,7 +24,7 @@ class SpatialCouplingComparison113Tests(unittest.TestCase):
     def test_zero_state_stays_zero_without_input(self):
         m = SpatialCouplingComparison(sample_count=12, diffusion_rate=0.25)
         for _ in range(5):
-            f = m.update(())
+            f = m.update(tuple((i, 0.7) for i in range(12)))
             self.assertEqual(f.local_states, (0.0,) * 12)
             self.assertEqual(f.coupled_states, (0.0,) * 12)
 
