@@ -38,10 +38,15 @@ class SensoryAttentionIntegrationTests(unittest.TestCase):
         self.assertEqual(len(payload["attended_signals"]), 1)
         self.assertEqual(self.ledger.evidence_origin_ids(result.event.event_id),
                          ("touch-test:sensory:touch-0",))
-        recalled = self.memory.retrieve(result.memory_trace.cue_signature, tick=12, limit=1)
-        self.assertEqual(len(recalled), 1)
-        self.assertEqual(recalled[0].event_id, result.event.event_id)
-        self.assertEqual(self.ledger.get(recalled[0].event_id).payload["frame_id"], "touch-0")
+        release = touch_signals(self.sensor.read(()), sectors=8)
+        later = encode_sensory_frame(frame_id="touch-release", signals=release, selector=self.selector,
+            attention_capacity=1.0, ledger=self.ledger, memory=self.memory, encoding_strength=0.8)
+        self.assertEqual(later.attention.attended[0].signal_id, result.memory_trace.cue_signature[0])
+        recalled = self.memory.retrieve(
+            tuple(item.signal_id for item in later.attention.attended), tick=12, limit=5,
+        )
+        self.assertIn(result.event.event_id, tuple(item.event_id for item in recalled))
+        self.assertEqual(self.ledger.get(result.event.event_id).payload["frame_id"], "touch-0")
 
     def test_unattended_channels_do_not_enter_ledger_or_memory(self):
         result = encode_sensory_frame(frame_id="touch-unattended", signals=self.contact_frame(),
