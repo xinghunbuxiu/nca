@@ -116,7 +116,7 @@ class DeformableBoundary116Tests(unittest.TestCase):
 
 
     def test_segment_penetration_decreases_under_mesh_refinement(self):
-        coarse = self.solve(sample_count=16)
+        coarse = self.solve(sample_count=32)
         fine = self.solve(sample_count=64)
         self.assertEqual(coarse.status, "segment_penetration")
         self.assertEqual(fine.status, "segment_penetration")
