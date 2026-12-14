@@ -16,11 +16,12 @@ class LinearConstraintAuditTests(unittest.TestCase):
 
     def test_near_parallel_different_bounds_are_not_merged(self):
         report = audit_linear_constraints(
-            [[1.0, 0.0], [1.0, 1e-5]], [1.0, 2.0],
+            [[1.0, 0.0], [1.0, 1e-3]], [1.0, 2.0],
             angular_tolerance=1e-8,
         )
         self.assertEqual(report.exact_duplicate_pairs, ())
         self.assertEqual(report.dominated_pairs, ())
+        self.assertEqual(len(report.near_parallel_pairs), 1)
 
     def test_opposite_parallel_rows_are_reported_not_classified(self):
         report = audit_linear_constraints([[1.0, 0.0], [-2.0, 0.0]], [1.0, -1.0])
