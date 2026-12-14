@@ -1109,7 +1109,8 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 受控比较不回忆、回忆一次、回忆三次；在相同 tick 评估，且一次/三次条件最后回忆时刻相同。
 - 新增8项测试、实验和中文协议；验证可及性变化与原始经历 payload、cue_signature、encoding_tick、encoding_strength、来源链相互独立。
 - 局限：retrieval_count 是简化强化代理；尚未建模回忆难度、注意投入、成功程度或内容重构。实验参数不是生理常数。
-- 最终 main HEAD 与 CI 结果待本轮完整验证后补记。
+- 实验结果（tick 50）：不回忆可及性0.073876，回忆一次0.241754，回忆三次0.491733；三种条件的原始内容、编码线索和来源保持不变。
+- 最终验证：main HEAD `974e8af89df533fe2f0c13f1142198bba2279492`，GitHub Actions Run #2317 成功（646项标准测试及所有实验步骤通过）。
 
 
 ### 原型93验证修正
