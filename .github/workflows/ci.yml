@@ -178,3 +178,8 @@ jobs:
         run: python -m unittest tests.test_segment_circle_clearance_117c
       - name: Run prototype 117-C exact segment-circle geometry experiment
         run: python -m experiments.segment_circle_clearance_117c
+
+      - name: Run prototype 117-D whole-boundary separation tests
+        run: python -m unittest tests.test_radial_boundary_separation_117d
+      - name: Run prototype 117-D whole-boundary separation experiment
+        run: python -m experiments.radial_boundary_separation_117d
