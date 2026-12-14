@@ -43,15 +43,15 @@ class RetrievalDynamics93Tests(unittest.TestCase):
         self.assertEqual(event.parent_event_ids, ("episode-original",))
         self.assertEqual(event.payload["retrieved_event_id"], "episode-original")
 
-    def test_repeated_recall_increases_accessibility_monotonically_and_is_bounded(self):
-        values = []
+    def test_each_recall_increases_accessibility_at_the_same_tick_and_is_bounded(self):
         for tick in (10, 20, 30):
+            before = self.memory.accessibility("episode-original", tick=tick)
             self.memory.recall(
                 "episode-original", tick=tick, cue_signature=("rain",)
             )
-            values.append(self.memory.accessibility("episode-original", tick=tick))
-        self.assertEqual(values, sorted(values))
-        self.assertTrue(all(0 <= value <= 1 for value in values))
+            after = self.memory.accessibility("episode-original", tick=tick)
+            self.assertGreater(after, before)
+            self.assertLessEqual(after, 1.0)
         self.assertEqual(self.memory.traces[0].retrieval_count, 3)
 
     def test_retrieval_changes_accessibility_not_encoded_content_or_source(self):
