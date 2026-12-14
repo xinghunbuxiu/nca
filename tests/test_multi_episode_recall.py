@@ -66,9 +66,9 @@ class MultiEpisodeRecallTests(unittest.TestCase):
     def test_target_identity_is_not_written_to_individual_state(self):
         result = self.run_trial(2)
         self.assertNotIn("target_event_id", result.individual_ledger_json)
-        self.assertNotIn("episode-a", result.individual_ledger_json)
-        self.assertNotIn("episode-a", result.individual_memory_json)
-        # Episode IDs are retained as memory provenance; the target role is not.
+        # Event provenance is visible; the experimenter-only target designation is not.
+        self.assertIn("episode-a", result.individual_ledger_json)
+        self.assertIn("episode-a", result.individual_memory_json)
         self.assertIn("episode-b", result.individual_ledger_json)
 
     def test_each_episode_has_independent_attention_and_encoding(self):
