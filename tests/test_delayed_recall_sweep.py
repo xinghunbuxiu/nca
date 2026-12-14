@@ -43,6 +43,25 @@ class DelayedRecallSweepTests(unittest.TestCase):
             self.assertGreaterEqual(row.target_recall_rate, 0.0)
             self.assertLessEqual(row.target_recall_rate, 1.0)
 
+    def test_parameter_levels_change_reported_recall_as_mechanism_predicts(self):
+        rows = run_controlled_sweep()
+        expected = {
+            ("attention_capacity", 1.0): 1,
+            ("attention_capacity", 2.0): 2,
+            ("attention_capacity", 4.0): 4,
+            ("encoding_strength", 0.25): 0,
+            ("encoding_strength", 0.5): 1,
+            ("encoding_strength", 0.8): 1,
+            ("delay_ticks", 0.0): 1,
+            ("delay_ticks", 10.0): 1,
+            ("delay_ticks", 50.0): 0,
+            ("cue_strength", 0.0): 0,
+            ("cue_strength", 0.5): 1,
+            ("cue_strength", 1.0): 1,
+        }
+        actual = {(row.condition.factor, row.condition.level): row.correct_count for row in rows}
+        self.assertEqual(actual, expected)
+
     def test_result_document_is_machine_readable_and_explicit(self):
         document = result_document(run_controlled_sweep())
         self.assertEqual(document["trial_count"], 12)
