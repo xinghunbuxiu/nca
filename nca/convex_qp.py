@@ -126,8 +126,15 @@ def solve_strictly_convex_qp(
     gram = [[sum(A[i][k] * inverse_rows[j][k] for k in range(n))
              for j in range(m)] for i in range(m)]
     for i in range(m):
-        if gram[i][i] <= 0.0 or not isfinite(gram[i][i]):
-            raise ValueError("constraint metric is numerically singular")
+        if not isfinite(gram[i][i]) or gram[i][i] < 0.0:
+            raise ValueError("constraint metric is numerically invalid")
+        if gram[i][i] == 0.0 and b[i] > 0.0:
+            zeros = (0.0,) * n
+            return QPSolveResult(
+                "infeasible", zeros, (0.0,) * m, tuple(-v for v in b),
+                0.0, 0, b[i],
+                "A zero constraint row requires a strictly positive bound.",
+            )
 
     multipliers = [0.0] * m
     solution = [0.0] * n
@@ -139,6 +146,8 @@ def solve_strictly_convex_qp(
     for iterations in range(1, max_iterations + 1):
         max_delta = 0.0
         for j in range(m):
+            if gram[j][j] == 0.0:
+                continue
             updated = max(0.0, multipliers[j] - slacks[j] / gram[j][j])
             delta = updated - multipliers[j]
             if delta == 0.0:

@@ -110,6 +110,12 @@ class ConvexQPTests(unittest.TestCase):
         result = solve_strictly_convex_qp([[1.0]], [[0.0]], [0.1])
         self.assertEqual(result.status, "infeasible")
 
+    def test_already_satisfied_zero_row_is_ignored(self):
+        result = solve_strictly_convex_qp([[1.0]], [[0.0]], [-0.1])
+        self.assertEqual(result.status, "solved")
+        self.assertEqual(result.solution, (0.0,))
+        self.assertAlmostEqual(result.slacks[0], 0.1, places=12)
+
     def test_invalid_hessian_is_rejected(self):
         with self.assertRaises(ValueError):
             solve_strictly_convex_qp([[1.0, 2.0], [2.0, 1.0]], [], [])
