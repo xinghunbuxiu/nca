@@ -2401,6 +2401,13 @@ GitHub Actions Run 49134180434 在文档提交 `95b9c1103f6df31276dd61f4568059d1
 - 将 cue similarity、accessibility、retrieval score 分开记录；检索过程不修改账本或记忆痕迹。
 - CI 加入独立测试与实验步骤。
 
+### 实测结果与验证
+- cue_strength=0：新经历虽然只有0.25匹配度，但可及性0.603288，使分数0.150822，高于旧经历0.75匹配度、可及性0.121802对应的0.091352；新经历领先。
+- cue_strength=0.1：新经历仍领先；cue_strength=0.2：旧经历分数0.223081，新经历0.170658，排序翻转。0.5和1.0条件也由旧经历领先。
+- 反向条件中，新经历同时拥有较高匹配度0.75和较高可及性0.603288，明显领先旧经历。
+- 新增7项回归测试全部通过；实验输出同时保留 cue_similarity、accessibility 和 retrieval_score。
+- 最终 main HEAD `072594cdc2d3bd0e52c0c334db80d920cc6fda8d` 的 GitHub Actions Run #2333（ID 49218117248）成功；完整工作流标准测试660项及新增原型测试、实验步骤通过。
+
 ### 解释边界
 - 当前匹配度是结构化 cue 的 Jaccard 重叠，不是语义理解。
 - cue_strength 是当前检索公式的实验权重，不是生理常数，也不等同于注意力。
