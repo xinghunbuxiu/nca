@@ -5,7 +5,7 @@ from nca.sensory_association import SensoryFrame, SensoryAssociationBuilder
 def frame(frame_id, tick, attended, unattended=()):
     return SensoryFrame(frame_id, tick, AttentionResult(
         float(len(attended)), float(len(attended)),
-        tuple(AttendedSignal(x, "visual", 0.8, 0.8, 1.0) for x in attended),
+        tuple(AttendedSignal(x, "visual", 0.8, 0.8) for x in attended),
         tuple(unattended)))
 
 class SensoryAssociation90Tests(unittest.TestCase):
