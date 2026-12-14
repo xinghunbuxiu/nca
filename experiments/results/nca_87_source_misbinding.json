@@ -1,0 +1,30 @@
+{
+  "experiment": "NCA prototype 87 controlled source misbinding",
+  "candidate_event_ids": ["episode-a", "episode-b"],
+  "recalled_content_ids": [
+    "detail:blue", "detail:red", "object:cup", "place:kitchen",
+    "place:office", "time:evening", "time:morning"
+  ],
+  "attributions": [
+    {"signal_id":"detail:blue","actual_source_event_ids":["episode-a"],"attributed_source_event_ids":["episode-a"],"context_scores":[{"event_id":"episode-a","score":0.5},{"event_id":"episode-b","score":0.0}],"status":"ATTRIBUTED","origin_is_ambiguous":false},
+    {"signal_id":"detail:red","actual_source_event_ids":["episode-b"],"attributed_source_event_ids":["episode-a"],"context_scores":[{"event_id":"episode-a","score":0.5},{"event_id":"episode-b","score":0.0}],"status":"ATTRIBUTED","origin_is_ambiguous":false},
+    {"signal_id":"object:cup","actual_source_event_ids":["episode-a","episode-b"],"attributed_source_event_ids":[],"context_scores":[{"event_id":"episode-a","score":0.3333333333333333},{"event_id":"episode-b","score":0.3333333333333333}],"status":"AMBIGUOUS","origin_is_ambiguous":true},
+    {"signal_id":"place:kitchen","actual_source_event_ids":["episode-a"],"attributed_source_event_ids":["episode-a"],"context_scores":[{"event_id":"episode-a","score":0.5},{"event_id":"episode-b","score":0.0}],"status":"ATTRIBUTED","origin_is_ambiguous":false},
+    {"signal_id":"place:office","actual_source_event_ids":["episode-b"],"attributed_source_event_ids":["episode-b"],"context_scores":[{"event_id":"episode-a","score":0.0},{"event_id":"episode-b","score":0.5}],"status":"ATTRIBUTED","origin_is_ambiguous":false},
+    {"signal_id":"time:evening","actual_source_event_ids":["episode-b"],"attributed_source_event_ids":["episode-a"],"context_scores":[{"event_id":"episode-a","score":0.5},{"event_id":"episode-b","score":0.0}],"status":"ATTRIBUTED","origin_is_ambiguous":false},
+    {"signal_id":"time:morning","actual_source_event_ids":["episode-a"],"attributed_source_event_ids":["episode-a"],"context_scores":[{"event_id":"episode-a","score":0.5},{"event_id":"episode-b","score":0.0}],"status":"ATTRIBUTED","origin_is_ambiguous":false}
+  ],
+  "external_metrics": {
+    "evaluated_count": 7,
+    "correct_attribution_count": 4,
+    "misattributed_count": 2,
+    "unresolved_count": 1
+  },
+  "content_evaluation": {
+    "target_count": 4,
+    "correct_count": 4,
+    "omission_count": 0,
+    "false_recall_count": 3
+  },
+  "interpretation_boundary": "The misleading context cue is an explicit experimental manipulation. The attribution process compares against all activated candidate episodes, while actual provenance remains unchanged. This demonstrates a controllable source-misbinding failure mode, not spontaneous or human-like false memory."
+}
