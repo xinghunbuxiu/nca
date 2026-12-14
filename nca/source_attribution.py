@@ -69,7 +69,7 @@ def infer_source_attribution(
             raise ValueError("context cues must contain unique non-empty IDs")
         cue_set = set(cues)
         scores = []
-        for binding in item.source_bindings:
+        for binding in report.candidate_contexts:
             context_set = set(binding.context_signal_ids)
             similarity = (
                 len(cue_set & context_set) / len(cue_set | context_set)
