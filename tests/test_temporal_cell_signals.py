@@ -72,5 +72,45 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
             network.advance((("a", float("nan")),))
 
 
+    def test_converging_paths_remain_distinct_and_keep_original_source(self):
+        network = TemporalCellSignalNetwork((
+            ("origin", "left", 0.5),
+            ("origin", "right", 0.5),
+            ("left", "junction", 0.5),
+            ("right", "junction", 0.5),
+        ))
+        network.advance((("origin", 0.8),))
+        second = network.advance()
+        self.assertEqual(
+            {(item.source_cell, item.target_cell, item.path, item.amplitude)
+             for item in second.delivered},
+            {
+                ("origin", "left", ("origin", "left"), 0.4),
+                ("origin", "right", ("origin", "right"), 0.4),
+            },
+        )
+        third = network.advance()
+        arrivals = [item for item in third.delivered if item.target_cell == "junction"]
+        self.assertEqual(len(arrivals), 2)
+        self.assertEqual({item.source_cell for item in arrivals}, {"origin"})
+        self.assertEqual(
+            {item.path for item in arrivals},
+            {
+                ("origin", "left", "junction"),
+                ("origin", "right", "junction"),
+            },
+        )
+        junction = next(item for item in third.activity if item.cell_id == "junction")
+        self.assertEqual(junction.event_count, 2)
+        self.assertAlmostEqual(junction.amplitude, 0.4)
+
+    def test_zero_transmission_does_not_deliver_a_signal(self):
+        network = TemporalCellSignalNetwork((("a", "b", 0.0),))
+        network.advance((("a", 1.0),))
+        second = network.advance()
+        self.assertEqual(second.activity, ())
+        self.assertEqual(network.history("b"), (0.0, 0.0))
+
+
 if __name__ == "__main__":
     unittest.main()
