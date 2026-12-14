@@ -90,8 +90,8 @@ def run_controlled_sweep(
             cue_signature=("signal-a",),
             memory_decay_rate=0.02,
             candidate_limit=1,
-            minimum_candidate_score=0.7,
-            minimum_item_score=0.7,
+            minimum_candidate_score=0.2,
+            minimum_item_score=0.2,
             cue_strength=condition.cue_strength,
         )
         evaluation = result.evaluation
