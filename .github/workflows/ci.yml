@@ -34,3 +34,5 @@ jobs:
         run: python -m experiments.delayed_recall_sweep
       - name: Run multi-episode recall competition tests
         run: python -m unittest tests.test_multi_episode_recall tests.test_recall_report
+      - name: Run multi-episode recall experiment
+        run: python -m experiments.multi_episode_recall_85
