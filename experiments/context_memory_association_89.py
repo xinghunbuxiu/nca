@@ -53,6 +53,8 @@ def run_experiment():
             "detail:blue": frame("percept:woodgrain", "detail:blue")},
         "perception_activates_office_memory": {
             "detail:red": frame("percept:metal", "detail:red")},
+        "misleading_association_biases_source": {
+            "detail:red": frame("percept:woodgrain", "detail:red")},
         "competing_associations": {
             "object:cup": frame("percept:woodgrain", "percept:metal", "object:cup")},
     }
