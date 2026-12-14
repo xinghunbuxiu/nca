@@ -1079,3 +1079,5 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 参数均为实验控制，不是生理常数；关联不表示因果、语义相似或事实。
 - 局限：仍使用结构化信号 ID，尚未处理原始感官特征、更高阶联合模式、联想竞争或关联衰减。
 - 下一步：原型91把自主形成的感官关联接入记忆检索，检验关联唤起与当前感知/事实判断的区分。
+
+- 原型90首轮 CI 失败原因已记录：测试与实验夹具误用了5参数 AttendedSignal 构造；修正后源码 HEAD 的 Run #2290 成功，文档记录提交后需再验证最终 HEAD。
