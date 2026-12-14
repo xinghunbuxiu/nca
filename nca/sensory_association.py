@@ -72,7 +72,7 @@ class SensoryAssociationBuilder:
     def associations(self) -> tuple[SensoryAssociation, ...]:
         evidence: dict[tuple[str, str], list] = {}
         for index, current in enumerate(self._frames):
-            current_ids = tuple(item.signal_id for item in current.attention.attended)
+            current_ids = set(item.signal_id for item in current.attention.attended)
             for left, right in combinations(sorted(current_ids), 2):
                 row = evidence.setdefault((left, right), [0, 0, 0.0, []])
                 row[0] += 1
@@ -85,15 +85,15 @@ class SensoryAssociationBuilder:
                     break
                 if distance > 0:
                     prior_ids = {item.signal_id for item in prior.attention.attended}
-                    for left in sorted(prior_ids):
-                        for right in sorted(set(current_ids) - {left}):
-                            pair = tuple(sorted((left, right)))
-                            if pair[0] == pair[1]:
-                                continue
-                            row = evidence.setdefault(pair, [0, 0, 0.0, []])
-                            row[1] += 1
-                            row[2] += math.exp(-distance / self.temporal_scale)
-                            row[3].extend((prior.frame_id, current.frame_id))
+                    for left, right in combinations(sorted(prior_ids | current_ids), 2):
+                        crosses_frames = ((left in prior_ids and right in current_ids)
+                                          or (right in prior_ids and left in current_ids))
+                        if not crosses_frames:
+                            continue
+                        row = evidence.setdefault((left, right), [0, 0, 0.0, []])
+                        row[1] += 1
+                        row[2] += math.exp(-distance / self.temporal_scale)
+                        row[3].extend((prior.frame_id, current.frame_id))
                 prior_index -= 1
         output = []
         for (left, right), (simultaneous, temporal, temporal_weight, sources) in sorted(evidence.items()):
