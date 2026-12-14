@@ -40,3 +40,7 @@ jobs:
         run: python -m unittest tests.test_recall_source_attribution tests.test_recall_report tests.test_multi_episode_recall
       - name: Run source attribution experiment
         run: python -m experiments.recall_source_attribution_86
+      - name: Run source misbinding regression tests
+        run: python -m unittest tests.test_source_attribution_87
+      - name: Run controlled source misbinding experiment
+        run: python -m experiments.source_misbinding_87
