@@ -27,7 +27,7 @@ def summarize(name, frame, spacing):
 
 def main():
     field = ContactArcMaterialField(radius=0.5, sample_count=64, response_rate=0.5)
-    summarize("narrow_arc", field.update((ContactArcInput("narrow", patch(object_radius=0.08)),)),
+    summarize("narrow_arc", field.update((ContactArcInput("narrow", patch(object_radius=0.12)),)),
               field.sample_spacing)
     summarize("wide_arc", field.update((ContactArcInput("wide", patch(object_radius=0.3)),)),
               field.sample_spacing)
