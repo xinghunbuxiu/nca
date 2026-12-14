@@ -1081,3 +1081,13 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 下一步：原型91把自主形成的感官关联接入记忆检索，检验关联唤起与当前感知/事实判断的区分。
 
 - 原型90首轮 CI 失败原因已记录：测试与实验夹具误用了5参数 AttendedSignal 构造；修正后源码 HEAD 的 Run #2290 成功，文档记录提交后需再验证最终 HEAD。
+
+
+## 最新认知实验 — 原型91：当前感知触发关联记忆检索
+
+- 新增 `nca/sensory_associative_recall.py`：当前注意到的信号沿原型90感官关联边扩散，再检索既有记忆。
+- 当前感知、联想激活线索、记忆候选分开输出；候选保留直接感知命中、联想命中和来源帧 ID。
+- 复用现有 `MemoryAccessibility.retrieve`，不新增记忆系统，不把回忆候选当成当前事实。
+- 新增7项测试、实验、中文协议及 CI 步骤；最终 main HEAD CI 待验证。
+- 局限：结构化信号 ID、受控关联边；多路径竞争与抑制尚未实现。
+- 下一步原型92：多个记忆候选的竞争、抑制与歧义保留。
