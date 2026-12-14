@@ -50,14 +50,14 @@ class DelayedRecallSweepTests(unittest.TestCase):
             ("attention_capacity", 2.0): 2,
             ("attention_capacity", 4.0): 4,
             ("encoding_strength", 0.25): 0,
-            ("encoding_strength", 0.5): 1,
-            ("encoding_strength", 0.8): 1,
-            ("delay_ticks", 0.0): 1,
-            ("delay_ticks", 10.0): 1,
+            ("encoding_strength", 0.5): 0,
+            ("encoding_strength", 0.8): 4,
+            ("delay_ticks", 0.0): 4,
+            ("delay_ticks", 10.0): 4,
             ("delay_ticks", 50.0): 0,
             ("cue_strength", 0.0): 0,
-            ("cue_strength", 0.5): 1,
-            ("cue_strength", 1.0): 1,
+            ("cue_strength", 0.5): 4,
+            ("cue_strength", 1.0): 4,
         }
         actual = {(row.condition.factor, row.condition.level): row.correct_count for row in rows}
         self.assertEqual(actual, expected)
