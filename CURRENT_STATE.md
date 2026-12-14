@@ -985,3 +985,15 @@ Connect `RecallReport.recalled_signal_ids` to the prototype 81 evaluator only af
 
 ### Immediate next experiment
 Run controlled parameter comparisons with fixed stimuli: vary attention capacity, encoding strength, delay, and cue strength one at a time. Report per-trial counts and denominators. Then add multiple related episodes and distractors to test candidate competition and omissions before attempting any false-recall mechanism.
+
+
+## 最新认知实验 — 原型84：受控延迟回忆参数对照（2026-12-14）
+
+- 新增 `experiments/delayed_recall_sweep.py`，固定四个刺激，单独改变注意容量、编码强度、延迟和线索强度，共 12 个确定性试次。
+- 结果 artifact：`experiments/results/nca_84_delayed_recall_sweep.json`；协议：`docs/DELAYED_RECALL_SWEEP_84.zh-CN.md`。
+- 首轮实测：注意容量 1/2/4 → 正确 1/4、2/4、4/4；编码强度 0.25/0.5/0.8 → 0/4、0/4、4/4；延迟 0/10/50 → 4/4、4/4、0/4；线索强度 0/0.5/1 → 0/4、4/4、4/4。
+- 12 个试次均无错误回忆；当前报告机制只输出编码过的 cue，因此不能据此推断真实人类错误记忆规律。
+- 首轮阈值 0.7 因部分线索 Jaccard 相似度 0.25 导致所有报告被抑制；阈值校准为 0.2 后，逐条件回归断言通过。中间失败已保留。
+- 最新完整 CI：待核对本次归档提交对应 Actions。
+- 局限：每条件仅一个确定性试次，存在延迟与线索天花板效应，编码强度断点受固定阈值影响。
+- 下一步：加入多段相关经历与干扰项目，研究候选竞争及来源混淆。
