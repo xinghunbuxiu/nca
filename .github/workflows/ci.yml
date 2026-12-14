@@ -154,3 +154,7 @@ jobs:
         run: python -m unittest tests.test_circle_boundary_overlap_profile_114
       - name: Run circle boundary overlap profile experiment
         run: python -m experiments.circle_boundary_overlap_profile_114
+      - name: Run mechanical contact boundary audit regression tests
+        run: python -m unittest tests.test_mechanical_contact_boundary_audit_115
+      - name: Run mechanical contact boundary audit experiment
+        run: python -m experiments.mechanical_contact_boundary_audit_115
