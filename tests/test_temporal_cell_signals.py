@@ -165,6 +165,19 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
         frame = network.advance((("duplicate", "a", 0.2),))
         self.assertEqual(frame.activity[0].stimulus_count, 1)
 
+    def test_invalid_stimulus_batch_does_not_consume_pending_deliveries(self):
+        network = TemporalCellSignalNetwork((("source", "target", 0.5),))
+        network.advance((("pending-event", "source", 0.8),))
+        with self.assertRaises(ValueError):
+            network.advance((("invalid-event", "source", float("nan")),))
+        # The pending arrival is still delivered on the next valid advance.
+        frame = network.advance()
+        self.assertEqual(
+            {event.stimulus_event_id for event in frame.delivered},
+            {"pending-event"},
+        )
+        self.assertEqual(network.tick, 2)
+
     def test_zero_transmission_does_not_deliver_a_signal(self):
         network = TemporalCellSignalNetwork((("a", "b", 0.0),))
         network.advance((("zero-edge-event", "a", 1.0),))

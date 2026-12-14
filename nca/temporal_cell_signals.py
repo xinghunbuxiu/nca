@@ -87,7 +87,6 @@ class TemporalCellSignalNetwork:
         an event ID, including at a later tick, is rejected rather than
         silently merging two physically distinct stimulus occurrences.
         """
-        current: list[TemporalSignal] = list(self._pending.pop(self._tick, ()))
         incoming: list[tuple[str, str, float]] = []
         batch_ids: set[str] = set()
         for stimulus_event_id, cell_id, raw_amplitude in stimuli:
@@ -104,6 +103,8 @@ class TemporalCellSignalNetwork:
             incoming.append((stimulus_event_id, cell_id, amplitude))
 
         # Validate the complete batch before reserving IDs or mutating pending work.
+        # Validate the complete batch before consuming pending deliveries.
+        current: list[TemporalSignal] = list(self._pending.pop(self._tick, ()))
         self._seen_stimulus_event_ids.update(batch_ids)
         for stimulus_event_id, cell_id, amplitude in incoming:
             self._history.setdefault(cell_id, [])
