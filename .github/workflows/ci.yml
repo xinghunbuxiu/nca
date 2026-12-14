@@ -145,3 +145,8 @@ jobs:
         run: python -m unittest tests.test_contact_arc_material_coverage_112
       - name: Run contact arc material coverage experiment
         run: python -m experiments.contact_arc_material_coverage_112
+
+      - name: Run spatial coupling comparison regression tests
+        run: python -m unittest tests.test_spatial_coupling_comparison_113
+      - name: Run spatial coupling comparison experiment
+        run: python -m experiments.spatial_coupling_comparison_113
