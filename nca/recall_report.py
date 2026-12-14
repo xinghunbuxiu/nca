@@ -1,16 +1,18 @@
-"""Form a bounded individual-facing recall report from retrieved memory candidates.
-
-Retrieval candidates are not themselves a report. This module applies a finite
-report capacity and evidence threshold, then exposes which remembered cues
-support each reported item. It has no access to experiment ground truth.
-"""
+"""Bounded episodic recall reports with explicit source/context bindings."""
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
 from typing import Iterable
 
-from nca.memory_accessibility import MemoryAccessibility, MemoryCandidate
+from nca.memory_accessibility import MemoryAccessibility
+
+
+@dataclass(frozen=True)
+class RecallSourceBinding:
+    """One actual episode that supports an item, with context encoded there."""
+    event_id: str
+    context_signal_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,12 @@ class RecallEvidence:
     signal_id: str
     support_score: float
     source_event_ids: tuple[str, ...]
+    source_bindings: tuple[RecallSourceBinding, ...]
+
+    @property
+    def attribution_status(self) -> str:
+        """UNIQUE only when exactly one selected source episode supports the item."""
+        return "UNIQUE" if len(self.source_bindings) == 1 else "AMBIGUOUS"
 
 
 @dataclass(frozen=True)
@@ -39,14 +47,10 @@ def form_recall_report(
     minimum_item_score: float = 0.0,
     cue_strength: float = 1.0,
 ) -> RecallReport:
-    """Retrieve, rank, and report remembered cue IDs under bounded capacity.
+    """Retrieve, rank, and report remembered cues with source-local contexts.
 
-    Candidate competition is represented by deterministic score ranking and
-    truncation to candidate_limit. An item is reported only when at least one
-    selected episode supports it above minimum_item_score. The strongest
-    supporting candidate determines its score; repeated episodes do not
-    artificially sum into certainty. This is structured cue recall, not
-    semantic reconstruction or a false-memory generator.
+    Context is copied only from the selected episode's own ledger payload.
+    Multiple source episodes remain explicitly ambiguous; no source is guessed.
     """
     if not isinstance(memory, MemoryAccessibility):
         raise TypeError("memory must be a MemoryAccessibility")
@@ -64,27 +68,39 @@ def form_recall_report(
             raise ValueError(f"{name} must be between 0 and 1")
 
     candidates = memory.retrieve(
-        cue_signature, tick=tick, limit=max(candidate_limit, 1),
+        cue_signature, tick=tick, limit=candidate_limit,
         minimum_score=minimum_candidate_score, cue_strength=cue_strength,
-    )[:candidate_limit]
+    )
     traces = {trace.event_id: trace for trace in memory.traces}
-    support: dict[str, tuple[float, set[str]]] = {}
+    support: dict[str, tuple[float, dict[str, RecallSourceBinding]]] = {}
     for candidate in candidates:
         trace = traces[candidate.event_id]
+        event = memory.ledger.get(candidate.event_id)
+        raw_context = event.payload.get("context_signal_ids", [])
+        if (not isinstance(raw_context, list)
+                or any(not isinstance(value, str) or not value.strip() for value in raw_context)
+                or len(raw_context) != len(set(raw_context))
+                or not set(raw_context).issubset(trace.cue_signature)):
+            raise ValueError("episode context must be unique encoded signal IDs")
+        binding_context = tuple(raw_context)
         for signal_id in trace.cue_signature:
             current = support.get(signal_id)
+            binding = RecallSourceBinding(candidate.event_id, binding_context)
             if current is None:
-                support[signal_id] = (candidate.retrieval_score, {candidate.event_id})
+                support[signal_id] = (candidate.retrieval_score, {candidate.event_id: binding})
             else:
-                # Keep every selected episode that contains this item as a
-                # possible source, while retaining the strongest score only.
-                current[1].add(candidate.event_id)
+                current[1][candidate.event_id] = binding
                 if candidate.retrieval_score > current[0]:
                     support[signal_id] = (candidate.retrieval_score, current[1])
 
     evidence = tuple(
-        RecallEvidence(signal_id, score, tuple(sorted(event_ids)))
-        for signal_id, (score, event_ids) in sorted(support.items())
+        RecallEvidence(
+            signal_id=signal_id,
+            support_score=score,
+            source_event_ids=tuple(sorted(bindings)),
+            source_bindings=tuple(bindings[event_id] for event_id in sorted(bindings)),
+        )
+        for signal_id, (score, bindings) in sorted(support.items())
         if score >= minimum_item_score
     )
     return RecallReport(
