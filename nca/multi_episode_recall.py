@@ -1,9 +1,4 @@
-"""Multi-episode recall with competing episodic candidates.
-
-The individual-facing stages receive episodes, attention parameters, and a cue.
-The target episode is used only after the report is frozen, by the external
-experiment evaluator.
-"""
+"""Multi-episode recall with competing candidates and source-local context."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,6 +19,7 @@ class EpisodeExperience:
     event_id: str
     presentation_tick: int
     signals: tuple[AttentionSignal, ...]
+    context_signal_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -51,12 +47,7 @@ def run_multi_episode_recall(
     minimum_item_score: float = 0.0,
     cue_strength: float = 1.0,
 ) -> MultiEpisodeRecallResult:
-    """Encode several experiences, retrieve competing candidates, then evaluate.
-
-    target_event_id is consulted only after the individual's report and state
-    snapshots have been frozen. It never enters the ledger, memory, attention,
-    retrieval, or report interfaces.
-    """
+    """Encode episodes and report content with provenance; score target afterward."""
     if not isinstance(trial_id, str) or not trial_id.strip():
         raise ValueError("trial_id must be non-empty")
     if not isinstance(attention_selector, AttentionSelector):
@@ -100,15 +91,26 @@ def run_multi_episode_recall(
             raise ValueError("signal IDs must be unique within each experience")
         if any(not isinstance(value, str) or not value.strip() for value in signal_ids):
             raise ValueError("signal IDs must be non-empty strings")
+        if (not isinstance(experience.context_signal_ids, tuple)
+                or any(not isinstance(value, str) or not value.strip()
+                       for value in experience.context_signal_ids)
+                or len(experience.context_signal_ids) != len(set(experience.context_signal_ids))
+                or not set(experience.context_signal_ids).issubset(signal_ids)):
+            raise ValueError("context_signal_ids must be unique IDs present in the episode")
         stimulus_ids.extend(signal_ids)
         attention = attention_selector.select(signals, capacity=attention_capacity)
+        attended_ids = tuple(signal.signal_id for signal in attention.attended)
+        encoded_context = tuple(
+            value for value in experience.context_signal_ids if value in set(attended_ids)
+        )
         ledger.append(
             event_id=experience.event_id,
             event_type=EpisodeEventType.PERCEPTION,
             source=EvidenceSource.SELF_PERCEPTION,
-            payload={"attended_signal_ids": [
-                signal.signal_id for signal in attention.attended
-            ]},
+            payload={
+                "attended_signal_ids": list(attended_ids),
+                "context_signal_ids": list(encoded_context),
+            },
         )
         encode_attended_signals(
             memory, experience.event_id, attention,
@@ -119,7 +121,6 @@ def run_multi_episode_recall(
         if experience.event_id == target_event_id:
             target_ids = signal_ids
 
-    # The individual's recall is complete before the experimenter target is read.
     report = form_recall_report(
         memory, cue_signature, tick=recall_tick,
         candidate_limit=candidate_limit,
