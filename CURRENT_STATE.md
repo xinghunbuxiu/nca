@@ -1098,5 +1098,6 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 新增 `nca/sensory_recall_competition.py`：分析原型91输出的多个候选，保留所有候选及其来源帧。
 - 根据启发式分差区分明显领先与近似平局；支持关系必须显式声明并带证据 ID，冲突关系保留但不自动消解。
 - 未声明的候选关系明确标记为未解决；不把共同 cue 当成语义支持/矛盾。
-- 新增9项测试、控制实验、中文协议；CI 接入与最终验证待完成。
+- 新增9项测试、控制实验、中文协议；CI 已纳入完整标准测试与实验流水线。
+- 最终验证：main HEAD `5230f7104ae30ae4f73617df82c52868cb4ea7b4`，GitHub Actions Run #2306 成功（https://github.com/xinghunbuxiu/nca/actions/runs/49212538662）。
 - 局限：未实现神经抑制或自动语义矛盾识别；激活分数不是确信概率或记忆真实性。
