@@ -68,3 +68,7 @@ jobs:
         run: python -m unittest tests.test_sensory_recall_competition_92
       - name: Run recall competition experiment
         run: python -m experiments.sensory_recall_competition_92
+      - name: Run retrieval dynamics regression tests
+        run: python -m unittest tests.test_retrieval_dynamics_93
+      - name: Run retrieval dynamics experiment
+        run: python -m experiments.retrieval_dynamics_93
