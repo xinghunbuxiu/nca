@@ -7,7 +7,7 @@
 ## 实际数据流
 
 ```text
-PerceivedObject → AdaptiveCellularTouchSensor → AdaptiveCellularTouchResult
+EmbodiedWorld.execute(Body, MotorCommand) → PerceivedObject → AdaptiveCellularTouchSensor → AdaptiveCellularTouchResult
   → touch_signals() → SensorySignalObservation → encode_sensory_frame()
   → AttentionSignal → AttentionSelector.select()
   → EpisodeLedger: SENSORY_SIGNAL（只写入被注意的观察）
@@ -27,7 +27,7 @@ PerceivedObject → AdaptiveCellularTouchSensor → AdaptiveCellularTouchResult
 
 ## 验证范围
 
-测试覆盖：触觉接触到注意与记忆痕迹；随后释放刺激形成新的感官帧，再用该帧的注意线索延迟检索先前接触经历；同时验证未注意信号隔离、静默通道不被注意、跨帧 cue 身份稳定、重复通道拒绝。
+测试从 EmbodiedWorld 的几何接触计算产生 PerceivedObject，不再手工伪造接触感知；随后经过受体、注意和记忆编码。释放刺激形成新的感官帧，再用该帧的注意线索延迟检索先前接触经历。同时验证隐藏世界对象 ID 不泄漏、未注意信号隔离、静默通道不被注意、跨帧 cue 身份稳定和重复通道拒绝。
 
 ## 解释限制
 

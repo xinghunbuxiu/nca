@@ -1,8 +1,9 @@
 import unittest
 
+from nca.active_exploration import MotorCommand
 from nca.attention import AttentionSelector
 from nca.cellular_touch_adaptation import AdaptiveCellularTouchSensor
-from nca.embodied_world import PerceivedObject
+from nca.embodied_world import Body, EmbodiedWorld, PhysicalObject
 from nca.episode_memory import EpisodeLedger
 from nca.memory_accessibility import MemoryAccessibility
 from nca.sensory_attention import encode_sensory_frame, sensory_signal_id
@@ -17,12 +18,15 @@ class SensoryAttentionIntegrationTests(unittest.TestCase):
         self.selector = AttentionSelector()
 
     def contact_frame(self):
-        perception = PerceivedObject(
-            observation_id="contact-1", sequence=0, features=(),
-            position=(0.0, 0.0), contact=True, mechanical_strain=0.8,
-            body_surface_location=(1.0, 0.0),
-        )
-        return touch_signals(self.sensor.read((perception,)), sectors=8)
+        world = EmbodiedWorld((PhysicalObject(
+            "private-world-object", (1.0, 0.0), radius=0.25,
+            resistance=0.9, surface_response=0.75,
+        ),))
+        body = Body(position=(0.55, 0.0))
+        step = world.execute(body, MotorCommand("touch-contact", (0.0, 0.0), 0.8))
+        if step.contact_count != 1:
+            raise AssertionError("test setup did not produce geometric contact")
+        return touch_signals(self.sensor.read(step.perceptions), sectors=8)
 
     def test_contact_flows_through_attention_into_trace_and_delayed_retrieval(self):
         signals = self.contact_frame()
@@ -36,6 +40,7 @@ class SensoryAttentionIntegrationTests(unittest.TestCase):
         self.assertEqual(payload["source_tick"], 0)
         self.assertEqual(payload["attended_signal_ids"], list(result.memory_trace.cue_signature))
         self.assertEqual(len(payload["attended_signals"]), 1)
+        self.assertNotIn("private-world-object", result.event.payload_json)
         self.assertEqual(self.ledger.evidence_origin_ids(result.event.event_id),
                          ("touch-test:sensory:touch-0",))
         release = touch_signals(self.sensor.read(()), sectors=8)

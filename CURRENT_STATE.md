@@ -7,7 +7,7 @@
 **工作方式：** 直接在 main 上推进；以最新 HEAD 对应的完整 CI 为准。
 
 ## 原型97完成标准
-1. 机械触觉通路输出可转换为 AttentionSignal。
+1. EmbodiedWorld 根据 Body 与 PhysicalObject 几何关系产生 PerceivedObject，机械触觉通路输出可转换为 AttentionSignal。
 2. cue 身份跨帧稳定，frame/event 身份保留具体发生来源。
 3. 只有注意选中的信号写入个体账本和记忆痕迹。
 4. 零激活且零变化的通道不进入注意。
