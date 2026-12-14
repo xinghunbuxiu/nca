@@ -92,3 +92,7 @@ jobs:
         run: python -m unittest tests.test_sensory_attention_granularity_99
       - name: Run attention granularity comparison experiment
         run: python -m experiments.sensory_attention_granularity_99
+      - name: Run spatial attention spillover tests
+        run: python -m unittest tests.test_sensory_attention_competition_100
+      - name: Run spatial attention spillover experiment
+        run: python -m experiments.sensory_attention_competition_100
