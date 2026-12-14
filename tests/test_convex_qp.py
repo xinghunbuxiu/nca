@@ -92,7 +92,7 @@ class ConvexQPTests(unittest.TestCase):
     def test_small_problem_matches_independent_active_set_enumeration(self):
         H = [[3.0, 0.4], [0.4, 2.0]]
         A = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [-1.0, 0.0]]
-        b = [0.8, 0.7, 1.9, -0.1]
+        b = [0.8, 0.7, 1.9, -1.0]
         expected_energy, expected_x = _enumerated_active_set_reference(H, A, b)
         result = solve_strictly_convex_qp(H, A, b, tolerance=1e-11)
         self.assertEqual(result.status, "solved")
