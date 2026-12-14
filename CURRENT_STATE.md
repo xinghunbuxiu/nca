@@ -1,6 +1,40 @@
 # NCA 当前状态（2026-12-14 更新）
 
 **最新研究：** 原型94——近期经历对旧记忆检索竞争的影响  
+**原型94代码与测试提交：** `30a9835277b9dc6f887d63fe3c9919612252cebd`  
+**原型94验证：** [GitHub Actions Run #2325 — success](https://github.com/xinghunbuxiu/nca/actions/runs/49214207463)  
+**仓库：** https://github.com/xinghunbuxiu/nca  
+**当前分支约定：** 直接在 main 上推进；每轮结束检查最新 main HEAD 对应的完整 CI。
+
+## 原型94本轮内容
+- 检查并复用现有 `MemoryAccessibility.retrieve`，没有新增重复的近期记忆机制。
+- 近期优势来自时间衰减后的 accessibility，以及排序中的 accessibility 次级键。
+- 新增测试：`tests/test_recent_memory_competition_94.py`（7项）
+- 新增实验：`experiments/recent_memory_competition_94.py`
+- 新增中文协议：`docs/RECENT_MEMORY_COMPETITION_94.zh-CN.md`
+- CI 已加入原型94测试和实验步骤。
+
+## 原型94实测结论
+- 正常衰减、tick 50：旧经历可及性 0.121802，新经历 0.603288。
+- cue_strength=1 时两者分数都为 1.0，但 accessibility 次级排序仍使新经历领先。
+- 关闭时间衰减后，两者可及性均为 0.9，年龄优势消失。
+- 候选容量1时旧经历暂时不在 shortlist；容量2时新旧经历均保留。
+- 旧经历原始账本内容和记忆痕迹没有被覆盖。
+- 以上是当前确定性模型的程序行为，不是人类记忆普遍定律。
+
+## 项目原则
+- NCA 核心研究认知机制，不是游戏或通用 Agent 框架。
+- 区分客观世界状态、个体感知、记忆、推断与外部实验真值。
+- 未知和不确定必须保留；相关不等于因果；重复来源不自动构成独立证据。
+- 实验参数不是生理常数；窄实验不能证明通用智能或人类普遍规律。
+- 优先复用已验证机制，不为相同功能重复建模。
+- 失败与修正保留在开发日志，不把中间失败描述成最终成功。
+
+---
+
+# NCA 当前状态（2026-12-14 更新）
+
+**最新研究：** 原型94——近期经历对旧记忆检索竞争的影响  
 **最新实现提交：** 待最终 CI 验证  
 **仓库：** https://github.com/xinghunbuxiu/nca  
 **当前分支约定：** 直接在 main 上推进；每轮结束检查最新 main HEAD 对应的完整 CI。
