@@ -96,3 +96,8 @@ jobs:
         run: python -m unittest tests.test_sensory_attention_competition_100
       - name: Run spatial attention spillover experiment
         run: python -m experiments.sensory_attention_competition_100
+
+      - name: Run spatial attention resolution tests
+        run: python -m unittest tests.test_sensory_attention_resolution_101
+      - name: Run spatial attention resolution experiment
+        run: python -m experiments.sensory_attention_resolution_101
