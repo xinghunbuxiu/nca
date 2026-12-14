@@ -112,3 +112,7 @@ jobs:
         run: python -m unittest tests.test_mechanical_stimulus_events
       - name: Run mechanical stimulus event experiment
         run: python -m experiments.mechanical_stimulus_events_105
+      - name: Run state-dependent sensation regression tests
+        run: python -m unittest tests.test_state_dependent_sensation_106
+      - name: Run state-dependent sensation experiment
+        run: python -m experiments.state_dependent_sensation_106
