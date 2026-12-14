@@ -971,3 +971,17 @@ Separate cue-triggered memory candidates from the individual's final recall repo
 
 ### Immediate next experiment
 Connect `RecallReport.recalled_signal_ids` to the prototype 81 evaluator only after the report has been formed and frozen. Keep ground truth outside all individual-facing APIs. Compare delays, cue strength, candidate capacity, and encoding strength; measure correct recall, omissions, and false reports separately.
+
+
+## Latest continuation — Prototype 83: end-to-end delayed recall (2026-12-14)
+
+- Added `nca/delayed_recall_experiment.py` with experiment-side `run_delayed_recall_trial`.
+- Individual-facing stages: sensory signal input → finite-capacity attention → attended-only episodic encoding → delayed memory retrieval → bounded RecallReport.
+- The report is frozen and individual ledger/memory snapshots are captured before the experimenter constructs `ExperimentGroundTruth` and evaluates it.
+- Ground truth target IDs and full stimulus IDs are excluded from individual episode payload and memory JSON.
+- Four integration tests cover the end-to-end chain, unattended-target omission, delay-induced inaccessibility, truth isolation, and invalid target sets.
+- Code CI Run 49194476501, test CI Run 49194479594, and docs CI Run 49194483715 all succeeded.
+- Scope: same-process experiment orchestration, structured signal IDs, one deterministic episode; not a process-level security boundary, natural sensory decoding, individual-difference model, or false-memory generator.
+
+### Immediate next experiment
+Run controlled parameter comparisons with fixed stimuli: vary attention capacity, encoding strength, delay, and cue strength one at a time. Report per-trial counts and denominators. Then add multiple related episodes and distractors to test candidate competition and omissions before attempting any false-recall mechanism.
