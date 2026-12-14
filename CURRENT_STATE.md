@@ -1101,3 +1101,12 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 - 新增9项测试、控制实验、中文协议；CI 已纳入完整标准测试与实验流水线。
 - 最终验证：main HEAD `5230f7104ae30ae4f73617df82c52868cb4ea7b4`，GitHub Actions Run #2306 成功（https://github.com/xinghunbuxiu/nca/actions/runs/49212538662）。
 - 局限：未实现神经抑制或自动语义矛盾识别；激活分数不是确信概率或记忆真实性。
+
+
+## 最新认知实验 — 原型93：反复回忆与记忆可及性
+
+- 复用 `MemoryAccessibility`，明确区分候选搜索 `retrieve` 与实际回忆 `recall`：只有实际回忆会增加 retrieval_count 并追加带原始经历父链的 MEMORY_RETRIEVAL 事件。
+- 受控比较不回忆、回忆一次、回忆三次；在相同 tick 评估，且一次/三次条件最后回忆时刻相同。
+- 新增8项测试、实验和中文协议；验证可及性变化与原始经历 payload、cue_signature、encoding_tick、encoding_strength、来源链相互独立。
+- 局限：retrieval_count 是简化强化代理；尚未建模回忆难度、注意投入、成功程度或内容重构。实验参数不是生理常数。
+- 最终 main HEAD 与 CI 结果待本轮完整验证后补记。
