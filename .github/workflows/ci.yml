@@ -32,3 +32,5 @@ jobs:
         run: python -m experiments.evaluate_chinese_intent
       - name: Run controlled delayed-recall parameter sweep
         run: python -m experiments.delayed_recall_sweep
+      - name: Run multi-episode recall competition tests
+        run: python -m unittest tests.test_multi_episode_recall tests.test_recall_report
