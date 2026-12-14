@@ -43,7 +43,7 @@ class SpatialCouplingComparison113Tests(unittest.TestCase):
         a = SpatialCouplingComparison(sample_count=12, response_rate=1.0, diffusion_rate=0.2)
         b = SpatialCouplingComparison(sample_count=12, response_rate=1.0, diffusion_rate=0.2)
         x, y = a.update(((0, 1.0),)), b.update(((3, 1.0),))
-        self.assertEqual(y.coupled_states, x.coupled_states[3:] + x.coupled_states[:3])
+        self.assertEqual(y.coupled_states, x.coupled_states[-3:] + x.coupled_states[:-3])
 
     def test_invalid_parameters_and_inputs_rejected(self):
         with self.assertRaises(ValueError): SpatialCouplingComparison(diffusion_rate=0.5001)
