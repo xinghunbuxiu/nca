@@ -1024,3 +1024,19 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 
 ### 下一步
 原型87：相似经历中的细节来源错配。研究同一对象在不同经历中属性改变时，是否把某次经历的属性绑定到另一次经历；分别保留内容正确性、来源归属、来源不确定性与虚构内容，禁止把它们混为同一错误类型。
+
+
+## 最新认知实验：原型87（2026-12-14）
+
+- 新增独立来源归属阶段：`nca/source_attribution.py`。回忆内容检索与来源归属不再是同一个过程。
+- `RecallReport.candidate_contexts` 保存全部已激活候选经历的上下文。归属阶段依据当前上下文线索比较候选，而不是仅在真实来源中挑选。
+- 每项同时保留真实来源 `actual_source_event_ids` 和当前归属 `attributed_source_event_ids`；状态为 ATTRIBUTED / AMBIGUOUS / UNRESOLVED。
+- 控制试验：episode-a 杯子蓝色/厨房/早晨；episode-b 杯子红色/办公室/傍晚。误导线索导致红色细节和傍晚时间都错配到 episode-a，但真实来源链仍为 episode-b。共同杯子对象保持来源不确定。
+- 来源归属7项：正确4、错配2、不确定1。内容层目标4项正确4、遗漏0，另有3项来自另一段真实经历的内容；未生成从未经历过的内容。
+- 代码：`nca/source_attribution.py`；测试：`tests/test_source_attribution_87.py`；实验：`experiments/source_misbinding_87.py`；结果：`experiments/results/nca_87_source_misbinding.json`；协议：`docs/SOURCE_MISBINDING_87.zh-CN.md`。
+- 首轮失败发现归属机制只比较真实来源集合，无法表达错误来源选择；修正为比较全部激活候选上下文并保留真实来源。失败 Run #2245–#2248 保留。
+- 最终代码验证 Run #2249 成功，所有602项标准测试及新增实验步骤通过。
+- 局限：当前上下文线索由实验输入，误导线索为受控操纵；还没有从个体当下感官状态自主形成。
+
+### 下一步
+原型88：从个体当下感知状态和被激活记忆线索中形成当前上下文提示，测试来源归属的正确、不确定和错配；真实来源链必须始终保留，不得被主观归属覆盖。
