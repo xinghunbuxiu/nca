@@ -45,6 +45,11 @@ class RecallReportTests(unittest.TestCase):
         red = next(item for item in report.evidence if item.signal_id == "red")
         self.assertEqual(red.source_event_ids, ("episode-a", "episode-b"))
         self.assertEqual(red.support_score, 0.5)
+        self.assertEqual(red.attribution_status, "AMBIGUOUS")
+        self.assertEqual(
+            tuple((item.event_id, item.context_signal_ids) for item in red.source_bindings),
+            (("episode-a", ()), ("episode-b", ())),
+        )
 
     def test_threshold_can_withhold_weakly_supported_items(self):
         report = form_recall_report(
