@@ -106,3 +106,5 @@ jobs:
         run: python -m unittest tests.test_sensory_attention_distance_102
       - name: Run continuous spatial distance experiment
         run: python -m experiments.sensory_attention_distance_102
+      - name: Run temporal cell stimulus identity regression tests
+        run: python -m unittest tests.test_temporal_cell_signals

@@ -119,24 +119,33 @@ class TemporalCellSignalNetworkTests(unittest.TestCase):
             {event.stimulus_event_id for event in second.delivered},
             {"stimulus-early", "stimulus-late"},
         )
+        source_activity = next(
+            item for item in second.activity if item.cell_id == "source"
+        )
+        self.assertEqual(source_activity.event_count, 1)
+        self.assertEqual(source_activity.stimulus_count, 1)
+        self.assertAlmostEqual(source_activity.amplitude, 0.4)
+        early_arrival = [
+            event for event in second.delivered if event.target_cell == "target"
+        ]
         self.assertEqual(
-            {event.stimulus_event_id for event in second.activity
-             if event.cell_id == "source"},
-            set(),
+            {event.stimulus_event_id for event in early_arrival},
+            {"stimulus-early"},
         )
-        target_frame = network.advance()
-        target_events = [event for event in target_frame.delivered
-                         if event.target_cell == "target"]
+        third = network.advance()
+        late_arrival = [
+            event for event in third.delivered if event.target_cell == "target"
+        ]
         self.assertEqual(
-            {event.stimulus_event_id for event in target_events},
-            {"stimulus-early", "stimulus-late"},
+            {event.stimulus_event_id for event in late_arrival},
+            {"stimulus-late"},
         )
-        target_activity = next(
-            item for item in target_frame.activity if item.cell_id == "target"
+        late_activity = next(
+            item for item in third.activity if item.cell_id == "target"
         )
-        self.assertEqual(target_activity.event_count, 2)
-        self.assertEqual(target_activity.stimulus_count, 2)
-        self.assertAlmostEqual(target_activity.amplitude, 0.6)
+        self.assertEqual(late_activity.event_count, 1)
+        self.assertEqual(late_activity.stimulus_count, 1)
+        self.assertAlmostEqual(late_activity.amplitude, 0.2)
 
     def test_same_stimulus_id_cannot_be_reused_at_a_later_tick(self):
         network = TemporalCellSignalNetwork(())
