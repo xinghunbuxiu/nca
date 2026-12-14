@@ -36,7 +36,7 @@ class RecallReportTests(unittest.TestCase):
         self.assertEqual(report.recalled_signal_ids, ("red", "round", "warm"))
         red = next(item for item in report.evidence if item.signal_id == "red")
         self.assertEqual(red.support_score, 0.5)
-        self.assertEqual(red.source_event_ids, ("episode-a",))
+        self.assertEqual(red.source_event_ids, ("episode-a", "episode-b"))
 
     def test_shared_item_retains_all_selected_episode_sources(self):
         report = form_recall_report(
