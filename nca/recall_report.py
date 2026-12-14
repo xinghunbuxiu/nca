@@ -73,10 +73,14 @@ def form_recall_report(
         trace = traces[candidate.event_id]
         for signal_id in trace.cue_signature:
             current = support.get(signal_id)
-            if current is None or candidate.retrieval_score > current[0]:
+            if current is None:
                 support[signal_id] = (candidate.retrieval_score, {candidate.event_id})
-            elif candidate.retrieval_score == current[0]:
+            else:
+                # Keep every selected episode that contains this item as a
+                # possible source, while retaining the strongest score only.
                 current[1].add(candidate.event_id)
+                if candidate.retrieval_score > current[0]:
+                    support[signal_id] = (candidate.retrieval_score, current[1])
 
     evidence = tuple(
         RecallEvidence(signal_id, score, tuple(sorted(event_ids)))
