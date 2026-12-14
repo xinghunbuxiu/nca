@@ -33,6 +33,7 @@ class SensoryAssociation90Tests(unittest.TestCase):
         repeated.extend((frame("f1", 0, ("a", "b")), frame("f2", 1, ("a", "b"))))
         self.assertGreater(repeated.associations[0].strength, once.associations[0].strength)
         self.assertEqual(repeated.associations[0].simultaneous_count, 2)
+        self.assertEqual(repeated.associations[0].temporal_count, 1)
 
     def test_unattended_signals_do_not_form_edges(self):
         builder = SensoryAssociationBuilder()
