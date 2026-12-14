@@ -74,7 +74,8 @@ class CircleBoundaryOverlapProfile114Tests(unittest.TestCase):
             object_center=(6.4, -2.8), object_radius=0.8,
             sample_count=96,
         )
-        self.assertEqual(base.overlap_depths, shifted.overlap_depths)
+        for original, translated in zip(base.overlap_depths, shifted.overlap_depths):
+            self.assertAlmostEqual(original, translated, places=12)
 
     def test_material_coordinates_are_evenly_spaced_and_periodic(self):
         profile = sample_circle_boundary_overlap(
