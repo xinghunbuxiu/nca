@@ -1,0 +1,264 @@
+{
+  "denominator_definitions": {
+    "false_recall_count": "reported non-target items",
+    "omission_count": "target items not reported",
+    "recall_precision": "correct_count / recalled_count",
+    "target_recall_rate": "correct_count / target_count"
+  },
+  "experiment": "NCA prototype 84 controlled delayed-recall sweep",
+  "protocol": "one-factor-at-a-time; fixed four-signal stimulus; deterministic",
+  "rows": [
+    {
+      "condition": {
+        "attention_capacity": 1,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "attention_capacity",
+        "level": 1
+      },
+      "correct_count": 1,
+      "false_recall_count": 0,
+      "omission_count": 3,
+      "recall_precision": 1,
+      "recalled_count": 1,
+      "recalled_signal_ids": [
+        "signal-a"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 0.25
+    },
+    {
+      "condition": {
+        "attention_capacity": 2,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "attention_capacity",
+        "level": 2
+      },
+      "correct_count": 2,
+      "false_recall_count": 0,
+      "omission_count": 2,
+      "recall_precision": 1,
+      "recalled_count": 2,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 0.5
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "attention_capacity",
+        "level": 4
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.25,
+        "factor": "encoding_strength",
+        "level": 0.25
+      },
+      "correct_count": 0,
+      "false_recall_count": 0,
+      "omission_count": 4,
+      "recall_precision": 0,
+      "recalled_count": 0,
+      "recalled_signal_ids": [],
+      "target_count": 4,
+      "target_recall_rate": 0
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.5,
+        "factor": "encoding_strength",
+        "level": 0.5
+      },
+      "correct_count": 0,
+      "false_recall_count": 0,
+      "omission_count": 4,
+      "recall_precision": 0,
+      "recalled_count": 0,
+      "recalled_signal_ids": [],
+      "target_count": 4,
+      "target_recall_rate": 0
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "encoding_strength",
+        "level": 0.8
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 0,
+        "encoding_strength": 0.8,
+        "factor": "delay_ticks",
+        "level": 0
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "delay_ticks",
+        "level": 10
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 50,
+        "encoding_strength": 0.8,
+        "factor": "delay_ticks",
+        "level": 50
+      },
+      "correct_count": 0,
+      "false_recall_count": 0,
+      "omission_count": 4,
+      "recall_precision": 0,
+      "recalled_count": 0,
+      "recalled_signal_ids": [],
+      "target_count": 4,
+      "target_recall_rate": 0
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "cue_strength",
+        "level": 0
+      },
+      "correct_count": 0,
+      "false_recall_count": 0,
+      "omission_count": 4,
+      "recall_precision": 0,
+      "recalled_count": 0,
+      "recalled_signal_ids": [],
+      "target_count": 4,
+      "target_recall_rate": 0
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 0.5,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "cue_strength",
+        "level": 0.5
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    },
+    {
+      "condition": {
+        "attention_capacity": 4,
+        "cue_strength": 1,
+        "delay_ticks": 10,
+        "encoding_strength": 0.8,
+        "factor": "cue_strength",
+        "level": 1
+      },
+      "correct_count": 4,
+      "false_recall_count": 0,
+      "omission_count": 0,
+      "recall_precision": 1,
+      "recalled_count": 4,
+      "recalled_signal_ids": [
+        "signal-a",
+        "signal-b",
+        "signal-c",
+        "signal-d"
+      ],
+      "target_count": 4,
+      "target_recall_rate": 1
+    }
+  ],
+  "trial_count": 12
+}
