@@ -1,0 +1,114 @@
+{
+  "experiment": "NCA prototype 85 multi-episode recall competition",
+  "protocol": "three sequential episodes; shared cue for two; one unrelated; fixed target episode",
+  "attention_capacity_per_episode": 3,
+  "encoding_strength": 0.8,
+  "recall_tick": 10,
+  "cue_signature": [
+    "place:park"
+  ],
+  "target_event_id_experimenter_only": "episode-a",
+  "results": [
+    {
+      "candidate_limit": 1,
+      "candidate_event_ids": [
+        "episode-a"
+      ],
+      "recalled_signal_ids": [
+        "detail-a1",
+        "detail-a2",
+        "place:park"
+      ],
+      "evidence": [
+        {
+          "signal_id": "detail-a1",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a"
+          ]
+        },
+        {
+          "signal_id": "detail-a2",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a"
+          ]
+        },
+        {
+          "signal_id": "place:park",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a"
+          ]
+        }
+      ],
+      "target_count": 3,
+      "recalled_count": 3,
+      "correct_count": 3,
+      "omission_count": 0,
+      "false_recall_count": 0,
+      "target_recall_rate": 1,
+      "recall_precision": 1
+    },
+    {
+      "candidate_limit": 2,
+      "candidate_event_ids": [
+        "episode-a",
+        "episode-b"
+      ],
+      "recalled_signal_ids": [
+        "detail-a1",
+        "detail-a2",
+        "detail-b1",
+        "detail-b2",
+        "place:park"
+      ],
+      "evidence": [
+        {
+          "signal_id": "detail-a1",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a"
+          ]
+        },
+        {
+          "signal_id": "detail-a2",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a"
+          ]
+        },
+        {
+          "signal_id": "detail-b1",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-b"
+          ]
+        },
+        {
+          "signal_id": "detail-b2",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-b"
+          ]
+        },
+        {
+          "signal_id": "place:park",
+          "support_score": 0.26666666666666666,
+          "source_event_ids": [
+            "episode-a",
+            "episode-b"
+          ]
+        }
+      ],
+      "target_count": 3,
+      "recalled_count": 5,
+      "correct_count": 3,
+      "omission_count": 0,
+      "false_recall_count": 2,
+      "target_recall_rate": 1,
+      "recall_precision": 0.6
+    }
+  ],
+  "interpretation_boundary": "Deterministic mechanism test. Non-target details are real memories from another episode, not fabricated items; their inclusion is an error only relative to the experimenter's target-episode question."
+}
