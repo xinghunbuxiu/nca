@@ -82,3 +82,5 @@ jobs:
         run: python -m unittest tests.test_cue_match_vs_recency_95
       - name: Run cue-match versus recency experiment
         run: python -m experiments.cue_match_vs_recency_95
+      - name: Run sensory-to-attention integration tests
+        run: python -m unittest tests.test_sensory_attention

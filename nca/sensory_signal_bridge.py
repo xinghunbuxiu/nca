@@ -21,6 +21,7 @@ class SensorySignalObservation:
     channel: str
     location: tuple[float, float]
     activation: float
+    change_magnitude: float = 0.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.source_tick, int) or isinstance(self.source_tick, bool) or self.source_tick < 0:
@@ -34,6 +35,8 @@ class SensorySignalObservation:
             raise ValueError("location coordinates must be finite")
         if isinstance(self.activation, bool) or not isfinite(float(self.activation)) or not 0.0 <= self.activation <= 1.0:
             raise ValueError("activation must be finite and in [0, 1]")
+        if isinstance(self.change_magnitude, bool) or not isfinite(float(self.change_magnitude)) or not 0.0 <= self.change_magnitude <= 1.0:
+            raise ValueError("change_magnitude must be finite and in [0, 1]")
 
     def to_dict(self) -> dict:
         return {
@@ -42,6 +45,7 @@ class SensorySignalObservation:
             "channel": self.channel,
             "location": list(self.location),
             "activation": self.activation,
+            "change_magnitude": self.change_magnitude,
         }
 
 
@@ -62,6 +66,7 @@ def touch_signals(frame: AdaptiveCellularTouchResult, *, sectors: int) -> tuple[
             channel=item.mode.value,
             location=(cos(angle), sin(angle)),
             activation=item.response.signal,
+            change_magnitude=item.response.change_magnitude,
         ))
     return tuple(result)
 
