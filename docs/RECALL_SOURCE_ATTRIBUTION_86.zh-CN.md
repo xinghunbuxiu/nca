@@ -34,3 +34,11 @@
 ## 下一步
 
 在来源绑定稳定后，再研究相似事件之间的细节交换：同一对象在不同经历中的属性变化，是否会被错误地绑定到另一段经历。必须继续区分“来源不确定”“来源错配”和“从未经历过的虚构内容”。
+
+## CI 实测结果
+
+- 候选经历为 episode-a、episode-b。
+- detail:blue 唯一绑定 episode-a 的厨房/早晨上下文；detail:red 唯一绑定 episode-b 的办公室/傍晚上下文。
+- detail:scratch 与 object:cup 均有两个实际来源，因此归属为 AMBIGUOUS，两个来源上下文分别保留。
+- 本试次目标经历包含5个信号，正确回忆5项、遗漏0项；报告同时包含另一经历的3项内容，按目标经历评估为3项错误回忆。它们仍是 episode-b 的真实记忆项目，并非虚构。
+- 逐项目结果归档：`experiments/results/nca_86_recall_source_attribution.json`。
