@@ -1064,3 +1064,5 @@ Run controlled parameter comparisons with fixed stimuli: vary attention capacity
 
 
 - 原型89首轮失败修正：最初过度排除所有已回忆信号，导致独立环境上下文线索为空；现仅排除当前待归属项目，候选经历和经过候选经历的关联路径仍隔离。首轮失败 Runs #2262–#2264 保留，最终验证待确认。
+
+- 原型89第二轮 CI Run #2268 发现 cue 收集阶段仍过度过滤共享地点线索；已修正为仅排除当前待归属 signal_id。首轮/第二轮失败均保留，最终 CI 待验证。
