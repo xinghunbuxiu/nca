@@ -116,3 +116,7 @@ jobs:
         run: python -m unittest tests.test_state_dependent_sensation_106
       - name: Run state-dependent sensation experiment
         run: python -m experiments.state_dependent_sensation_106
+      - name: Run sensory cascade regression tests
+        run: python -m unittest tests.test_sensory_cascade_107
+      - name: Run sensory cascade experiment
+        run: python -m experiments.sensory_cascade_107
