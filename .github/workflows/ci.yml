@@ -108,3 +108,7 @@ jobs:
         run: python -m experiments.sensory_attention_distance_102
       - name: Run temporal cell stimulus identity regression tests
         run: python -m unittest tests.test_temporal_cell_signals
+      - name: Run mechanical stimulus event regression tests
+        run: python -m unittest tests.test_mechanical_stimulus_events
+      - name: Run mechanical stimulus event experiment
+        run: python -m experiments.mechanical_stimulus_events_105
