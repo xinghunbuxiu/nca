@@ -85,7 +85,7 @@ def derive_context_from_perception_and_memory(
                 trace = traces.get(candidate.event_id)
                 if trace is None:
                     raise ValueError("associative candidate has no encoded memory trace")
-                if recalled_ids.intersection(trace.cue_signature):
+                if signal_id in trace.cue_signature:
                     continue
                 associative_events.append(candidate.event_id)
                 for cue in trace.cue_signature:
