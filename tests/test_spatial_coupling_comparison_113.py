@@ -24,14 +24,14 @@ class SpatialCouplingComparison113Tests(unittest.TestCase):
     def test_zero_state_stays_zero_without_input(self):
         m = SpatialCouplingComparison(sample_count=12, diffusion_rate=0.25)
         for _ in range(5):
-            f = m.update(tuple((i, 0.7) for i in range(12)))
+            f = m.update(())
             self.assertEqual(f.local_states, (0.0,) * 12)
             self.assertEqual(f.coupled_states, (0.0,) * 12)
 
     def test_uniform_field_is_unchanged_by_diffusion(self):
         m = SpatialCouplingComparison(sample_count=12, response_rate=1.0, diffusion_rate=0.3)
         m.update(tuple((i, 0.7) for i in range(12)))
-        f = m.update(())
+        f = m.update(tuple((i, 0.7) for i in range(12)))
         self.assertTrue(all(abs(v - 0.7) < 1e-12 for v in f.coupled_states))
 
     def test_periodic_boundary_connects_last_and_first(self):
