@@ -84,3 +84,7 @@ jobs:
         run: python -m experiments.cue_match_vs_recency_95
       - name: Run sensory-to-attention integration tests
         run: python -m unittest tests.test_sensory_attention
+      - name: Run multi-contact attention competition tests
+        run: python -m unittest tests.test_sensory_attention_competition_98
+      - name: Run multi-contact attention competition experiment
+        run: python -m experiments.sensory_attention_competition_98
