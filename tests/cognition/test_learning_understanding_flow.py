@@ -76,5 +76,65 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         )
 
 
+    def test_relearning_derived_conclusion_inherits_premise_origins(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("动物需要水。", source_id="book-B")
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        inference_id = answer["result_event_id"]
+
+        derived = system.learning.learn_from_inference(
+            inference_id, "猫需要水。"
+        )
+        self.assertTrue(derived.added_to_knowledge)
+        self.assertEqual(
+            derived.evidence_assessment_status, "INSUFFICIENT"
+        )
+
+        inferred_input = system.ledger.get(derived.input_event_id)
+        inferred_origin = system.ledger.get(
+            inferred_input.payload["source_origin_event_id"]
+        )
+        self.assertEqual(
+            inferred_origin.source.value, "INTERNAL_INFERENCE"
+        )
+        self.assertEqual(
+            inferred_origin.parent_event_ids, (inference_id,)
+        )
+        self.assertEqual(
+            set(system.ledger.evidence_origin_ids(derived.origin_input_event_id)),
+            set(system.ledger.evidence_origin_ids(
+                system.ledger.get(inference_id).event_id
+            )),
+        )
+
+        # Repeating the same derived conclusion cannot create another
+        # independent evidence group or promote its own conclusion.
+        repeated = system.learning.learn_from_inference(
+            inference_id, "猫需要水。"
+        )
+        self.assertFalse(repeated.added_to_knowledge)
+        self.assertEqual(
+            repeated.evidence_assessment_status, "INSUFFICIENT"
+        )
+
+        # A genuinely separate external source adds a new origin group.
+        external = system.learning.learn(
+            "猫需要水。", source_id="book-C"
+        )
+        self.assertEqual(
+            external.evidence_assessment_status, "SUPPORTED"
+        )
+        self.assertEqual(external.knowledge_revision_status, "SUPPORTED")
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
+
 if __name__ == "__main__":
     unittest.main()
