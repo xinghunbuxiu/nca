@@ -695,6 +695,7 @@ class LearningUnderstandingSystem:
         by_id = {event.event_id: event for event in events}
         revision_versions: dict[str, int] = {}
         latest_revision_ids: dict[str, str] = {}
+        latest_reassessment_status: dict[str, str] = {}
         encoded_ids: set[str] = set()
         retrieval_counts: dict[str, int] = {}
         candidate_ids = {
@@ -838,10 +839,34 @@ class LearningUnderstandingSystem:
                     require(assessment_id, EpisodeEventType.EVIDENCE_ASSESSMENT, event.event_id)
                     if assessment_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing premise assessment parent")
-                if payload.get("current_status") not in (
-                    "UNVERIFIED", "SUPPORTED", "CONFLICTED", "INVALIDATED"
+                premise_assessments = payload.get("premise_assessments")
+                if not isinstance(premise_assessments, list) or not premise_assessments:
+                    raise ValueError(f"{event.event_id}: missing premise assessments")
+                statuses = [row.get("status") for row in premise_assessments
+                            if isinstance(row, dict)]
+                if len(statuses) != len(premise_assessments) or any(
+                    status not in {item.value for item in EvidenceStatus}
+                    for status in statuses
                 ):
-                    raise ValueError(f"{event.event_id}: invalid reassessment status")
+                    raise ValueError(f"{event.event_id}: invalid premise assessment status")
+                if any(status == EvidenceStatus.CONFLICTED.value for status in statuses):
+                    expected_status = "CONFLICTED"
+                elif any(status == EvidenceStatus.REFUTED.value for status in statuses):
+                    expected_status = "INVALIDATED"
+                elif statuses and all(
+                    status == EvidenceStatus.SUPPORTED.value for status in statuses
+                ):
+                    expected_status = "SUPPORTED"
+                else:
+                    expected_status = "UNVERIFIED"
+                if payload.get("current_status") != expected_status:
+                    raise ValueError(f"{event.event_id}: reassessment status mismatch")
+                previous_status = latest_reassessment_status.get(
+                    inference_id, inference.payload.get("epistemic_status", "UNVERIFIED")
+                )
+                if payload.get("previous_status") != previous_status:
+                    raise ValueError(f"{event.event_id}: broken reassessment sequence")
+                latest_reassessment_status[inference_id] = expected_status
 
             elif event.event_type is EpisodeEventType.KNOWLEDGE_REVISION:
                 claim_id = payload.get("claim_id")
