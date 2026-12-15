@@ -331,6 +331,45 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             )
 
 
+    def test_integrity_rejects_alternative_path_status_tampering_when_aggregate_is_unchanged(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("mammal-a", "猫属于哺乳动物。"),
+            ("mammal-b", "猫属于哺乳动物。"),
+            ("mammal-needs-a", "哺乳动物需要水。"),
+            ("mammal-needs-b", "哺乳动物需要水。"),
+            ("animal-a", "猫属于动物。"),
+            ("animal-b", "猫属于动物。"),
+            ("animal-needs-a", "动物需要水。"),
+            ("animal-needs-b", "动物需要水。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        inference_id = answer["result_event_id"]
+        system.learning.learn("猫不属于哺乳动物。", source_id="mammal-refutation")
+        reassessment = system.learning._latest_reassessment(inference_id)
+        self.assertIsNotNone(reassessment)
+        original_rows = reassessment.payload["proof_path_assessments"]
+        conflicted_row = next(row for row in original_rows if row["status"] == "CONFLICTED")
+        supported_row = next(row for row in original_rows if row["status"] == "SUPPORTED")
+        self.assertIs(conflicted_row["polarity"], supported_row["polarity"])
+        self.assertEqual(reassessment.payload["current_status"], "SUPPORTED")
+
+        document = json.loads(system.to_json())
+        stored = next(row for row in document["events"] if row["event_id"] == reassessment.event_id)
+        tampered = next(
+            row for row in stored["payload"]["proof_path_assessments"]
+            if row["proof_path_id"] == conflicted_row["proof_path_id"]
+        )
+        tampered["status"] = "SUPPORTED"
+        # The aggregate remains SUPPORTED, so aggregate-only integrity checks miss this edit.
+        with self.assertRaisesRegex(ValueError, "historical proof path replay mismatch"):
+            LearningUnderstandingSystem.from_json(
+                json.dumps(document, ensure_ascii=False), individual_id="person-A"
+            )
+
+
     def test_alternative_proof_paths_are_assessed_independently(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         for source_id, sentence in (
