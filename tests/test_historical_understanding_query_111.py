@@ -27,7 +27,7 @@ class HistoricalUnderstandingQuery111Tests(unittest.TestCase):
         historical_answer = historical.understanding.answer_question("猫属于动物吗？")
         current_answer = system.understanding.answer_question("猫属于动物吗？")
 
-        self.assertEqual(historical_answer["status"], "ANSWER")
+        self.assertEqual(historical_answer["status"], "DIRECT")
         self.assertEqual(historical_answer["evidence_assessment"]["status"], "SUPPORTED")
         self.assertEqual(current_answer["status"], "CONFLICT")
         self.assertEqual(current_answer["evidence_assessment"]["status"], "CONFLICTED")
