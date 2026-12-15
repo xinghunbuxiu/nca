@@ -96,6 +96,9 @@ class LearningModel:
 
     def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
         source_id, source = self._input_metadata[origin_id]
+        if source is EvidenceSource.INTERNAL_INFERENCE:
+            # Derived conclusions inherit their proof state; they are never new evidence.
+            return self._evidence_aggregator.assess(self.claim_id_for(fact))
         evidence = ClaimEvidence(
             evidence_id=event_id,
             claim_id=self.claim_id_for(fact),
@@ -121,6 +124,8 @@ class LearningModel:
                     continue
                 fact = Fact(**candidate.payload["fact"])
                 source_id, source = self._input_metadata[origin_id]
+                if source is EvidenceSource.INTERNAL_INFERENCE:
+                    continue
                 aggregator.observe(ClaimEvidence(
                     evidence_id=candidate_id,
                     claim_id=self.claim_id_for(fact),
