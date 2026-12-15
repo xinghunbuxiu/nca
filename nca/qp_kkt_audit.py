@@ -46,6 +46,8 @@ def audit_qp_kkt(
         raise ValueError("solution must match hessian dimension")
 
     H = tuple(tuple(float(v) for v in row) for row in hessian)
+    if any(len(row) != n for row in constraints):
+        raise ValueError("each constraint row must match hessian dimension")
     A = tuple(tuple(float(v) for v in row) for row in constraints)
     b = tuple(float(v) for v in bounds)
     x = tuple(float(v) for v in solution)
