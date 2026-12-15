@@ -471,3 +471,7 @@
 - **文件：** `experiments/retrieval_success_gate_96.py`、`tests/test_retrieval_success_gate_96.py`；测试索引同步更新。
 - **生产代码：** 未修改。
 - **验证状态：** CI 正在运行，结果待补记。实验不构成对人类回忆机制的生物学证明。
+
+- **失败记录：** 首次 CI #2542（提交 `f2a222e`）发现测试错误地把 standalone `MemoryAccessibility.encode()` 当作会自动追加 MEMORY_ENCODING 账本事件，实际该方法只在内存 trace 中编码；MEMORY_ENCODING 由上层 LearningModel 集成负责追加。失败条件账本事件数应为 1（仅原始 episode），成功回忆后为 2。测试断言已修正，未改生产语义。
+- **最终验证：** 修正提交 `ac590ee3e7d2aeafaad60159ddeaba5c112fc82e` 对应 CI #2543（Run `49536891729`）completed/success；标准库测试 `Ran 887 tests`，其余全部 93 个 CI 步骤通过。首次失败保留在 Actions 历史中。
+
