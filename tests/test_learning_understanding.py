@@ -22,6 +22,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         answer = system.understanding.answer_question("猫需要水吗？")
 
         self.assertEqual(answer["status"], "DERIVED")
+        self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
         self.assertEqual(len(answer["premise_input_event_ids"]), 2)
         self.assertEqual(len(answer["knowledge_event_ids"]), 2)
         result_event = system.ledger.get(answer["result_event_id"])
@@ -61,6 +62,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         system = LearningUnderstandingSystem(individual_id="person-A")
         answer = system.understanding.answer_question("火星需要水吗？")
         self.assertEqual(answer["status"], "UNKNOWN")
+        self.assertEqual(answer["epistemic_status"], "UNKNOWN")
         result_event = system.ledger.get(answer["result_event_id"])
         self.assertEqual(result_event.event_type, EpisodeEventType.INTERPRETATION)
         self.assertEqual(answer["knowledge_event_ids"], [])
@@ -73,6 +75,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         )
         answer = restored.understanding.answer_question("猫属于动物吗？")
         self.assertEqual(answer["status"], "DIRECT")
+        self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
         self.assertEqual(answer["premise_input_event_ids"], [receipt.origin_input_event_id])
         repeated = restored.learning.learn("猫属于动物。", source_id="lesson-1")
         self.assertEqual(repeated.origin_input_event_id, receipt.origin_input_event_id)
@@ -85,6 +88,15 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             system.understanding.answer_question(
                 "猫属于动物吗？", individual_id="person-B"
+            )
+
+    def test_received_communication_is_rejected_until_origin_transfer_exists(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        with self.assertRaises(ValueError):
+            system.learning.learn(
+                "猫属于动物。",
+                source=EvidenceSource.RECEIVED_COMMUNICATION,
+                source_id="message-1",
             )
 
     def test_external_material_is_marked_as_external_input(self):
