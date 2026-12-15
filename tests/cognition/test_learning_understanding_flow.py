@@ -887,35 +887,35 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         for source_id, sentence in (
             ("animal-a", "猫属于动物。"),
             ("animal-b", "猫属于动物。"),
-            ("water-a", "动物需要水。"),
-            ("water-b", "动物需要水。"),
+            ("living-a", "动物属于生物。"),
+            ("living-b", "动物属于生物。"),
+            ("water-a", "生物需要水。"),
+            ("water-b", "生物需要水。"),
         ):
             system.learning.learn(sentence, source_id=source_id)
 
-        # Two independently recorded inference events derive the same claim.
-        first = system.understanding.answer_question("猫需要水吗？")
-        second = system.understanding.answer_question("猫需要水吗？")
+        # Two independently recorded inference events derive the same
+        # intermediate claim, which is then used by a downstream inference.
+        first = system.understanding.answer_question("猫属于生物吗？")
+        second = system.understanding.answer_question("猫属于生物吗？")
         self.assertEqual(first["status"], "DERIVED")
         self.assertEqual(second["status"], "DERIVED")
         first_id, second_id = first["result_event_id"], second["result_event_id"]
         first_receipt = system.learning.learn_from_inference(
-            first_id, "猫需要水。"
+            first_id, "猫属于生物。"
         )
         second_receipt = system.learning.learn_from_inference(
-            second_id, "猫需要水。"
+            second_id, "猫属于生物。"
         )
         self.assertTrue(first_receipt.added_to_knowledge)
         self.assertTrue(second_receipt.added_to_knowledge)
 
-        # A later inference consumes the two independently derived candidates
-        # as alternative premises for the same claim.
         downstream = system.understanding.answer_question("猫需要水吗？")
         self.assertEqual(downstream["status"], "DERIVED")
         downstream_id = downstream["result_event_id"]
 
-        # A contradiction changes the shared upstream claim. The cascade
-        # must update both upstream inferences, then visit the shared downstream
-        # claim once rather than appending duplicate downstream assessments.
+        # The same upstream claim changes for both inference records. The
+        # downstream inference must account for both dependencies exactly once.
         system.learning.learn("猫不属于动物。", source_id="animal-refutation")
 
         for inference_id in (first_id, second_id):
@@ -941,6 +941,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             system.to_json(), individual_id="person-A"
         )
         self.assertEqual(restored.validate_integrity(), integrity)
+
 
 if __name__ == "__main__":
     unittest.main()
