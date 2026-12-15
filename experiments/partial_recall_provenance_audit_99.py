@@ -64,7 +64,7 @@ def _build_context():
 
 def _validated_signal_sources(ledger: EpisodeLedger, report: RecallReport, signal_id: str) -> tuple[str, ...]:
     """Require report source bindings to describe the same cues in the ledger."""
-    source_ids = _validated_signal_sources(ledger, report, signal_id)
+    source_ids = _signal_sources(report, signal_id)
     if not source_ids:
         raise ValueError("recall report signal has no source events")
     for event_id in source_ids:
@@ -91,7 +91,7 @@ def validate_record_lineage(
             raise ValueError("recalled record requires supporting signals")
         expected = set(_validated_signal_sources(ledger, report, record.supporting_signal_ids[0]))
         for signal_id in record.supporting_signal_ids[1:]:
-            expected.intersection_update(_signal_sources(report, signal_id))
+            expected.intersection_update(_validated_signal_sources(ledger, report, signal_id))
         if not expected:
             raise ValueError("recalled signals do not share an episode source")
         if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
