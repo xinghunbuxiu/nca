@@ -117,9 +117,12 @@ class LearningModel:
                 fact_data = payload.get("fact")
                 if isinstance(origin_id, str) and isinstance(fact_data, dict):
                     fact = Fact(**fact_data)
-                    self.knowledge.add(fact)
+                    added_to_knowledge = self.knowledge.add(fact)
+                    if payload.get("added_to_knowledge", added_to_knowledge):
+                        if not added_to_knowledge:
+                            raise ValueError("ledger marks a duplicate fact as newly added")
+                        self._knowledge_facts[event.event_id] = fact
                     self._knowledge_events.setdefault(origin_id, event.event_id)
-                    self._knowledge_facts[event.event_id] = fact
                     self._observe_candidate(event.event_id, fact, origin_id)
             elif event.event_type in (
                 EpisodeEventType.MEMORY_ENCODING, EpisodeEventType.MEMORY_RETRIEVAL
@@ -269,28 +272,29 @@ class LearningModel:
                 parent_event_ids=(knowledge_event_id,),
             )
             self._assessment_event_ids[assessment.claim_id] = assessment_event.event_id
-            self._knowledge_facts[knowledge_event_id] = fact
-            cue_signature = tuple(dict.fromkeys((fact.subject, fact.relation, fact.object)))
-            encoding_tick = len(self.ledger.events)
-            encoding_event = self.ledger.append(
-                event_id=f"memory-encoding:{uuid4().hex}",
-                event_type=EpisodeEventType.MEMORY_ENCODING,
-                source=EvidenceSource.INTERNAL_INFERENCE,
-                payload={
-                    "memory_event_id": knowledge_event_id,
-                    "cue_signature": list(cue_signature),
-                    "encoding_tick": encoding_tick,
-                    "encoding_strength": 1.0,
-                    "cue_derivation": "parsed_proposition_fields",
-                },
-                parent_event_ids=(knowledge_event_id,),
-            )
-            self.memory_accessibility.encode(
-                knowledge_event_id,
-                cue_signature=cue_signature,
-                tick=encoding_event.sequence,
-                encoding_strength=1.0,
-            )
+            if added:
+                self._knowledge_facts[knowledge_event_id] = fact
+                cue_signature = tuple(dict.fromkeys((fact.subject, fact.relation, fact.object)))
+                encoding_tick = len(self.ledger.events)
+                encoding_event = self.ledger.append(
+                    event_id=f"memory-encoding:{uuid4().hex}",
+                    event_type=EpisodeEventType.MEMORY_ENCODING,
+                    source=EvidenceSource.INTERNAL_INFERENCE,
+                    payload={
+                        "memory_event_id": knowledge_event_id,
+                        "cue_signature": list(cue_signature),
+                        "encoding_tick": encoding_tick,
+                        "encoding_strength": 1.0,
+                        "cue_derivation": "parsed_proposition_fields",
+                    },
+                    parent_event_ids=(knowledge_event_id,),
+                )
+                self.memory_accessibility.encode(
+                    knowledge_event_id,
+                    cue_signature=cue_signature,
+                    tick=encoding_event.sequence,
+                    encoding_strength=1.0,
+                )
 
         assessment_status = None
         assessment_event_id = None
