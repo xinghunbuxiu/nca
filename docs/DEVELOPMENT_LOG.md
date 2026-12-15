@@ -485,4 +485,4 @@
 - **预期行为：** 第一段只恢复 `rain/roof`，第二段只恢复 `rain/window`；缺失线索不自动补全，其他经历的线索不得迁入当前候选。阈值失败不追加回忆事件、不强化。
 - **文件：** `experiments/partial_cue_reinstatement_97.py`、`tests/test_partial_cue_reinstatement_97.py`、`docs/PARTIAL_CUE_REINSTATEMENT_97.zh-CN.md`，测试索引同步。
 - **生产代码：** 未修改。该原型只使用人工 cue 集合，不是自然语言内容重建，也不代表真实神经或意识机制。
-- **验证状态：** 等待 GitHub Actions。
+- **验证结果：** Prototype 97 代码提交 `d7e999a72f80a15d452163783893c4b9cf25d780` 对应 CI #2547（Run `49537621133`）全量 893 项标准库测试通过，全部 93 个 CI 步骤成功。随后包含本记录的文档提交 `e2b51acffcc685d208c6704be0a450e6bb81f426` 对应 CI #2548（Run `49537656025`）也全部成功。PR #43 仍保持 Draft。
