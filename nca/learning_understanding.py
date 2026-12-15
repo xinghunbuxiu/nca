@@ -1,0 +1,240 @@
+"""A minimal, provenance-first learning/understanding vertical slice.
+
+This is a deterministic, restricted-text prototype. It is not general language
+understanding. Both models share one append-only EpisodeLedger and FactMemory.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from uuid import uuid4
+
+from .episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
+from .facts import Fact, FactMemory, parse_sentence
+from .inference import InferenceEngine
+
+
+@dataclass(frozen=True)
+class LearningReceipt:
+    input_event_id: str
+    parse_event_id: str
+    knowledge_event_id: str | None
+    parse_status: str
+    added_to_knowledge: bool
+    origin_input_event_id: str
+
+
+class LearningModel:
+    """Accept raw declarative text, preserve it, then create linked knowledge candidates."""
+
+    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory) -> None:
+        self.ledger = ledger
+        self.knowledge = knowledge
+        self._dedupe_origins: dict[tuple[str, str, str], str] = {}
+        self._knowledge_events: dict[str, str] = {}
+        self._restore_indexes()
+
+    def _restore_indexes(self) -> None:
+        for event in self.ledger.events:
+            payload = event.payload
+            if event.event_type is EpisodeEventType.INPUT:
+                key_data = payload.get("dedupe_key")
+                origin_id = payload.get("origin_input_event_id", event.event_id)
+                if isinstance(key_data, list) and len(key_data) == 3:
+                    self._dedupe_origins[tuple(key_data)] = origin_id
+            elif event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE:
+                origin_id = payload.get("origin_input_event_id")
+                fact_data = payload.get("fact")
+                if isinstance(origin_id, str) and isinstance(fact_data, dict):
+                    fact = Fact(**fact_data)
+                    self.knowledge.add(fact)
+                    self._knowledge_events[origin_id] = event.event_id
+
+    def learn(
+        self,
+        content: str,
+        *,
+        source: EvidenceSource = EvidenceSource.USER_INPUT,
+        source_id: str = "unspecified",
+        individual_id: str = "individual-1",
+    ) -> LearningReceipt:
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("content must be non-empty text")
+        if source not in (
+            EvidenceSource.USER_INPUT,
+            EvidenceSource.EXTERNAL_MATERIAL,
+            EvidenceSource.RECEIVED_COMMUNICATION,
+        ):
+            raise ValueError("source must identify an input, external material, or communication")
+        if not isinstance(source_id, str) or not source_id.strip():
+            raise ValueError("source_id must be non-empty")
+        if not isinstance(individual_id, str) or not individual_id.strip():
+            raise ValueError("individual_id must be non-empty")
+
+        raw = content.strip()
+        normalized = " ".join(raw.split())
+        dedupe_key = (source.value, source_id, hashlib.sha256(normalized.encode("utf-8")).hexdigest())
+        origin_id = self._dedupe_origins.get(dedupe_key)
+        input_id = f"input:{uuid4().hex}"
+        input_payload = {
+            "input_kind": "declarative_text",
+            "raw_content": raw,
+            "source_id": source_id,
+            "individual_id": individual_id,
+            "dedupe_key": list(dedupe_key),
+            "origin_input_event_id": origin_id or input_id,
+        }
+        if origin_id is not None:
+            input_payload["evidence_origin_event_ids"] = [origin_id]
+        input_event = self.ledger.append(
+            event_id=input_id,
+            event_type=EpisodeEventType.INPUT,
+            source=source,
+            payload=input_payload,
+            parent_event_ids=(origin_id,) if origin_id is not None else (),
+        )
+        if origin_id is None:
+            origin_id = input_event.event_id
+            self._dedupe_origins[dedupe_key] = origin_id
+
+        parsed = parse_sentence(raw, source=origin_id)
+        parse_event = self.ledger.append(
+            event_id=f"parse:{uuid4().hex}",
+            event_type=EpisodeEventType.PARSED_PROPOSITION,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "parse_status": parsed.status,
+                "reason": parsed.reason,
+                "origin_input_event_id": origin_id,
+                "evidence_origin_event_ids": [origin_id],
+                "parsed_fact": None if parsed.fact is None else {
+                    "subject": parsed.fact.subject,
+                    "relation": parsed.fact.relation,
+                    "object": parsed.fact.object,
+                    "polarity": parsed.fact.polarity,
+                },
+            },
+            parent_event_ids=(input_event.event_id,),
+        )
+
+        knowledge_event_id = None
+        added = False
+        if parsed.fact is not None:
+            fact = Fact(
+                parsed.fact.subject,
+                parsed.fact.relation,
+                parsed.fact.object,
+                parsed.fact.polarity,
+                parsed.fact.evidence,
+                origin_id,
+            )
+            added = self.knowledge.add(fact)
+            knowledge_event = self.ledger.append(
+                event_id=f"knowledge:{uuid4().hex}",
+                event_type=EpisodeEventType.KNOWLEDGE_CANDIDATE,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload={
+                    "candidate_status": "PROVISIONAL",
+                    "origin_input_event_id": origin_id,
+                    "evidence_origin_event_ids": [origin_id],
+                    "fact": {
+                        "subject": fact.subject,
+                        "relation": fact.relation,
+                        "object": fact.object,
+                        "polarity": fact.polarity,
+                        "evidence": fact.evidence,
+                        "source": fact.source,
+                    },
+                    "added_to_knowledge": added,
+                },
+                parent_event_ids=(parse_event.event_id,),
+            )
+            knowledge_event_id = knowledge_event.event_id
+            self._knowledge_events.setdefault(origin_id, knowledge_event_id)
+
+        return LearningReceipt(
+            input_event_id=input_event.event_id,
+            parse_event_id=parse_event.event_id,
+            knowledge_event_id=knowledge_event_id,
+            parse_status=parsed.status,
+            added_to_knowledge=added,
+            origin_input_event_id=origin_id,
+        )
+
+    def knowledge_event_for_origin(self, origin_input_event_id: str) -> str | None:
+        return self._knowledge_events.get(origin_input_event_id)
+
+
+class UnderstandingModel:
+    """Answer supported proposition questions with event-linked proof paths."""
+
+    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory,
+                 learning: LearningModel) -> None:
+        self.ledger = ledger
+        self.knowledge = knowledge
+        self.learning = learning
+
+    def answer_question(self, question: str, *, individual_id: str = "individual-1") -> dict:
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must be non-empty text")
+        query_event = self.ledger.append(
+            event_id=f"query:{uuid4().hex}",
+            event_type=EpisodeEventType.UNDERSTANDING_QUERY,
+            source=EvidenceSource.USER_INPUT,
+            payload={"question": question.strip(), "individual_id": individual_id},
+        )
+        result = InferenceEngine(self.knowledge).answer_question(question)
+        premise_origins = sorted({
+            fact["source"]
+            for proof in result.get("proofs", [])
+            for fact in proof.get("facts", [])
+            if isinstance(fact.get("source"), str)
+        })
+        knowledge_event_ids = sorted({
+            event_id for origin in premise_origins
+            if (event_id := self.learning.knowledge_event_for_origin(origin)) is not None
+        })
+        event_type = (
+            EpisodeEventType.INFERENCE if result["status"] == "DERIVED"
+            else EpisodeEventType.INTERPRETATION
+        )
+        parent_ids = tuple(sorted(set([query_event.event_id, *knowledge_event_ids])))
+        result_event = self.ledger.append(
+            event_id=f"understanding:{uuid4().hex}",
+            event_type=event_type,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "result_status": result["status"],
+                "question": question.strip(),
+                "answer": result,
+                "premise_input_event_ids": premise_origins,
+                "knowledge_event_ids": knowledge_event_ids,
+                "evidence_origin_event_ids": premise_origins,
+            },
+            parent_event_ids=parent_ids,
+        )
+        return {
+            **result,
+            "query_event_id": query_event.event_id,
+            "result_event_id": result_event.event_id,
+            "knowledge_event_ids": knowledge_event_ids,
+            "premise_input_event_ids": premise_origins,
+        }
+
+
+class LearningUnderstandingSystem:
+    """Wire the two models to one shared, serializable cognitive history."""
+
+    def __init__(self, ledger: EpisodeLedger | None = None) -> None:
+        self.ledger = ledger or EpisodeLedger()
+        self.knowledge = FactMemory()
+        self.learning = LearningModel(self.ledger, self.knowledge)
+        self.understanding = UnderstandingModel(self.ledger, self.knowledge, self.learning)
+
+    def to_json(self) -> str:
+        return self.ledger.to_json()
+
+    @classmethod
+    def from_json(cls, content: str) -> "LearningUnderstandingSystem":
+        return cls(EpisodeLedger.from_json(content))
