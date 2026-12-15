@@ -46,6 +46,12 @@ class RecallProvenanceAudit99Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match its supporting signal"):
             validate_record_lineage(forged, self.ledger, self.report)
 
+    def test_attributed_source_must_be_a_report_candidate(self):
+        record = self._record("recalled:detail:red")
+        forged = replace(record, attributed_source_event_ids=("prior-cup-kitchen-1",))
+        with self.assertRaisesRegex(ValueError, "not a candidate"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
     def test_report_cannot_bind_a_signal_to_an_unrelated_ledger_event(self):
         from dataclasses import replace
         record = self._record("recalled:detail:blue")
