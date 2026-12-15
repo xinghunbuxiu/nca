@@ -37,7 +37,8 @@ class LearningReceipt:
 class LearningModel:
     """Accept raw declarative text, preserve it, then create linked knowledge candidates."""
 
-    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory, *, individual_id: str,\n                 cognitive_time: CognitiveTime | None = None) -> None:
+    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory, *, individual_id: str,
+                 cognitive_time: CognitiveTime | None = None) -> None:
         if not isinstance(individual_id, str) or not individual_id.strip():
             raise ValueError("individual_id must be non-empty")
         self.ledger = ledger
