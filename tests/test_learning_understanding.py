@@ -82,6 +82,10 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         system = LearningUnderstandingSystem(individual_id="person-A")
         system.learning.learn("猫是动物。", source_id="same-book")
         receipt = system.learning.learn("猫不是动物。", source_id="same-book")
+        evidence_rows = system.learning._evidence_aggregator.evidence
+        self.assertEqual(len(evidence_rows), 2)
+        self.assertEqual(evidence_rows[0].claim_id, evidence_rows[1].claim_id)
+        self.assertTrue(set(evidence_rows[0].origin_event_ids) & set(evidence_rows[1].origin_event_ids))
         self.assertEqual(receipt.evidence_assessment_status, "CONFLICTED")
         assessment = system.learning.evidence_assessment_for(
             system.knowledge.facts[0]
