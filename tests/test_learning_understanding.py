@@ -1,0 +1,102 @@
+import unittest
+
+from nca.episode_memory import EpisodeEventType, EvidenceSource
+from nca.learning_understanding import LearningUnderstandingSystem
+
+
+class LearningUnderstandingRegressionTests(unittest.TestCase):
+    def test_raw_input_is_preserved_even_when_parser_rejects_it(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        receipt = system.learning.learn("这句话暂时不符合解析模板。", source_id="note-1")
+        raw = system.ledger.get(receipt.input_event_id)
+        parsed = system.ledger.get(receipt.parse_event_id)
+        self.assertEqual(raw.event_type, EpisodeEventType.INPUT)
+        self.assertEqual(raw.payload["raw_content"], "这句话暂时不符合解析模板。")
+        self.assertEqual(parsed.payload["parse_status"], "UNSUPPORTED")
+        self.assertIsNone(receipt.knowledge_event_id)
+
+    def test_learning_and_understanding_share_one_provenance_chain(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        first = system.learning.learn("猫属于动物。", source_id="lesson-1")
+        second = system.learning.learn("动物需要水。", source_id="lesson-2")
+        answer = system.understanding.answer_question("猫需要水吗？")
+
+        self.assertEqual(answer["status"], "DERIVED")
+        self.assertEqual(len(answer["premise_input_event_ids"]), 2)
+        self.assertEqual(len(answer["knowledge_event_ids"]), 2)
+        result_event = system.ledger.get(answer["result_event_id"])
+        self.assertEqual(result_event.event_type, EpisodeEventType.INFERENCE)
+        self.assertIn(answer["query_event_id"], result_event.parent_event_ids)
+        self.assertEqual(
+            set(answer["knowledge_event_ids"]),
+            set(result_event.parent_event_ids) - {answer["query_event_id"]},
+        )
+        for event_id in (first.input_event_id, second.input_event_id):
+            self.assertIn(event_id, system.ledger._by_id)
+
+    def test_repeated_same_source_does_not_create_independent_knowledge(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        first = system.learning.learn("猫属于动物。", source_id="same-document")
+        repeated = system.learning.learn("猫属于动物。", source_id="same-document")
+        self.assertNotEqual(first.input_event_id, repeated.input_event_id)
+        self.assertEqual(first.origin_input_event_id, repeated.origin_input_event_id)
+        self.assertFalse(repeated.added_to_knowledge)
+        self.assertEqual(len(system.knowledge.facts), 1)
+        self.assertEqual(
+            system.ledger.evidence_origin_ids(repeated.input_event_id),
+            system.ledger.evidence_origin_ids(first.input_event_id),
+        )
+
+    def test_distinct_sources_remain_distinct_evidence_records(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="source-A")
+        system.learning.learn("猫属于动物。", source_id="source-B")
+        self.assertEqual(len(system.knowledge.facts), 2)
+        origins = {
+            fact.source for fact in system.knowledge.facts
+        }
+        self.assertEqual(len(origins), 2)
+
+    def test_unknown_answer_is_not_promoted_to_inference(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        answer = system.understanding.answer_question("火星需要水吗？")
+        self.assertEqual(answer["status"], "UNKNOWN")
+        result_event = system.ledger.get(answer["result_event_id"])
+        self.assertEqual(result_event.event_type, EpisodeEventType.INTERPRETATION)
+        self.assertEqual(answer["knowledge_event_ids"], [])
+
+    def test_serialization_restore_rebuilds_shared_knowledge_and_indexes(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        receipt = system.learning.learn("猫属于动物。", source_id="lesson-1")
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        answer = restored.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(answer["status"], "DIRECT")
+        self.assertEqual(answer["premise_input_event_ids"], [receipt.origin_input_event_id])
+        repeated = restored.learning.learn("猫属于动物。", source_id="lesson-1")
+        self.assertEqual(repeated.origin_input_event_id, receipt.origin_input_event_id)
+        self.assertFalse(repeated.added_to_knowledge)
+
+    def test_individual_memory_rejects_cross_individual_access(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        with self.assertRaises(ValueError):
+            system.learning.learn("猫属于动物。", individual_id="person-B")
+        with self.assertRaises(ValueError):
+            system.understanding.answer_question(
+                "猫属于动物吗？", individual_id="person-B"
+            )
+
+    def test_external_material_is_marked_as_external_input(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        receipt = system.learning.learn(
+            "猫属于动物。",
+            source=EvidenceSource.EXTERNAL_MATERIAL,
+            source_id="public-text-1",
+        )
+        event = system.ledger.get(receipt.input_event_id)
+        self.assertEqual(event.source, EvidenceSource.EXTERNAL_MATERIAL)
+
+
+if __name__ == "__main__":
+    unittest.main()
