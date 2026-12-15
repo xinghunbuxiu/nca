@@ -1205,12 +1205,39 @@ class LearningUnderstandingSystem:
                             or not path["premise_candidate_event_ids"]
                             or not isinstance(path.get("polarity"), bool)):
                         raise ValueError(f"{event.event_id}: malformed proof path")
+                    if len(path["premise_candidate_event_ids"]) != len(set(path["premise_candidate_event_ids"])):
+                        raise ValueError(f"{event.event_id}: duplicate proof path premise")
+                    expected_identity = "\\0".join((
+                        str(path.get("kind")), str(path.get("rule")),
+                        str(path.get("polarity")), *path["premise_candidate_event_ids"],
+                    ))
+                    expected_path_id = "proof-path:" + hashlib.sha256(
+                        expected_identity.encode("utf-8")
+                    ).hexdigest()[:24]
+                    if path["proof_path_id"] != expected_path_id:
+                        raise ValueError(f"{event.event_id}: proof path identity mismatch")
                     path_ids.add(path["proof_path_id"])
                     for candidate_id in path["premise_candidate_event_ids"]:
                         require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                        if candidate_id not in event.payload.get("knowledge_event_ids", []):
+                            raise ValueError(f"{event.event_id}: proof path candidate missing from inference")
                         if candidate_id not in event.parent_event_ids:
                             raise ValueError(f"{event.event_id}: missing proof path candidate parent")
-                if {row.get("proof_path_id") for row in proof_path_assessments if isinstance(row, dict)} != path_ids:
+                assessment_path_ids = set()
+                for row in proof_path_assessments:
+                    if (not isinstance(row, dict)
+                            or row.get("proof_path_id") not in path_ids
+                            or row.get("status") not in {
+                                "SUPPORTED", "CONFLICTED", "INVALIDATED", "UNVERIFIED"
+                            }
+                            or not isinstance(row.get("premise_candidate_event_ids"), list)):
+                        raise ValueError(f"{event.event_id}: malformed proof path assessment")
+                    path_id = row["proof_path_id"]
+                    path = next(item for item in proof_paths if item["proof_path_id"] == path_id)
+                    if row["premise_candidate_event_ids"] != path["premise_candidate_event_ids"]:
+                        raise ValueError(f"{event.event_id}: proof path assessment premise mismatch")
+                    assessment_path_ids.add(path_id)
+                if assessment_path_ids != path_ids:
                     raise ValueError(f"{event.event_id}: proof path assessment index mismatch")
                 revision_id = payload.get("knowledge_revision_event_id")
                 if revision_id is not None:
