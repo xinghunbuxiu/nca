@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from nca.episode_memory import EpisodeEventType, EpisodeLedger
+from nca.episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
 from nca.recall_report import RecallReport
 
 from experiments.recall_content_origin_98 import (
@@ -27,7 +27,7 @@ class LineageAudit:
 
 
 def _build_context():
-    from experiments.recall_content_origin_98 import _build_scenario, run_experiment
+    from experiments.recall_content_origin_98 import AttributionStatus, _build_scenario, run_experiment
     ledger, _, report = _build_scenario()
     # Recreate the typed records from the canonical prototype output.
     records = []
@@ -41,12 +41,9 @@ def _build_context():
             inference_parent_signal_ids=tuple(row["inference_parent_signal_ids"]),
             expectation_event_id=row["expectation_event_id"],
             attributed_source_event_ids=tuple(row["attributed_source_event_ids"]),
-            attribution_status=__import__(
-                "experiments.recall_content_origin_98", fromlist=["AttributionStatus"]
-            ).AttributionStatus(row["attribution_status"]),
+            attribution_status=AttributionStatus(row["attribution_status"]),
         ))
     inferred = next(row for row in records if row.origin_kind is ContentOriginKind.INFERRED)
-    from nca.episode_memory import EvidenceSource
     ledger.append(
         event_id="inference-blue-cup-in-kitchen",
         event_type=EpisodeEventType.INFERENCE,
