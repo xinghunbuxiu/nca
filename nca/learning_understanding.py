@@ -1232,6 +1232,27 @@ class LearningUnderstandingSystem:
         """Validate the complete learning, evidence, retrieval, and revision event chain."""
         events = self.ledger.events
         by_id = {event.event_id: event for event in events}
+        replayed_prefixes: dict[int, LearningUnderstandingSystem] = {}
+
+        def replay_proof_path_states(event, proof_paths):
+            """Recompute path states using only the immutable ledger prefix visible at event time."""
+            sequence = event.sequence
+            prefix_system = replayed_prefixes.get(sequence)
+            if prefix_system is None:
+                prefix_ledger = EpisodeLedger(origin_namespace=self.ledger.origin_namespace)
+                for prior in events[:sequence + 1]:
+                    prefix_ledger.append(
+                        event_id=prior.event_id,
+                        event_type=prior.event_type,
+                        source=prior.source,
+                        payload=prior.payload,
+                        parent_event_ids=prior.parent_event_ids,
+                    )
+                prefix_system = LearningUnderstandingSystem(
+                    prefix_ledger, individual_id=self.individual_id
+                )
+                replayed_prefixes[sequence] = prefix_system
+            return prefix_system.learning._proof_path_assessments(proof_paths)
         revision_versions: dict[str, int] = {}
         latest_revision_ids: dict[str, str] = {}
         latest_reassessment_status: dict[str, str] = {}
@@ -1435,6 +1456,11 @@ class LearningUnderstandingSystem:
                     if (path_candidates != known_paths[row["proof_path_id"]].get("premise_candidate_event_ids")
                             or any(candidate_id not in premise_ids for candidate_id in path_candidates)):
                         raise ValueError(f"{event.event_id}: proof path premise mismatch")
+                replayed_rows = replay_proof_path_states(
+                    event, inference.payload.get("proof_paths", [])
+                )
+                if proof_path_rows != replayed_rows:
+                    raise ValueError(f"{event.event_id}: historical proof path replay mismatch")
                 dependency_ids = payload.get("dependency_inference_event_ids", [])
                 dependency_reassessment_ids = payload.get("dependency_reassessment_event_ids", [])
                 if not isinstance(dependency_ids, list) or not isinstance(dependency_reassessment_ids, list):
@@ -1598,6 +1624,9 @@ class LearningUnderstandingSystem:
                     self.learning._aggregate_proof_path_assessments(proof_path_assessments)
                 ):
                     raise ValueError(f"{event.event_id}: initial proof path aggregate mismatch")
+                replayed_rows = replay_proof_path_states(event, proof_paths)
+                if proof_path_assessments != replayed_rows:
+                    raise ValueError(f"{event.event_id}: historical proof path replay mismatch")
                 revision_id = payload.get("knowledge_revision_event_id")
                 if revision_id is not None:
                     require(revision_id, EpisodeEventType.KNOWLEDGE_REVISION, event.event_id)
