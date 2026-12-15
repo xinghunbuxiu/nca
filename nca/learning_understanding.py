@@ -94,10 +94,20 @@ class LearningModel:
             ],
         }
 
+    def _internal_candidate_is_usable(self, candidate_event_id: str) -> bool:
+        dependency = self._candidate_dependency(candidate_event_id)
+        if dependency is None:
+            return False
+        latest = self._latest_reassessment(dependency.event_id)
+        status = (
+            latest.payload.get("current_status") if latest is not None
+            else dependency.payload.get("premise_evidence_status", "UNVERIFIED")
+        )
+        return status in ("SUPPORTED", "REFUTED")
+
     def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
         source_id, source = self._input_metadata[origin_id]
-        if source is EvidenceSource.INTERNAL_INFERENCE:
-            # Derived conclusions inherit their proof state; they are never new evidence.
+        if source is EvidenceSource.INTERNAL_INFERENCE and not self._internal_candidate_is_usable(event_id):
             return self._evidence_aggregator.assess(self.claim_id_for(fact))
         evidence = ClaimEvidence(
             evidence_id=event_id,
@@ -124,7 +134,8 @@ class LearningModel:
                     continue
                 fact = Fact(**candidate.payload["fact"])
                 source_id, source = self._input_metadata[origin_id]
-                if source is EvidenceSource.INTERNAL_INFERENCE:
+                if (source is EvidenceSource.INTERNAL_INFERENCE
+                        and not self._internal_candidate_is_usable(candidate_id)):
                     continue
                 aggregator.observe(ClaimEvidence(
                     evidence_id=candidate_id,
@@ -837,6 +848,7 @@ class LearningModel:
                 "status_changed": status_changed,
             })
 
+        self._rebuild_evidence_aggregator()
         return {
             "source_status_event_id": status_event.event_id,
             "source_origin_event_id": source_origin_id,
@@ -925,6 +937,7 @@ class LearningModel:
                 "status_changed": status_changed,
             })
 
+        self._rebuild_evidence_aggregator()
         return {
             "source_status_event_id": status_event.event_id,
             "source_origin_event_id": source_origin_id,
