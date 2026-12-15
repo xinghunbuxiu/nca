@@ -73,6 +73,7 @@
 | `test_reference_annotation_event_boundary_107.py` | Prototype 107：验证独立指称注释事件连接解析与指称父链，但不修改 Fact、不生成新的证据来源根或改变命题真值 |
 | `test_reference_reassessment_lifecycle_108.py` | Prototype 108：验证指称重评的追加式生命周期、多次状态变化、原始观察不可回写，以及事件序号与认知时间的边界 |
 | `test_historical_knowledge_snapshot_109.py` | Prototype 109：验证来源 ACTIVE/WITHDRAWN/ACTIVE 历史前缀重放、证据状态恢复，以及认知时间与未来状态隔离 |
+| `test_historical_knowledge_availability_110.py` | Prototype 110：验证后续新知识不污染早期知识视图，后续反向证据不改写早期命题修订状态 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
