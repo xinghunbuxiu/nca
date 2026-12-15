@@ -104,3 +104,17 @@
 **边界：** SUPPORTED/REFUTED 仅表示来源组门槛；source_id 由调用方提供；cue 为精确命题字段；tick 为 ledger 事件序号；无显式来源更正/撤回；无跨个体传播和群体知识视图。
 **文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md` 至 `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_04.zh-CN.md`。
 **下一步：** 做事件 schema、引用完整性、恢复一致性和端到端回归审计；通过后交付用户验收。
+
+
+# NCA 认知学习主线状态更新（2026-12-15，最小闭环05）
+
+**分支：** `research/nca-cognition-learning-regression`
+**PR：** #43 草稿，未合并 main。
+**最新已验证代码提交：** `48c3a1439ca6dd6c6da09dc583f604cc411481cc`。
+**CI：** #2440 完整 success；856 项标准库测试通过，后续全部现有受控实验步骤通过。
+**结构审计：** 新增 LearningUnderstandingSystem.validate_integrity()，验证 SOURCE_ORIGIN、INPUT、PARSED_PROPOSITION、KNOWLEDGE_CANDIDATE、EVIDENCE_ASSESSMENT、MEMORY_ENCODING、MEMORY_RETRIEVAL、KNOWLEDGE_REVISION 和理解结果的引用与恢复一致性。
+**当前完整链：** 来源事件 → 原始输入 → 解析 → 知识候选 → 证据评估 → 记忆编码 → 线索检索 → 推断/解释 → 知识状态版本。
+**回归：** 恢复后完整性摘要一致；故意破坏查询引用会被审计拒绝。
+**边界：** 结构有效不证明来源真实性、事实真伪或通用理解；受限中文句式、个体内存、确定性 cue 仍是当前原型边界。
+**文档：** 最小闭环01至05，详见 docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_05.zh-CN.md。
+**下一步：** 系统级验收与参数敏感性实验，之后交付用户验收；不启动群体模拟，直到单体链路稳定。
