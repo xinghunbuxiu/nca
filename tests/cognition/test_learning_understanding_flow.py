@@ -560,6 +560,106 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), integrity)
 
 
+    def test_partial_source_withdrawal_preserves_independent_alternative_proof_path(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("mammal-a", "猫属于哺乳动物。"),
+            ("mammal-b", "猫属于哺乳动物。"),
+            ("mammal-parent-a", "哺乳动物属于动物。"),
+            ("mammal-parent-b", "哺乳动物属于动物。"),
+            ("animal-a", "猫属于动物。"),
+            ("animal-b", "猫属于动物。"),
+            ("animal-needs-a", "动物需要水。"),
+            ("animal-needs-b", "动物需要水。"),
+            ("mammal-needs-a", "哺乳动物需要水。"),
+            ("mammal-needs-b", "哺乳动物需要水。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+        inference_id = answer["result_event_id"]
+        paths = system.ledger.get(inference_id).payload["proof_paths"]
+        self.assertGreaterEqual(len(paths), 2)
+
+        def path_uses_subject(path, subject):
+            return any(
+                system.ledger.get(candidate_id).payload["fact"]["subject"] == subject
+                for candidate_id in path["premise_candidate_event_ids"]
+            )
+
+        mammal_paths = [path for path in paths if path_uses_subject(path, "猫")
+                        and any(
+                            system.ledger.get(candidate_id).payload["fact"]["object"] == "哺乳动物"
+                            for candidate_id in path["premise_candidate_event_ids"]
+                        )]
+        animal_paths = [path for path in paths if path_uses_subject(path, "猫")
+                        and any(
+                            system.ledger.get(candidate_id).payload["fact"]["object"] == "动物"
+                            for candidate_id in path["premise_candidate_event_ids"]
+                        )]
+        self.assertTrue(mammal_paths)
+        self.assertTrue(animal_paths)
+
+        system.learning.learn_from_inference(inference_id, "猫需要水。")
+        system.learning.withdraw_source(
+            "mammal-a", source=EvidenceSource.USER_INPUT,
+            reason="one supporting source withdrawn",
+        )
+        self.assertEqual(
+            system.learning._latest_reassessment(inference_id).payload["current_status"],
+            "SUPPORTED",
+        )
+        system.learning.withdraw_source(
+            "mammal-b", source=EvidenceSource.USER_INPUT,
+            reason="remaining support for this route withdrawn",
+        )
+        latest = system.learning._latest_reassessment(inference_id)
+        self.assertEqual(latest.payload["current_status"], "SUPPORTED")
+        path_states = {
+            row["proof_path_id"]: row["status"]
+            for row in latest.payload["proof_path_assessments"]
+        }
+        self.assertTrue(all(path_states[path["proof_path_id"]] == "INVALIDATED"
+                            for path in mammal_paths))
+        self.assertTrue(all(path_states[path["proof_path_id"]] == "SUPPORTED"
+                            for path in animal_paths))
+
+        derived_candidates = [
+            event.event_id for event in system.ledger.events
+            if event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE
+            and event.payload.get("fact", {}).get("subject") == "猫"
+            and event.payload.get("fact", {}).get("relation") == "REQUIRES"
+            and event.payload.get("origin_input_event_id") is not None
+            and system.learning._candidate_dependency(event.event_id) is not None
+        ]
+        self.assertTrue(derived_candidates)
+        active_origins = system.learning._active_candidate_origin_ids(derived_candidates[0])
+        self.assertTrue(active_origins)
+        self.assertNotIn(
+            f"{system.ledger.origin_namespace}:"
+            + next(
+                event.event_id for event in system.ledger.events
+                if event.event_type is EpisodeEventType.SOURCE_ORIGIN
+                and event.payload.get("source_id") == "mammal-a"
+            ),
+            active_origins,
+        )
+        self.assertNotIn(
+            f"{system.ledger.origin_namespace}:"
+            + next(
+                event.event_id for event in system.ledger.events
+                if event.event_type is EpisodeEventType.SOURCE_ORIGIN
+                and event.payload.get("source_id") == "mammal-b"
+            ),
+            active_origins,
+        )
+        self.assertTrue(system.validate_integrity()["valid"])
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), system.validate_integrity())
+
     def test_source_withdrawal_reassesses_evidence_and_dependent_inference(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         system.learning.learn(
