@@ -340,6 +340,10 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         accessibility_before_recall = system.learning.memory_accessibility.accessibility(
             first.knowledge_event_id, tick=recall_tick
         )
+        encoding_count_before_recall = len([
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.MEMORY_ENCODING
+        ])
         system.learning.memory_accessibility.recall(
             first.knowledge_event_id,
             tick=recall_tick,
@@ -362,10 +366,6 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(
             system.ledger.evidence_origin_ids(first.knowledge_event_id), origins_before
         )
-        encoding_count_before_recall = len([
-            event for event in system.ledger.events
-            if event.event_type is EpisodeEventType.MEMORY_ENCODING
-        ])
         self.assertEqual(encoding_count_before_recall, 2)
         self.assertEqual(
             len([
