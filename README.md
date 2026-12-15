@@ -24,6 +24,35 @@ The next research milestone is a reproducible, testable foundation for learning 
 
 The initial repository commit establishes the research protocol and CI checks. It intentionally does not claim that the future text-learning system is already implemented.
 
+## Install locally
+
+Requires Python 3.11+. From the repository root:
+
+```bash
+python -m pip install -e .
+```
+
+The editable install makes the `nca` package importable even when Python is launched from another working directory. To run the learning/understanding regression tests from the repository root:
+
+```bash
+python -m unittest tests.test_learning_understanding -v
+```
+
+For a quick smoke test:
+
+```bash
+python - <<'PY'
+from nca.learning_understanding import LearningUnderstandingSystem
+
+system = LearningUnderstandingSystem(individual_id="person-A")
+system.learning.learn("猫属于动物。", source_id="book-A")
+system.learning.learn("动物需要水。", source_id="book-B")
+answer = system.understanding.answer_question("猫需要水吗？")
+print(answer["status"])
+print(system.validate_integrity())
+PY
+```
+
 ## Development memory and learning journey
 
 The project preserves its research decomposition, decisions, experiments, failures, and child-friendly learning-story seeds so future sessions can resume accurately and the work can later become educational material.
@@ -56,7 +85,7 @@ python -m unittest discover -s tests -v
 
 - `docs/RESEARCH_PROTOCOL.md` — experiment rules and evaluation discipline.
 - `docs/ARCHITECTURE.md` — single-core and subordinate-node boundaries.
-- `nca/` — core implementation (introduced incrementally).
+- `nca/` — core implementation.
 - `tests/` — deterministic regression tests.
 - `.github/workflows/ci.yml` — automated tests on pushes and pull requests.
 
