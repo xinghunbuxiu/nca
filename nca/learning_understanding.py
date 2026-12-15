@@ -16,6 +16,7 @@ from .evidence_assessment import (
     ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind,
     EvidencePolarity, EvidenceStatus,
 )
+from .memory_accessibility import AssociativeMemoryCandidate, MemoryAccessibility
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class LearningModel:
         self._input_metadata: dict[str, tuple[str, EvidenceSource]] = {}
         self._source_origin_events: dict[tuple[str, str], str] = {}
         self._evidence_aggregator = EvidenceAggregator()
+        self.memory_accessibility = MemoryAccessibility(ledger)
+        self._knowledge_facts: dict[str, Fact] = {}
         self._assessment_event_ids: dict[str, str] = {}
         self._restore_indexes()
 
@@ -116,7 +119,12 @@ class LearningModel:
                     fact = Fact(**fact_data)
                     self.knowledge.add(fact)
                     self._knowledge_events.setdefault(origin_id, event.event_id)
+                    self._knowledge_facts[event.event_id] = fact
                     self._observe_candidate(event.event_id, fact, origin_id)
+            elif event.event_type in (
+                EpisodeEventType.MEMORY_ENCODING, EpisodeEventType.MEMORY_RETRIEVAL
+            ):
+                self.memory_accessibility.restore_event(event)
             elif event.event_type is EpisodeEventType.EVIDENCE_ASSESSMENT:
                 claim_id = payload.get("claim_id")
                 if isinstance(claim_id, str):
@@ -261,6 +269,28 @@ class LearningModel:
                 parent_event_ids=(knowledge_event_id,),
             )
             self._assessment_event_ids[assessment.claim_id] = assessment_event.event_id
+            self._knowledge_facts[knowledge_event_id] = fact
+            cue_signature = tuple(dict.fromkeys((fact.subject, fact.relation, fact.object)))
+            encoding_tick = len(self.ledger.events)
+            encoding_event = self.ledger.append(
+                event_id=f"memory-encoding:{uuid4().hex}",
+                event_type=EpisodeEventType.MEMORY_ENCODING,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload={
+                    "memory_event_id": knowledge_event_id,
+                    "cue_signature": list(cue_signature),
+                    "encoding_tick": encoding_tick,
+                    "encoding_strength": 1.0,
+                    "cue_derivation": "parsed_proposition_fields",
+                },
+                parent_event_ids=(knowledge_event_id,),
+            )
+            self.memory_accessibility.encode(
+                knowledge_event_id,
+                cue_signature=cue_signature,
+                tick=encoding_event.sequence,
+                encoding_strength=1.0,
+            )
 
         assessment_status = None
         assessment_event_id = None
@@ -308,7 +338,37 @@ class UnderstandingModel:
             source=EvidenceSource.USER_INPUT,
             payload={"question": question.strip(), "individual_id": individual_id},
         )
-        result = InferenceEngine(self.knowledge).answer_question(question)
+        question_shape = InferenceEngine(self.knowledge).answer_question(question)
+        retrieval_candidates: tuple[AssociativeMemoryCandidate, ...] = ()
+        retrieval_event_ids: list[str] = []
+        retrieved_knowledge_event_ids: list[str] = []
+        result = question_shape
+        if all(isinstance(question_shape.get(key), str)
+               for key in ("subject", "relation", "object")):
+            cue_signature = tuple(dict.fromkeys((
+                question_shape["subject"], question_shape["relation"], question_shape["object"]
+            )))
+            retrieval_tick = len(self.ledger.events)
+            retrieval_candidates = self.learning.memory_accessibility.retrieve_associative(
+                cue_signature, tick=retrieval_tick, limit=50
+            )
+            retrieved_knowledge_event_ids = [
+                candidate.event_id for candidate in retrieval_candidates
+                if candidate.event_id in self.learning._knowledge_facts
+            ]
+            retrieved_facts = [
+                self.learning._knowledge_facts[event_id]
+                for event_id in retrieved_knowledge_event_ids
+            ]
+            result = InferenceEngine(FactMemory(retrieved_facts)).answer_question(question)
+            for candidate in retrieval_candidates:
+                if candidate.event_id not in self.learning._knowledge_facts:
+                    continue
+                retrieval_event_ids.append(
+                    self.learning.memory_accessibility.record_associative_retrieval(
+                        candidate, tick=retrieval_tick, cue_signature=cue_signature
+                    )
+                )
         assessed_fact = None
         evidence_assessment = None
         evidence_assessment_event_id = None
@@ -341,7 +401,9 @@ class UnderstandingModel:
             EpisodeEventType.INFERENCE if result["status"] == "DERIVED"
             else EpisodeEventType.INTERPRETATION
         )
-        parent_ids = tuple(sorted(set([query_event.event_id, *knowledge_event_ids])))
+        parent_ids = tuple(sorted(set([
+            query_event.event_id, *knowledge_event_ids, *retrieval_event_ids
+        ])))
         result_event = self.ledger.append(
             event_id=f"understanding:{uuid4().hex}",
             event_type=event_type,
@@ -351,6 +413,8 @@ class UnderstandingModel:
                 "epistemic_status": epistemic_status,
                 "evidence_assessment": evidence_assessment,
                 "evidence_assessment_event_id": evidence_assessment_event_id,
+                "retrieved_knowledge_event_ids": retrieved_knowledge_event_ids,
+                "retrieval_event_ids": retrieval_event_ids,
                 "question": question.strip(),
                 "answer": result,
                 "premise_input_event_ids": premise_origins,
@@ -364,6 +428,8 @@ class UnderstandingModel:
             "epistemic_status": epistemic_status,
             "evidence_assessment": evidence_assessment,
             "evidence_assessment_event_id": evidence_assessment_event_id,
+            "retrieved_knowledge_event_ids": retrieved_knowledge_event_ids,
+            "retrieval_event_ids": retrieval_event_ids,
             "query_event_id": query_event.event_id,
             "result_event_id": result_event.event_id,
             "knowledge_event_ids": knowledge_event_ids,
