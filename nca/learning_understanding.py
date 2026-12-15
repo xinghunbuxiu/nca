@@ -1232,6 +1232,9 @@ class LearningUnderstandingSystem:
                         or event.parent_event_ids != (source_origin_id,)
                         or source_origin.payload.get("source_id") != payload.get("source_id")
                         or source_origin.source.value != payload.get("source_kind")
+                        or not isinstance(payload.get("source_id"), str)
+                        or not payload["source_id"].strip()
+                        or not isinstance(payload.get("reason", ""), str)
                         or payload.get("previous_status") != previous
                         or status not in ("ACTIVE", "WITHDRAWN")
                         or status == previous):
@@ -1243,6 +1246,8 @@ class LearningUnderstandingSystem:
                 source_origin = require(
                     source_origin_id, EpisodeEventType.SOURCE_ORIGIN, event.event_id
                 )
+                if (source_status_by_origin.get(source_origin_id, "ACTIVE") != "ACTIVE"):
+                    raise ValueError(f"{event.event_id}: input uses a withdrawn source")
                 if (source_origin.payload.get("source_id") != payload.get("source_id")
                         or source_origin.source is not event.source
                         or source_origin_id not in event.parent_event_ids
