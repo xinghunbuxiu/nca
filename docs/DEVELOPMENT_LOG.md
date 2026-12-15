@@ -558,3 +558,7 @@
 - **验证状态：** 本次文件提交触发 GitHub Actions，等待实际结果；CI 完成前不标记通过。PR #43 继续保持 Draft，未合并 main。
 
 - **首轮 CI 失败记录：** CI #2581（Run `49572120250`）、#2582（Run `49572187190`）和 #2583（Run `49572244857`）均在标准库测试阶段失败，924 项测试中同一项 JSON 恢复测试报错。根因是测试只调用 standalone `MemoryAccessibility.encode()`，却直接重放账本；standalone encode 不会写入 MEMORY_ENCODING 事件，恢复时因此找不到 episode trace。修正测试夹具：显式追加与生产集成一致的 MEMORY_ENCODING 事件，再按账本顺序恢复编码和回忆事件；不修改生产 API。上述失败运行保留，不覆盖。
+
+- **后续失败记录补全：** CI #2584（Run `49572399013`，commit `6b33ca62f65be49ae348d8b26421d9e7ce383f87`）与 #2585（Run `49572421837`，commit `29e8e4105a7ec6d4fb5a5482c9993e950b159729`）仍因同一 MEMORY_ENCODING 测试夹具缺失失败（924 tests / 1 error）；前者调整了 cue_strength，后者增加了分数单调性断言，均未解决恢复夹具根因。现已一并保留记录。
+- **实验参数审查修正：** 首版报告使用默认 `cue_strength=1.0`，按现有评分公式会抵消 accessibility 对 retrieval_score 的影响，导致分数无法体现强化效应。现将三次报告统一设为 `cue_strength=0.25`，并增加 retrieval_score 随两次强化严格上升的回归断言；不改变生产公式。
+- **最终验证：** CI #2586（Run `49572561164`，commit `6f1fa9bd80d6e482c93226a2400aa3e0b8d07dd1`）completed/success；标准库测试 `Ran 924 tests`，完整工作流 93/93 步骤成功。该 SHA 包含 Prototype 101 实验、5 项定向回归、修正后的 JSON 恢复夹具及可及性敏感分数对照。随后本日志提交仍需独立 CI 复验，不将 #2586 冒称为验证日志提交。
