@@ -21,7 +21,7 @@ class HistoricalKnowledgeAvailability110Tests(unittest.TestCase):
         system.learning.learn("猫属于动物。", source_id="book-B")
         system.cognitive_time.advance(3)
         historical_event_count = len(system.ledger.events)
-        later = system.learning.learn("猫有尾巴。", source_id="book-C")
+        later = system.learning.learn("猫需要尾巴。", source_id="book-C")
         system.cognitive_time.advance(2)
 
         historical = self.replay_prefix(system, historical_event_count)
@@ -60,8 +60,8 @@ class HistoricalKnowledgeAvailability110Tests(unittest.TestCase):
         system.learning.learn("鸟属于动物。", source_id="book-B")
         system.cognitive_time.advance(2)
         prefix_count = len(system.ledger.events)
-        system.learning.learn("鸟会飞。", source_id="book-C")
-        system.learning.learn("鸟不会飞。", source_id="book-D")
+        system.learning.learn("鸟需要水。", source_id="book-C")
+        system.learning.learn("鸟不属于动物。", source_id="book-D")
 
         historical = self.replay_prefix(system, prefix_count)
         self.assertEqual(len(historical.knowledge.facts), 2)
