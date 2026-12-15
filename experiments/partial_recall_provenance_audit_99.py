@@ -104,7 +104,13 @@ def validate_record_lineage(
         inference = matching[0]
         if tuple(inference.payload.get("premise_signal_ids", ())) != record.inference_parent_signal_ids:
             raise ValueError("inference event premises do not match recall record")
-        if tuple(sorted(ledger.evidence_origin_ids(inference.event_id))) != tuple(sorted(expected)):
+        expected_origins = None
+        for signal_id in record.inference_parent_signal_ids:
+            signal_origins = set()
+            for source_event_id in _signal_sources(report, signal_id):
+                signal_origins.update(ledger.evidence_origin_ids(source_event_id))
+            expected_origins = signal_origins if expected_origins is None else expected_origins.intersection(signal_origins)
+        if tuple(sorted(ledger.evidence_origin_ids(inference.event_id))) != tuple(sorted(expected_origins or ())):
             raise ValueError("inference event evidence lineage does not match premise sources")
 
     elif record.origin_kind is ContentOriginKind.EXPECTED:
