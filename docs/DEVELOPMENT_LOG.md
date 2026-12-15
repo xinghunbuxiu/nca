@@ -460,3 +460,14 @@
 
 - **验证结果补记（同日）：** 最终测试/审计提交 `0f2c89bc85f97ef5ed002a7a64dee3b5cf91e50e` 对应 PR CI #2538（Run `49534485285`）completed/success；标准库全量测试 `Ran 882 tests`，CI 全部步骤成功。新增的两项测试均包含在该次全量测试中。此验证不代表模型机制已获生物学验证。
 
+
+
+## 2026-12-15 — Prototype 96：候选激活与成功回忆分离
+
+- **研究问题：** 当前检索 API 返回排序候选，而 `recall()` 是显式强化操作；两者之间缺少可独立观察的“成功唤起”判定阶段。不能把候选出现直接等同于成功回忆。
+- **实验设计：** 新增 `experiments/retrieval_success_gate_96.py`。固定 episode、cue 集合、编码强度、衰减率、认知 tick 和成功阈值，只改变 cue_strength；每个条件使用独立账本，避免前一个条件的回忆强化污染后一个条件。
+- **实验性流程：** 先用现有 `retrieve()` 得到候选激活分数，再由原型阈值决定是否调用 `recall()`。失败条件不产生 MEMORY_RETRIEVAL 事件、不增加 retrieval_count；成功条件追加事件并产生可及性强化。原始 episode 内容不变。
+- **重要边界：** 成功阈值 0.25 只是本实验参数，不是生理阈值；评分复用现有 Jaccard/accessibility heuristic。失败尝试目前只在实验输出中记录，不写入持久账本。该门控尚未进入生产 MemoryAccessibility API。
+- **文件：** `experiments/retrieval_success_gate_96.py`、`tests/test_retrieval_success_gate_96.py`；测试索引同步更新。
+- **生产代码：** 未修改。
+- **验证状态：** CI 正在运行，结果待补记。实验不构成对人类回忆机制的生物学证明。
