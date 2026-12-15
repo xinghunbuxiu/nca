@@ -461,6 +461,40 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             second_latest.payload["dependency_reassessment_event_ids"],
         )
 
+        # Withdraw both counter-sources: the two alternative proof routes recover.
+        system.learning.withdraw_source(
+            "mammal-refutation", source=EvidenceSource.USER_INPUT,
+            reason="counter-source withdrawn",
+        )
+        system.learning.withdraw_source(
+            "pet-refutation", source=EvidenceSource.USER_INPUT,
+            reason="counter-source withdrawn",
+        )
+        first_latest = system.learning._latest_reassessment(first_id)
+        second_latest = system.learning._latest_reassessment(second_id)
+        self.assertEqual(first_latest.payload["current_status"], "SUPPORTED")
+        self.assertEqual(second_latest.payload["current_status"], "SUPPORTED")
+
+        # Reinstating one counter-source changes one path but preserves the alternative.
+        system.learning.restore_source(
+            "mammal-refutation", source=EvidenceSource.USER_INPUT,
+            reason="counter-source revalidated",
+        )
+        first_latest = system.learning._latest_reassessment(first_id)
+        second_latest = system.learning._latest_reassessment(second_id)
+        self.assertEqual(first_latest.payload["current_status"], "SUPPORTED")
+        self.assertEqual(second_latest.payload["current_status"], "SUPPORTED")
+
+        # Reinstating the other counter-source removes the last supported route.
+        system.learning.restore_source(
+            "pet-refutation", source=EvidenceSource.USER_INPUT,
+            reason="counter-source revalidated",
+        )
+        first_latest = system.learning._latest_reassessment(first_id)
+        second_latest = system.learning._latest_reassessment(second_id)
+        self.assertEqual(first_latest.payload["current_status"], "CONFLICTED")
+        self.assertEqual(second_latest.payload["current_status"], "CONFLICTED")
+
         integrity = system.validate_integrity()
         self.assertTrue(integrity["valid"], integrity)
         restored = LearningUnderstandingSystem.from_json(
