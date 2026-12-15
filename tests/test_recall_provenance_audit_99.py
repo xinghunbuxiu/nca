@@ -26,11 +26,19 @@ class RecallProvenanceAudit99Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match report evidence"):
             validate_record_lineage(forged, self.ledger, self.report)
 
-    def test_recalled_record_rejects_nonexistent_source(self):
+    def test_report_rejects_nonexistent_source_event(self):
         record = self._record("recalled:detail:blue")
-        forged = replace(record, source_event_ids=("missing-event",))
-        with self.assertRaises(ValueError):
-            validate_record_lineage(forged, self.ledger, self.report)
+        forged_record = replace(record, source_event_ids=("missing-event",))
+        forged_report = replace(
+            self.report,
+            evidence=tuple(
+                replace(row, source_event_ids=("missing-event",))
+                if row.signal_id == "detail:blue" else row
+                for row in self.report.evidence
+            ),
+        )
+        with self.assertRaisesRegex(ValueError, "source event is absent from ledger"):
+            validate_record_lineage(forged_record, self.ledger, forged_report)
 
     def test_inference_rejects_union_instead_of_premise_intersection(self):
         record = self._record("inferred:cup-blue-in-kitchen")
