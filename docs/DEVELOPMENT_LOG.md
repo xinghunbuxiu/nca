@@ -681,3 +681,5 @@
 - 目标是验证当前账本前缀是否足以重建过去的来源有效性，而非将当前状态写回旧事件。CI 结果待最终测试代码及索引提交后核实。
 
 - Prototype 109 首轮 CI #2613（run `49585808460`，SHA `cecad803daf6ee6c469f2a7b3412356c8c58947a`）失败：测试与实验使用 `learn()` 默认来源 USER_INPUT，却调用撤回/恢复 API 的默认 EXTERNAL_MATERIAL，导致找不到来源。此处是调用参数不一致，不是历史重放缺陷；已明确传入 `EvidenceSource.USER_INPUT`，保留失败记录并等待修正后 CI。
+
+- Prototype 109 修正后的 HEAD CI #2616（run `49585986485`，SHA `9c4d1883bb490a5ef4a331cd5f1e5edd22b7dba6`）仍有一处相同的默认来源参数未修正，位于第二条测试。已补齐 USER_INPUT 参数；保留该失败记录，等待新 HEAD 的 CI。
