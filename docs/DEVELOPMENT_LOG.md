@@ -475,3 +475,14 @@
 - **失败记录：** 首次 CI #2542（提交 `f2a222e`）发现测试错误地把 standalone `MemoryAccessibility.encode()` 当作会自动追加 MEMORY_ENCODING 账本事件，实际该方法只在内存 trace 中编码；MEMORY_ENCODING 由上层 LearningModel 集成负责追加。失败条件账本事件数应为 1（仅原始 episode），成功回忆后为 2。测试断言已修正，未改生产语义。
 - **最终验证：** 修正提交 `ac590ee3e7d2aeafaad60159ddeaba5c112fc82e` 对应 CI #2543（Run `49536891729`）completed/success；标准库测试 `Ran 887 tests`，其余全部 93 个 CI 步骤通过。首次失败保留在 Actions 历史中。
 
+
+
+## 2026-12-15 — Prototype 97：部分线索恢复与经历来源隔离
+
+- **研究问题：** 一个查询可能同时部分匹配多段经历。需要检验系统能否保留多个部分恢复结果，并防止不同经历的线索被混合成一段经历。
+- **先查重：** Prototype 92 已覆盖多候选竞争、并列和共同激活；Prototype 96 已覆盖候选激活与成功回忆门控。本轮不重做排序或阈值机制，而是检查候选内部可恢复线索的来源边界。
+- **实验设计：** 两段经历分别为 `rain/roof/kitchen` 与 `rain/window/livingroom`，查询为 `rain/roof/window`。每个候选分别输出匹配线索、未恢复的经历线索、该经历不存在的查询线索、原经历 ID 和回忆事件 parent ID。
+- **预期行为：** 第一段只恢复 `rain/roof`，第二段只恢复 `rain/window`；缺失线索不自动补全，其他经历的线索不得迁入当前候选。阈值失败不追加回忆事件、不强化。
+- **文件：** `experiments/partial_cue_reinstatement_97.py`、`tests/test_partial_cue_reinstatement_97.py`、`docs/PARTIAL_CUE_REINSTATEMENT_97.zh-CN.md`，测试索引同步。
+- **生产代码：** 未修改。该原型只使用人工 cue 集合，不是自然语言内容重建，也不代表真实神经或意识机制。
+- **验证状态：** 等待 GitHub Actions。
