@@ -171,6 +171,14 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             second.knowledge_revision_event_id,
         )
         self.assertEqual(len(system.knowledge.facts), 3)
+        self.assertEqual(
+            system.ledger.get(first.knowledge_revision_event_id).payload["state_status"],
+            "INSUFFICIENT",
+        )
+        self.assertEqual(
+            system.ledger.get(second.knowledge_revision_event_id).payload["state_status"],
+            "SUPPORTED",
+        )
         self.assertIsNotNone(system.ledger.get(first.knowledge_event_id))
 
         answer = system.understanding.answer_question("猫属于动物吗？")
