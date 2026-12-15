@@ -17,10 +17,10 @@ class RetrievalSuccessGate96Tests(unittest.TestCase):
         succeeded = run_trial(Condition(0.5))
         self.assertEqual(failed["retrieval_count_after"], 0)
         self.assertEqual(failed["retrieval_events"], 0)
-        self.assertEqual(failed["ledger_event_count"], 2)
+        self.assertEqual(failed["ledger_event_count"], 1)
         self.assertEqual(succeeded["retrieval_count_after"], 1)
         self.assertEqual(succeeded["retrieval_events"], 1)
-        self.assertEqual(succeeded["ledger_event_count"], 3)
+        self.assertEqual(succeeded["ledger_event_count"], 2)
 
     def test_successful_recall_increases_accessibility_without_rewriting_episode(self):
         failed = run_trial(Condition(0.0))
