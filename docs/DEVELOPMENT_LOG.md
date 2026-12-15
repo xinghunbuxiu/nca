@@ -658,3 +658,13 @@
 - 修正方式：测试直接比较原始 PERCEPTION 根事件与文本 INPUT 根事件的来源集合；另外断言 REFERENCE_ATTEMPT 和 REFERENCE_ANNOTATION 当前均没有显式证据来源根。未修改生产代码。
 - 此失败暴露一个真实架构边界：事件父链完整性与证据来源闭包是两套独立关系。未来若指称注释要携带证据来源，必须明确声明传播语义，不能从 parent_event_ids 猜测。
 - 修正后 CI 状态：等待重新验证。
+
+
+## Prototype 108：指称重评生命周期与时间边界审计
+
+- 新增 `experiments/reference_reassessment_lifecycle_108.py`、`tests/test_reference_reassessment_lifecycle_108.py`、`docs/REFERENCE_REASSESSMENT_LIFECYCLE_108.zh-CN.md`。
+- 去重审计确认：`ReferentialInterpreter.reassess` 与 `CognitiveInteractionSession.reassess_reference` 已存在；既有会话测试已覆盖一次从未知到已解决的重评。因此本原型不重复实现该能力，改为覆盖多次重评状态变化、旧版本不变、后续学习事件进入重评父链以及账本恢复。
+- 初始指称事件保留当时状态；后续学习后追加的重评事件引用原始尝试与相关通信学习事件。后续学习没有被回填到原始尝试的父链。
+- 发现边界：账本 `sequence` 只表达追加顺序；当前重评 payload 没有 CognitiveTime 快照，也没有独立的本次知识可用性快照。因此当前实现支持历史追溯，但尚不能精确重放某个认知时刻的知识视图。
+- 本原型不修改生产代码；不能将事件序号误当作认知时间，也不能将后来解析结果回写成过去的观察。
+- CI 结果待本轮最终测试代码与索引/日志提交后核实。
