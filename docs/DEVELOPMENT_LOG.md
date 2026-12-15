@@ -638,3 +638,14 @@
 - **设计边界：** 不把 concept_id 塞入 Fact.subject，不创建全局实体注册表，不推断永久身份或词语同义；下一步应研究独立、可追溯、局部有效的指称注释如何附着于解析事件，同时保留未知、候选、歧义和重评状态。
 - **生产代码：** 未修改。当前提交仅新增实验、专项测试、研究文档和测试索引。
 - **验证状态：** 等待完整 CI；PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 107：独立指称注释事件边界验证
+
+- **研究动机：** Prototype 106 已确认指称事件与语言命题管线未连接。本轮进一步识别出证据污染风险：指称关联是语义解释，不是命题真值证据；不能把感知/符号链与文本来源简单合并为新的独立证据根。
+- **方案验证：** 在同一 EpisodeLedger 中追加一个 INTERPRETATION 事件，标记 interpretation_kind=REFERENCE_ANNOTATION，父事件分别指向 PARSED_PROPOSITION 与 REFERENCE_ATTEMPT。注释记录原始主语、指称尝试、信号、上下文、解析状态和临时 concept ID，并显式标记 proposition_truth_effect=NONE。
+- **新增文件：** experiments/reference_annotation_event_boundary_107.py、tests/test_reference_annotation_event_boundary_107.py、docs/REFERENCE_ANNOTATION_EVENT_BOUNDARY_107.zh-CN.md；测试索引已同步。
+- **测试目标：** 原始 Fact 不变；注释拥有两条可追溯父链；注释自身 evidence_origin_ids 为空；文本输入与指称尝试保留不同来源根；JSON 往返保留父链；LearningUnderstandingSystem 完整性校验仍有效。
+- **设计限制：** INTERPRETATION 当前还用于澄清结果，后续需约束 interpretation_kind 或新增专用事件类型；本原型只验证已解决状态，尚未覆盖未知/歧义/未感知/重评；不添加认知时间，不将 concept_id 提升为永久身份。
+- **生产代码：** 未修改；仅新增实验、测试、文档和测试索引。
+- **验证状态：** 等待完整 CI。PR #43 保持 Draft，未合并 main。
