@@ -323,12 +323,8 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
 
         document = json.loads(system.to_json())
         stored = next(row for row in document["events"] if row["event_id"] == inference.event_id)
-        payload = json.loads(stored["payload_json"])
-        assessment = payload["proof_path_assessments"][0]
+        assessment = stored["payload"]["proof_path_assessments"][0]
         assessment["polarity"] = not assessment["polarity"]
-        stored["payload_json"] = json.dumps(
-            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        )
         with self.assertRaisesRegex(ValueError, "proof path assessment mismatch"):
             LearningUnderstandingSystem.from_json(
                 json.dumps(document, ensure_ascii=False), individual_id="person-A"
