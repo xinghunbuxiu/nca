@@ -738,3 +738,12 @@
 - **生产代码：** 未修改。当前仅增加实验、回归测试、文档和索引。
 - **解释边界：** 本实验只审计当前 schema 的规范 JSON 重放保真度，不代表已实现按 CognitiveTime 查询的公共快照 API；事件 sequence 不等于认知时间。
 - **验证状态：** 等待最终代码、索引与日志提交对应的 GitHub Actions 完整结果。保留所有失败记录；PR #43 继续 Draft，不合并 main。
+
+
+### Prototype 112 完整 CI 验证
+
+- 最新实验/测试 HEAD `7428d3d114e66d69d2e0fb465ee89efbd51167e9` 对应 CI #2629（run `49591224522`）completed/success。
+- 标准库回归 `Ran 970 tests`，结果 OK；日志确认 Prototype 112 专项测试被执行，完整工作流各步骤均成功。
+- 在 CI 执行前，审查发现实验读取了错误的 CognitiveTime payload 键 `current_tick`；已按账本实际字段 `tick` 修正。该问题只在实验输出读取层，不涉及生产代码。修正后 CI #2629 成功。
+- Prototype 112 当前未发现规范 JSON 前缀重放的事件字段或来源闭包丢失；这一结论限定于当前 schema 与本实验覆盖场景。
+- PR #43 仍 Open / Draft / merged=false；不合并 main。
