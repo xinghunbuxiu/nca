@@ -42,6 +42,15 @@ class RecallSnapshotHistory100Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "recall_tick"):
             validate_recall_snapshot(ledger, altered, snapshot)
 
+    def test_snapshot_metadata_cannot_be_detached_from_report(self):
+        from dataclasses import replace
+        from experiments.recall_snapshot_history_100 import _build_scenario
+        ledger, report, cue = _build_scenario()
+        snapshot = persist_recall_snapshot(ledger, report, cue, event_id="snapshot-check")
+        forged = replace(snapshot, recalled_signal_ids=("detail:red",))
+        with self.assertRaisesRegex(ValueError, "recalled signals"):
+            validate_recall_snapshot(ledger, report, forged)
+
     def test_json_roundtrip_preserves_snapshot_and_origin_closure(self):
         from experiments.recall_snapshot_history_100 import _build_scenario
         ledger, report, cue = _build_scenario()
