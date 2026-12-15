@@ -10,7 +10,7 @@ class ReferenceAnnotationEventBoundary107Tests(unittest.TestCase):
     def make_pipeline(self):
         ledger = EpisodeLedger(origin_namespace="prototype-107-test")
         interaction = CognitiveInteractionSession(ledger=ledger)
-        interaction.record_perception(
+        perception = interaction.record_perception(
             PerceptualObservation("p-cup", 1, ("round", "handle"), (1.0, 2.0)),
             ConceptAssignment("p-cup", "CREATED", "temporary-cup", ()),
         )
@@ -42,10 +42,10 @@ class ReferenceAnnotationEventBoundary107Tests(unittest.TestCase):
             },
             parent_event_ids=(parse_event.event_id, reference_event.event_id),
         )
-        return ledger, learning, receipt, reference_event, parse_event, annotation
+        return ledger, learning, receipt, perception.event, reference_event, parse_event, annotation
 
     def test_annotation_connects_parse_and_reference_without_mutating_fact(self):
-        ledger, _, _, reference, parsed, annotation = self.make_pipeline()
+        ledger, _, _, _, reference, parsed, annotation = self.make_pipeline()
         self.assertEqual(annotation.event_type, EpisodeEventType.INTERPRETATION)
         self.assertEqual(set(annotation.parent_event_ids), {parsed.event_id, reference.event_id})
         self.assertEqual(parsed.payload["parsed_fact"]["subject"], "杯子")
@@ -53,15 +53,16 @@ class ReferenceAnnotationEventBoundary107Tests(unittest.TestCase):
         self.assertNotIn("concept_id", parsed.payload["parsed_fact"])
 
     def test_annotation_does_not_become_an_evidence_origin(self):
-        ledger, _, receipt, reference, _, annotation = self.make_pipeline()
+        ledger, _, receipt, perception, reference, _, annotation = self.make_pipeline()
         self.assertEqual(ledger.evidence_origin_ids(annotation.event_id), ())
         self.assertTrue(ledger.evidence_origin_ids(receipt.input_event_id))
-        self.assertTrue(ledger.evidence_origin_ids(reference.event_id))
+        self.assertTrue(ledger.evidence_origin_ids(perception.event_id))
+        self.assertEqual(ledger.evidence_origin_ids(reference.event_id), ())
         self.assertNotEqual(set(ledger.evidence_origin_ids(receipt.input_event_id)),
-                            set(ledger.evidence_origin_ids(reference.event_id)))
+                            set(ledger.evidence_origin_ids(perception.event_id)))
 
     def test_annotation_is_provenance_link_not_truth_support(self):
-        _, _, _, _, _, annotation = self.make_pipeline()
+        _, _, _, _, _, _, annotation = self.make_pipeline()
         payload = annotation.payload
         self.assertEqual(payload["interpretation_kind"], "REFERENCE_ANNOTATION")
         self.assertEqual(payload["proposition_truth_effect"], "NONE")
@@ -69,7 +70,7 @@ class ReferenceAnnotationEventBoundary107Tests(unittest.TestCase):
         self.assertEqual(payload["resolved_concept_id"], "temporary-cup")
 
     def test_annotation_round_trip_keeps_both_parent_chains(self):
-        ledger, _, _, reference, parsed, annotation = self.make_pipeline()
+        ledger, _, _, _, reference, parsed, annotation = self.make_pipeline()
         restored = EpisodeLedger.from_json(ledger.to_json())
         copy = restored.get(annotation.event_id)
         self.assertEqual(copy.parent_event_ids, annotation.parent_event_ids)
@@ -78,7 +79,7 @@ class ReferenceAnnotationEventBoundary107Tests(unittest.TestCase):
         self.assertEqual(restored.evidence_origin_ids(annotation.event_id), ())
 
     def test_annotation_event_does_not_invalidate_learning_integrity(self):
-        _, learning, _, _, _, _ = self.make_pipeline()
+        _, learning, _, _, _, _, _ = self.make_pipeline()
         self.assertTrue(learning.validate_integrity()["valid"])
 
 if __name__ == "__main__":
