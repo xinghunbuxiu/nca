@@ -393,3 +393,10 @@
 - **失败记录：** CI #2439 中完整性审计发现 EVIDENCE_ASSESSMENT 的 evidence_origin_event_ids 错存为带 namespace 的解析字符串，而不是本地 SOURCE_ORIGIN event_id。修正为写入本地事件 ID，由 ledger 统一解析 namespace。
 - **最终验证：** CI #2440 完整 success；标准库测试 856 项通过，后续全部现有受控实验步骤通过。代码提交 `48c3a1439ca6dd6c6da09dc583f604cc411481cc`。
 - **下一阶段：** 对输入、检索、推理和知识版本进行系统级验收与参数敏感性实验；结构完整性不代表事实真实性或通用理解能力。
+
+
+## 2026-12-15 — 完整性审计接入恢复入口
+
+- **修正：** LearningUnderstandingSystem.from_json() 在重建事件账本、知识视图、记忆 trace、证据聚合和知识版本索引后，自动执行 validate_integrity()。损坏的查询引用或来源链不再静默进入运行态。
+- **回归：** 人为追加指向不存在 query 的理解事件，validate_integrity 与 from_json 均拒绝；有效完整链恢复后摘要一致。
+- **验证：** CI #2444 success；856 项标准库测试通过，后续所有受控实验步骤通过。最新测试提交 `d3f980222d46ae1f7246827ac1ced153fd102aab`。
