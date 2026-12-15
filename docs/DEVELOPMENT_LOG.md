@@ -541,3 +541,7 @@
 
 - **Prototype 100 二次审计：** 补充验证快照对象自身的 recall_tick、候选顺序和恢复信号必须与 RecallReport 一致；快照事件 payload 中直接来源事件 ID 必须与报告证据完全一致。新增第 6 项回归。
 - **验证状态：** 等待 CI；本轮未修改生产代码。
+
+- **CI 失败记录保留：** Prototype 100 的 Run #2575（`0e166a92`）因测试引用尚未加入的 `_build_scenario` 失败（918 tests，3 errors）；该测试夹具已补齐。Run #2577 与 #2578（`ac135c63` / `8b52d2df`）因断言正则使用下划线而实际错误信息使用空格失败（919 tests，1 failure）；仅修正断言匹配文本，没有放宽生产校验。
+- **最终验证：** Run #2579（ID `49570970441`，commit `de72e2d8995ffb7a812f3ef5848ab36ba35c32dc`）completed/success；标准库测试 919 项通过，完整工作流 93/93 步骤成功。
+- **PR：** #43 仍为 Draft/open，merged=false；未合并 main。
