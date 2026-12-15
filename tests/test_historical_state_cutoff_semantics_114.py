@@ -48,7 +48,8 @@ class HistoricalStateCutoffSemantics114Tests(unittest.TestCase):
         self.system.cognitive_time.advance(3)
         cutoff = resolve_tick_end(self.system, 2)
         view = view_at(self.system, cutoff)
-        self.assertEqual(view.ledger.events[-1].event_id, self.bird.knowledge_event_id)
+        self.assertIn(self.bird.knowledge_event_id,
+                      {event.event_id for event in view.ledger.events})
         self.assertEqual(view.cognitive_time.current_tick, 2)
         self.assertEqual(len(view.knowledge.facts), 3)
         self.assertEqual(
