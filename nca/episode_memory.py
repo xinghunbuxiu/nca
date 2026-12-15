@@ -89,30 +89,42 @@ class EpisodeLedger:
 
     def evidence_origin_ids(self, event_id: str) -> tuple[str, ...]:
         """Resolve explicit evidence lineage without treating temporal parents as origins."""
-        event = self.get(event_id)
-        payload = event.payload
-        inherited = payload.get("evidence_origin_event_ids", [])
-        external = payload.get("external_evidence_origin_event_ids", [])
-        for field_name, values in (("evidence_origin_event_ids", inherited),
-                                   ("external_evidence_origin_event_ids", external)):
-            if not isinstance(values, list):
-                raise ValueError(f"{field_name} must be a list")
-            if any(not isinstance(item, str) or not item.strip() for item in values):
-                raise ValueError(f"{field_name} must contain non-empty strings")
-            if len(values) != len(set(values)):
-                raise ValueError(f"{field_name} must contain unique IDs")
-        origins: set[str] = set(external)
-        for origin_id in inherited:
-            if origin_id not in self._by_id:
-                raise KeyError(f"unknown local evidence origin event: {origin_id}")
-            origins.update(self.evidence_origin_ids(origin_id))
-        if not inherited and not external and event.event_type in (
-            EpisodeEventType.PERCEPTION, EpisodeEventType.SENSORY_SIGNAL,
-            EpisodeEventType.GESTURE_OBSERVATION, EpisodeEventType.SOURCE_ORIGIN,
-            EpisodeEventType.INPUT
-        ):
-            origins.add(f"{self.origin_namespace}:{event_id}")
-        return tuple(sorted(origins))
+        def resolve(current: EpisodeEvent, visiting: set[str]) -> set[str]:
+            if current.event_id in visiting:
+                raise ValueError("cyclic evidence origin lineage")
+            visiting.add(current.event_id)
+            payload = current.payload
+            inherited = payload.get("evidence_origin_event_ids", [])
+            external = payload.get("external_evidence_origin_event_ids", [])
+            for field_name, values in (("evidence_origin_event_ids", inherited),
+                                       ("external_evidence_origin_event_ids", external)):
+                if not isinstance(values, list):
+                    raise ValueError(f"{field_name} must be a list")
+                if any(not isinstance(item, str) or not item.strip() for item in values):
+                    raise ValueError(f"{field_name} must contain non-empty strings")
+                if len(values) != len(set(values)):
+                    raise ValueError(f"{field_name} must contain unique IDs")
+
+            origins: set[str] = set(external)
+            for origin_id in inherited:
+                origin = self._by_id.get(origin_id)
+                if origin is None:
+                    raise KeyError(f"unknown local evidence origin event: {origin_id}")
+                if origin.sequence >= current.sequence:
+                    raise ValueError(
+                        "evidence origin references must point to an earlier event"
+                    )
+                origins.update(resolve(origin, visiting))
+            if not inherited and not external and current.event_type in (
+                EpisodeEventType.PERCEPTION, EpisodeEventType.SENSORY_SIGNAL,
+                EpisodeEventType.GESTURE_OBSERVATION, EpisodeEventType.SOURCE_ORIGIN,
+                EpisodeEventType.INPUT
+            ):
+                origins.add(f"{self.origin_namespace}:{current.event_id}")
+            visiting.remove(current.event_id)
+            return origins
+
+        return tuple(sorted(resolve(self.get(event_id), set())))
 
     def children_of(self, event_id: str) -> tuple[EpisodeEvent, ...]:
         if event_id not in self._by_id:
