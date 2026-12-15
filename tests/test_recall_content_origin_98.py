@@ -30,6 +30,7 @@ class RecallContentOrigin98Tests(unittest.TestCase):
     def test_inference_inherits_only_the_intersection_of_premise_sources(self):
         checks = run_experiment()["checks"]
         self.assertEqual(checks["inference_source_lineage"], ["current-episode-kitchen"])
+        self.assertEqual(checks["inference_event_evidence_origins"], ["nca-prototype-98:current-episode-kitchen"])
         self.assertEqual(
             checks["inference_parent_signals"],
             ["object:cup", "detail:blue", "place:kitchen"],
