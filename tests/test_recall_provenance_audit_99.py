@@ -1,0 +1,66 @@
+import unittest
+from dataclasses import replace
+
+from experiments.recall_content_origin_98 import (
+    AttributionStatus, ContentOriginKind, RecallContentRecord, run_experiment,
+)
+from experiments.partial_recall_provenance_audit_99 import (
+    _build_context, validate_record_lineage,
+)
+
+
+class RecallProvenanceAudit99Tests(unittest.TestCase):
+    def setUp(self):
+        self.ledger, self.report, self.records = _build_context()
+
+    def _record(self, content_id):
+        return next(row for row in self.records if row.content_id == content_id)
+
+    def test_all_prototype_98_records_have_ledger_backed_lineage(self):
+        for record in self.records:
+            with self.subTest(content_id=record.content_id):
+                result = validate_record_lineage(record, self.ledger, self.report)
+                self.assertTrue(result.valid)
+                self.assertEqual(result.expected_source_event_ids, result.actual_source_event_ids)
+
+    def test_recalled_record_rejects_fabricated_source(self):
+        record = self._record("recalled:detail:blue")
+        forged = replace(record, source_event_ids=("prior-cup-kitchen-1",))
+        with self.assertRaisesRegex(ValueError, "does not match report evidence"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_recalled_record_rejects_nonexistent_source(self):
+        record = self._record("recalled:detail:blue")
+        forged = replace(record, source_event_ids=("missing-event",))
+        with self.assertRaises(ValueError):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_inference_rejects_union_instead_of_premise_intersection(self):
+        record = self._record("inferred:cup-blue-in-kitchen")
+        forged = replace(record, source_event_ids=(
+            "current-episode-kitchen", "current-episode-office",
+        ))
+        with self.assertRaisesRegex(ValueError, "premise-source intersection"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_expectation_rejects_current_episode_as_historical_basis(self):
+        record = self._record("expected:place-kitchen")
+        forged = replace(record, source_event_ids=("current-episode-kitchen",))
+        with self.assertRaisesRegex(ValueError, "expectation evidence"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_expectation_rejects_wrong_event_type(self):
+        record = self._record("expected:place-kitchen")
+        forged = replace(record, expectation_event_id="current-episode-kitchen")
+        with self.assertRaisesRegex(ValueError, "not a temporal expectation"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_expectation_rejects_content_value_mismatch(self):
+        record = self._record("expected:place-kitchen")
+        forged = replace(record, content="detail:red")
+        with self.assertRaisesRegex(ValueError, "does not match expectation"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+
+if __name__ == "__main__":
+    unittest.main()
