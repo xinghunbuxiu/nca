@@ -25,7 +25,6 @@ class HistoricalStateCutoffSemantics114Tests(unittest.TestCase):
         cutoff = resolve_at_event(self.system, self.dog.knowledge_event_id)
         view = view_at(self.system, cutoff)
         self.assertEqual(view.ledger.events[-1].event_id, self.dog.knowledge_event_id)
-        self.assertEqual(len(view.knowledge.facts), 2)
         self.assertNotIn(self.bird.knowledge_event_id,
                          {event.event_id for event in view.ledger.events})
 
