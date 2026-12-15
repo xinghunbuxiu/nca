@@ -149,6 +149,15 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             revision_two.payload["previous_revision_event_id"],
             first.knowledge_revision_event_id,
         )
+        self.assertIn(second.evidence_assessment_event_id, revision_two.parent_event_ids)
+        expected_origins = tuple(sorted({
+            system.ledger.origin_namespace + ":" +
+            system.ledger.get(
+                system.ledger.get(candidate_id).payload["origin_input_event_id"]
+            ).payload["source_origin_event_id"]
+            for candidate_id in revision_two.payload["candidate_event_ids"]
+        }))
+        self.assertEqual(system.ledger.evidence_origin_ids(revision_two.event_id), expected_origins)
         self.assertIn(first.knowledge_event_id, revision_two.payload["candidate_event_ids"])
         self.assertIn(second.knowledge_event_id, revision_two.payload["candidate_event_ids"])
 
