@@ -964,10 +964,12 @@ class LearningUnderstandingSystem:
 
             elif event.event_type is EpisodeEventType.REASSESSMENT:
                 inference_id = payload.get("inference_event_id")
-                inference = require(
-                    inference_id, EpisodeEventType.INFERENCE, event.event_id
-                )
-                if (inference.payload.get("result_status") != "DERIVED"
+                if not isinstance(inference_id, str) or inference_id not in by_id:
+                    raise ValueError(f"{event.event_id}: missing reassessed inference")
+                inference = by_id[inference_id]
+                if (inference.event_type not in (
+                        EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+                    ) or inference.payload.get("result_status") != "DERIVED"
                         or inference_id not in event.parent_event_ids):
                     raise ValueError(f"{event.event_id}: invalid reassessed inference")
                 premise_ids = payload.get("premise_candidate_event_ids")
@@ -984,6 +986,28 @@ class LearningUnderstandingSystem:
                     require(assessment_id, EpisodeEventType.EVIDENCE_ASSESSMENT, event.event_id)
                     if assessment_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing premise assessment parent")
+                dependency_ids = payload.get("dependency_inference_event_ids", [])
+                dependency_reassessment_ids = payload.get("dependency_reassessment_event_ids", [])
+                if not isinstance(dependency_ids, list) or not isinstance(dependency_reassessment_ids, list):
+                    raise ValueError(f"{event.event_id}: invalid dependency references")
+                for dependency_id in dependency_ids:
+                    if dependency_id not in by_id:
+                        raise ValueError(f"{event.event_id}: missing dependency inference")
+                    dependency = by_id[dependency_id]
+                    if (dependency.event_type not in (
+                            EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+                        ) or dependency.sequence >= event.sequence
+                            or dependency_id not in event.parent_event_ids):
+                        raise ValueError(f"{event.event_id}: invalid dependency inference parent")
+                for dependency_reassessment_id in dependency_reassessment_ids:
+                    dependency_reassessment = require(
+                        dependency_reassessment_id, EpisodeEventType.REASSESSMENT, event.event_id
+                    )
+                    if (dependency_reassessment.sequence >= event.sequence
+                            or dependency_reassessment_id not in event.parent_event_ids
+                            or dependency_reassessment.payload.get("inference_event_id")
+                                not in dependency_ids):
+                        raise ValueError(f"{event.event_id}: invalid dependency reassessment parent")
                 premise_assessments = payload.get("premise_assessments")
                 if not isinstance(premise_assessments, list) or not premise_assessments:
                     raise ValueError(f"{event.event_id}: missing premise assessments")
