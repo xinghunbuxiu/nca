@@ -834,6 +834,93 @@ class LearningModel:
             "changed_claims": changed_claims,
         }
 
+    def restore_source(
+        self,
+        source_id: str,
+        *,
+        source: EvidenceSource = EvidenceSource.EXTERNAL_MATERIAL,
+        reason: str = "",
+    ) -> dict:
+        """Restore a previously withdrawn source as a new append-only status event."""
+        if source not in (EvidenceSource.USER_INPUT, EvidenceSource.EXTERNAL_MATERIAL):
+            raise ValueError("only externally supplied sources can be restored")
+        if not isinstance(source_id, str) or not source_id.strip():
+            raise ValueError("source_id must be non-empty")
+        if not isinstance(reason, str):
+            raise TypeError("reason must be text")
+        source_origin_id = self._source_origin_events.get((source.value, source_id))
+        if source_origin_id is None:
+            raise KeyError(f"unknown source: {source.value}:{source_id}")
+        current_status = self._source_status_by_origin.get(source_origin_id, "ACTIVE")
+        if current_status != "WITHDRAWN":
+            raise ValueError("only a withdrawn source can be restored")
+
+        affected: dict[str, Fact] = {}
+        previous_statuses: dict[str, str] = {}
+        for claim_id, candidate_ids in self._candidate_events_by_claim.items():
+            for candidate_id in candidate_ids:
+                candidate = self.ledger.get(candidate_id)
+                origin_input_id = candidate.payload["origin_input_event_id"]
+                input_event = self.ledger.get(origin_input_id)
+                if input_event.payload.get("source_origin_event_id") == source_origin_id:
+                    fact = Fact(**candidate.payload["fact"])
+                    affected[claim_id] = fact
+                    previous_statuses.setdefault(
+                        claim_id, self.evidence_assessment_for(fact).status.value
+                    )
+        if not affected:
+            raise ValueError("source has no recorded knowledge candidates")
+
+        status_event = self.ledger.append(
+            event_id=f"source-status:{uuid4().hex}",
+            event_type=EpisodeEventType.SOURCE_STATUS_CHANGE,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "source_origin_event_id": source_origin_id,
+                "source_id": source_id,
+                "source_kind": source.value,
+                "previous_status": "WITHDRAWN",
+                "status": "ACTIVE",
+                "reason": reason.strip(),
+            },
+            parent_event_ids=(source_origin_id,),
+        )
+        self._source_status_by_origin[source_origin_id] = "ACTIVE"
+        self._rebuild_evidence_aggregator()
+
+        changed_claims = []
+        for claim_id, fact in affected.items():
+            assessment = self.evidence_assessment_for(fact)
+            if assessment.status.value == previous_statuses[claim_id]:
+                continue
+            candidate_ids = tuple(self._candidate_events_by_claim[claim_id])
+            assessment_event = self.ledger.append(
+                event_id=f"assessment:{uuid4().hex}",
+                event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload={
+                    **self._assessment_payload(assessment),
+                    "assessed_candidate_event_ids": list(candidate_ids),
+                    "source_status_change_event_id": status_event.event_id,
+                },
+                parent_event_ids=tuple(sorted((*candidate_ids, status_event.event_id))),
+            )
+            self._assessment_event_ids[claim_id] = assessment_event.event_id
+            self._append_knowledge_revision(fact, assessment, assessment_event.event_id)
+            self._reassess_dependent_inferences(claim_id)
+            changed_claims.append({
+                "claim_id": claim_id,
+                "previous_status": previous_statuses[claim_id],
+                "current_status": assessment.status.value,
+            })
+
+        return {
+            "source_status_event_id": status_event.event_id,
+            "source_origin_event_id": source_origin_id,
+            "status": "ACTIVE",
+            "changed_claims": changed_claims,
+        }
+
     def correct_source(
         self,
         source_id: str,
