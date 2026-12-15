@@ -1,6 +1,6 @@
 import unittest
 
-from nca.episode_memory import EpisodeLedger
+from nca.episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
 from experiments.recall_rehearsal_effect_101 import run_experiment
 
 
@@ -30,14 +30,13 @@ class RecallRehearsalEffect101Tests(unittest.TestCase):
         self.assertEqual(result["independent_source_count"], 1)
 
     def test_json_restore_replays_retrieval_count_without_rewriting_episode(self):
-        from nca.episode_memory import EpisodeEventType
         from nca.memory_accessibility import MemoryAccessibility
 
         ledger = EpisodeLedger(origin_namespace="nca-prototype-101-restore")
         ledger.append(
             event_id="episode",
             event_type=EpisodeEventType.PERCEPTION,
-            source=__import__("nca.episode_memory", fromlist=["EvidenceSource"]).EvidenceSource.SELF_PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION,
             payload={"attended_signal_ids": ["object:cup"], "context_signal_ids": []},
         )
         memory = MemoryAccessibility(ledger, decay_rate=0.0)
