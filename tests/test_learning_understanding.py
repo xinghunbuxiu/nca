@@ -318,5 +318,71 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(event.source, EvidenceSource.EXTERNAL_MATERIAL)
 
 
+    def test_recall_changes_accessibility_without_changing_evidence_or_knowledge_revision(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        first = system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("猫属于动物。", source_id="book-B")
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(answer["status"], "DIRECT")
+
+        fact = system.knowledge.facts[0]
+        assessment_before = system.learning.evidence_assessment_for(fact)
+        revision_before = system.learning.revision_event_for(fact)
+        origins_before = system.ledger.evidence_origin_ids(first.knowledge_event_id)
+        trace_before = next(
+            item for item in system.learning.memory_accessibility.traces
+            if item.event_id == first.knowledge_event_id
+        )
+        self.assertEqual(assessment_before.supporting_groups, 2)
+        self.assertEqual(trace_before.retrieval_count, 1)
+
+        system.learning.memory_accessibility.recall(
+            first.knowledge_event_id,
+            tick=len(system.ledger.events),
+            cue_signature=("猫",),
+        )
+
+        trace_after = next(
+            item for item in system.learning.memory_accessibility.traces
+            if item.event_id == first.knowledge_event_id
+        )
+        self.assertEqual(trace_after.retrieval_count, 2)
+        self.assertGreater(
+            system.learning.memory_accessibility.accessibility(
+                first.knowledge_event_id, tick=len(system.ledger.events)
+            ),
+            system.learning.memory_accessibility.accessibility(
+                first.knowledge_event_id, tick=len(system.ledger.events)
+            ) - 0.000001,
+        )
+        self.assertEqual(system.learning.evidence_assessment_for(fact), assessment_before)
+        self.assertEqual(system.learning.revision_event_for(fact), revision_before)
+        self.assertEqual(
+            system.ledger.evidence_origin_ids(first.knowledge_event_id), origins_before
+        )
+        self.assertEqual(
+            len([
+                event for event in system.ledger.events
+                if event.event_type is EpisodeEventType.MEMORY_ENCODING
+            ]),
+            1,
+        )
+        self.assertTrue(system.validate_integrity()["valid"])
+
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        restored_trace = next(
+            item for item in restored.learning.memory_accessibility.traces
+            if item.event_id == first.knowledge_event_id
+        )
+        self.assertEqual(restored_trace.retrieval_count, 2)
+        self.assertEqual(
+            restored.learning.evidence_assessment_for(restored.knowledge.facts[0]),
+            assessment_before,
+        )
+        self.assertEqual(restored.learning.revision_event_for(restored.knowledge.facts[0]), revision_before)
+
+
 if __name__ == "__main__":
     unittest.main()
