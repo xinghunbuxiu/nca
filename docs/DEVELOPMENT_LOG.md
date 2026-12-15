@@ -424,3 +424,14 @@
 - **验证：** CI #2501（Run `49486989566`）completed/success，93/93 步骤成功；标准库测试通过（867 项）。
 - **剩余审计：** 来源组局部撤回、事务性多命题更正、事件依赖 DAG/循环检测，以及不同极性派生候选的闭包边界。
 - **代码提交：** `7f60853842985bc410a99adac472d62706d154f8`。
+
+
+## 2026-12-15 — 持久化与历史重放复用审计
+
+- **历史查证：** 检查当前可访问分支和文件提交历史，没有找到 `nca/learning_persistence.py`、`tests/test_learning_persistence.py`、`NCA_LEARNING_PERSISTENCE_V0_1.md` 的可核实仓库版本；不据此否认其他工作区曾有该实现。
+- **确认的旧实现：** 早期 `research/nca-1-5k-persistent-ledger` 分支包含 `nca/ledger.py`、`tests/test_ledger.py` 与文档。它实现 JSONL/fsync、Ed25519 签名链、独立外部 checkpoint 和截断/改写检测；目标是证据账本的抗篡改，不是 LearningModel 的知识/推理重放，且没有接入当前 EpisodeLedger。
+- **当前覆盖：** `_restore_indexes()` 重建来源、输入、候选、修订和评估索引；`_rebuild_evidence_aggregator()` 重建当前活动证据投影；记忆编码/检索按事件恢复；`from_json()` 调用 `validate_integrity()`。
+- **确认缺口：** 当前完整性审计检查 proof path 的结构、引用、状态枚举、极性和聚合一致性，但不在每个历史事件时间点重新计算每条路径。单条替代路径状态被篡改时，若另一条同极性路径保持聚合结果不变，当前聚合校验可能无法发现。
+- **重要区分：** 当前恢复是当前态投影重建，不是完整的逐事件语义重放；revision / reassessment 的历史快照校验也不等于从当时事件前缀独立重算。
+- **设计决策：** 不新增第二套 Persistence 或 Replay Engine。下一步在现有 `validate_integrity()` 上设计只读历史前缀验证，并先添加替代路径局部状态篡改回归。此项尚未实现，不能报告为已修复。
+- **限制：** 旧版签名账本可作为未来独立持久化安全层的参考，但不得宣称其已经保护当前 EpisodeLedger；结构校验也不等于密码学防篡改。
