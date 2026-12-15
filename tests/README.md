@@ -191,3 +191,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 ```
 
 本索引是按现有测试文件和研究主题建立的导航，不替代具体断言。若文件内部测试范围发生变化，应同步更新本页。历史实验的通过只表示对应模拟/数值模型通过其测试，不代表真实生物机制或通用认知能力已被验证。
+
+
+## 当前研究审计文档
+
+| 文档 | 内容 |
+|---|---|
+| `docs/INFERENCE_DEPENDENCY_PROPAGATION_AUDIT.zh-CN.md` | 多层推理依赖传播的现状审计、语义约束、实施顺序与验收场景；明确区分已实现的单层重新评估和未实现的级联传播 |
