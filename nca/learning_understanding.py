@@ -1275,12 +1275,12 @@ class LearningUnderstandingSystem:
 
             elif event.event_type is EpisodeEventType.EVIDENCE_ASSESSMENT:
                 candidate_id = payload.get("assessed_candidate_event_id")
-                candidate_ids = payload.get("assessed_candidate_event_ids", [])
+                assessed_candidate_ids = payload.get("assessed_candidate_event_ids", [])
                 if candidate_id is not None:
-                    candidate_ids = [candidate_id]
-                if not isinstance(candidate_ids, list):
+                    assessed_candidate_ids = [candidate_id]
+                if not isinstance(assessed_candidate_ids, list):
                     raise ValueError(f"{event.event_id}: invalid assessed candidate list")
-                for assessed_id in candidate_ids:
+                for assessed_id in assessed_candidate_ids:
                     require(assessed_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
                     if assessed_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing assessed candidate parent")
