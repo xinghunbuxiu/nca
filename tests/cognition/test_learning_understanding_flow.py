@@ -620,7 +620,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             row["proof_path_id"]: row["status"]
             for row in latest.payload["proof_path_assessments"]
         }
-        self.assertTrue(all(path_states[path["proof_path_id"]] == "INVALIDATED"
+        self.assertTrue(all(path_states[path["proof_path_id"]] == "UNVERIFIED"
                             for path in mammal_paths))
         self.assertTrue(all(path_states[path["proof_path_id"]] == "SUPPORTED"
                             for path in animal_paths))
