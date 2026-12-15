@@ -54,6 +54,8 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         system.learning.learn("猫属于动物。", source_id="source-A")
         system.learning.learn("猫属于动物。", source_id="source-B")
         self.assertEqual(len(system.knowledge.facts), 2)
+        assessment = system.learning.evidence_assessment_for(system.knowledge.facts[0])
+        self.assertEqual(assessment.supporting_groups, 2)
         origins = {
             fact.source for fact in system.knowledge.facts
         }
@@ -86,6 +88,8 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         )
         self.assertEqual(assessment.supporting_groups, 0)
         self.assertEqual(assessment.conflicting_groups, 1)
+        self.assertEqual(len(assessment.groups), 1)
+        self.assertEqual(len(assessment.groups[0].origin_event_ids), 1)
         answer = system.understanding.answer_question("猫是什么？")
         self.assertEqual(answer["status"], "CONFLICT")
         self.assertEqual(answer["epistemic_status"], "CONFLICTED")
