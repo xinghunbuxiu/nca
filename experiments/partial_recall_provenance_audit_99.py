@@ -95,8 +95,12 @@ def validate_record_lineage(
         raise ValueError("unsupported content origin kind")
 
     for event_id in record.source_event_ids:
+        # Evidence-origin IDs are namespace-qualified; RecallReport source IDs
+        # are ledger-local. Resolve both forms without conflating their domains.
+        prefix = f"{ledger.origin_namespace}:"
+        local_event_id = event_id[len(prefix):] if event_id.startswith(prefix) else event_id
         try:
-            ledger.get(event_id)
+            ledger.get(local_event_id)
         except KeyError as exc:
             raise ValueError(f"source event does not exist: {event_id}") from exc
 
