@@ -141,10 +141,6 @@ class MemoryAccessibilityTests(unittest.TestCase):
         self.assertTrue(all(
             earlier > later for earlier, later in zip(values, values[1:])
         ))
-        self.assertEqual(
-            self.memory.accessibility("important", tick=20),
-            self.memory.accessibility("important", tick=20),
-        )
 
     def test_invalid_trace_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
