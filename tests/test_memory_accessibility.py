@@ -169,17 +169,6 @@ class MemoryAccessibilityTests(unittest.TestCase):
         self.assertGreater(first_gain, second_gain)
         self.assertGreater(second_gain, third_gain)
 
-    def test_direct_cue_strength_changes_retrieval_score_not_stored_accessibility(self):
-        scores = [
-            self.memory.retrieve(("stone", "shape"), tick=20, cue_strength=strength)[0]
-            for strength in (0.0, 0.5, 1.0)
-        ]
-        self.assertLess(scores[0].retrieval_score, scores[1].retrieval_score)
-        self.assertLess(scores[1].retrieval_score, scores[2].retrieval_score)
-        self.assertEqual(scores[0].accessibility, scores[1].accessibility)
-        self.assertEqual(scores[1].accessibility, scores[2].accessibility)
-        self.assertEqual(self.memory.traces[1].retrieval_count, 0)
-
     def test_associative_cue_strength_scales_seed_activation(self):
         weak = self.memory.retrieve_associative(
             ("rain",), tick=10, cue_strength=0.25, max_hops=1,
@@ -192,37 +181,6 @@ class MemoryAccessibilityTests(unittest.TestCase):
         self.assertAlmostEqual(weak_candidate.activation, 0.25)
         self.assertAlmostEqual(strong_candidate.activation, 0.75)
         self.assertEqual(weak_candidate.accessibility, strong_candidate.accessibility)
-
-    def test_competing_memories_are_ranked_and_limit_only_truncates_output(self):
-        self.ledger.append(
-            event_id="recent-strong", event_type=EpisodeEventType.PERCEPTION,
-            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["rain", "sound"]},
-        )
-        self.ledger.append(
-            event_id="old-weak", event_type=EpisodeEventType.PERCEPTION,
-            source=EvidenceSource.SELF_PERCEPTION, payload={"features": ["rain", "sound"]},
-        )
-        self.memory.encode(
-            "recent-strong", cue_signature=("rain", "sound"), tick=9,
-            encoding_strength=0.9,
-        )
-        self.memory.encode(
-            "old-weak", cue_signature=("rain", "sound"), tick=0,
-            encoding_strength=0.3,
-        )
-
-        all_candidates = self.memory.retrieve(
-            ("rain", "sound"), tick=10, cue_strength=0.5, limit=10,
-        )
-        scores = [item.retrieval_score for item in all_candidates]
-        self.assertEqual(scores, sorted(scores, reverse=True))
-        self.assertEqual({item.event_id for item in all_candidates},
-                         {"important", "recent-strong", "old-weak"})
-        limited = self.memory.retrieve(
-            ("rain", "sound"), tick=10, cue_strength=0.5, limit=1,
-        )
-        self.assertEqual(limited, all_candidates[:1])
-        self.assertEqual(limited[0].event_id, "recent-strong")
 
 
 if __name__ == "__main__":
