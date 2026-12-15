@@ -15,7 +15,7 @@
 |---|---|
 | `cognition/test_learning_understanding_flow.py` | 端到端：共享记忆、线索召回、多跳推导、来源撤回/恢复/更正、依赖推理重评估、替代证明路径、历史不可变及序列化恢复 |
 | `test_learning_understanding.py` | 学习/理解系统：输入保留、解析、来源独立性、重复输入、证据冲突、直接/推导/未知回答、个体隔离、知识修订、事件链完整性 |
-| `test_memory_accessibility.py` | 记忆编码与可访问性：cue 关联、召回、激活变化、检索强化、恢复和非法状态 |
+| `test_memory_accessibility.py` | 记忆编码与可访问性：cue 关联、召回、激活变化、恢复与非法状态；新增重复成功回忆的边际强化递减控制测试。多候选排序、容量截断、近因性与 cue-match 权衡已由 prototype 92–95 覆盖，不在此重复实现 |
 | `test_episode_memory.py` | EpisodeLedger：事件追加、父事件引用、来源链、序列化、恢复及非法事件拒绝 |
 | `test_experience_memory.py` | 早期经历记忆模型：经历存储、关联与回忆行为 |
 | `test_learning.py` | 早期学习器：样本输入、学习更新和学习行为回归 |
