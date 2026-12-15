@@ -62,7 +62,7 @@
 | `test_temporal_signal_association.py` | 时间信号的关联处理 |
 
 
-| `test_recall_provenance_audit_99.py` | Prototype 99：将 Prototype 98 的直接回忆、推理和预期记录逐项绑定到 RecallReport 与 EpisodeLedger；拒绝伪造来源、错误交集/并集、错误预期事件类型及内容值错配 |
+| `test_recall_provenance_audit_99.py` | Prototype 99：将直接回忆、推理记录和预期内容绑定到 RecallReport / EpisodeLedger；拒绝伪造来源、错误交集/并集、内容错配、缺失推理事件及错误预期事件 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
