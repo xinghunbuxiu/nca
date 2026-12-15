@@ -211,3 +211,7 @@ jobs:
         run: python -m unittest tests.test_qp_coupled_row_scaling_117j
       - name: Run prototype 117-J coupled QP row-scaling experiment
         run: python -m experiments.qp_coupled_row_scaling_117j
+      - name: Run prototype 117-K normalized KKT audit tests
+        run: python -m unittest tests.test_qp_kkt_audit_117k
+      - name: Run prototype 117-K normalized KKT audit experiment
+        run: python -m experiments.qp_kkt_audit_117k
