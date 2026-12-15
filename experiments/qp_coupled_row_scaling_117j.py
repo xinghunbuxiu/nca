@@ -50,17 +50,14 @@ def _run(scales):
         "original_stationarity_inf": _inf(stationarity),
         "original_complementarity_inf": _inf(complementarity),
         "objective": objective,
-        "objective_error": abs(objective - 2.65),
-        "dual_gram_off_diagonal": sum(
-            A[0][k] * (1.0 if k == 0 else 0.0) for k in range(2)
-        ),
-    }
+        "objective_error": abs(objective - 2.55),
+            }
 
 
 def main():
     print("Coupled reference QP: min 0.5*x'Hx, A*x>=b.")
     print("H=[[2,.8],[.8,1.5]], A=[[1,0],[1,1]], b=[1,2].")
-    print("Analytic x*=(1,1), lambda_original=(0.5,2.3), objective=2.65.")
+    print("Analytic x*=(1,1), lambda_original=(0.5,2.3), objective=2.55.")
     print("Each positive scale multiplies one A row and its bound together.")
     scales_to_test = (
         (1.0, 1.0),
