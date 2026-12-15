@@ -679,3 +679,5 @@
 - 去重审计确认：CognitiveTime、来源撤回/恢复、账本前缀重放基础均已存在；`validate_integrity()` 也已有按事件前缀重建证明路径状态的内部实现。本原型不新增生产快照接口。
 - 新增回归场景：两个独立来源支持同一命题时为 SUPPORTED；撤回一个来源后为 INSUFFICIENT；恢复后回到 SUPPORTED。分别截取三个账本前缀，独立重建历史视图，并检查 CognitiveTime 与来源状态。
 - 目标是验证当前账本前缀是否足以重建过去的来源有效性，而非将当前状态写回旧事件。CI 结果待最终测试代码及索引提交后核实。
+
+- Prototype 109 首轮 CI #2613（run `49585808460`，SHA `cecad803daf6ee6c469f2a7b3412356c8c58947a`）失败：测试与实验使用 `learn()` 默认来源 USER_INPUT，却调用撤回/恢复 API 的默认 EXTERNAL_MATERIAL，导致找不到来源。此处是调用参数不一致，不是历史重放缺陷；已明确传入 `EvidenceSource.USER_INPUT`，保留失败记录并等待修正后 CI。
