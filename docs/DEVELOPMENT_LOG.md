@@ -486,3 +486,14 @@
 - **文件：** `experiments/partial_cue_reinstatement_97.py`、`tests/test_partial_cue_reinstatement_97.py`、`docs/PARTIAL_CUE_REINSTATEMENT_97.zh-CN.md`，测试索引同步。
 - **生产代码：** 未修改。该原型只使用人工 cue 集合，不是自然语言内容重建，也不代表真实神经或意识机制。
 - **验证结果：** Prototype 97 代码提交 `d7e999a72f80a15d452163783893c4b9cf25d780` 对应 CI #2547（Run `49537621133`）全量 893 项标准库测试通过，全部 93 个 CI 步骤成功。随后包含本记录的文档提交 `e2b51acffcc685d208c6704be0a450e6bb81f426` 对应 CI #2548（Run `49537656025`）也全部成功。PR #43 仍保持 Draft。
+
+
+## 2026-12-15 — Prototype 98：直接回忆、推理补充与预期内容分离
+
+- **先行审计：** Prototype 86 已覆盖实际来源绑定和多来源歧义；Prototype 87 已覆盖上下文归属推断、误导上下文导致的来源错配。Prototype 98 复用这两层，不重复实现来源识别。
+- **研究问题：** 回忆内容、基于回忆的推理结论、既有经验形成的预期，可能出现相同内容值，但它们的认识来源不同，不能混成同一种“回忆”。
+- **实验设计：** 两段当前经历（厨房蓝杯、办公室红杯），历史两次厨房相关经历形成一个预期。当前查询同时召回两段经历；人为提供误导性上下文，将红色细节错误归到厨房经历；再用同一经历内的三个已召回前提形成显式推理结论。
+- **关键区分：** 内容类型（RECOLLECTED / INFERRED / EXPECTED）与来源归属状态（MATCHED / MISATTRIBUTED / AMBIGUOUS / UNRESOLVED）正交。实际来源不能被推断归属覆盖；推理只继承前提来源交集；预期只继承历史依据。
+- **文件：** `experiments/recall_content_origin_98.py`、`tests/test_recall_content_origin_98.py`、`docs/RECALL_CONTENT_ORIGIN_98.zh-CN.md`，测试索引已更新。
+- **生产代码：** 未修改。复用现有 RecallReport、source attribution、EpisodeLedger provenance API。
+- **验证状态：** 等待 GitHub Actions。
