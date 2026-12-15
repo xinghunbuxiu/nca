@@ -61,6 +61,19 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             fact.source for fact in system.knowledge.facts
         }
         self.assertEqual(len(origins), 2)
+        input_events = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.INPUT
+        ]
+        source_origin_ids = {
+            event.payload["source_origin_event_id"] for event in input_events
+        }
+        self.assertEqual(len(source_origin_ids), 2)
+        for source_origin_id in source_origin_ids:
+            self.assertEqual(
+                system.ledger.get(source_origin_id).event_type,
+                EpisodeEventType.SOURCE_ORIGIN,
+            )
 
     def test_single_source_is_recorded_but_not_treated_as_independent_confirmation(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
@@ -91,8 +104,18 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         evidence_rows = system.learning._evidence_aggregator.evidence
         self.assertEqual(len(evidence_rows), 2)
         self.assertEqual(evidence_rows[0].claim_id, evidence_rows[1].claim_id)
-        self.assertTrue(set(evidence_rows[0].origin_event_ids) & set(evidence_rows[1].origin_event_ids))
+        self.assertEqual(evidence_rows[0].origin_event_ids, evidence_rows[1].origin_event_ids)
         self.assertEqual(receipt.evidence_assessment_status, "CONFLICTED")
+        first_input = next(
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.INPUT
+            and event.payload["raw_content"] == "猫属于动物。"
+        )
+        second_input = system.ledger.get(receipt.input_event_id)
+        self.assertEqual(
+            first_input.payload["source_origin_event_id"],
+            second_input.payload["source_origin_event_id"],
+        )
         assessment = system.learning.evidence_assessment_for(
             system.knowledge.facts[0]
         )
@@ -130,6 +153,10 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         repeated = restored.learning.learn("猫属于动物。", source_id="lesson-1")
         self.assertEqual(repeated.origin_input_event_id, receipt.origin_input_event_id)
         self.assertFalse(repeated.added_to_knowledge)
+        self.assertEqual(
+            system.ledger.get(first.input_event_id).payload["source_origin_event_id"],
+            system.ledger.get(repeated.input_event_id).payload["source_origin_event_id"],
+        )
 
     def test_individual_memory_rejects_cross_individual_access(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
