@@ -747,3 +747,15 @@
 - 在 CI 执行前，审查发现实验读取了错误的 CognitiveTime payload 键 `current_tick`；已按账本实际字段 `tick` 修正。该问题只在实验输出读取层，不涉及生产代码。修正后 CI #2629 成功。
 - Prototype 112 当前未发现规范 JSON 前缀重放的事件字段或来源闭包丢失；这一结论限定于当前 schema 与本实验覆盖场景。
 - PR #43 仍 Open / Draft / merged=false；不合并 main。
+
+
+## Prototype 113：认知时间与账本前缀映射审计
+
+- **CI 基线：** Prototype 112 最终研发日志 HEAD `255cde3abb0bab00b2d810a31bd9f9ea621faf50` 对应 CI #2630（run `49591430992`）completed/success；PR #43 仍 Open / Draft / merged=false。
+- **去重审计：** Prototype 108 已区分事件序号与认知时间；Prototype 109–112 已覆盖历史前缀重放和规范 JSON 保真度。当前 `CognitiveTime.current_tick` 通过扫描 `COGNITIVE_TIME_ADVANCED` 事件计算，普通学习事件不会自动推进时间，也没有统一写入事件级 `cognitive_tick` 元数据。
+- **研究问题：** 同一个 cognitive tick 是否唯一对应一个账本前缀？如果同一 tick 内继续发生学习，是否能出现知识状态不同、时间坐标相同的多个历史前缀？
+- **新增文件：** `experiments/cognitive_tick_prefix_mapping_113.py`、`tests/test_cognitive_tick_prefix_mapping_113.py`、`docs/COGNITIVE_TICK_PREFIX_MAPPING_113.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **实验设计：** 在 tick 0 内连续学习两个命题并分别截取前缀；显式推进到 tick 2 后，在同一 tick 内再学习一个命题；比较各前缀的 CognitiveTime 与知识内容，并从事件顺序派生分段 tick。
+- **预期解释：** tick 是抽象时间坐标，不是唯一状态快照 ID。同一 tick 可包含多个不同知识状态；事件顺序可派生分段 tick，但该值并非普通事件 payload 中显式存储的认知时间字段。某 tick 对应的唯一历史状态必须另行定义截止规则，不能默认存在。
+- **生产代码：** 未修改。不增加事件时间字段、不新增快照 API、不把事件 sequence 解释为 CognitiveTime。
+- **验证状态：** 等待本原型代码、测试、索引与日志的最终 CI。失败记录按实际结果追加，不覆盖。
