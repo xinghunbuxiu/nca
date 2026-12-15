@@ -199,5 +199,45 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), integrity)
 
 
+    def test_independent_support_can_upgrade_prior_inference_assessment(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("动物需要水。", source_id="book-B")
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        inference_id = answer["result_event_id"]
+        self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
+
+        first_support = system.learning.learn(
+            "猫属于动物。", source_id="book-C"
+        )
+        self.assertEqual(first_support.evidence_assessment_status, "SUPPORTED")
+        self.assertFalse(any(
+            event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == inference_id
+            for event in system.ledger.events
+        ))
+
+        second_support = system.learning.learn(
+            "动物需要水。", source_id="book-D"
+        )
+        self.assertEqual(second_support.evidence_assessment_status, "SUPPORTED")
+        reassessments = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == inference_id
+        ]
+        self.assertEqual(len(reassessments), 1)
+        self.assertEqual(reassessments[0].payload["previous_status"], "UNVERIFIED")
+        self.assertEqual(reassessments[0].payload["current_status"], "SUPPORTED")
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
+
 if __name__ == "__main__":
     unittest.main()
