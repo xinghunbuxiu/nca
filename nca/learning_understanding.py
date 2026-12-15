@@ -808,8 +808,7 @@ class LearningModel:
         changed_claims = []
         for claim_id, fact in affected.items():
             assessment = self.evidence_assessment_for(fact)
-            if assessment.status.value == previous_statuses[claim_id]:
-                continue
+            status_changed = assessment.status.value != previous_statuses[claim_id]
             candidate_ids = tuple(self._candidate_events_by_claim[claim_id])
             assessment_event = self.ledger.append(
                 event_id=f"assessment:{uuid4().hex}",
@@ -824,11 +823,13 @@ class LearningModel:
             )
             self._assessment_event_ids[claim_id] = assessment_event.event_id
             self._append_knowledge_revision(fact, assessment, assessment_event.event_id)
-            self._reassess_dependent_inferences(claim_id)
+            if status_changed:
+                self._reassess_dependent_inferences(claim_id)
             changed_claims.append({
                 "claim_id": claim_id,
                 "previous_status": previous_statuses[claim_id],
                 "current_status": assessment.status.value,
+                "status_changed": status_changed,
             })
 
         return {
@@ -895,8 +896,7 @@ class LearningModel:
         changed_claims = []
         for claim_id, fact in affected.items():
             assessment = self.evidence_assessment_for(fact)
-            if assessment.status.value == previous_statuses[claim_id]:
-                continue
+            status_changed = assessment.status.value != previous_statuses[claim_id]
             candidate_ids = tuple(self._candidate_events_by_claim[claim_id])
             assessment_event = self.ledger.append(
                 event_id=f"assessment:{uuid4().hex}",
@@ -911,11 +911,13 @@ class LearningModel:
             )
             self._assessment_event_ids[claim_id] = assessment_event.event_id
             self._append_knowledge_revision(fact, assessment, assessment_event.event_id)
-            self._reassess_dependent_inferences(claim_id)
+            if status_changed:
+                self._reassess_dependent_inferences(claim_id)
             changed_claims.append({
                 "claim_id": claim_id,
                 "previous_status": previous_statuses[claim_id],
                 "current_status": assessment.status.value,
+                "status_changed": status_changed,
             })
 
         return {
