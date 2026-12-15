@@ -578,6 +578,47 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(recovered_inference.payload["current_status"], "SUPPORTED")
         self.assertTrue(restored.validate_integrity()["valid"])
 
+    def test_withdrawn_premise_origins_cannot_be_reintroduced_by_inference(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("animal-A", "猫属于动物。"),
+            ("animal-B", "猫属于动物。"),
+            ("water-A", "动物需要水。"),
+            ("water-B", "动物需要水。"),
+        ):
+            system.learning.learn(
+                sentence, source=EvidenceSource.EXTERNAL_MATERIAL, source_id=source_id
+            )
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+        system.learning.learn_from_inference(
+            answer["result_event_id"], "猫需要水。"
+        )
+
+        for source_id in ("animal-A", "animal-B", "water-A", "water-B"):
+            system.learning.withdraw_source(
+                source_id, source=EvidenceSource.EXTERNAL_MATERIAL,
+                reason="upstream evidence withdrawn",
+            )
+
+        external = system.learning.learn(
+            "猫需要水。",
+            source=EvidenceSource.EXTERNAL_MATERIAL,
+            source_id="conclusion-only",
+        )
+        self.assertEqual(external.evidence_assessment_status, "INSUFFICIENT")
+        conclusion_fact = next(
+            fact for fact in system.learning._knowledge_facts.values()
+            if fact.subject == "猫" and fact.relation == "REQUIRES"
+            and fact.object == "水" and fact.source != "query"
+        )
+        self.assertEqual(
+            system.learning.evidence_assessment_for(conclusion_fact).status.value,
+            "INSUFFICIENT",
+        )
+        self.assertTrue(system.validate_integrity()["valid"])
+
     def test_source_correction_keeps_old_history_and_adds_new_provenance(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         system.learning.learn(
