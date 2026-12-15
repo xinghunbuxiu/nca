@@ -83,11 +83,17 @@ class LearningModel:
 
     def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
         source_id, source = self._input_metadata[origin_id]
+        source_origin_id = "source-origin:" + hashlib.sha256(
+            f"{source.value}\\0{source_id}".encode("utf-8")
+        ).hexdigest()
+        origin_ids = tuple(sorted(
+            set(self.ledger.evidence_origin_ids(origin_id)) | {source_origin_id}
+        ))
         evidence = ClaimEvidence(
             evidence_id=event_id,
             claim_id=self.claim_id_for(fact),
             source_id=source_id,
-            origin_event_ids=self.ledger.evidence_origin_ids(origin_id),
+            origin_event_ids=origin_ids,
             kind=self._evidence_kind(source),
             polarity=EvidencePolarity.SUPPORTS if fact.polarity else EvidencePolarity.REFUTES,
         )
