@@ -2,6 +2,7 @@ import unittest
 
 from nca.episode_memory import EpisodeEventType, EvidenceSource
 from nca.learning_understanding import LearningUnderstandingSystem
+from nca.facts import parse_sentence
 
 
 class LearningUnderstandingRegressionTests(unittest.TestCase):
@@ -80,6 +81,11 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
 
     def test_different_statements_from_same_source_remain_dependent_and_conflicted(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
+        positive = parse_sentence("猫是动物。")
+        negative = parse_sentence("猫不是动物。")
+        self.assertEqual(positive.status, "PARSED", positive.reason)
+        self.assertEqual(negative.status, "PARSED", negative.reason)
+        self.assertEqual(positive.fact.relation, negative.fact.relation)
         system.learning.learn("猫是动物。", source_id="same-book")
         receipt = system.learning.learn("猫不是动物。", source_id="same-book")
         evidence_rows = system.learning._evidence_aggregator.evidence
