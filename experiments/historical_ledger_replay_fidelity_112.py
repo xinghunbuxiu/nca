@@ -62,7 +62,7 @@ def run_experiment() -> dict:
             "cognitive_tick": replayed.get(
                 next(event.event_id for event in reversed(replayed.events)
                      if event.event_type.value == "COGNITIVE_TIME_ADVANCED")
-            ).payload["current_tick"] if any(
+            ).payload["tick"] if any(
                 event.event_type.value == "COGNITIVE_TIME_ADVANCED"
                 for event in replayed.events
             ) else 0,
