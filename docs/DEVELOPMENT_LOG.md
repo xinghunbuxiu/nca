@@ -715,3 +715,8 @@
 - 不修改生产代码。该实验只验证事件前缀隔离，不宣称自然语言通用理解或现实真伪判断。
 - Prototype 110 修正后 CI #2621（run `49588103760`，SHA `a1c4cb821c5a20b8914add1745d85ca4ff4001e2`）completed/success；标准库测试 964 项全部通过。随后仅追加验证记录的日志提交 `bc5ae37bf5f19c52a4c6efe93483f77f55bfe654`，该文档提交没有观察到独立 CI 运行。
 - Prototype 111 完整 CI 待本轮测试代码、实验、索引与日志提交后确认。
+
+### Prototype 111 首轮 CI #2623 失败与断言修正
+
+- CI #2623（run `49588584425`，SHA `c8e68f7cf1a2abc33ee8037c41ea62926f92243d`）标准库测试 `Ran 967 tests`，仅 1 项失败：历史查询的实际结果状态为 `DIRECT`，测试错误期待 `ANSWER`。这是测试对 InferenceEngine 既有返回状态命名的假设错误，不是历史检索或快照污染。
+- 已将断言修正为 `DIRECT`，不修改 UnderstandingModel 或 InferenceEngine。保留首轮失败记录，等待修正后的完整 CI。
