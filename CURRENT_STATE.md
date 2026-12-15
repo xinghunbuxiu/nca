@@ -118,3 +118,7 @@
 **边界：** 结构有效不证明来源真实性、事实真伪或通用理解；受限中文句式、个体内存、确定性 cue 仍是当前原型边界。
 **文档：** 最小闭环01至05，详见 docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_05.zh-CN.md。
 **下一步：** 系统级验收与参数敏感性实验，之后交付用户验收；不启动群体模拟，直到单体链路稳定。
+
+
+**恢复安全补充：** LearningUnderstandingSystem.from_json() 现在自动运行 validate_integrity()；不完整的来源、检索、知识版本或理解结果引用会在恢复阶段失败，而不是带病进入运行态。
+**最新 CI：** #2444 success；856 项标准库测试通过。
