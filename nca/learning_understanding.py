@@ -147,6 +147,9 @@ class LearningModel:
         raw = content.strip()
         normalized = " ".join(raw.split())
         dedupe_key = (source.value, source_id, hashlib.sha256(normalized.encode("utf-8")).hexdigest())
+        source_origin_id = "source-origin:" + hashlib.sha256(
+            f"{source.value}\\0{source_id}".encode("utf-8")
+        ).hexdigest()
         origin_id = self._dedupe_origins.get(dedupe_key)
         input_id = f"input:{uuid4().hex}"
         input_payload = {
@@ -156,6 +159,7 @@ class LearningModel:
             "individual_id": individual_id,
             "dedupe_key": list(dedupe_key),
             "origin_input_event_id": origin_id or input_id,
+            "external_evidence_origin_event_ids": [source_origin_id],
         }
         if origin_id is not None:
             input_payload["evidence_origin_event_ids"] = [origin_id]
