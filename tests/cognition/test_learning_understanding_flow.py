@@ -4,6 +4,7 @@ This test verifies a constrained, deterministic Chinese proposition example.
 It does not claim general natural-language understanding.
 """
 
+import json
 import unittest
 
 from nca.episode_memory import EpisodeEventType, EvidenceSource
@@ -320,10 +321,18 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         answer = system.understanding.answer_question("猫属于动物吗？")
         inference = system.ledger.get(answer["result_event_id"])
 
-        assessment = inference.payload["proof_path_assessments"][0]
+        document = json.loads(system.to_json())
+        stored = next(row for row in document["events"] if row["event_id"] == inference.event_id)
+        payload = json.loads(stored["payload_json"])
+        assessment = payload["proof_path_assessments"][0]
         assessment["polarity"] = not assessment["polarity"]
+        stored["payload_json"] = json.dumps(
+            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
         with self.assertRaisesRegex(ValueError, "proof path assessment mismatch"):
-            system.validate_integrity()
+            LearningUnderstandingSystem.from_json(
+                json.dumps(document, ensure_ascii=False), individual_id="person-A"
+            )
 
 
     def test_alternative_proof_paths_are_assessed_independently(self):
