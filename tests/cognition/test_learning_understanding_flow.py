@@ -518,16 +518,25 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             system.to_json(), individual_id="person-A"
         )
         self.assertEqual(restored.validate_integrity(), system.validate_integrity())
+        animal_fact = next(
+            fact for fact in restored.learning._knowledge_facts.values()
+            if fact.subject == "猫" and fact.relation == "属于"
+            and fact.object == "动物"
+        )
         self.assertEqual(
-            restored.learning.evidence_assessment_for(
-                next(
-                    fact for fact in restored.learning._knowledge_facts.values()
-                    if fact.subject == "猫" and fact.relation == "属于"
-                    and fact.object == "动物"
-                )
-            ).status.value,
+            restored.learning.evidence_assessment_for(animal_fact).status.value,
             "INSUFFICIENT",
         )
+
+        recovery = restored.learning.restore_source(
+            "animal-A", source=EvidenceSource.EXTERNAL_MATERIAL,
+            reason="source was revalidated",
+        )
+        self.assertEqual(recovery["status"], "ACTIVE")
+        self.assertEqual(recovery["changed_claims"][0]["current_status"], "SUPPORTED")
+        recovered_inference = restored.learning._latest_reassessment(inference_id)
+        self.assertEqual(recovered_inference.payload["current_status"], "SUPPORTED")
+        self.assertTrue(restored.validate_integrity()["valid"])
 
     def test_source_correction_keeps_old_history_and_adds_new_provenance(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
