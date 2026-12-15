@@ -411,5 +411,62 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(inference.payload["premise_evidence_status"], "CONFLICTED")
         self.assertTrue(system.validate_integrity()["valid"])
 
+
+    def test_alternative_path_state_propagates_only_when_last_support_is_lost(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("mammal-a", "猫属于哺乳动物。"),
+            ("mammal-b", "猫属于哺乳动物。"),
+            ("mammal-parent-a", "哺乳动物属于动物。"),
+            ("mammal-parent-b", "哺乳动物属于动物。"),
+            ("pet-a", "猫属于宠物。"),
+            ("pet-b", "猫属于宠物。"),
+            ("pet-parent-a", "宠物属于动物。"),
+            ("pet-parent-b", "宠物属于动物。"),
+            ("water-a", "动物需要水。"),
+            ("water-b", "动物需要水。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        first = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(first["status"], "DERIVED")
+        first_id = first["result_event_id"]
+        first_paths = system.ledger.get(first_id).payload["proof_paths"]
+        self.assertGreaterEqual(len(first_paths), 2)
+        system.learning.learn_from_inference(first_id, "猫属于动物。")
+
+        second = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(second["status"], "DERIVED")
+        second_id = second["result_event_id"]
+
+        # Losing one route must not invalidate the derived premise used below.
+        system.learning.learn("猫不属于哺乳动物。", source_id="mammal-refutation")
+        first_latest = system.learning._latest_reassessment(first_id)
+        self.assertEqual(first_latest.payload["current_status"], "SUPPORTED")
+        self.assertFalse(any(
+            event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == second_id
+            for event in system.ledger.events
+        ))
+
+        # Once the remaining route is also conflicted, the dependent inference changes.
+        system.learning.learn("猫不属于宠物。", source_id="pet-refutation")
+        first_latest = system.learning._latest_reassessment(first_id)
+        second_latest = system.learning._latest_reassessment(second_id)
+        self.assertEqual(first_latest.payload["current_status"], "CONFLICTED")
+        self.assertIsNotNone(second_latest)
+        self.assertEqual(second_latest.payload["current_status"], "CONFLICTED")
+        self.assertIn(
+            first_latest.event_id,
+            second_latest.payload["dependency_reassessment_event_ids"],
+        )
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
 if __name__ == "__main__":
     unittest.main()
