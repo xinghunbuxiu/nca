@@ -89,3 +89,18 @@
 **限制：** 无同义改写检索、无一般文本自动学习、无知识修正/撤回/版本生命周期、无跨个体通信和群体知识视图。
 **文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_02.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_03.zh-CN.md`。
 **下一步：** 实现可追溯的知识修正与版本化，不删除原始经历，不把新判断覆盖成旧事实。
+
+
+# NCA 认知学习主线状态更新（2026-12-15，最小闭环04）
+
+**分支：** `research/nca-cognition-learning-regression`
+**PR：** #43 草稿，未合并 main。
+**最新已验证代码提交：** `8b2599dbe2b7e8f32d186bedbc175af1a6009c18`。
+**CI：** #2435 完整 success；853 项标准库测试通过，后续所有受控实验步骤通过。CI #2430–#2435 均 success。
+**核心模型：** LearningModel（输入/学习）与 UnderstandingModel（检索/推理/输出）；共享事件账本、知识视图和事件驱动的 MemoryAccessibility。
+**来源链：** SOURCE_ORIGIN → INPUT → PARSED_PROPOSITION → KNOWLEDGE_CANDIDATE → EVIDENCE_ASSESSMENT。
+**记忆链：** KNOWLEDGE_CANDIDATE → MEMORY_ENCODING；查询时 MEMORY_RETRIEVAL；理解结果引用检索事件。
+**知识版本：** KNOWLEDGE_REVISION 形成不可变状态快照，记录 previous revision、assessment、candidate events、状态和来源根。冲突保留为 UNRESOLVED_CONFLICT，不投票。
+**边界：** SUPPORTED/REFUTED 仅表示来源组门槛；source_id 由调用方提供；cue 为精确命题字段；tick 为 ledger 事件序号；无显式来源更正/撤回；无跨个体传播和群体知识视图。
+**文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md` 至 `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_04.zh-CN.md`。
+**下一步：** 做事件 schema、引用完整性、恢复一致性和端到端回归审计；通过后交付用户验收。
