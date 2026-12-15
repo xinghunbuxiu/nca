@@ -429,92 +429,209 @@ class LearningModel:
             knowledge_revision_status=revision_status,
         )
 
+    def _latest_reassessment(self, inference_event_id: str):
+        return next((
+            event for event in reversed(self.ledger.events)
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == inference_event_id
+        ), None)
+
+    def _candidate_dependency(self, candidate_event_id: str):
+        """Return the upstream inference when a candidate was learned internally."""
+        candidate = self.ledger.get(candidate_event_id)
+        origin_input_id = candidate.payload.get("origin_input_event_id")
+        if not isinstance(origin_input_id, str):
+            return None
+        input_event = self.ledger.get(origin_input_id)
+        source_origin_id = input_event.payload.get("source_origin_event_id")
+        if not isinstance(source_origin_id, str):
+            return None
+        source_origin = self.ledger.get(source_origin_id)
+        if source_origin.source is not EvidenceSource.INTERNAL_INFERENCE:
+            return None
+        parents = [
+            self.ledger.get(parent_id) for parent_id in source_origin.parent_event_ids
+        ]
+        if len(parents) != 1 or parents[0].event_type not in (
+            EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+        ):
+            raise ValueError("internal candidate has invalid inference dependency")
+        if parents[0].payload.get("result_status") != "DERIVED":
+            raise ValueError("internal candidate dependency is not a derived result")
+        return parents[0]
+
+    @staticmethod
+    def _dependency_status_to_evidence(status: str) -> EvidenceStatus:
+        mapping = {
+            "UNVERIFIED": EvidenceStatus.INSUFFICIENT,
+            "SUPPORTED": EvidenceStatus.SUPPORTED,
+            "CONFLICTED": EvidenceStatus.CONFLICTED,
+            "INVALIDATED": EvidenceStatus.REFUTED,
+        }
+        if status not in mapping:
+            raise ValueError(f"unsupported upstream inference status: {status}")
+        return mapping[status]
+
+    def _effective_premise_assessment(self, candidate_event_id: str):
+        candidate = self.ledger.get(candidate_event_id)
+        fact_data = candidate.payload.get("fact")
+        if not isinstance(fact_data, dict):
+            raise ValueError("premise candidate has no fact")
+        fact = Fact(**fact_data)
+        dependency = self._candidate_dependency(candidate_event_id)
+        if dependency is None:
+            return (
+                self.evidence_assessment_for(fact),
+                self.assessment_event_for(fact),
+                None,
+                None,
+            )
+
+        latest = self._latest_reassessment(dependency.event_id)
+        inherited_status = (
+            latest.payload["current_status"] if latest is not None
+            else dependency.payload.get("premise_evidence_status", "UNVERIFIED")
+        )
+        assessment = self.evidence_assessment_for(fact)
+        return (
+            assessment,
+            self.assessment_event_for(fact),
+            dependency.event_id,
+            (latest.event_id if latest is not None else None, inherited_status),
+        )
+
     def _reassess_dependent_inferences(self, changed_claim_id: str) -> None:
-        """Append a reassessment when a premise's evidence state changes."""
-        known_ids = {event.event_id for event in self.ledger.events}
-        for inference in self.ledger.events:
-            if (inference.event_type not in (
-                    EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
-                ) or inference.payload.get("result_status") != "DERIVED"):
-                continue
-            premise_ids = inference.payload.get("knowledge_event_ids", [])
-            premise_candidates = [
-                self.ledger.get(candidate_id) for candidate_id in premise_ids
-                if candidate_id in known_ids
-            ]
-            premise_facts = [
-                candidate.payload.get("fact") for candidate in premise_candidates
-            ]
-            if not any(
-                isinstance(data, dict)
-                and self.claim_id_for(Fact(**data)) == changed_claim_id
-                for data in premise_facts
-            ):
-                continue
+        """Reassess dependent inferences breadth-first and propagate changed states."""
+        pending_claims = [changed_claim_id]
+        processed_claims: set[str] = set()
+        processed_inferences: set[str] = set()
 
-            premise_assessments = []
-            assessment_event_ids = []
-            candidate_event_ids = []
-            statuses = []
-            for candidate, data in zip(premise_candidates, premise_facts):
-                if not isinstance(data, dict):
+        while pending_claims:
+            claim_id = pending_claims.pop(0)
+            if claim_id in processed_claims:
+                continue
+            processed_claims.add(claim_id)
+            claim_candidate_ids = set(self._candidate_events_by_claim.get(claim_id, ()))
+
+            for inference in self.ledger.events:
+                if (inference.event_type not in (
+                        EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+                    ) or inference.payload.get("result_status") != "DERIVED"
+                        or inference.event_id in processed_inferences):
                     continue
-                fact = Fact(**data)
-                assessment = self.evidence_assessment_for(fact)
-                statuses.append(assessment.status)
-                candidate_event_ids.append(candidate.event_id)
-                assessment_id = self.assessment_event_for(fact)
-                if assessment_id is not None:
-                    assessment_event_ids.append(assessment_id)
-                premise_assessments.append({
-                    "candidate_event_id": candidate.event_id,
-                    "claim_id": self.claim_id_for(fact),
-                    "status": assessment.status.value,
-                    "supporting_groups": assessment.supporting_groups,
-                    "refuting_groups": assessment.refuting_groups,
-                    "conflicting_groups": assessment.conflicting_groups,
-                })
+                premise_ids = inference.payload.get("knowledge_event_ids", [])
+                if not claim_candidate_ids.intersection(premise_ids):
+                    continue
+                processed_inferences.add(inference.event_id)
 
-            if any(status is EvidenceStatus.CONFLICTED for status in statuses):
-                current_status = "CONFLICTED"
-            elif any(status is EvidenceStatus.REFUTED for status in statuses):
-                current_status = "INVALIDATED"
-            elif statuses and all(status is EvidenceStatus.SUPPORTED for status in statuses):
-                current_status = "SUPPORTED"
-            else:
-                current_status = "UNVERIFIED"
+                premise_assessments = []
+                assessment_event_ids = []
+                candidate_event_ids = []
+                dependency_inference_ids = []
+                dependency_reassessment_ids = []
+                effective_statuses = []
 
-            latest = next((
-                event for event in reversed(self.ledger.events)
-                if event.event_type is EpisodeEventType.REASSESSMENT
-                and event.payload.get("inference_event_id") == inference.event_id
-            ), None)
-            previous_status = (
-                latest.payload.get("current_status") if latest is not None
-                else inference.payload.get("premise_evidence_status", "UNVERIFIED")
-            )
-            if current_status == previous_status:
-                continue
+                for candidate_id in premise_ids:
+                    candidate = self.ledger.get(candidate_id)
+                    fact_data = candidate.payload.get("fact")
+                    if not isinstance(fact_data, dict):
+                        continue
+                    fact = Fact(**fact_data)
+                    assessment, assessment_id, dependency_id, inherited = (
+                        self._effective_premise_assessment(candidate_id)
+                    )
+                    if assessment_id is not None:
+                        assessment_event_ids.append(assessment_id)
+                    candidate_event_ids.append(candidate_id)
 
-            parent_ids = tuple(sorted(set([
-                inference.event_id, *candidate_event_ids, *assessment_event_ids
-            ])))
-            self.ledger.append(
-                event_id=f"reassessment:{uuid4().hex}",
-                event_type=EpisodeEventType.REASSESSMENT,
-                source=EvidenceSource.INTERNAL_INFERENCE,
-                payload={
-                    "inference_event_id": inference.event_id,
-                    "previous_status": previous_status,
-                    "current_status": current_status,
-                    "trigger_claim_id": changed_claim_id,
-                    "premise_assessments": premise_assessments,
-                    "premise_candidate_event_ids": candidate_event_ids,
-                    "assessment_event_ids": assessment_event_ids,
-                    "reassessment_kind": "PREMISE_EVIDENCE_CHANGE",
-                },
-                parent_event_ids=parent_ids,
-            )
+                    if dependency_id is not None and inherited is not None:
+                        dependency_inference_ids.append(dependency_id)
+                        reassessment_id, inherited_status = inherited
+                        if reassessment_id is not None:
+                            dependency_reassessment_ids.append(reassessment_id)
+                        effective_status = self._dependency_status_to_evidence(
+                            inherited_status
+                        )
+                    else:
+                        effective_status = assessment.status
+
+                    effective_statuses.append(effective_status)
+                    premise_assessments.append({
+                        "candidate_event_id": candidate_id,
+                        "claim_id": self.claim_id_for(fact),
+                        "status": effective_status.value,
+                        "evidence_aggregator_status": assessment.status.value,
+                        "dependency_inference_event_id": dependency_id,
+                    })
+
+                if not effective_statuses:
+                    continue
+                if any(status is EvidenceStatus.CONFLICTED for status in effective_statuses):
+                    current_status = "CONFLICTED"
+                elif any(status is EvidenceStatus.REFUTED for status in effective_statuses):
+                    current_status = "INVALIDATED"
+                elif all(status is EvidenceStatus.SUPPORTED for status in effective_statuses):
+                    current_status = "SUPPORTED"
+                else:
+                    current_status = "UNVERIFIED"
+
+                latest = self._latest_reassessment(inference.event_id)
+                previous_status = (
+                    latest.payload.get("current_status") if latest is not None
+                    else inference.payload.get("premise_evidence_status", "UNVERIFIED")
+                )
+                if current_status == previous_status:
+                    continue
+
+                parent_ids = tuple(sorted(set([
+                    inference.event_id,
+                    *candidate_event_ids,
+                    *assessment_event_ids,
+                    *dependency_inference_ids,
+                    *dependency_reassessment_ids,
+                ])))
+                self.ledger.append(
+                    event_id=f"reassessment:{uuid4().hex}",
+                    event_type=EpisodeEventType.REASSESSMENT,
+                    source=EvidenceSource.INTERNAL_INFERENCE,
+                    payload={
+                        "inference_event_id": inference.event_id,
+                        "previous_status": previous_status,
+                        "current_status": current_status,
+                        "trigger_claim_id": claim_id,
+                        "premise_assessments": premise_assessments,
+                        "premise_candidate_event_ids": candidate_event_ids,
+                        "assessment_event_ids": assessment_event_ids,
+                        "dependency_inference_event_ids": sorted(set(dependency_inference_ids)),
+                        "dependency_reassessment_event_ids": sorted(set(dependency_reassessment_ids)),
+                        "reassessment_kind": "PREMISE_EVIDENCE_CHANGE",
+                    },
+                    parent_event_ids=parent_ids,
+                )
+
+                # A changed inference can itself be a premise of later inferences.
+                answer = inference.payload.get("answer", {})
+                if all(isinstance(answer.get(key), str) for key in (
+                    "subject", "relation", "object"
+                )):
+                    conclusion = Fact(
+                        answer["subject"], answer["relation"], answer["object"],
+                        bool(answer.get("polarity", True)), "inference", inference.event_id,
+                    )
+                    conclusion_claim_id = self.claim_id_for(conclusion)
+                    internally_derived_candidates = [
+                        candidate_id
+                        for candidate_id in self._candidate_events_by_claim.get(
+                            conclusion_claim_id, ()
+                        )
+                        if (
+                            (dependency := self._candidate_dependency(candidate_id))
+                            is not None
+                            and dependency.event_id == inference.event_id
+                        )
+                    ]
+                    if internally_derived_candidates:
+                        pending_claims.append(conclusion_claim_id)
 
     def learn_from_inference(self, inference_event_id: str, content: str) -> LearningReceipt:
         """Re-encode a derived conclusion without creating independent evidence."""
