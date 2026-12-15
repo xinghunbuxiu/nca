@@ -71,8 +71,38 @@ retrieval_tick = len(self.ledger.events)
 - **E5：证据隔离。** 重复检索同一条经历，不应改变 EvidenceAssessment、KnowledgeRevision、evidence origin 或独立来源组数。
 - **E6：竞争与线索恢复。** 引入相互竞争的候选和不同线索，检查低可及性旧记忆是否仍可被特定线索唤起，以及 top-k 是否造成检索遗漏。
 
-## 实施决策
+## 实施决策与 E1/E2 第一版结果
 
-暂不把 `len(ledger.events)` 解释为真实时间，也暂不加入系统时钟或未经校准的自然日衰减。下一阶段应先决定实验 tick 的单位与推进规则，再考虑让 Learning/Understanding 集成显式的认知时间输入。
+2026-12-15 已在研究分支实现第一版显式认知时间轴：
+
+- 新增 `EpisodeEventType.COGNITIVE_TIME_ADVANCED`，时间推进作为追加事件进入同一 EpisodeLedger。
+- 在 `nca/memory_accessibility.py` 新增 `CognitiveTime`，当前 tick 从时间推进事件重放得到；初始 tick 为 0。
+- 只有显式调用 `system.cognitive_time.advance(steps)` 才推进认知 tick。steps 必须为正整数。
+- 时间单位固定标记为 `MODEL_STEP`，是实验抽象步长，不代表秒、分钟、自然日或人类主观时间。
+- 普通输入、解析、知识编码、提问、检索和推理事件均不会自动推进认知时间。
+- LearningModel 编码时和 UnderstandingModel 检索时读取同一个 CognitiveTime。
+- 完整性校验逐事件重放时间推进，要求编码和检索事件记录的 tick 等于当时有效的认知 tick。
+- 持久化仍以 EpisodeLedger 为唯一来源；恢复时由时间推进事件重建当前 tick。
+
+接口示例：
+
+```python
+system = LearningUnderstandingSystem(individual_id="person-A")
+system.learning.learn("猫属于动物。", source_id="lesson-1")
+
+# 普通账本事件不推进时间；当前 tick 仍为 0。
+system.cognitive_time.advance(steps=10)
+
+# 后续检索读取 tick=10。
+answer = system.understanding.answer_question("猫属于动物吗？")
+restored = LearningUnderstandingSystem.from_json(
+    system.to_json(), individual_id="person-A"
+)
+assert restored.cognitive_time.current_tick == 10
+```
+
+新增回归覆盖普通事件不推进认知 tick、显式步长控制、JSON 恢复、非法步长拒绝，以及完整性校验对编码/检索 tick 的一致性检查。E1/E2 已从独立 MemoryAccessibility 单元测试扩展到 Learning/Understanding 集成层。
+
+**边界：** 这解决的是事件序号与实验认知步长混用的问题，不代表已获得真实心理时间模型。下一阶段仍需校准一个 model step 对应何种学习/经历间隔，并研究 cue_strength 与 rehearsal gain 的关系。当前没有使用系统时钟，也没有删除或重写经历历史。
 
 原始经历、来源链和历史知识版本始终保留；“遗忘”首先作为可及性/检索现象研究，不以删除历史记录实现。
