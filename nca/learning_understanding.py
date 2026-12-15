@@ -29,6 +29,9 @@ class LearningReceipt:
     origin_input_event_id: str
     evidence_assessment_event_id: str | None
     evidence_assessment_status: str | None
+    knowledge_revision_event_id: str | None
+    knowledge_revision_number: int | None
+    knowledge_revision_status: str | None
 
 
 class LearningModel:
@@ -364,11 +367,17 @@ class LearningModel:
         assessment_status = None
         assessment_event_id = None
         revision_event_id = None
+        revision_number = None
+        revision_status = None
         if parsed.fact is not None:
             assessment = self.evidence_assessment_for(fact)
             assessment_status = assessment.status.value
             assessment_event_id = self.assessment_event_for(fact)
             revision_event_id = self.revision_event_for(fact)
+            revision = self.revision_for(fact)
+            if revision is not None:
+                revision_number = revision["revision_number"]
+                revision_status = revision["state_status"]
 
         return LearningReceipt(
             input_event_id=input_event.event_id,
@@ -379,6 +388,9 @@ class LearningModel:
             origin_input_event_id=origin_id,
             evidence_assessment_event_id=assessment_event_id,
             evidence_assessment_status=assessment_status,
+            knowledge_revision_event_id=revision_event_id,
+            knowledge_revision_number=revision_number,
+            knowledge_revision_status=revision_status,
         )
 
     def knowledge_event_for_origin(self, origin_input_event_id: str) -> str | None:
