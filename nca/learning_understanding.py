@@ -500,6 +500,37 @@ class LearningModel:
             (latest.event_id if latest is not None else None, inherited_status),
         )
 
+    def _proof_path_assessments(self, proof_paths: list[dict]) -> list[dict]:
+        """Assess each proof path independently; never flatten alternative proofs."""
+        rows = []
+        for path in proof_paths:
+            statuses = []
+            for candidate_id in path.get("premise_candidate_event_ids", []):
+                _, _, dependency_id, inherited = self._effective_premise_assessment(candidate_id)
+                if dependency_id is not None and inherited is not None:
+                    statuses.append(self._dependency_status_to_evidence(inherited[1]))
+                else:
+                    candidate = self.ledger.get(candidate_id)
+                    fact_data = candidate.payload.get("fact")
+                    if not isinstance(fact_data, dict):
+                        raise ValueError("proof path candidate has no fact")
+                    statuses.append(self.evidence_assessment_for(Fact(**fact_data)).status)
+            if any(status is EvidenceStatus.CONFLICTED for status in statuses):
+                state = "CONFLICTED"
+            elif any(status is EvidenceStatus.REFUTED for status in statuses):
+                state = "INVALIDATED"
+            elif statuses and all(status is EvidenceStatus.SUPPORTED for status in statuses):
+                state = "SUPPORTED"
+            else:
+                state = "UNVERIFIED"
+            rows.append({
+                "proof_path_id": path["proof_path_id"],
+                "polarity": path["polarity"],
+                "premise_candidate_event_ids": list(path["premise_candidate_event_ids"]),
+                "status": state,
+            })
+        return rows
+
     def _reassess_dependent_inferences(self, changed_claim_id: str) -> None:
         """Reassess dependent inferences breadth-first and propagate changed states."""
         pending_claims = [changed_claim_id]
@@ -580,7 +611,22 @@ class LearningModel:
                     latest.payload.get("current_status") if latest is not None
                     else inference.payload.get("premise_evidence_status", "UNVERIFIED")
                 )
-                if current_status == previous_status:
+                proof_paths = inference.payload.get("proof_paths", [])
+                path_assessments = self._proof_path_assessments(proof_paths)
+                previous_path_states = {
+                    row.get("proof_path_id"): row.get("status")
+                    for row in (
+                        latest.payload.get("proof_path_assessments", [])
+                        if latest is not None
+                        else inference.payload.get("proof_path_assessments", [])
+                    )
+                    if isinstance(row, dict)
+                }
+                path_state_changed = any(
+                    previous_path_states.get(row["proof_path_id"]) != row["status"]
+                    for row in path_assessments
+                )
+                if current_status == previous_status and not path_state_changed:
                     continue
 
                 parent_ids = tuple(sorted(set([
@@ -604,7 +650,11 @@ class LearningModel:
                         "assessment_event_ids": assessment_event_ids,
                         "dependency_inference_event_ids": sorted(set(dependency_inference_ids)),
                         "dependency_reassessment_event_ids": sorted(set(dependency_reassessment_ids)),
-                        "reassessment_kind": "PREMISE_EVIDENCE_CHANGE",
+                        "proof_path_assessments": path_assessments,
+                        "reassessment_kind": (
+                            "PROOF_PATH_STATE_CHANGE" if path_state_changed
+                            else "PREMISE_EVIDENCE_CHANGE"
+                        ),
                     },
                     parent_event_ids=parent_ids,
                 )
@@ -736,6 +786,36 @@ class UnderstandingModel:
             for fact in proof.get("facts", [])
             if isinstance(fact.get("source"), str)
         })
+        proof_paths = []
+        for proof in result.get("proofs", []):
+            path_candidate_ids = []
+            for proof_fact in proof.get("facts", []):
+                origin_id = proof_fact.get("source")
+                candidate_id = (
+                    self.learning.knowledge_event_for_origin(origin_id)
+                    if isinstance(origin_id, str) else None
+                )
+                if candidate_id is None:
+                    raise ValueError("inference proof references an unknown knowledge origin")
+                if candidate_id not in path_candidate_ids:
+                    path_candidate_ids.append(candidate_id)
+            identity = "\\0".join((
+                str(proof.get("kind")), str(proof.get("rule")),
+                str(proof.get("polarity")), *path_candidate_ids,
+            ))
+            proof_path_id = "proof-path:" + hashlib.sha256(
+                identity.encode("utf-8")
+            ).hexdigest()[:24]
+            proof_paths.append({
+                "proof_path_id": proof_path_id,
+                "kind": proof.get("kind"),
+                "rule": proof.get("rule"),
+                "polarity": bool(proof.get("polarity")),
+                "premise_candidate_event_ids": path_candidate_ids,
+            })
+        initial_proof_path_assessments = (
+            self.learning._proof_path_assessments(proof_paths)
+        )
         knowledge_event_ids = sorted({
             event_id for origin in premise_origins
             if (event_id := self.learning.knowledge_event_for_origin(origin)) is not None
@@ -794,6 +874,8 @@ class UnderstandingModel:
                 "answer": result,
                 "premise_input_event_ids": premise_origins,
                 "knowledge_event_ids": knowledge_event_ids,
+                "proof_paths": proof_paths,
+                "proof_path_assessments": initial_proof_path_assessments,
                 "evidence_origin_event_ids": premise_origins,
             },
             parent_event_ids=parent_ids,
@@ -986,6 +1068,26 @@ class LearningUnderstandingSystem:
                     require(assessment_id, EpisodeEventType.EVIDENCE_ASSESSMENT, event.event_id)
                     if assessment_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing premise assessment parent")
+                proof_path_rows = payload.get("proof_path_assessments", [])
+                if not isinstance(proof_path_rows, list):
+                    raise ValueError(f"{event.event_id}: invalid proof path assessments")
+                known_paths = {
+                    row.get("proof_path_id"): row
+                    for row in inference.payload.get("proof_paths", [])
+                    if isinstance(row, dict)
+                }
+                for row in proof_path_rows:
+                    if (not isinstance(row, dict)
+                            or row.get("proof_path_id") not in known_paths
+                            or row.get("status") not in {
+                                "SUPPORTED", "CONFLICTED", "INVALIDATED", "UNVERIFIED"
+                            }
+                            or row.get("polarity") is not known_paths[row.get("proof_path_id")].get("polarity")):
+                        raise ValueError(f"{event.event_id}: invalid proof path state")
+                    path_candidates = row.get("premise_candidate_event_ids")
+                    if (path_candidates != known_paths[row["proof_path_id"]].get("premise_candidate_event_ids")
+                            or any(candidate_id not in premise_ids for candidate_id in path_candidates)):
+                        raise ValueError(f"{event.event_id}: proof path premise mismatch")
                 dependency_ids = payload.get("dependency_inference_event_ids", [])
                 dependency_reassessment_ids = payload.get("dependency_reassessment_event_ids", [])
                 if not isinstance(dependency_ids, list) or not isinstance(dependency_reassessment_ids, list):
@@ -1090,6 +1192,26 @@ class LearningUnderstandingSystem:
                         require(referenced_id, expected, event.event_id)
                         if referenced_id not in event.parent_event_ids:
                             raise ValueError(f"{event.event_id}: missing {field} parent")
+                proof_paths = payload.get("proof_paths", [])
+                proof_path_assessments = payload.get("proof_path_assessments", [])
+                if not isinstance(proof_paths, list) or not isinstance(proof_path_assessments, list):
+                    raise ValueError(f"{event.event_id}: invalid proof path records")
+                path_ids = set()
+                for path in proof_paths:
+                    if (not isinstance(path, dict)
+                            or not isinstance(path.get("proof_path_id"), str)
+                            or path["proof_path_id"] in path_ids
+                            or not isinstance(path.get("premise_candidate_event_ids"), list)
+                            or not path["premise_candidate_event_ids"]
+                            or not isinstance(path.get("polarity"), bool)):
+                        raise ValueError(f"{event.event_id}: malformed proof path")
+                    path_ids.add(path["proof_path_id"])
+                    for candidate_id in path["premise_candidate_event_ids"]:
+                        require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                        if candidate_id not in event.parent_event_ids:
+                            raise ValueError(f"{event.event_id}: missing proof path candidate parent")
+                if {row.get("proof_path_id") for row in proof_path_assessments if isinstance(row, dict)} != path_ids:
+                    raise ValueError(f"{event.event_id}: proof path assessment index mismatch")
                 revision_id = payload.get("knowledge_revision_event_id")
                 if revision_id is not None:
                     require(revision_id, EpisodeEventType.KNOWLEDGE_REVISION, event.event_id)
