@@ -671,3 +671,11 @@
 
 - Prototype 108 首轮 CI #2609（run `49584806763`，SHA `e50333e5d6bec700e9faebb0eac5f74d0ccee38c`）失败：两条新增测试错误假设原始尝试没有初始感知父事件、以及重评事件彼此串联。实际实现中原始尝试引用候选概念的感知事件；每次重评均直接引用原始尝试与当前相关学习事件，不引用上一次重评。已修正测试与文档，保留该失败记录；等待修正后 CI。
 - Prototype 108 修正后 CI #2611（run `49584990977`，SHA `594619d1bd31119a13c05bf81409797bfaea7180`）仍失败：同一测试中还有一处初始父链断言未同步修正，实际初始父事件是候选概念的 `perception:p-cup`。已修正该断言，等待下一轮 CI；这仍是测试预期问题，不涉及生产代码。
+
+
+## Prototype 109：历史知识快照与来源状态重放
+
+- 新增 `experiments/historical_knowledge_snapshot_109.py`、`tests/test_historical_knowledge_snapshot_109.py`、`docs/HISTORICAL_KNOWLEDGE_SNAPSHOT_109.zh-CN.md`，并更新测试索引。
+- 去重审计确认：CognitiveTime、来源撤回/恢复、账本前缀重放基础均已存在；`validate_integrity()` 也已有按事件前缀重建证明路径状态的内部实现。本原型不新增生产快照接口。
+- 新增回归场景：两个独立来源支持同一命题时为 SUPPORTED；撤回一个来源后为 INSUFFICIENT；恢复后回到 SUPPORTED。分别截取三个账本前缀，独立重建历史视图，并检查 CognitiveTime 与来源状态。
+- 目标是验证当前账本前缀是否足以重建过去的来源有效性，而非将当前状态写回旧事件。CI 结果待最终测试代码及索引提交后核实。
