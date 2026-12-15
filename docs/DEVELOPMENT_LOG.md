@@ -720,3 +720,21 @@
 
 - CI #2623（run `49588584425`，SHA `c8e68f7cf1a2abc33ee8037c41ea62926f92243d`）标准库测试 `Ran 967 tests`，仅 1 项失败：历史查询的实际结果状态为 `DIRECT`，测试错误期待 `ANSWER`。这是测试对 InferenceEngine 既有返回状态命名的假设错误，不是历史检索或快照污染。
 - 已将断言修正为 `DIRECT`，不修改 UnderstandingModel 或 InferenceEngine。保留首轮失败记录，等待修正后的完整 CI。
+
+
+## Prototype 111 修正后完整 CI 验证
+
+- 最新分支 HEAD `cae80538ee0f5047e4b74e72ca79ec033736cfcc` 对应 CI #2625（run `49588740917`）completed/success；该工作流验证了修正后的 Prototype 111 测试与当前分支状态。
+- Prototype 111 首轮断言错误（期待 `ANSWER`，实际 API 状态为 `DIRECT`）保留在上方记录，不覆盖失败历史。
+- PR #43 继续 Open / Draft / merged=false。
+
+## Prototype 112：历史账本前缀重放保真度审计
+
+- **研究动机：** Prototype 109–111 使用手工字段复制重建历史账本前缀。当前复制逻辑覆盖现有 `EpisodeEvent` 字段，但未来 schema 增加持久化字段时，测试 helper 可能静默遗漏。需要审计历史快照夹具本身是否遵循规范持久化契约。
+- **去重审计：** `EpisodeLedger.to_json()/from_json()` 已提供规范序列化/恢复机制；本轮不新增生产快照API，不改事件 schema，也不重复验证历史来源状态本身。
+- **实验设计：** 从完整账本 JSON 截取事件数组前缀，保留 schema version 与 origin namespace，再通过 `EpisodeLedger.from_json()` 恢复；逐项比较事件 ID、sequence、type、source、parent links、payload 与每个事件的 evidence-origin closure。
+- **历史投影：** 沿用来源 ACTIVE → WITHDRAWN → ACTIVE 的三个截面，比较 CognitiveTime、证据状态及 integrity audit，确保规范重放与历史知识视图一致。
+- **新增文件：** `experiments/historical_ledger_replay_fidelity_112.py`、`tests/test_historical_ledger_replay_fidelity_112.py`、`docs/HISTORICAL_LEDGER_REPLAY_FIDELITY_112.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **生产代码：** 未修改。当前仅增加实验、回归测试、文档和索引。
+- **解释边界：** 本实验只审计当前 schema 的规范 JSON 重放保真度，不代表已实现按 CognitiveTime 查询的公共快照 API；事件 sequence 不等于认知时间。
+- **验证状态：** 等待最终代码、索引与日志提交对应的 GitHub Actions 完整结果。保留所有失败记录；PR #43 继续 Draft，不合并 main。
