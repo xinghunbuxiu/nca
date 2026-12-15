@@ -881,5 +881,66 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         restored_latest = restored.learning._latest_reassessment(inference_id)
         self.assertEqual(restored_latest.payload["current_status"], "CONFLICTED")
 
+
+    def test_shared_claim_diamond_reassesses_each_downstream_inference_once(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("animal-a", "猫属于动物。"),
+            ("animal-b", "猫属于动物。"),
+            ("water-a", "动物需要水。"),
+            ("water-b", "动物需要水。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        # Two independently recorded inference events derive the same claim.
+        first = system.understanding.answer_question("猫需要水吗？")
+        second = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(first["status"], "DERIVED")
+        self.assertEqual(second["status"], "DERIVED")
+        first_id, second_id = first["result_event_id"], second["result_event_id"]
+        first_receipt = system.learning.learn_from_inference(
+            first_id, "猫需要水。"
+        )
+        second_receipt = system.learning.learn_from_inference(
+            second_id, "猫需要水。"
+        )
+        self.assertTrue(first_receipt.added_to_knowledge)
+        self.assertTrue(second_receipt.added_to_knowledge)
+
+        # A later inference consumes the two independently derived candidates
+        # as alternative premises for the same claim.
+        downstream = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(downstream["status"], "DERIVED")
+        downstream_id = downstream["result_event_id"]
+
+        # A contradiction changes the shared upstream claim. The cascade
+        # must update both upstream inferences, then visit the shared downstream
+        # claim once rather than appending duplicate downstream assessments.
+        system.learning.learn("猫不属于动物。", source_id="animal-refutation")
+
+        for inference_id in (first_id, second_id):
+            latest = system.learning._latest_reassessment(inference_id)
+            self.assertIsNotNone(latest)
+            self.assertEqual(latest.payload["current_status"], "CONFLICTED")
+
+        downstream_rows = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == downstream_id
+        ]
+        self.assertEqual(len(downstream_rows), 1)
+        self.assertEqual(downstream_rows[0].payload["current_status"], "CONFLICTED")
+        self.assertEqual(
+            set(downstream_rows[0].payload["dependency_inference_event_ids"]),
+            {first_id, second_id},
+        )
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
 if __name__ == "__main__":
     unittest.main()
