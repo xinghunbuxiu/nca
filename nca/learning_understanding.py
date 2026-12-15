@@ -42,6 +42,7 @@ class LearningModel:
         self._dedupe_origins: dict[tuple[str, str, str], str] = {}
         self._knowledge_events: dict[str, str] = {}
         self._input_metadata: dict[str, tuple[str, EvidenceSource]] = {}
+        self._source_origin_events: dict[tuple[str, str], str] = {}
         self._evidence_aggregator = EvidenceAggregator()
         self._assessment_event_ids: dict[str, str] = {}
         self._restore_indexes()
@@ -83,12 +84,6 @@ class LearningModel:
 
     def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
         source_id, source = self._input_metadata[origin_id]
-        source_origin_id = "source-origin:" + hashlib.sha256(
-            f"{source.value}\\0{source_id}".encode("utf-8")
-        ).hexdigest()
-        origin_ids = tuple(sorted(
-            set(self.ledger.evidence_origin_ids(origin_id)) | {source_origin_id}
-        ))
         evidence = ClaimEvidence(
             evidence_id=event_id,
             claim_id=self.claim_id_for(fact),
@@ -102,7 +97,11 @@ class LearningModel:
     def _restore_indexes(self) -> None:
         for event in self.ledger.events:
             payload = event.payload
-            if event.event_type is EpisodeEventType.INPUT:
+            if event.event_type is EpisodeEventType.SOURCE_ORIGIN:
+                source_id = payload.get("source_id")
+                if isinstance(source_id, str):
+                    self._source_origin_events[(event.source.value, source_id)] = event.event_id
+            elif event.event_type is EpisodeEventType.INPUT:
                 key_data = payload.get("dedupe_key")
                 origin_id = payload.get("origin_input_event_id", event.event_id)
                 if isinstance(key_data, list) and len(key_data) == 3:
@@ -153,9 +152,21 @@ class LearningModel:
         raw = content.strip()
         normalized = " ".join(raw.split())
         dedupe_key = (source.value, source_id, hashlib.sha256(normalized.encode("utf-8")).hexdigest())
-        source_origin_id = "source-origin:" + hashlib.sha256(
-            f"{source.value}\\0{source_id}".encode("utf-8")
-        ).hexdigest()
+        source_key = (source.value, source_id)
+        source_origin_event_id = self._source_origin_events.get(source_key)
+        if source_origin_event_id is None:
+            source_origin = self.ledger.append(
+                event_id=f"source-origin:{uuid4().hex}",
+                event_type=EpisodeEventType.SOURCE_ORIGIN,
+                source=source,
+                payload={
+                    "source_id": source_id,
+                    "individual_id": individual_id,
+                    "origin_kind": source.value,
+                },
+            )
+            source_origin_event_id = source_origin.event_id
+            self._source_origin_events[source_key] = source_origin_event_id
         origin_id = self._dedupe_origins.get(dedupe_key)
         input_id = f"input:{uuid4().hex}"
         input_payload = {
@@ -165,16 +176,18 @@ class LearningModel:
             "individual_id": individual_id,
             "dedupe_key": list(dedupe_key),
             "origin_input_event_id": origin_id or input_id,
-            "external_evidence_origin_event_ids": [source_origin_id],
+            "source_origin_event_id": source_origin_event_id,
+            "evidence_origin_event_ids": [source_origin_event_id],
         }
+        parent_ids = {source_origin_event_id}
         if origin_id is not None:
-            input_payload["evidence_origin_event_ids"] = [origin_id]
+            parent_ids.add(origin_id)
         input_event = self.ledger.append(
             event_id=input_id,
             event_type=EpisodeEventType.INPUT,
             source=source,
             payload=input_payload,
-            parent_event_ids=(origin_id,) if origin_id is not None else (),
+            parent_event_ids=tuple(sorted(parent_ids)),
         )
         if origin_id is None:
             origin_id = input_event.event_id
