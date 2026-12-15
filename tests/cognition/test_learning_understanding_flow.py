@@ -6,7 +6,7 @@ It does not claim general natural-language understanding.
 
 import unittest
 
-from nca.episode_memory import EpisodeEventType
+from nca.episode_memory import EpisodeEventType, EvidenceSource
 from nca.learning_understanding import LearningUnderstandingSystem
 
 
@@ -89,7 +89,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             system.learning.learn(
                 "猫需要水。",
-                source=__import__("nca.episode_memory", fromlist=["EvidenceSource"]).EvidenceSource.INTERNAL_INFERENCE,
+                source=EvidenceSource.INTERNAL_INFERENCE,
                 source_id="forged-inference",
             )
         with self.assertRaises(ValueError):
