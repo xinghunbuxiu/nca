@@ -114,7 +114,7 @@ def validate_record_lineage(
     elif record.origin_kind is ContentOriginKind.INFERRED:
         expected = set(_validated_signal_sources(ledger, report, record.inference_parent_signal_ids[0]))
         for signal_id in record.inference_parent_signal_ids[1:]:
-            expected.intersection_update(_signal_sources(report, signal_id))
+            expected.intersection_update(_validated_signal_sources(ledger, report, signal_id))
         if not expected:
             raise ValueError("inference premises do not share an episode source")
         if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
