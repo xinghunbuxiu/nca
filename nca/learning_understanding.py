@@ -287,6 +287,10 @@ class LearningModel:
         dedupe_key = (source.value, source_id, hashlib.sha256(normalized.encode("utf-8")).hexdigest())
         source_key = (source.value, source_id)
         source_origin_event_id = self._source_origin_events.get(source_key)
+        if source_origin_event_id is not None and (
+            self._source_status_by_origin.get(source_origin_event_id, "ACTIVE") != "ACTIVE"
+        ):
+            raise ValueError("cannot ingest from a withdrawn source; restore it or use a new source_id")
         if source_origin_event_id is None:
             source_origin = self.ledger.append(
                 event_id=f"source-origin:{uuid4().hex}",
@@ -935,6 +939,11 @@ class LearningModel:
             raise ValueError("replacement_source_id must be non-empty")
         if replacement_source_id == source_id:
             raise ValueError("replacement source must have a distinct source_id")
+        if (source, replacement_source_id) in self._source_origin_events:
+            raise ValueError("replacement source_id is already registered")
+        parsed_replacement = parse_sentence(replacement_content, source="correction-preview")
+        if parsed_replacement.fact is None:
+            raise ValueError("replacement content must parse as a supported proposition")
         self.withdraw_source(source_id, source=source, reason=reason)
         return self.learn(
             replacement_content, source=source, source_id=replacement_source_id
