@@ -135,6 +135,54 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(answer["status"], "CONFLICT")
         self.assertEqual(answer["epistemic_status"], "CONFLICTED")
 
+    def test_knowledge_revisions_preserve_history_and_mark_new_conflict(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        first = system.learning.learn("猫属于动物。", source_id="book-A")
+        self.assertEqual(first.knowledge_revision_number, 1)
+        self.assertEqual(first.knowledge_revision_status, "INSUFFICIENT")
+
+        second = system.learning.learn("猫属于动物。", source_id="book-B")
+        self.assertEqual(second.knowledge_revision_number, 2)
+        self.assertEqual(second.knowledge_revision_status, "SUPPORTED")
+        revision_two = system.ledger.get(second.knowledge_revision_event_id)
+        self.assertEqual(
+            revision_two.payload["previous_revision_event_id"],
+            first.knowledge_revision_event_id,
+        )
+        self.assertIn(first.knowledge_event_id, revision_two.payload["candidate_event_ids"])
+        self.assertIn(second.knowledge_event_id, revision_two.payload["candidate_event_ids"])
+
+        third = system.learning.learn("猫不属于动物。", source_id="book-C")
+        self.assertEqual(third.knowledge_revision_number, 3)
+        self.assertEqual(third.knowledge_revision_status, "CONFLICTED")
+        revision_three = system.ledger.get(third.knowledge_revision_event_id)
+        self.assertEqual(revision_three.payload["resolution"], "UNRESOLVED_CONFLICT")
+        self.assertEqual(
+            revision_three.payload["previous_revision_event_id"],
+            second.knowledge_revision_event_id,
+        )
+        self.assertEqual(len(system.knowledge.facts), 3)
+        self.assertIsNotNone(system.ledger.get(first.knowledge_event_id))
+
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(answer["status"], "CONFLICT")
+        self.assertEqual(answer["knowledge_revision"]["state_status"], "CONFLICTED")
+        self.assertEqual(
+            answer["knowledge_revision_event_id"],
+            third.knowledge_revision_event_id,
+        )
+
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        restored_revision = restored.learning.revision_for(system.knowledge.facts[0])
+        self.assertEqual(restored_revision["revision_number"], 3)
+        self.assertEqual(restored_revision["state_status"], "CONFLICTED")
+        self.assertEqual(
+            restored.learning.revision_event_for(system.knowledge.facts[0]),
+            third.knowledge_revision_event_id,
+        )
+
     def test_unknown_answer_is_not_promoted_to_inference(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         answer = system.understanding.answer_question("火星需要水吗？")
