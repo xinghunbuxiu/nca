@@ -556,3 +556,5 @@
 - **生产代码：** 未修改。沿用当前 MemoryAccessibility 的 retrieval_count 强化模型；不引入 reconsolidation、工作记忆或意识机制。
 - **关键边界：** 可及性提高不代表事实真实性提高；相同内容在单经历控制场景下保持稳定，不代表竞争线索场景也稳定；内部回忆事件不得增加独立外部来源根。
 - **验证状态：** 本次文件提交触发 GitHub Actions，等待实际结果；CI 完成前不标记通过。PR #43 继续保持 Draft，未合并 main。
+
+- **首轮 CI 失败记录：** CI #2581（Run `49572120250`）、#2582（Run `49572187190`）和 #2583（Run `49572244857`）均在标准库测试阶段失败，924 项测试中同一项 JSON 恢复测试报错。根因是测试只调用 standalone `MemoryAccessibility.encode()`，却直接重放账本；standalone encode 不会写入 MEMORY_ENCODING 事件，恢复时因此找不到 episode trace。修正测试夹具：显式追加与生产集成一致的 MEMORY_ENCODING 事件，再按账本顺序恢复编码和回忆事件；不修改生产 API。上述失败运行保留，不覆盖。
