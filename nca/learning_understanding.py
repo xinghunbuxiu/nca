@@ -6,11 +6,10 @@ understanding. Both models share one append-only EpisodeLedger and FactMemory.
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass
 from uuid import uuid4
 
-from .episode_memory import EpisodeEvent, EpisodeEventType, EpisodeLedger, EvidenceSource
+from .episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
 from .facts import Fact, FactMemory, parse_sentence
 from .inference import InferenceEngine
 
@@ -59,7 +58,7 @@ class LearningModel:
         content: str,
         *,
         source: EvidenceSource = EvidenceSource.USER_INPUT,
-        source_id: str = "unspecified",
+        source_id: str,
         individual_id: str | None = None,
     ) -> LearningReceipt:
         if not isinstance(content, str) or not content.strip():
@@ -67,9 +66,8 @@ class LearningModel:
         if source not in (
             EvidenceSource.USER_INPUT,
             EvidenceSource.EXTERNAL_MATERIAL,
-            EvidenceSource.RECEIVED_COMMUNICATION,
         ):
-            raise ValueError("source must identify an input, external material, or communication")
+            raise ValueError("source must be USER_INPUT or EXTERNAL_MATERIAL in this prototype")
         if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError("source_id must be non-empty")
         if individual_id is not None and individual_id != self.individual_id:
@@ -139,7 +137,7 @@ class LearningModel:
                 event_type=EpisodeEventType.KNOWLEDGE_CANDIDATE,
                 source=EvidenceSource.INTERNAL_INFERENCE,
                 payload={
-                    "candidate_status": "PROVISIONAL",
+                    "candidate_status": "RECORDED_UNVERIFIED",
                     "origin_input_event_id": origin_id,
                     "evidence_origin_event_ids": [origin_id],
                     "fact": {
@@ -195,6 +193,11 @@ class UnderstandingModel:
             payload={"question": question.strip(), "individual_id": individual_id},
         )
         result = InferenceEngine(self.knowledge).answer_question(question)
+        epistemic_status = (
+            "CONFLICTED" if result["status"] == "CONFLICT"
+            else "UNVERIFIED" if result.get("proofs")
+            else "UNKNOWN"
+        )
         premise_origins = sorted({
             fact["source"]
             for proof in result.get("proofs", [])
@@ -216,6 +219,7 @@ class UnderstandingModel:
             source=EvidenceSource.INTERNAL_INFERENCE,
             payload={
                 "result_status": result["status"],
+                "epistemic_status": epistemic_status,
                 "question": question.strip(),
                 "answer": result,
                 "premise_input_event_ids": premise_origins,
@@ -226,6 +230,7 @@ class UnderstandingModel:
         )
         return {
             **result,
+            "epistemic_status": epistemic_status,
             "query_event_id": query_event.event_id,
             "result_event_id": result_event.event_id,
             "knowledge_event_ids": knowledge_event_ids,
