@@ -757,4 +757,6 @@ class LearningUnderstandingSystem:
 
     @classmethod
     def from_json(cls, content: str, *, individual_id: str = "individual-1") -> "LearningUnderstandingSystem":
-        return cls(EpisodeLedger.from_json(content), individual_id=individual_id)
+        system = cls(EpisodeLedger.from_json(content), individual_id=individual_id)
+        system.validate_integrity()
+        return system
