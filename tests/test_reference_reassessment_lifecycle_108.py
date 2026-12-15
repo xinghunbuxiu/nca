@@ -50,7 +50,7 @@ class ReferenceReassessmentLifecycle108Tests(unittest.TestCase):
             for i in range(1, 4)
         ))
 
-    def test_reassessment_versions_are_chained_without_rewriting_prior_result(self):
+    def test_reassessment_versions_are_preserved_without_rewriting_prior_result(self):
         session = self.make_session()
         first, original = session.interpret_reference(ReferenceAttempt(
             "attempt-108-b", "signal-vessel", ("concept-cup", "concept-bowl"), "scene"
@@ -68,7 +68,8 @@ class ReferenceReassessmentLifecycle108Tests(unittest.TestCase):
         self.assertEqual(session.ledger.get(original.event_id).payload["status"], "UNRESOLVED")
         self.assertEqual(session.ledger.get(revision_1.event_id).payload["status"], "RESOLVED")
         self.assertEqual(session.ledger.get(revision_2.event_id).payload["status"], "AMBIGUOUS")
-        self.assertIn(revision_1.event_id, revision_2.parent_event_ids)
+        self.assertNotIn(revision_1.event_id, revision_2.parent_event_ids)
+        self.assertIn(original.event_id, revision_1.parent_event_ids)
         self.assertIn(original.event_id, revision_2.parent_event_ids)
 
     def test_reassessment_does_not_turn_later_learning_into_original_observation(self):
@@ -82,7 +83,8 @@ class ReferenceReassessmentLifecycle108Tests(unittest.TestCase):
         self.expose(session, "cup-learning", "concept-cup", ("later-1", "later-2", "later-3"))
         _, revision = session.reassess_reference("attempt-108-c")
 
-        self.assertEqual(original.parent_event_ids, ())
+        self.assertEqual(original.parent_event_ids, ("perception:p-cup",))
+        self.assertNotIn("communication:cup-learning-1", original.parent_event_ids)
         self.assertTrue(all(parent.startswith("communication:cup-learning-")
                             for parent in revision.parent_event_ids[1:]))
         self.assertEqual(original.payload["context_signature"], "scene-at-t0")
