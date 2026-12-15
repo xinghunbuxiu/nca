@@ -536,6 +536,12 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             reason="source correction notice",
         )
         self.assertEqual(result["status"], "WITHDRAWN")
+        with self.assertRaises(ValueError):
+            system.learning.learn(
+                "猫属于动物。",
+                source=EvidenceSource.EXTERNAL_MATERIAL,
+                source_id="animal-A",
+            )
         self.assertEqual(len(result["changed_claims"]), 1)
         self.assertEqual(
             result["changed_claims"][0]["current_status"], "INSUFFICIENT"
