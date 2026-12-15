@@ -239,5 +239,78 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), integrity)
 
 
+
+    def test_reassessment_propagates_through_a_derived_premise(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("动物属于生物。", source_id="book-B")
+
+        first_answer = system.understanding.answer_question("猫属于生物吗？")
+        self.assertEqual(first_answer["status"], "DERIVED")
+        first_inference_id = first_answer["result_event_id"]
+
+        derived_receipt = system.learning.learn_from_inference(
+            first_inference_id, "猫属于生物。"
+        )
+        self.assertTrue(derived_receipt.added_to_knowledge)
+        system.learning.learn("生物需要水。", source_id="book-C")
+
+        second_answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(second_answer["status"], "DERIVED")
+        second_inference_id = second_answer["result_event_id"]
+
+        # A new source conflicts with the first inference's required premise.
+        changed = system.learning.learn(
+            "猫不属于动物。", source_id="book-D"
+        )
+        self.assertEqual(changed.evidence_assessment_status, "CONFLICTED")
+
+        first_reassessments = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == first_inference_id
+        ]
+        second_reassessments = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == second_inference_id
+        ]
+        self.assertEqual(len(first_reassessments), 1)
+        self.assertEqual(len(second_reassessments), 1)
+
+        first_reassessment = first_reassessments[0]
+        second_reassessment = second_reassessments[0]
+        self.assertEqual(first_reassessment.payload["current_status"], "CONFLICTED")
+        self.assertEqual(second_reassessment.payload["current_status"], "CONFLICTED")
+        self.assertIn(
+            first_inference_id,
+            second_reassessment.payload["dependency_inference_event_ids"],
+        )
+        self.assertTrue(
+            any(
+                event_id in second_reassessment.parent_event_ids
+                for event_id in (
+                    first_reassessment.event_id,
+                )
+            )
+        )
+
+        # Both inference events remain immutable; changes are appended separately.
+        self.assertEqual(
+            system.ledger.get(first_inference_id).payload["premise_evidence_status"],
+            "UNVERIFIED",
+        )
+        self.assertEqual(
+            system.ledger.get(second_inference_id).payload["premise_evidence_status"],
+            "UNVERIFIED",
+        )
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
 if __name__ == "__main__":
     unittest.main()
