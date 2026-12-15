@@ -467,6 +467,7 @@ class LearningModel:
             "SUPPORTED": EvidenceStatus.SUPPORTED,
             "CONFLICTED": EvidenceStatus.CONFLICTED,
             "INVALIDATED": EvidenceStatus.REFUTED,
+            "REFUTED": EvidenceStatus.REFUTED,
         }
         if status not in mapping:
             raise ValueError(f"unsupported upstream inference status: {status}")
@@ -499,6 +500,23 @@ class LearningModel:
             dependency.event_id,
             (latest.event_id if latest is not None else None, inherited_status),
         )
+
+    @staticmethod
+    def _aggregate_proof_path_assessments(rows: list[dict]) -> str:
+        """Aggregate viable alternative paths without letting one failed path erase another."""
+        supported = [row for row in rows if row.get("status") == "SUPPORTED"]
+        polarities = {row.get("polarity") for row in supported}
+        if len(polarities) > 1:
+            return "CONFLICTED"
+        if polarities == {True}:
+            return "SUPPORTED"
+        if polarities == {False}:
+            return "REFUTED"
+        if any(row.get("status") == "CONFLICTED" for row in rows):
+            return "CONFLICTED"
+        if rows and all(row.get("status") == "INVALIDATED" for row in rows):
+            return "INVALIDATED"
+        return "UNVERIFIED"
 
     def _proof_path_assessments(self, proof_paths: list[dict]) -> list[dict]:
         """Assess each proof path independently; never flatten alternative proofs."""
@@ -597,15 +615,6 @@ class LearningModel:
 
                 if not effective_statuses:
                     continue
-                if any(status is EvidenceStatus.CONFLICTED for status in effective_statuses):
-                    current_status = "CONFLICTED"
-                elif any(status is EvidenceStatus.REFUTED for status in effective_statuses):
-                    current_status = "INVALIDATED"
-                elif all(status is EvidenceStatus.SUPPORTED for status in effective_statuses):
-                    current_status = "SUPPORTED"
-                else:
-                    current_status = "UNVERIFIED"
-
                 latest = self._latest_reassessment(inference.event_id)
                 previous_status = (
                     latest.payload.get("current_status") if latest is not None
@@ -613,6 +622,7 @@ class LearningModel:
                 )
                 proof_paths = inference.payload.get("proof_paths", [])
                 path_assessments = self._proof_path_assessments(proof_paths)
+                current_status = self._aggregate_proof_path_assessments(path_assessments)
                 previous_path_states = {
                     row.get("proof_path_id"): row.get("status")
                     for row in (
@@ -829,23 +839,9 @@ class UnderstandingModel:
                         Fact(**premise_fact_data)
                     ).status
                 )
-        if any(
-            status is EvidenceStatus.CONFLICTED
-            for status in premise_assessment_statuses
-        ):
-            premise_evidence_status = "CONFLICTED"
-        elif any(
-            status is EvidenceStatus.REFUTED
-            for status in premise_assessment_statuses
-        ):
-            premise_evidence_status = "INVALIDATED"
-        elif premise_assessment_statuses and all(
-            status is EvidenceStatus.SUPPORTED
-            for status in premise_assessment_statuses
-        ):
-            premise_evidence_status = "SUPPORTED"
-        else:
-            premise_evidence_status = "UNVERIFIED"
+        premise_evidence_status = self.learning._aggregate_proof_path_assessments(
+            initial_proof_path_assessments
+        )
 
         event_type = (
             EpisodeEventType.INFERENCE if result["status"] == "DERIVED"
@@ -1120,7 +1116,11 @@ class LearningUnderstandingSystem:
                     for status in statuses
                 ):
                     raise ValueError(f"{event.event_id}: invalid premise assessment status")
-                if any(status == EvidenceStatus.CONFLICTED.value for status in statuses):
+                if proof_path_rows:
+                    expected_status = self.learning._aggregate_proof_path_assessments(
+                        proof_path_rows
+                    )
+                elif any(status == EvidenceStatus.CONFLICTED.value for status in statuses):
                     expected_status = "CONFLICTED"
                 elif any(status == EvidenceStatus.REFUTED.value for status in statuses):
                     expected_status = "INVALIDATED"
