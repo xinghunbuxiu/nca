@@ -360,3 +360,14 @@
 - **最终验证：** 代码提交 `ecfe77dd95a76ed6126aca9fffb058e225d13cd3` 对应 PR CI #2420 完整成功；853 项标准库测试通过，后续受控学习、解析器、记忆检索、来源归因和数值实验步骤均通过。
 - **证据边界：** SUPPORTED/REFUTED 只表示达到默认两个独立来源组门槛，不代表事实已验证。source_id 由调用方提供，不是身份认证。
 - **下一阶段：** 将 MemoryAccessibility 接入理解模型检索，但先做受限命题 cue 的确定性回归；不引入第三个核心模型或群体调度。
+
+
+## 2026-12-15 — 学习—理解最小闭环 03：事件驱动线索检索
+
+- **目标：** 将现有 MemoryAccessibility 从独立实验组件接入 UnderstandingModel 的真实检索路径。
+- **实现：** 新增 MEMORY_ENCODING 事件；首次加入知识视图的候选按解析命题的 subject/relation/object 字段生成 cue trace。理解查询将问题结构转为 cue，通过 retrieve_associative 召回候选，仅在召回的 FactMemory 子集上推理。每次召回追加 MEMORY_RETRIEVAL，保存 cue_path、association_event_ids、activation、retrieval_score、tick 和 retrieval_count。
+- **恢复：** LearningModel 初始化时按 ledger 顺序重放 MEMORY_ENCODING 与 MEMORY_RETRIEVAL，重建 trace 和检索强化状态；记忆状态不再依赖单独私有快照。
+- **失败记录：** CI #2424 首次暴露最终结果 parent 集合断言未考虑新加入的 MEMORY_RETRIEVAL 事件；CI #2425 暴露重复输入产生重复 MEMORY_ENCODING，以及恢复测试引用了错误的 ledger 实例。修正为仅对首次加入知识视图的候选编码，并校正恢复测试。相关失败均保留，不删除历史。
+- **最终验证：** 代码提交 `62a8bae61c38e4801e4f4972db2a976553dbb8d3` 对应 CI #2427 完整 success；853 项标准库测试通过，后续全部受控实验步骤通过。
+- **参数边界：** cue 只取受限命题字段；tick 是 ledger 事件序号，不是现实时间。encoding_strength=1.0、decay_rate=0.02、rehearsal_gain=0.15 只是当前原型控制值，未作生理标定。
+- **下一阶段：** 知识修正与版本化；旧经历保留，修正以新事件表达，不覆盖旧记录。
