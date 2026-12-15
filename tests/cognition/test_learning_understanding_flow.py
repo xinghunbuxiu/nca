@@ -468,5 +468,96 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         )
         self.assertEqual(restored.validate_integrity(), integrity)
 
+
+    def test_source_withdrawal_reassesses_evidence_and_dependent_inference(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn(
+            "猫属于动物。", source=EvidenceSource.EXTERNAL_MATERIAL, source_id="animal-A"
+        )
+        system.learning.learn(
+            "猫属于动物。", source=EvidenceSource.EXTERNAL_MATERIAL, source_id="animal-B"
+        )
+        system.learning.learn(
+            "动物需要水。", source=EvidenceSource.EXTERNAL_MATERIAL, source_id="water-A"
+        )
+        system.learning.learn(
+            "动物需要水。", source=EvidenceSource.EXTERNAL_MATERIAL, source_id="water-B"
+        )
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+        inference_id = answer["result_event_id"]
+        receipt = system.learning.learn_from_inference(inference_id, "猫需要水。")
+        self.assertIsNotNone(receipt.knowledge_event_id)
+
+        original_candidates = [
+            event.event_id for event in system.ledger.events
+            if event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE
+            and event.payload["fact"]["subject"] == "猫"
+            and event.payload["fact"]["relation"] == "属于"
+            and event.payload["fact"]["object"] == "动物"
+        ]
+        result = system.learning.withdraw_source(
+            "animal-A", source=EvidenceSource.EXTERNAL_MATERIAL,
+            reason="source correction notice",
+        )
+        self.assertEqual(result["status"], "WITHDRAWN")
+        self.assertEqual(len(result["changed_claims"]), 1)
+        self.assertEqual(
+            result["changed_claims"][0]["current_status"], "INSUFFICIENT"
+        )
+        self.assertTrue(all(
+            candidate_id in {event.event_id for event in system.ledger.events}
+            for candidate_id in original_candidates
+        ))
+        latest = system.learning._latest_reassessment(inference_id)
+        self.assertIsNotNone(latest)
+        self.assertEqual(latest.payload["current_status"], "UNVERIFIED")
+
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), system.validate_integrity())
+        self.assertEqual(
+            restored.learning.evidence_assessment_for(
+                next(
+                    fact for fact in restored.learning._knowledge_facts.values()
+                    if fact.subject == "猫" and fact.relation == "属于"
+                    and fact.object == "动物"
+                )
+            ).status.value,
+            "INSUFFICIENT",
+        )
+
+    def test_source_correction_keeps_old_history_and_adds_new_provenance(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn(
+            "猫属于动物。", source=EvidenceSource.EXTERNAL_MATERIAL, source_id="source-old"
+        )
+        receipt = system.learning.correct_source(
+            "source-old",
+            "猫属于哺乳动物。",
+            replacement_source_id="source-corrected",
+            source=EvidenceSource.EXTERNAL_MATERIAL,
+            reason="the original statement was inaccurate",
+        )
+        self.assertIsNotNone(receipt.knowledge_event_id)
+        source_events = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.SOURCE_STATUS_CHANGE
+        ]
+        self.assertEqual(len(source_events), 1)
+        self.assertEqual(source_events[0].payload["status"], "WITHDRAWN")
+        old_fact = next(
+            fact for fact in system.learning._knowledge_facts.values()
+            if fact.subject == "猫" and fact.relation == "属于"
+            and fact.object == "动物"
+        )
+        self.assertEqual(
+            system.learning.evidence_assessment_for(old_fact).status.value,
+            "INSUFFICIENT",
+        )
+        self.assertTrue(system.validate_integrity()["valid"])
+
 if __name__ == "__main__":
     unittest.main()
