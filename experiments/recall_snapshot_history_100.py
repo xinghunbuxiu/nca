@@ -68,8 +68,9 @@ def persist_recall_snapshot(
         raise TypeError("ledger must be an EpisodeLedger")
     if not isinstance(report, RecallReport):
         raise TypeError("report must be a RecallReport")
-    if not isinstance(cue_signature, tuple) or not cue_signature:
-        raise ValueError("cue_signature must be a non-empty tuple")
+    if (not isinstance(cue_signature, tuple) or not cue_signature
+            or len(cue_signature) != len(set(cue_signature))):
+        raise ValueError("cue_signature must be a non-empty tuple of unique cues")
     if any(not isinstance(item, str) or not item.strip() for item in cue_signature):
         raise ValueError("cue_signature must contain non-empty strings")
 
@@ -114,6 +115,12 @@ def validate_recall_snapshot(
     if event.event_type is not EpisodeEventType.MEMORY_RETRIEVAL:
         raise ValueError("snapshot reference is not a MEMORY_RETRIEVAL event")
     payload = event.payload
+    if snapshot.recall_tick != report.recall_tick:
+        raise ValueError("snapshot recall tick does not match report")
+    if snapshot.candidate_event_ids != report.candidate_event_ids:
+        raise ValueError("snapshot candidates do not match report")
+    if snapshot.recalled_signal_ids != report.recalled_signal_ids:
+        raise ValueError("snapshot recalled signals do not match report")
     expected = _report_payload(report, snapshot.cue_signature)
     for key, value in expected.items():
         if payload.get(key) != value:
@@ -129,6 +136,8 @@ def validate_recall_snapshot(
     }))
     if expected_sources != snapshot.evidence_source_event_ids:
         raise ValueError("snapshot evidence source set does not match report")
+    if tuple(sorted(payload.get("evidence_origin_event_ids", ()))) != expected_sources:
+        raise ValueError("stored direct evidence event IDs do not match report")
     expected_origins = set()
     for source_id in expected_sources:
         for origin_id in ledger.evidence_origin_ids(source_id):
