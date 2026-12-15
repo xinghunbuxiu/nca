@@ -84,7 +84,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
     def test_individual_memory_rejects_cross_individual_access(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         with self.assertRaises(ValueError):
-            system.learning.learn("猫属于动物。", individual_id="person-B")
+            system.learning.learn("猫属于动物。", source_id="lesson-1", individual_id="person-B")
         with self.assertRaises(ValueError):
             system.understanding.answer_question(
                 "猫属于动物吗？", individual_id="person-B"
