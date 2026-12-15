@@ -54,7 +54,7 @@
 | `test_sensory_recall_competition_92.py` | 多个记忆候选之间的召回竞争 |
 | `test_retrieval_dynamics_93.py` | 检索激活随过程变化的动力学 |
 | `test_recent_memory_competition_94.py` | 近期记忆对召回竞争的影响 |
-| `test_cue_match_vs_recency_95.py` | 线索匹配与时间近因性的比较 |
+| `test_cue_match_vs_recency_95.py` | 线索匹配与时间近因性的比较 |\n| `test_retrieval_success_gate_96.py` | 区分候选激活与成功回忆：阈值控制、失败尝试不强化、成功回忆事件与可及性变化 |
 | `test_sensory_signal_bridge.py` | 感觉信号到后续认知处理的桥接 |
 | `test_temporal_expectation.py` | 时间预期与预期事件状态 |
 | `test_temporal_signal_association.py` | 时间信号的关联处理 |
