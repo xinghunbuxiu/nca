@@ -20,13 +20,19 @@ def run_experiment() -> dict[str, Any]:
     ))
     concept_ids = tuple(item.concept_id for item in assignments)
 
-    grounding = SymbolGroundingLearner(minimum_support=1, minimum_contexts=1)
-    first_grounding = grounding.observe(
-        GroundingExposure("cup-word-left", "signal-cup", (concept_ids[0],), "left-context")
-    )
-    second_grounding = grounding.observe(
-        GroundingExposure("cup-word-right", "signal-cup", (concept_ids[1],), "right-context")
-    )
+    grounding = SymbolGroundingLearner()
+    for index, context in enumerate(("left-home", "left-garden", "left-market")):
+        first_grounding = grounding.observe(
+            GroundingExposure(
+                f"cup-word-left-{index}", "signal-cup", (concept_ids[0],), context
+            )
+        )
+    for index, context in enumerate(("right-home", "right-garden", "right-market")):
+        second_grounding = grounding.observe(
+            GroundingExposure(
+                f"cup-word-right-{index}", "signal-cup", (concept_ids[1],), context
+            )
+        )
 
     first_parse = parse_sentence("杯子位于厨房。", source="observation-left")
     second_parse = parse_sentence("杯子位于办公室。", source="observation-right")
