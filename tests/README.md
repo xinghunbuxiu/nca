@@ -61,6 +61,9 @@
 | `test_temporal_expectation.py` | 时间预期与预期事件状态 |
 | `test_temporal_signal_association.py` | 时间信号的关联处理 |
 
+
+| `test_recall_provenance_audit_99.py` | Prototype 99：将 Prototype 98 的直接回忆、推理和预期记录逐项绑定到 RecallReport 与 EpisodeLedger；拒绝伪造来源、错误交集/并集、错误预期事件类型及内容值错配 |
+
 ## D. 注意、感知与信号处理（历史研究线）
 
 | 测试文件 | 测试什么 |
