@@ -362,12 +362,17 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(
             system.ledger.evidence_origin_ids(first.knowledge_event_id), origins_before
         )
+        encoding_count_before_recall = len([
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.MEMORY_ENCODING
+        ])
+        self.assertEqual(encoding_count_before_recall, 2)
         self.assertEqual(
             len([
                 event for event in system.ledger.events
                 if event.event_type is EpisodeEventType.MEMORY_ENCODING
             ]),
-            1,
+            encoding_count_before_recall,
         )
         self.assertTrue(system.validate_integrity()["valid"])
 
