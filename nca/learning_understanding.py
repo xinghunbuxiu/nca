@@ -47,6 +47,9 @@ class LearningModel:
         self._evidence_aggregator = EvidenceAggregator()
         self.memory_accessibility = MemoryAccessibility(ledger)
         self._knowledge_facts: dict[str, Fact] = {}
+        self._candidate_events_by_claim: dict[str, list[str]] = {}
+        self._revision_event_ids: dict[str, str] = {}
+        self._revision_versions: dict[str, int] = {}
         self._assessment_event_ids: dict[str, str] = {}
         self._restore_indexes()
 
@@ -123,7 +126,16 @@ class LearningModel:
                             raise ValueError("ledger marks a duplicate fact as newly added")
                         self._knowledge_facts[event.event_id] = fact
                     self._knowledge_events.setdefault(origin_id, event.event_id)
+                    self._candidate_events_by_claim.setdefault(
+                        self.claim_id_for(fact), []
+                    ).append(event.event_id)
                     self._observe_candidate(event.event_id, fact, origin_id)
+            elif event.event_type is EpisodeEventType.KNOWLEDGE_REVISION:
+                claim_id = payload.get("claim_id")
+                version = payload.get("revision_number")
+                if isinstance(claim_id, str) and isinstance(version, int):
+                    self._revision_event_ids[claim_id] = event.event_id
+                    self._revision_versions[claim_id] = version
             elif event.event_type in (
                 EpisodeEventType.MEMORY_ENCODING, EpisodeEventType.MEMORY_RETRIEVAL
             ):
@@ -138,6 +150,53 @@ class LearningModel:
 
     def assessment_event_for(self, fact: Fact) -> str | None:
         return self._assessment_event_ids.get(self.claim_id_for(fact))
+
+    def revision_event_for(self, fact: Fact) -> str | None:
+        return self._revision_event_ids.get(self.claim_id_for(fact))
+
+    def revision_for(self, fact: Fact) -> dict | None:
+        event_id = self.revision_event_for(fact)
+        return None if event_id is None else self.ledger.get(event_id).payload
+
+    def _append_knowledge_revision(
+        self, fact: Fact, assessment: ClaimAssessment, assessment_event_id: str
+    ) -> str:
+        claim_id = self.claim_id_for(fact)
+        previous_revision_id = self._revision_event_ids.get(claim_id)
+        version = self._revision_versions.get(claim_id, 0) + 1
+        candidate_event_ids = tuple(self._candidate_events_by_claim.get(claim_id, ()))
+        source_origin_event_ids = set()
+        for candidate_id in candidate_event_ids:
+            candidate = self.ledger.get(candidate_id)
+            origin_input_id = candidate.payload["origin_input_event_id"]
+            source_origin_id = self.ledger.get(origin_input_id).payload["source_origin_event_id"]
+            source_origin_event_ids.add(source_origin_id)
+        parent_ids = {assessment_event_id}
+        if previous_revision_id is not None:
+            parent_ids.add(previous_revision_id)
+        status = assessment.status.value
+        event = self.ledger.append(
+            event_id=f"knowledge-revision:{uuid4().hex}",
+            event_type=EpisodeEventType.KNOWLEDGE_REVISION,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "claim_id": claim_id,
+                "revision_number": version,
+                "previous_revision_event_id": previous_revision_id,
+                "assessment_event_id": assessment_event_id,
+                "candidate_event_ids": list(candidate_event_ids),
+                "state_status": status,
+                "resolution": (
+                    "UNRESOLVED_CONFLICT" if status == EvidenceStatus.CONFLICTED.value
+                    else "EVIDENCE_STATE_UPDATED"
+                ),
+                "evidence_origin_event_ids": sorted(source_origin_event_ids),
+            },
+            parent_event_ids=tuple(sorted(parent_ids)),
+        )
+        self._revision_event_ids[claim_id] = event.event_id
+        self._revision_versions[claim_id] = version
+        return event.event_id
 
     def learn(
         self,
@@ -259,6 +318,8 @@ class LearningModel:
             )
             knowledge_event_id = knowledge_event.event_id
             self._knowledge_events.setdefault(origin_id, knowledge_event_id)
+            claim_id = self.claim_id_for(fact)
+            self._candidate_events_by_claim.setdefault(claim_id, []).append(knowledge_event_id)
             assessment = self._observe_candidate(knowledge_event_id, fact, origin_id)
             assessment_event = self.ledger.append(
                 event_id=f"assessment:{uuid4().hex}",
@@ -272,6 +333,10 @@ class LearningModel:
                 parent_event_ids=(knowledge_event_id,),
             )
             self._assessment_event_ids[assessment.claim_id] = assessment_event.event_id
+            if added:
+                revision_event_id = self._append_knowledge_revision(
+                    fact, assessment, assessment_event.event_id
+                )
             if added:
                 self._knowledge_facts[knowledge_event_id] = fact
                 cue_signature = tuple(dict.fromkeys((fact.subject, fact.relation, fact.object)))
@@ -298,10 +363,12 @@ class LearningModel:
 
         assessment_status = None
         assessment_event_id = None
+        revision_event_id = None
         if parsed.fact is not None:
             assessment = self.evidence_assessment_for(fact)
             assessment_status = assessment.status.value
             assessment_event_id = self.assessment_event_for(fact)
+            revision_event_id = self.revision_event_for(fact)
 
         return LearningReceipt(
             input_event_id=input_event.event_id,
@@ -376,6 +443,8 @@ class UnderstandingModel:
         assessed_fact = None
         evidence_assessment = None
         evidence_assessment_event_id = None
+        knowledge_revision = None
+        knowledge_revision_event_id = None
         if all(isinstance(result.get(key), str) for key in ("subject", "relation", "object")):
             assessed_fact = Fact(
                 result["subject"], result["relation"], result["object"],
@@ -385,6 +454,8 @@ class UnderstandingModel:
             assessment = self.learning.evidence_assessment_for(assessed_fact)
             evidence_assessment = self.learning._assessment_payload(assessment)
             evidence_assessment_event_id = self.learning.assessment_event_for(assessed_fact)
+            knowledge_revision = self.learning.revision_for(assessed_fact)
+            knowledge_revision_event_id = self.learning.revision_event_for(assessed_fact)
         epistemic_status = (
             "CONFLICTED" if result["status"] == "CONFLICT"
             or (evidence_assessment and evidence_assessment["status"] == EvidenceStatus.CONFLICTED.value)
@@ -406,7 +477,8 @@ class UnderstandingModel:
             else EpisodeEventType.INTERPRETATION
         )
         parent_ids = tuple(sorted(set([
-            query_event.event_id, *knowledge_event_ids, *retrieval_event_ids
+            query_event.event_id, *knowledge_event_ids, *retrieval_event_ids,
+            *([knowledge_revision_event_id] if knowledge_revision_event_id else [])
         ])))
         result_event = self.ledger.append(
             event_id=f"understanding:{uuid4().hex}",
@@ -419,6 +491,8 @@ class UnderstandingModel:
                 "evidence_assessment_event_id": evidence_assessment_event_id,
                 "retrieved_knowledge_event_ids": retrieved_knowledge_event_ids,
                 "retrieval_event_ids": retrieval_event_ids,
+                "knowledge_revision": knowledge_revision,
+                "knowledge_revision_event_id": knowledge_revision_event_id,
                 "question": question.strip(),
                 "answer": result,
                 "premise_input_event_ids": premise_origins,
@@ -434,6 +508,8 @@ class UnderstandingModel:
             "evidence_assessment_event_id": evidence_assessment_event_id,
             "retrieved_knowledge_event_ids": retrieved_knowledge_event_ids,
             "retrieval_event_ids": retrieval_event_ids,
+            "knowledge_revision": knowledge_revision,
+            "knowledge_revision_event_id": knowledge_revision_event_id,
             "query_event_id": query_event.event_id,
             "result_event_id": result_event.event_id,
             "knowledge_event_ids": knowledge_event_ids,
