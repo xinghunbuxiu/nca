@@ -6,7 +6,7 @@ This prototype persists each report as an append-only MEMORY_RETRIEVAL event.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
 from nca.episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
@@ -137,6 +137,33 @@ def validate_recall_snapshot(
     if actual_origins != expected_origins:
         raise ValueError("snapshot evidence-origin closure does not match report")
     return True
+
+
+def _build_scenario():
+    """Create a single-episode recall report for focused snapshot tests."""
+    ledger = EpisodeLedger(origin_namespace="nca-prototype-100-fixture")
+    memory = MemoryAccessibility(ledger, decay_rate=0.0)
+    cue = ("object:cup",)
+    ledger.append(
+        event_id="episode-early-blue-cup",
+        event_type=EpisodeEventType.PERCEPTION,
+        source=EvidenceSource.SELF_PERCEPTION,
+        payload={
+            "attended_signal_ids": ["object:cup", "detail:blue", "place:kitchen"],
+            "context_signal_ids": ["place:kitchen"],
+        },
+    )
+    memory.encode(
+        "episode-early-blue-cup",
+        cue_signature=("object:cup", "detail:blue", "place:kitchen"),
+        tick=0,
+        encoding_strength=0.6,
+    )
+    report = form_recall_report(
+        memory, cue, tick=4, candidate_limit=1,
+        minimum_candidate_score=0.0, minimum_item_score=0.0,
+    )
+    return ledger, report, cue
 
 
 def run_experiment() -> dict[str, Any]:
