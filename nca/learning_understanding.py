@@ -173,6 +173,7 @@ class LearningModel:
         if origin_id is None:
             origin_id = input_event.event_id
             self._dedupe_origins[dedupe_key] = origin_id
+        self._input_metadata.setdefault(origin_id, (source_id, source))
 
         parsed = parse_sentence(raw, source=origin_id)
         parse_event = self.ledger.append(
