@@ -44,6 +44,18 @@ class RecallRehearsalEffect101Tests(unittest.TestCase):
         )
         memory = MemoryAccessibility(ledger, decay_rate=0.0)
         memory.encode("episode", cue_signature=("object:cup",), tick=0, encoding_strength=0.5)
+        ledger.append(
+            event_id="memory-encoding:episode",
+            event_type=EpisodeEventType.MEMORY_ENCODING,
+            source=EvidenceSource.SYSTEM_ACTION,
+            payload={
+                "memory_event_id": "episode",
+                "cue_signature": ["object:cup"],
+                "encoding_tick": 0,
+                "encoding_strength": 0.5,
+            },
+            parent_event_ids=("episode",),
+        )
         memory.recall("episode", tick=1, cue_signature=("object:cup",))
         memory.recall("episode", tick=1, cue_signature=("object:cup",))
         restored_ledger = EpisodeLedger.from_json(ledger.to_json())
