@@ -171,6 +171,8 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             answer["knowledge_revision_event_id"],
             third.knowledge_revision_event_id,
         )
+        result_event = system.ledger.get(answer["result_event_id"])
+        self.assertIn(third.knowledge_revision_event_id, result_event.parent_event_ids)
 
         restored = LearningUnderstandingSystem.from_json(
             system.to_json(), individual_id="person-A"
