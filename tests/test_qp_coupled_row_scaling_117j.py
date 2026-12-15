@@ -49,6 +49,29 @@ class QPCoupledRowScaling117JTests(unittest.TestCase):
             self.assertLess(max(abs(v) for v in stationarity), 1e-6)
             self.assertLess(max(abs(mapped[i] * slacks[i]) for i in range(2)), 1e-6)
 
+    def test_extreme_row_scaling_reproduces_premature_scaled_unit_stop(self):
+        scales = (1e6, 1.0)
+        scaled_a, scaled_b = self._scaled_problem(scales)
+        result = solve_strictly_convex_qp(
+            self.H, scaled_a, scaled_b, tolerance=1e-10, max_iterations=100000
+        )
+        self.assertEqual(result.status, "solved")
+        mapped = [scales[i] * result.multipliers[i] for i in range(2)]
+        slacks = [
+            sum(self.A[i][j] * result.solution[j] for j in range(2)) - self.B[i]
+            for i in range(2)
+        ]
+        original_complementarity = max(
+            abs(mapped[i] * slacks[i]) for i in range(2)
+        )
+        solution_error = max(
+            abs(result.solution[i] - self.X_STAR[i]) for i in range(2)
+        )
+        # This deliberately records the current defect: a scaled-unit stop
+        # can report solved while the original-unit KKT error exceeds tol.
+        self.assertGreater(original_complementarity, 1e-7)
+        self.assertGreater(solution_error, 1e-6)
+
     def test_known_reference_is_stationary_and_strictly_feasible_boundary(self):
         gradient = [
             sum(self.H[i][j] * self.X_STAR[j] for j in range(2))
