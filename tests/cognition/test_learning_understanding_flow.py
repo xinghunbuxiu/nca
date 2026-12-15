@@ -807,5 +807,79 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         )
         self.assertTrue(system.validate_integrity()["valid"])
 
+
+    def test_source_correction_reassesses_dependent_inference_and_separates_provenance(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("animal-A", "猫属于动物。"),
+            ("animal-B", "猫属于动物。"),
+            ("water-A", "动物需要水。"),
+            ("water-B", "动物需要水。"),
+        ):
+            system.learning.learn(
+                sentence, source=EvidenceSource.EXTERNAL_MATERIAL, source_id=source_id
+            )
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+        inference_id = answer["result_event_id"]
+        original_inference = system.ledger.get(inference_id)
+
+        receipt = system.learning.correct_source(
+            "animal-A",
+            "猫不属于动物。",
+            replacement_source_id="animal-A-corrected",
+            source=EvidenceSource.EXTERNAL_MATERIAL,
+            reason="the source issued a corrected statement",
+        )
+        self.assertIsNotNone(receipt.knowledge_event_id)
+
+        # The old source remains in history but is no longer active. The
+        # replacement is a separate source root and contradicts the remaining
+        # independent support, so the dependent inference must be reassessed.
+        self.assertEqual(
+            system.learning._source_status_by_origin[
+                system.learning._source_origin_events[
+                    (EvidenceSource.EXTERNAL_MATERIAL.value, "animal-A")
+                ]
+            ],
+            "WITHDRAWN",
+        )
+        replacement_candidate = system.ledger.get(receipt.knowledge_event_id)
+        replacement_input = system.ledger.get(
+            replacement_candidate.payload["origin_input_event_id"]
+        )
+        self.assertEqual(replacement_input.payload["source_id"], "animal-A-corrected")
+        self.assertNotEqual(
+            replacement_input.payload["source_origin_event_id"],
+            system.learning._source_origin_events[
+                (EvidenceSource.EXTERNAL_MATERIAL.value, "animal-A")
+            ],
+        )
+
+        animal_fact = next(
+            fact for fact in system.learning._knowledge_facts.values()
+            if fact.subject == "猫" and fact.relation == "IS_A"
+            and fact.object == "动物"
+        )
+        self.assertEqual(
+            system.learning.evidence_assessment_for(animal_fact).status.value,
+            "CONFLICTED",
+        )
+        latest = system.learning._latest_reassessment(inference_id)
+        self.assertIsNotNone(latest)
+        self.assertEqual(latest.payload["current_status"], "CONFLICTED")
+        self.assertEqual(original_inference.payload["result_status"], "DERIVED")
+        self.assertEqual(
+            system.ledger.get(inference_id).payload["result_status"], "DERIVED"
+        )
+
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), system.validate_integrity())
+        restored_latest = restored.learning._latest_reassessment(inference_id)
+        self.assertEqual(restored_latest.payload["current_status"], "CONFLICTED")
+
 if __name__ == "__main__":
     unittest.main()
