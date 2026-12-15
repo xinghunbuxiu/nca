@@ -446,3 +446,14 @@
 - **验证状态：** 代码和回归已提交，等待 GitHub Actions。当前前缀重建为优先正确性的实现，尚未优化长账本性能；若基准显示成本过高，再在不改变语义的前提下优化缓存/增量投影。
 
 - **CI 结果补记：** Run #2511（https://github.com/xinghunbuxiu/nca/actions/runs/49503603593）93/93 steps 成功；标准库测试成功。PR #43 仍为 Draft，未合并。
+
+
+## 2026-12-15 — 回忆强化与竞争检索复查（E3/E4/E6）
+
+- **先查旧实验，避免重复：** prototype 92 已覆盖多候选竞争、优势差距、近似并列、共激活、冲突和未决；prototype 93 已区分候选搜索与显式成功回忆，并验证重复回忆提高后续可及性；prototype 94 已覆盖近因性、候选容量截断；prototype 95 已覆盖 cue-match 与 recency 的权衡及 cue_strength 扫描。以上均已列入 `tests/README.md`，本轮不再重做相同的排序/容量测试。
+- **本轮新增回归：** 在 `test_memory_accessibility.py` 增加同一 tick、同一记忆、固定参数下的多次成功回忆边际增益测试，检查强化增益递减，而不是只检查可及性单调增加；增加联想检索中 cue_strength 对种子激活幅度的独立控制测试。
+- **实现审计：** 当前直接检索分数为 cue similarity 与 accessibility/cue_strength 的组合；联想检索将 cue_strength 作为种子激活，并逐跳乘 spread_factor。显式 `recall()` 只在调用方确认回忆成功后增加 retrieval_count；cue_strength 被记录，但不改变 rehearsal_gain。这一语义暂时保留，不把弱线索强行解释为失败回忆，也不把反复回忆当成新证据。
+- **竞争边界：** `retrieve()` / `retrieve_associative()` 已有分数排序和 limit 截断。当前学习—理解集成使用 `limit=50`，因此它提供较宽的候选工作集，不应被描述为已经实现了唯一胜出记忆选择。后续若研究“只有胜出候选才进入意识/工作记忆”，需要另立选择阶段与可观察的未胜出候选记录，不能仅调整 limit 猜测。
+- **提交：** 测试新增 `d4558cca94388675e16f1872326281acba7ebc89`；去除与 prototype 92–95 重复的竞争/直接 cue-strength 测试 `3b44c279494b035520f06ba593479f394449e246`；测试索引更新 `7faf850019a9334cdefa5ff44f22dc36ffd48d63`。
+- **生产代码：** 未修改。
+- **验证状态：** 当前提交未检索到对应 GitHub Actions workflow run，commit status 也为空；因此本轮新增测试尚不能报告为已通过。PR #43 保持 Draft / 未合并。
