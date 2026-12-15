@@ -16,7 +16,7 @@ from .evidence_assessment import (
     ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind,
     EvidencePolarity, EvidenceStatus,
 )
-from .memory_accessibility import AssociativeMemoryCandidate, MemoryAccessibility
+from .memory_accessibility import AssociativeMemoryCandidate, CognitiveTime, MemoryAccessibility
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ class LearningReceipt:
 class LearningModel:
     """Accept raw declarative text, preserve it, then create linked knowledge candidates."""
 
-    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory, *, individual_id: str) -> None:
+    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory, *, individual_id: str,\n                 cognitive_time: CognitiveTime | None = None) -> None:
         if not isinstance(individual_id, str) or not individual_id.strip():
             raise ValueError("individual_id must be non-empty")
         self.ledger = ledger
@@ -472,7 +472,7 @@ class LearningModel:
             if added:
                 self._knowledge_facts[knowledge_event_id] = fact
                 cue_signature = tuple(dict.fromkeys((fact.subject, fact.relation, fact.object)))
-                encoding_tick = len(self.ledger.events)
+                encoding_tick = self.cognitive_time.current_tick
                 encoding_event = self.ledger.append(
                     event_id=f"memory-encoding:{uuid4().hex}",
                     event_type=EpisodeEventType.MEMORY_ENCODING,
@@ -489,7 +489,7 @@ class LearningModel:
                 self.memory_accessibility.encode(
                     knowledge_event_id,
                     cue_signature=cue_signature,
-                    tick=encoding_event.sequence,
+                    tick=encoding_tick,
                     encoding_strength=1.0,
                 )
 
@@ -1063,7 +1063,7 @@ class UnderstandingModel:
             cue_signature = tuple(dict.fromkeys((
                 question_shape["subject"], question_shape["relation"], question_shape["object"]
             )))
-            retrieval_tick = len(self.ledger.events)
+            retrieval_tick = self.learning.cognitive_time.current_tick
             retrieval_candidates = self.learning.memory_accessibility.retrieve_associative(
                 cue_signature, tick=retrieval_tick, limit=50
             )
@@ -1268,8 +1268,22 @@ class LearningUnderstandingSystem:
                 )
             return event
 
+        current_cognitive_tick = 0
         for event in events:
             payload = event.payload
+            if event.event_type is EpisodeEventType.COGNITIVE_TIME_ADVANCED:
+                steps = payload.get("steps")
+                next_tick = payload.get("tick")
+                if (event.source is not EvidenceSource.SYSTEM_ACTION
+                        or event.parent_event_ids
+                        or payload.get("unit") != CognitiveTime.UNIT
+                        or payload.get("previous_tick") != current_cognitive_tick
+                        or not isinstance(steps, int) or isinstance(steps, bool) or steps <= 0
+                        or not isinstance(next_tick, int) or isinstance(next_tick, bool)
+                        or next_tick != current_cognitive_tick + steps
+                        or event.event_id != f"cognitive-time:{next_tick}"):
+                    raise ValueError(f"{event.event_id}: invalid cognitive time transition")
+                current_cognitive_tick = next_tick
             if "evidence_origin_event_ids" in payload or "external_evidence_origin_event_ids" in payload:
                 self.ledger.evidence_origin_ids(event.event_id)
 
@@ -1381,7 +1395,7 @@ class LearningUnderstandingSystem:
                 if (not isinstance(cues, list) or not cues
                         or any(not isinstance(cue, str) or not cue.strip() for cue in cues)
                         or len(cues) != len(set(cues))
-                        or payload.get("encoding_tick") != event.sequence):
+                        or payload.get("encoding_tick") != current_cognitive_tick):
                     raise ValueError(f"{event.event_id}: invalid memory encoding metadata")
                 encoded_ids.add(candidate_id.event_id)
 
