@@ -582,22 +582,23 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         paths = system.ledger.get(inference_id).payload["proof_paths"]
         self.assertGreaterEqual(len(paths), 2)
 
-        def path_uses_subject(path, subject):
-            return any(
-                system.ledger.get(candidate_id).payload["fact"]["subject"] == subject
-                for candidate_id in path["premise_candidate_event_ids"]
-            )
+        def path_source_ids(path):
+            source_ids = set()
+            for candidate_id in path["premise_candidate_event_ids"]:
+                candidate = system.ledger.get(candidate_id)
+                input_event = system.ledger.get(candidate.payload["origin_input_event_id"])
+                source_ids.add(input_event.payload["source_id"])
+            return source_ids
 
-        mammal_paths = [path for path in paths if path_uses_subject(path, "猫")
-                        and any(
-                            system.ledger.get(candidate_id).payload["fact"]["object"] == "哺乳动物"
-                            for candidate_id in path["premise_candidate_event_ids"]
-                        )]
-        animal_paths = [path for path in paths if path_uses_subject(path, "猫")
-                        and any(
-                            system.ledger.get(candidate_id).payload["fact"]["object"] == "动物"
-                            for candidate_id in path["premise_candidate_event_ids"]
-                        )]
+        mammal_paths = [
+            path for path in paths
+            if path_source_ids(path).intersection({"mammal-a", "mammal-b"})
+        ]
+        animal_paths = [
+            path for path in paths
+            if path_source_ids(path).intersection({"animal-a", "animal-b"})
+            and not path_source_ids(path).intersection({"mammal-a", "mammal-b"})
+        ]
         self.assertTrue(mammal_paths)
         self.assertTrue(animal_paths)
 
