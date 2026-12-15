@@ -46,6 +46,20 @@ class RecallProvenanceAudit99Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match its supporting signal"):
             validate_record_lineage(forged, self.ledger, self.report)
 
+    def test_report_cannot_bind_a_signal_to_an_unrelated_ledger_event(self):
+        from dataclasses import replace
+        record = self._record("recalled:detail:blue")
+        forged_report = replace(
+            self.report,
+            evidence=tuple(
+                replace(row, source_event_ids=("current-episode-office",))
+                if row.signal_id == "detail:blue" else row
+                for row in self.report.evidence
+            ),
+        )
+        with self.assertRaisesRegex(ValueError, "not present in its ledger source event"):
+            validate_record_lineage(record, self.ledger, forged_report)
+
     def test_inferred_record_must_match_a_ledger_inference_event(self):
         record = self._record("inferred:cup-blue-in-kitchen")
         forged = replace(record, content="cup:red_in_office")
