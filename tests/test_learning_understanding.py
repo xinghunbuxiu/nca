@@ -42,6 +42,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertNotEqual(first.input_event_id, repeated.input_event_id)
         self.assertEqual(first.origin_input_event_id, repeated.origin_input_event_id)
         self.assertFalse(repeated.added_to_knowledge)
+        self.assertEqual(repeated.evidence_assessment_status, "INSUFFICIENT")
         self.assertEqual(len(system.knowledge.facts), 1)
         self.assertEqual(
             system.ledger.evidence_origin_ids(repeated.input_event_id),
@@ -57,6 +58,37 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             fact.source for fact in system.knowledge.facts
         }
         self.assertEqual(len(origins), 2)
+
+    def test_single_source_is_recorded_but_not_treated_as_independent_confirmation(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        receipt = system.learning.learn("猫属于动物。", source_id="lesson-1")
+        self.assertEqual(receipt.evidence_assessment_status, "INSUFFICIENT")
+        assessment_event = system.ledger.get(receipt.evidence_assessment_event_id)
+        self.assertEqual(assessment_event.event_type, EpisodeEventType.EVIDENCE_ASSESSMENT)
+        self.assertEqual(assessment_event.payload["supporting_groups"], 1)
+
+    def test_distinct_source_origins_can_support_but_do_not_verify_reality(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="lesson-1")
+        receipt = system.learning.learn("猫属于动物。", source_id="lesson-2")
+        self.assertEqual(receipt.evidence_assessment_status, "SUPPORTED")
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(answer["evidence_assessment"]["status"], "SUPPORTED")
+        self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
+
+    def test_different_statements_from_same_source_remain_dependent_and_conflicted(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫是动物。", source_id="same-book")
+        receipt = system.learning.learn("猫不是动物。", source_id="same-book")
+        self.assertEqual(receipt.evidence_assessment_status, "CONFLICTED")
+        assessment = system.learning.evidence_assessment_for(
+            system.knowledge.facts[0]
+        )
+        self.assertEqual(assessment.supporting_groups, 0)
+        self.assertEqual(assessment.conflicting_groups, 1)
+        answer = system.understanding.answer_question("猫是什么？")
+        self.assertEqual(answer["status"], "CONFLICT")
+        self.assertEqual(answer["epistemic_status"], "CONFLICTED")
 
     def test_unknown_answer_is_not_promoted_to_inference(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
@@ -77,6 +109,11 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(answer["status"], "DIRECT")
         self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
         self.assertEqual(answer["premise_input_event_ids"], [receipt.origin_input_event_id])
+        self.assertEqual(answer["evidence_assessment"]["status"], "INSUFFICIENT")
+        self.assertEqual(
+            answer["evidence_assessment_event_id"],
+            receipt.evidence_assessment_event_id,
+        )
         repeated = restored.learning.learn("猫属于动物。", source_id="lesson-1")
         self.assertEqual(repeated.origin_input_event_id, receipt.origin_input_event_id)
         self.assertFalse(repeated.added_to_knowledge)
