@@ -769,3 +769,11 @@
 - **新增文件：** `experiments/historical_state_cutoff_semantics_114.py`、`tests/test_historical_state_cutoff_semantics_114.py`、`docs/HISTORICAL_STATE_CUTOFF_SEMANTICS_114.zh-CN.md`；`tests/README.md` 已登记测试目的。
 - **生产代码：** 未修改。不增加事件级 `cognitive_tick` 字段，不增加生产快照 API；只使用规范 JSON 前缀重放构建实验视图。
 - **验证状态：** 等待实验、专项测试、索引与日志最终提交对应的完整 CI。失败记录追加保留；PR #43 保持 Open / Draft，不合并 main。
+
+
+### Prototype 114 首轮 CI 失败与断言边界修正
+
+- CI #2634（run `49594943255`，commit `7e8836659751ceb477a0e8422193be81316e1d8f`）标准库测试 `Ran 981 tests`，2 项失败：AT_EVENT 测试错误地假设在指定知识候选事件处截断时，知识投影已包含后续记忆编码/评估等事件；AT_TICK_END 测试错误地假设该 tick 最后一个事件就是知识候选事件，实际同一学习流程还会追加记忆编码事件。
+- CI #2635（run `49595074129`，commit `9a0b3147fc8b386c4bdb0c3bd58a76751f274994`）修正了 AT_EVENT 的目标事件定位后，仍有 1 项 AT_TICK_END 断言失败；失败再次确认学习事件链在候选事件之后还有追加事件。
+- 修正原则：AT_EVENT 只断言指定事件包含在截止前缀且后续事件不包含，不把知识候选事件等同于整个学习流程完成；AT_TICK_END 只要求包含该 tick 的全部已追加事件，并排除下一次推进事件。
+- 不修改生产代码或事件顺序，不缩减语义边界；保留两轮 CI 失败记录，等待修正后完整 CI。
