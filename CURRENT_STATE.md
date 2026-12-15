@@ -59,3 +59,18 @@
 **认识边界：** 知识候选为 RECORDED_UNVERIFIED；DIRECT/DERIVED 不代表事实真实性，输出提供 epistemic_status。
 **可验收文件：** `nca/learning_understanding.py`、`tests/test_learning_understanding.py`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`。
 **下一步：** 用户验证输入、学习、检索/推理和记忆来源链；修正后再接入记忆可及性与证据评估，最后才进入多体实验。
+
+
+# NCA 认知学习主线状态更新（2026-12-15，最小闭环02）
+
+**分支：** `research/nca-cognition-learning-regression`
+**PR：** #43 草稿，未合并 main。
+**最新已验证代码提交：** `ecfe77dd95a76ed6126aca9fffb058e225d13cd3`。
+**CI：** #2420 完整 success；853 项标准库测试通过，所有后续现有工作流步骤通过。
+**核心模型：** LearningModel 输入/学习；UnderstandingModel 查询/理解/输出；共享 EpisodeLedger 与 FactMemory。
+**记忆来源：** 新增 SOURCE_ORIGIN 事件；同一 `(EvidenceSource, source_id)` 在同一账本内共享来源根。INPUT、解析、知识候选、评估、查询、推断均可沿 parent/origin 链回溯。
+**证据评估：** EvidenceAggregator 已接入 LearningModel。单一来源不足；同源不同内容仍依赖；同源正反命题冲突；不同 source_id 可以形成独立组。EVIDENCE_ASSESSMENT 事件记录分组和结果。
+**认识边界：** SUPPORTED/REFUTED 只表示达到来源组门槛，不是事实真实性证明；source_id 由调用方提供。
+**限制：** 仅受限中文句式；USER_INPUT/EXTERNAL_MATERIAL；无自动知识撤销/版本生命周期；无跨个体通信；无群体知识视图；无通用语义理解。
+**可验证文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_02.zh-CN.md`。
+**下一步：** MemoryAccessibility 确定性 cue 检索接入理解路径，先验证可追溯回忆，不扩展第三个模型。
