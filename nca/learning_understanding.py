@@ -1079,6 +1079,7 @@ class LearningUnderstandingSystem:
         revision_versions: dict[str, int] = {}
         latest_revision_ids: dict[str, str] = {}
         latest_reassessment_status: dict[str, str] = {}
+        source_status_by_origin: dict[str, str] = {}
         encoded_ids: set[str] = set()
         retrieval_counts: dict[str, int] = {}
         candidate_ids = {
@@ -1120,6 +1121,24 @@ class LearningUnderstandingSystem:
                         raise ValueError(f"{event.event_id}: invalid inferred source lineage")
                 elif event.parent_event_ids or "evidence_origin_event_ids" in payload:
                     raise ValueError(f"{event.event_id}: unexpected source origin lineage")
+                source_status_by_origin[event.event_id] = "ACTIVE"
+
+            elif event.event_type is EpisodeEventType.SOURCE_STATUS_CHANGE:
+                source_origin_id = payload.get("source_origin_event_id")
+                source_origin = require(
+                    source_origin_id, EpisodeEventType.SOURCE_ORIGIN, event.event_id
+                )
+                previous = source_status_by_origin.get(source_origin_id, "ACTIVE")
+                status = payload.get("status")
+                if (event.source is not EvidenceSource.INTERNAL_INFERENCE
+                        or event.parent_event_ids != (source_origin_id,)
+                        or source_origin.payload.get("source_id") != payload.get("source_id")
+                        or source_origin.source.value != payload.get("source_kind")
+                        or payload.get("previous_status") != previous
+                        or status not in ("ACTIVE", "WITHDRAWN")
+                        or status == previous):
+                    raise ValueError(f"{event.event_id}: invalid source status transition")
+                source_status_by_origin[source_origin_id] = status
 
             elif event.event_type is EpisodeEventType.INPUT:
                 source_origin_id = payload.get("source_origin_event_id")
@@ -1160,10 +1179,20 @@ class LearningUnderstandingSystem:
 
             elif event.event_type is EpisodeEventType.EVIDENCE_ASSESSMENT:
                 candidate_id = payload.get("assessed_candidate_event_id")
+                candidate_ids = payload.get("assessed_candidate_event_ids", [])
                 if candidate_id is not None:
-                    require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
-                    if candidate_id not in event.parent_event_ids:
+                    candidate_ids = [candidate_id]
+                if not isinstance(candidate_ids, list):
+                    raise ValueError(f"{event.event_id}: invalid assessed candidate list")
+                for assessed_id in candidate_ids:
+                    require(assessed_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                    if assessed_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing assessed candidate parent")
+                source_change_id = payload.get("source_status_change_event_id")
+                if source_change_id is not None:
+                    require(source_change_id, EpisodeEventType.SOURCE_STATUS_CHANGE, event.event_id)
+                    if source_change_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing source status change parent")
 
             elif event.event_type is EpisodeEventType.MEMORY_ENCODING:
                 candidate_id = require(
