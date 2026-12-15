@@ -494,7 +494,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
             event.event_id for event in system.ledger.events
             if event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE
             and event.payload["fact"]["subject"] == "猫"
-            and event.payload["fact"]["relation"] == "属于"
+            and event.payload["fact"]["relation"] == "IS_A"
             and event.payload["fact"]["object"] == "动物"
         ]
         result = system.learning.withdraw_source(
@@ -520,7 +520,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), system.validate_integrity())
         animal_fact = next(
             fact for fact in restored.learning._knowledge_facts.values()
-            if fact.subject == "猫" and fact.relation == "属于"
+            if fact.subject == "猫" and fact.relation == "IS_A"
             and fact.object == "动物"
         )
         self.assertEqual(
@@ -559,7 +559,7 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(source_events[0].payload["status"], "WITHDRAWN")
         old_fact = next(
             fact for fact in system.learning._knowledge_facts.values()
-            if fact.subject == "猫" and fact.relation == "属于"
+            if fact.subject == "猫" and fact.relation == "IS_A"
             and fact.object == "动物"
         )
         self.assertEqual(
