@@ -545,3 +545,14 @@
 - **CI 失败记录保留：** Prototype 100 的 Run #2575（`0e166a92`）因测试引用尚未加入的 `_build_scenario` 失败（918 tests，3 errors）；该测试夹具已补齐。Run #2577 与 #2578（`ac135c63` / `8b52d2df`）因断言正则使用下划线而实际错误信息使用空格失败（919 tests，1 failure）；仅修正断言匹配文本，没有放宽生产校验。
 - **最终验证：** Run #2579（ID `49570970441`，commit `de72e2d8995ffb7a812f3ef5848ab36ba35c32dc`）completed/success；标准库测试 919 项通过，完整工作流 93/93 步骤成功。
 - **PR：** #43 仍为 Draft/open，merged=false；未合并 main。
+
+
+## 2026-12-15 — Prototype 101：重复回忆对下一次回忆的影响
+
+- **先行审计：** Prototype 96 已覆盖成功回忆门控与失败尝试不强化；Prototype 98/99 已覆盖回忆内容与来源归属；Prototype 100 已覆盖每次回忆快照不可变。本轮不重复这些机制，而是隔离现有 retrieval_count 强化规则。
+- **研究问题：** 对同一段经历连续成功回忆，下一次检索的可及性、候选分数和恢复信号是否变化？内容是否保持不变？回忆是否被错误计为新的独立证据来源？
+- **实验设计：** 单一经历“绿色杯子在桌面”，固定 cue、编码强度、衰减率、强化参数和模型 tick；首次报告后执行两次成功直接回忆，每次回忆后再次生成报告并追加独立快照。比较可及性、候选身份、恢复信号、分数、检索计数和来源闭包。
+- **文件：** `experiments/recall_rehearsal_effect_101.py`、`tests/test_recall_rehearsal_effect_101.py`、`docs/RECALL_REHEARSAL_EFFECT_101.zh-CN.md`；测试索引同步。
+- **生产代码：** 未修改。沿用当前 MemoryAccessibility 的 retrieval_count 强化模型；不引入 reconsolidation、工作记忆或意识机制。
+- **关键边界：** 可及性提高不代表事实真实性提高；相同内容在单经历控制场景下保持稳定，不代表竞争线索场景也稳定；内部回忆事件不得增加独立外部来源根。
+- **验证状态：** 本次文件提交触发 GitHub Actions，等待实际结果；CI 完成前不标记通过。PR #43 继续保持 Draft，未合并 main。
