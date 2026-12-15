@@ -626,3 +626,15 @@
 - 标准库测试 `Ran 944 tests`，Prototype 105 的 5 项专项测试全部通过；完整工作流 93/93 步骤成功。
 - 首轮失败运行 `49578417639` 和日志提交后的失败运行 `49578484155` 保留为夹具修正记录；修正提交已通过完整回归。
 - 本结果对应修正后的代码 SHA；后续仅追加本验证记录的文档提交不改变实验/测试代码。PR #43 保持 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 106：指称事件与语言命题学习管线边界审计
+
+- **先行去重：** 复查 Prototype 59–63。SymbolGroundingLearner 已支持信号到临时概念的跨上下文关联及多概念歧义；ReferentialInterpreter 已支持当前候选解析和旧尝试重评；ClarificationProtocol 已支持基于接收者观察的澄清；CognitiveInteractionSession 已将感知、交流、指称、澄清、解释和重评写入 EpisodeLedger。事件级指称机制已经存在，不再重复实现。
+- **新增问题：** Prototype 105 暴露的断层并非没有事件级指称，而是指称事件是否与 LearningModel 的文本命题解析、FactMemory 知识候选相连接。
+- **实验：** 在同一 EpisodeLedger 中先完成临时概念感知、符号接地和指称解析，再通过 LearningUnderstandingSystem.learning.learn 输入「杯子位于厨房」；检查 INPUT、PARSED_PROPOSITION、KNOWLEDGE_CANDIDATE 的父事件与 payload。另验证两个不同信号可以分别关联同一临时概念。
+- **新增文件：** experiments/reference_proposition_pipeline_boundary_106.py、tests/test_reference_proposition_pipeline_boundary_106.py、docs/REFERENCE_PROPOSITION_PIPELINE_BOUNDARY_106.zh-CN.md；测试索引已同步。
+- **初步代码审计结论：** CognitiveInteractionSession 与 LearningUnderstandingSystem 可以共享同一个 EpisodeLedger，但 LearningModel.learn 不接收 ReferenceResolution/reference event；Fact.subject 仍是原始字面字符串；解析事件与知识候选没有 concept/entity reference，输入来源链也不连接先前指称事件。共享账本不等于跨管线语义连接。
+- **设计边界：** 不把 concept_id 塞入 Fact.subject，不创建全局实体注册表，不推断永久身份或词语同义；下一步应研究独立、可追溯、局部有效的指称注释如何附着于解析事件，同时保留未知、候选、歧义和重评状态。
+- **生产代码：** 未修改。当前提交仅新增实验、专项测试、研究文档和测试索引。
+- **验证状态：** 等待完整 CI；PR #43 继续 Draft，未合并 main。
