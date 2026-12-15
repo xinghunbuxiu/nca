@@ -13,7 +13,7 @@
 
 | 测试文件 | 测试什么 |
 |---|---|
-| `cognition/test_learning_understanding_flow.py` | 端到端：两条中文前提输入、共享记忆编码、线索召回、多跳推导、推理溯源、知识未验证状态、序列化恢复 |
+| `cognition/test_learning_understanding_flow.py` | 端到端：共享记忆、线索召回、多跳推导、推理来源继承、前提变化后的单层与多层级联重新评估、历史不可变及序列化恢复 |
 | `test_learning_understanding.py` | 学习/理解系统：输入保留、解析、来源独立性、重复输入、证据冲突、直接/推导/未知回答、个体隔离、知识修订、事件链完整性 |
 | `test_memory_accessibility.py` | 记忆编码与可访问性：cue 关联、召回、激活变化、检索强化、恢复和非法状态 |
 | `test_episode_memory.py` | EpisodeLedger：事件追加、父事件引用、来源链、序列化、恢复及非法事件拒绝 |
