@@ -6,6 +6,47 @@ from nca.facts import parse_sentence
 
 
 class LearningUnderstandingRegressionTests(unittest.TestCase):
+    def test_ordinary_ledger_events_do_not_advance_cognitive_time(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        self.assertEqual(system.cognitive_time.current_tick, 0)
+        receipt = system.learning.learn("猫属于动物。", source_id="time-test")
+        self.assertEqual(system.cognitive_time.current_tick, 0)
+        encoding = next(
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.MEMORY_ENCODING
+        )
+        self.assertEqual(encoding.payload["encoding_tick"], 0)
+        system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(system.cognitive_time.current_tick, 0)
+        retrievals = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.MEMORY_RETRIEVAL
+        ]
+        self.assertTrue(retrievals)
+        self.assertTrue(all(event.payload["tick"] == 0 for event in retrievals))
+        self.assertTrue(system.validate_integrity()["valid"])
+
+    def test_explicit_cognitive_time_advancement_is_replayable(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="time-test")
+        system.cognitive_time.advance(7)
+        self.assertEqual(system.cognitive_time.current_tick, 7)
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(system.ledger.get(answer["retrieval_event_ids"][0]).payload["tick"], 7)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.cognitive_time.current_tick, 7)
+        self.assertTrue(restored.validate_integrity()["valid"])
+
+    def test_cognitive_time_rejects_nonpositive_or_noninteger_steps(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for invalid in (0, -1, True, 1.5):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    system.cognitive_time.advance(invalid)
+        self.assertEqual(system.cognitive_time.current_tick, 0)
+
     def test_raw_input_is_preserved_even_when_parser_rejects_it(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         receipt = system.learning.learn("这句话暂时不符合解析模板。", source_id="note-1")
@@ -336,7 +377,8 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(assessment_before.supporting_groups, 2)
         self.assertEqual(trace_before.retrieval_count, 1)
 
-        recall_tick = len(system.ledger.events)
+        system.cognitive_time.advance(5)
+        recall_tick = system.cognitive_time.current_tick
         accessibility_before_recall = system.learning.memory_accessibility.accessibility(
             first.knowledge_event_id, tick=recall_tick
         )
