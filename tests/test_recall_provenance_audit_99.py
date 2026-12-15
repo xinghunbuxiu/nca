@@ -43,6 +43,18 @@ class RecallProvenanceAudit99Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "premise-source intersection"):
             validate_record_lineage(forged, self.ledger, self.report)
 
+    def test_recalled_record_rejects_content_signal_mismatch(self):
+        record = self._record("recalled:detail:blue")
+        forged = replace(record, content="detail:red")
+        with self.assertRaisesRegex(ValueError, "does not match its supporting signal"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
+    def test_inferred_record_must_match_a_ledger_inference_event(self):
+        record = self._record("inferred:cup-blue-in-kitchen")
+        forged = replace(record, content="cup:red_in_office")
+        with self.assertRaisesRegex(ValueError, "exactly one ledger inference event"):
+            validate_record_lineage(forged, self.ledger, self.report)
+
     def test_expectation_rejects_current_episode_as_historical_basis(self):
         record = self._record("expected:place-kitchen")
         forged = replace(record, source_event_ids=("current-episode-kitchen",))
