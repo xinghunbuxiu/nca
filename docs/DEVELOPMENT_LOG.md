@@ -598,3 +598,15 @@
 - **生产代码：** 未修改。没有引入 latest-wins、自动移动推断、事实真值衰减或新的时间字段。
 - **解释边界：** MODEL_STEP 不是现实时间；不同 tick 不足以证明对象移动。当前查询的 CONFLICT 只能说明查询缺少时态限定，不能证明两条经历相互矛盾。Prototype 104 是数据模型边界审计，不是完整时态推理实现。
 - **验证结果：** CI #2595（Run `49577400703`，SHA `0c9e6eb3bc8910c9c8bdf014492b2b86a5495d3e`）completed/success；完整标准库测试 `Ran 939 tests`，Prototype 104 的 5 项专项测试全部通过，完整工作流 93/93 步骤成功。该结果验证当时的代码与索引提交；本日志补记提交仍需独立 CI 复验。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 105：词语类别与个体对象身份边界审计
+
+- **先行去重：** 已审查 `ConceptLearner` / Prototype 09 的感知轨迹连续性、`SymbolGroundingLearner` 的多概念歧义、`ReferentialInterpreter` / `ClarificationProtocol` 的感知候选指称解析，以及 Prototype 71 的结构化命题身份约束。没有重复实现这些模块。
+- **发现：** 感知层可以为同一帧的两个相似检测创建不同临时 concept ID；符号落地层可以将同一信号对两个概念的关联标为 AMBIGUOUS。但语言事实层的 `Fact.subject` 仍只是字符串，解析器没有 concept/entity reference，也没有连接到指称解释层。
+- **实验：** 同一帧生成两个杯子概念；同一词语信号分别关联两个概念；再解析「杯子位于厨房」和「杯子位于办公室」并存入 FactMemory。检查语言层是否丢失个体区分。
+- **新增文件：** `experiments/lexical_entity_identity_boundary_105.py`、`tests/test_lexical_entity_identity_boundary_105.py`、`docs/LEXICAL_ENTITY_IDENTITY_BOUNDARY_105.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。不把内部 concept ID 提升为持久世界实体 ID，不创建全局实体注册表，不引入自动追踪。
+- **解释边界：** 该实验验证感知、符号和语言事实三个子系统之间的接口断层；不能据此断言真实世界对象身份，也不能用字符串相同证明两个描述指向同一对象。
+- **验证状态：** 新增实验、5 项专项测试、索引和日志提交已触发 CI；等待最终日志提交对应 SHA 的验证。
+- PR #43 继续 Draft，未合并 main。
