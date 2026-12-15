@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from nca.episode_memory import EpisodeLedger
+from nca.episode_memory import EpisodeLedger, EvidenceSource
 from nca.learning_understanding import LearningUnderstandingSystem
 
 
@@ -27,11 +27,11 @@ def run_experiment() -> dict:
     system.cognitive_time.advance(4)
     active_count = len(system.ledger.events)
 
-    withdrawal = system.learning.withdraw_source("book-A")
+    withdrawal = system.learning.withdraw_source("book-A", source=EvidenceSource.USER_INPUT)
     system.cognitive_time.advance(2)
     withdrawn_count = len(system.ledger.events)
 
-    restoration = system.learning.restore_source("book-A")
+    restoration = system.learning.restore_source("book-A", source=EvidenceSource.USER_INPUT)
     system.cognitive_time.advance(1)
     restored_count = len(system.ledger.events)
 
