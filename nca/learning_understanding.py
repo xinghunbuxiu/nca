@@ -1398,11 +1398,21 @@ class LearningUnderstandingSystem:
                     if association_id not in event.parent_event_ids:
                         raise ValueError(f"{event.event_id}: missing association parent")
                 retrieval_counts[target_id] = retrieval_counts.get(target_id, 0) + 1
+                retrieval_mode = payload.get("retrieval_mode")
+                if retrieval_mode == "DIRECT":
+                    retrieval_trace = payload.get("cue_signature")
+                elif retrieval_mode == "ASSOCIATIVE":
+                    retrieval_trace = payload.get("cue_path")
+                else:
+                    retrieval_trace = None
                 if (payload.get("retrieval_count") != retrieval_counts[target_id]
                         or not isinstance(payload.get("tick"), int)
                         or isinstance(payload.get("tick"), bool)
-                        or not isinstance(payload.get("cue_path"), list)
-                        or not payload.get("cue_path")):
+                        or not isinstance(retrieval_trace, list)
+                        or not retrieval_trace
+                        or any(not isinstance(cue, str) or not cue.strip()
+                               for cue in retrieval_trace)
+                        or len(retrieval_trace) != len(set(retrieval_trace))):
                     raise ValueError(f"{event.event_id}: invalid retrieval sequence")
 
             elif event.event_type is EpisodeEventType.REASSESSMENT:
