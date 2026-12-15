@@ -45,6 +45,23 @@ def _build_context():
                 "experiments.recall_content_origin_98", fromlist=["AttributionStatus"]
             ).AttributionStatus(row["attribution_status"]),
         ))
+    inferred = next(row for row in records if row.origin_kind is ContentOriginKind.INFERRED)
+    from nca.episode_memory import EvidenceSource
+    ledger.append(
+        event_id="inference-blue-cup-in-kitchen",
+        event_type=EpisodeEventType.INFERENCE,
+        source=EvidenceSource.INTERNAL_INFERENCE,
+        payload={
+            "claim": inferred.content,
+            "premise_signal_ids": list(inferred.inference_parent_signal_ids),
+            "inference_rule": "SAME_EPISODE_PREMISE_INTERSECTION",
+            "evidence_origin_event_ids": list(inferred.source_event_ids),
+        },
+        parent_event_ids=tuple(
+            event_id for event_id in inferred.source_event_ids
+            if not event_id.startswith(ledger.origin_namespace + ":")
+        ),
+    )
     return ledger, report, tuple(records)
 
 
@@ -66,6 +83,8 @@ def validate_record_lineage(
             raise ValueError("recalled signals do not share an episode source")
         if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
             raise ValueError("recalled source lineage does not match report evidence")
+        if record.content not in record.supporting_signal_ids:
+            raise ValueError("recalled content does not match its supporting signal")
 
     elif record.origin_kind is ContentOriginKind.INFERRED:
         expected = set(_signal_sources(report, record.inference_parent_signal_ids[0]))
@@ -75,6 +94,18 @@ def validate_record_lineage(
             raise ValueError("inference premises do not share an episode source")
         if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
             raise ValueError("inferred lineage is not the premise-source intersection")
+        matching = [
+            event for event in ledger.events
+            if event.event_type is EpisodeEventType.INFERENCE
+            and event.payload.get("claim") == record.content
+        ]
+        if len(matching) != 1:
+            raise ValueError("inferred content must match exactly one ledger inference event")
+        inference = matching[0]
+        if tuple(inference.payload.get("premise_signal_ids", ())) != record.inference_parent_signal_ids:
+            raise ValueError("inference event premises do not match recall record")
+        if tuple(sorted(ledger.evidence_origin_ids(inference.event_id))) != tuple(sorted(expected)):
+            raise ValueError("inference event evidence lineage does not match premise sources")
 
     elif record.origin_kind is ContentOriginKind.EXPECTED:
         try:
