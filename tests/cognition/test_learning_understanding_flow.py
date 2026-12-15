@@ -443,11 +443,11 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         system.learning.learn("猫不属于哺乳动物。", source_id="mammal-refutation")
         first_latest = system.learning._latest_reassessment(first_id)
         self.assertEqual(first_latest.payload["current_status"], "SUPPORTED")
-        self.assertFalse(any(
-            event.event_type is EpisodeEventType.REASSESSMENT
-            and event.payload.get("inference_event_id") == second_id
-            for event in system.ledger.events
-        ))
+        second_first_reassessment = system.learning._latest_reassessment(second_id)
+        self.assertIsNotNone(second_first_reassessment)
+        self.assertEqual(
+            second_first_reassessment.payload["current_status"], "SUPPORTED"
+        )
 
         # Once the remaining route is also conflicted, the dependent inference changes.
         system.learning.learn("猫不属于宠物。", source_id="pet-refutation")
