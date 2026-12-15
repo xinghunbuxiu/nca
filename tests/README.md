@@ -76,7 +76,7 @@
 | `test_historical_knowledge_availability_110.py` | Prototype 110：验证后续新知识不污染早期知识视图，后续反向证据不改写早期命题修订状态 |
 | `test_historical_understanding_query_111.py` | Prototype 111：验证历史理解查询只检索历史前缀知识，后续冲突不污染历史回答，查询事件不写回未来账本 |
 | `test_historical_ledger_replay_fidelity_112.py` | Prototype 112：验证规范 JSON 前缀重放保留事件字段、来源闭包、历史来源状态与认知步数，检查序列化往返和非法前缀边界 |
-| `test_cognitive_tick_prefix_mapping_113.py` | Prototype 113：验证同一认知 tick 可对应多个不同账本前缀，知识状态可在 tick 内变化，并区分派生时间坐标与事件显式元数据 |
+| `test_cognitive_tick_prefix_mapping_113.py` | Prototype 113：验证同一认知 tick 可对应多个不同账本前缀，知识状态可在 tick 内变化，并区分派生时间坐标与事件显式元数据 |\n| `test_historical_state_cutoff_semantics_114.py` | Prototype 114：验证 AT_EVENT、AT_TICK_START、AT_TICK_END 的包含边界，以及未封闭 tick 末状态不可判定 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
