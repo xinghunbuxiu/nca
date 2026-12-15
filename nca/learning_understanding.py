@@ -88,7 +88,7 @@ class LearningModel:
             evidence_id=event_id,
             claim_id=self.claim_id_for(fact),
             source_id=source_id,
-            origin_event_ids=origin_ids,
+            origin_event_ids=self.ledger.evidence_origin_ids(origin_id),
             kind=self._evidence_kind(source),
             polarity=EvidencePolarity.SUPPORTS if fact.polarity else EvidencePolarity.REFUTES,
         )
