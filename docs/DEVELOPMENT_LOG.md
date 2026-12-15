@@ -575,3 +575,14 @@
 - **生产代码：** 未修改。只组合现有 MemoryAccessibility、RecallReport、EpisodeLedger 和 Prototype 100 快照验证器。
 - **解释边界：** 仅检验当前启发式可及性公式产生的检索排序偏置，不证明记忆内容重写、真实性变化或人类记忆机制；不引入 reconsolidation、工作记忆或意识机制。
 - **验证状态：** 等待该提交对应 GitHub Actions；在获取具体 SHA、Run ID、测试数和完整步骤结果前，不报告通过。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 103：重复回忆偏置与新学习输入边界
+
+- **研究动机：** Prototype 102 证明当前可及性模型中，单个候选的重复回忆可改变竞争排序。本轮检验该检索偏置是否越界污染后续 LearningModel 的显式新输入。
+- **实验设计：** 先通过 LearningModel 输入“杯子位于厨房”和“杯子位于办公室”，分别使用独立 source_id；对厨房知识候选执行一次直接回忆；随后显式输入“杯子位于书房”，使用第三个 source_id。检查候选检索、检索次数、新输入原文、解析事实、来源根、parent links 和全量完整性。
+- **验收重点：** 回忆事件不成为新 INPUT 或 KNOWLEDGE_CANDIDATE 的 parent；新事实必须与新原文一致；新知识来源只继承第三个来源根；旧输入内容不变。
+- **文件：** `experiments/recall_learning_boundary_103.py`、`tests/test_recall_learning_boundary_103.py`、`docs/RECALL_LEARNING_BOUNDARY_103.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。使用既有 LearningUnderstandingSystem、LearningModel、MemoryAccessibility 与完整 integrity audit。
+- **解释边界：** 本原型检验数据流与来源边界，不声称模型具备语义歧义理解，也不证明人类认知机制。模糊输入影响研究留待先定义独立标注标准后开展。
+- **验证状态：** 等待 CI；不提前宣称测试通过。PR #43 继续 Draft，未合并 main。
