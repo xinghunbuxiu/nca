@@ -72,6 +72,7 @@
 | `test_lexical_entity_identity_boundary_105.py` | Prototype 105：审计感知概念、符号指称与语言事实之间是否能区分同类不同个体，检查主语字符串是否造成错误冲突 |\n| `test_reference_proposition_pipeline_boundary_106.py` | Prototype 106：审计已有事件级指称解析是否真正连接语言解析/知识候选管线，检查 Fact 主语和事件来源链是否保留指称引用 |
 | `test_reference_annotation_event_boundary_107.py` | Prototype 107：验证独立指称注释事件连接解析与指称父链，但不修改 Fact、不生成新的证据来源根或改变命题真值 |
 | `test_reference_reassessment_lifecycle_108.py` | Prototype 108：验证指称重评的追加式生命周期、多次状态变化、原始观察不可回写，以及事件序号与认知时间的边界 |
+| `test_historical_knowledge_snapshot_109.py` | Prototype 109：验证来源 ACTIVE/WITHDRAWN/ACTIVE 历史前缀重放、证据状态恢复，以及认知时间与未来状态隔离 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
