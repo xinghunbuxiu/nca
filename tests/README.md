@@ -70,6 +70,7 @@
 | `test_rehearsal_competition_bias_102.py` | Prototype 102：只重复回忆竞争经历之一时，共同线索下的候选排序变化、另一经历不被强化、细节来源隔离及快照不可变 |
 | `test_recall_learning_boundary_103.py` | Prototype 103：竞争经历重复回忆后，新显式输入是否独立进入学习模型、回忆事件是否污染新知识内容与来源链 |\n| `test_temporal_proposition_boundary_104.py` | Prototype 104：区分模型步长与命题有效时间，审计同一对象跨时点状态变化是否被功能关系查询压成冲突 |
 | `test_lexical_entity_identity_boundary_105.py` | Prototype 105：审计感知概念、符号指称与语言事实之间是否能区分同类不同个体，检查主语字符串是否造成错误冲突 |\n| `test_reference_proposition_pipeline_boundary_106.py` | Prototype 106：审计已有事件级指称解析是否真正连接语言解析/知识候选管线，检查 Fact 主语和事件来源链是否保留指称引用 |
+| `test_reference_annotation_event_boundary_107.py` | Prototype 107：验证独立指称注释事件连接解析与指称父链，但不修改 Fact、不生成新的证据来源根或改变命题真值 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
