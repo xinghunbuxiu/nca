@@ -119,6 +119,33 @@ class MemoryAccessibilityTests(unittest.TestCase):
             self.memory.retrieve_associative(("rain",), tick=10),
         )
 
+    def test_unrelated_ledger_events_do_not_advance_explicit_memory_tick(self):
+        tick = 12
+        before = self.memory.accessibility("important", tick=tick)
+        for index in range(20):
+            self.ledger.append(
+                event_id=f"unrelated-{index}",
+                event_type=EpisodeEventType.PERCEPTION,
+                source=EvidenceSource.SELF_PERCEPTION,
+                payload={"features": ["unrelated", str(index)]},
+            )
+        after = self.memory.accessibility("important", tick=tick)
+        self.assertEqual(after, before)
+
+    def test_explicit_tick_step_reduces_accessibility_without_recall(self):
+        values = [
+            self.memory.accessibility("important", tick=tick)
+            for tick in (0, 1, 5, 20, 100)
+        ]
+        self.assertEqual(values[0], 0.95)
+        self.assertTrue(all(
+            earlier > later for earlier, later in zip(values, values[1:])
+        ))
+        self.assertEqual(
+            self.memory.accessibility("important", tick=20),
+            self.memory.accessibility("important", tick=20),
+        )
+
     def test_invalid_trace_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.memory.encode("ordinary", cue_signature=("again",), tick=1, encoding_strength=0.5)
