@@ -519,36 +519,17 @@ class LearningModel:
         return "UNVERIFIED"
 
     def _candidate_polarity_status(self, fact: Fact) -> EvidenceStatus:
-        """Assess evidence for this candidate's polarity without merging its opposite."""
-        claim_id = self.claim_id_for(fact)
-        full_assessment = self.evidence_assessment_for(fact)
-        conflicted_origin_groups = [
-            set(group.origin_event_ids)
-            for group in full_assessment.groups
-            if group.status is EvidenceStatus.CONFLICTED
-        ]
-        desired_polarity = (
-            EvidencePolarity.SUPPORTS if fact.polarity
-            else EvidencePolarity.REFUTES
-        )
-        polarity_assessment = EvidenceAggregator(
-            minimum_independent_groups=self._evidence_aggregator.minimum_independent_groups
-        )
-        for evidence in self._evidence_aggregator.evidence:
-            if evidence.claim_id != claim_id or evidence.polarity is not desired_polarity:
-                continue
-            origins = set(evidence.origin_event_ids)
-            if any(origins & conflicted for conflicted in conflicted_origin_groups):
-                continue
-            polarity_assessment.observe(evidence)
-        result = polarity_assessment.assess(claim_id).status
-        if (
-            fact.polarity and result is EvidenceStatus.SUPPORTED
-        ) or (
-            not fact.polarity and result is EvidenceStatus.REFUTED
-        ):
+        """Interpret claim-level evidence relative to this candidate's polarity."""
+        assessment = self.evidence_assessment_for(fact)
+        if assessment.status is EvidenceStatus.CONFLICTED:
+            return EvidenceStatus.CONFLICTED
+        if fact.polarity:
+            return assessment.status
+        if assessment.status is EvidenceStatus.REFUTED:
             return EvidenceStatus.SUPPORTED
-        return EvidenceStatus.INSUFFICIENT
+        if assessment.status is EvidenceStatus.SUPPORTED:
+            return EvidenceStatus.REFUTED
+        return assessment.status
 
     def _proof_path_assessments(self, proof_paths: list[dict]) -> list[dict]:
         """Assess each proof path independently; never flatten alternative proofs."""
