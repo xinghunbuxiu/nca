@@ -149,5 +149,55 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), integrity)
 
 
+    def test_new_conflicting_premise_evidence_reassesses_prior_inference(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("动物需要水。", source_id="book-B")
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        inference_id = answer["result_event_id"]
+        self.assertEqual(answer["epistemic_status"], "UNVERIFIED")
+
+        # A new independent source disputes one of the premises. The original
+        # inference remains immutable; a linked reassessment records the change.
+        changed = system.learning.learn(
+            "猫不属于动物。", source_id="book-C"
+        )
+        self.assertEqual(changed.evidence_assessment_status, "CONFLICTED")
+
+        reassessments = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == inference_id
+        ]
+        self.assertEqual(len(reassessments), 1)
+        reassessment = reassessments[0]
+        self.assertEqual(reassessment.payload["previous_status"], "UNVERIFIED")
+        self.assertEqual(reassessment.payload["current_status"], "CONFLICTED")
+        self.assertIn(inference_id, reassessment.parent_event_ids)
+        self.assertTrue(
+            set(reassessment.payload["premise_candidate_event_ids"]).issubset(
+                reassessment.parent_event_ids
+            )
+        )
+        self.assertTrue(
+            set(reassessment.payload["assessment_event_ids"]).issubset(
+                reassessment.parent_event_ids
+            )
+        )
+
+        # The original inference event is never overwritten.
+        original = system.ledger.get(inference_id)
+        self.assertEqual(original.payload["epistemic_status"], "UNVERIFIED")
+        self.assertEqual(original.payload["result_status"], "DERIVED")
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
+
 if __name__ == "__main__":
     unittest.main()
