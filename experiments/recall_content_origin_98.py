@@ -117,7 +117,7 @@ def _build_scenario():
         source=EvidenceSource.INTERNAL_INFERENCE,
         payload={
             "expected_signal_id": "place:kitchen",
-            "basis_event_ids": ["prior-cup-kitchen-1", "prior-cup-kitchen-2"],
+            "evidence_origin_event_ids": ["prior-cup-kitchen-1", "prior-cup-kitchen-2"],
             "confidence": 1.0,
         },
         parent_event_ids=("prior-cup-kitchen-1", "prior-cup-kitchen-2"),
