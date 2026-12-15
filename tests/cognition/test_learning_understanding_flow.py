@@ -366,6 +366,13 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
                             for path in mammal_paths))
         self.assertTrue(all(states[path["proof_path_id"]] == "SUPPORTED"
                             for path in animal_paths))
+        # The surviving alternative path keeps the conclusion supported even
+        # though the other proof path is now conflicted.
+        self.assertEqual(reassessment.payload["current_status"], "SUPPORTED")
+        self.assertEqual(
+            system.ledger.get(inference_id).payload["premise_evidence_status"],
+            "SUPPORTED",
+        )
         self.assertEqual(
             system.ledger.get(inference_id).payload["proof_path_assessments"],
             inference.payload["proof_path_assessments"],
