@@ -179,7 +179,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertFalse(repeated.added_to_knowledge)
         self.assertEqual(
             system.ledger.get(receipt.input_event_id).payload["source_origin_event_id"],
-            restored.ledger.get(repeated.input_event_id).payload["source_origin_event_id"],
+            restored_again.ledger.get(repeated.input_event_id).payload["source_origin_event_id"],
         )
 
     def test_individual_memory_rejects_cross_individual_access(self):
