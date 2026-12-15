@@ -336,9 +336,13 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(assessment_before.supporting_groups, 2)
         self.assertEqual(trace_before.retrieval_count, 1)
 
+        recall_tick = len(system.ledger.events)
+        accessibility_before_recall = system.learning.memory_accessibility.accessibility(
+            first.knowledge_event_id, tick=recall_tick
+        )
         system.learning.memory_accessibility.recall(
             first.knowledge_event_id,
-            tick=len(system.ledger.events),
+            tick=recall_tick,
             cue_signature=("猫",),
         )
 
@@ -349,11 +353,9 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(trace_after.retrieval_count, 2)
         self.assertGreater(
             system.learning.memory_accessibility.accessibility(
-                first.knowledge_event_id, tick=len(system.ledger.events)
+                first.knowledge_event_id, tick=recall_tick
             ),
-            system.learning.memory_accessibility.accessibility(
-                first.knowledge_event_id, tick=len(system.ledger.events)
-            ) - 0.000001,
+            accessibility_before_recall,
         )
         self.assertEqual(system.learning.evidence_assessment_for(fact), assessment_before)
         self.assertEqual(system.learning.revision_event_for(fact), revision_before)
