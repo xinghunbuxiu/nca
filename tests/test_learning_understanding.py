@@ -29,10 +29,14 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         result_event = system.ledger.get(answer["result_event_id"])
         self.assertEqual(result_event.event_type, EpisodeEventType.INFERENCE)
         self.assertIn(answer["query_event_id"], result_event.parent_event_ids)
-        self.assertEqual(
-            set(answer["knowledge_event_ids"]),
-            set(result_event.parent_event_ids) - {answer["query_event_id"]},
-        )
+        self.assertTrue(set(answer["knowledge_event_ids"]).issubset(result_event.parent_event_ids))
+        self.assertTrue(set(answer["retrieval_event_ids"]).issubset(result_event.parent_event_ids))
+        self.assertEqual(len(answer["retrieved_knowledge_event_ids"]), 2)
+        self.assertEqual(len(answer["retrieval_event_ids"]), 2)
+        for retrieval_event_id in answer["retrieval_event_ids"]:
+            retrieval_event = system.ledger.get(retrieval_event_id)
+            self.assertEqual(retrieval_event.event_type, EpisodeEventType.MEMORY_RETRIEVAL)
+            self.assertTrue(retrieval_event.payload["cue_path"])
         for event_id in (first.input_event_id, second.input_event_id):
             self.assertIn(event_id, system.ledger._by_id)
 
@@ -45,6 +49,11 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertFalse(repeated.added_to_knowledge)
         self.assertEqual(repeated.evidence_assessment_status, "INSUFFICIENT")
         self.assertEqual(len(system.knowledge.facts), 1)
+        encoding_events = [
+            event for event in system.ledger.events
+            if event.event_type is EpisodeEventType.MEMORY_ENCODING
+        ]
+        self.assertEqual(len(encoding_events), 1)
         self.assertEqual(
             system.ledger.evidence_origin_ids(repeated.input_event_id),
             system.ledger.evidence_origin_ids(first.input_event_id),
@@ -150,7 +159,22 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             answer["evidence_assessment_event_id"],
             receipt.evidence_assessment_event_id,
         )
-        repeated = restored.learning.learn("猫属于动物。", source_id="lesson-1")
+        self.assertEqual(len(answer["retrieval_event_ids"]), 1)
+        trace = next(
+            item for item in restored.learning.memory_accessibility.traces
+            if item.event_id == receipt.knowledge_event_id
+        )
+        self.assertEqual(trace.retrieval_count, 1)
+        restored_again = LearningUnderstandingSystem.from_json(
+            restored.to_json(), individual_id="person-A"
+        )
+        restored_trace = next(
+            item for item in restored_again.learning.memory_accessibility.traces
+            if item.event_id == receipt.knowledge_event_id
+        )
+        self.assertEqual(restored_trace.retrieval_count, 1)
+        self.assertEqual(restored_trace.last_retrieval_tick, trace.last_retrieval_tick)
+        repeated = restored_again.learning.learn("猫属于动物。", source_id="lesson-1")
         self.assertEqual(repeated.origin_input_event_id, receipt.origin_input_event_id)
         self.assertFalse(repeated.added_to_knowledge)
         self.assertEqual(
