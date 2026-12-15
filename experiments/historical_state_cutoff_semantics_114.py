@@ -76,6 +76,7 @@ def run_experiment() -> dict:
     system.cognitive_time.advance(2)
     tick_two_start = resolve_tick_start(system, 2)
     bird = system.learning.learn("鸟属于动物。", source_id="source-bird")
+    tick_two_open_tail_count = len(system.ledger.events)
     system.cognitive_time.advance(3)
 
     cutoffs = {
@@ -95,11 +96,11 @@ def run_experiment() -> dict:
         }
 
     open_tail_system = LearningUnderstandingSystem(
-        replay_prefix(system, len(system.ledger.events) - 1),
+        replay_prefix(system, tick_two_open_tail_count),
         individual_id=system.individual_id,
     )
     try:
-        resolve_tick_end(open_tail_system, 5)
+        resolve_tick_end(open_tail_system, 2)
         open_tail_rejected = False
     except UnclosedTickError:
         open_tail_rejected = True
