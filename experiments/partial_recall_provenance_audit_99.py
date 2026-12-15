@@ -1,0 +1,107 @@
+"""Prototype 99: validate recall-content provenance against the ledger.
+
+Prototype 98 separated content kinds, but its record validator only checked
+field shape. This audit binds each record back to the actual RecallReport and
+EpisodeLedger so fabricated or stale lineage cannot pass as valid provenance.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from nca.episode_memory import EpisodeEventType, EpisodeLedger
+from nca.recall_report import RecallReport
+
+from experiments.recall_content_origin_98 import (
+    ContentOriginKind,
+    RecallContentRecord,
+    _signal_sources,
+    _validate_record,
+)
+
+
+@dataclass(frozen=True)
+class LineageAudit:
+    valid: bool
+    expected_source_event_ids: tuple[str, ...]
+    actual_source_event_ids: tuple[str, ...]
+
+
+def _build_context():
+    from experiments.recall_content_origin_98 import _build_scenario, run_experiment
+    ledger, _, report = _build_scenario()
+    # Recreate the typed records from the canonical prototype output.
+    records = []
+    for row in run_experiment()["records"]:
+        records.append(RecallContentRecord(
+            content_id=row["content_id"],
+            content=row["content"],
+            origin_kind=ContentOriginKind(row["origin_kind"]),
+            source_event_ids=tuple(row["source_event_ids"]),
+            supporting_signal_ids=tuple(row["supporting_signal_ids"]),
+            inference_parent_signal_ids=tuple(row["inference_parent_signal_ids"]),
+            expectation_event_id=row["expectation_event_id"],
+            attributed_source_event_ids=tuple(row["attributed_source_event_ids"]),
+            attribution_status=__import__(
+                "experiments.recall_content_origin_98", fromlist=["AttributionStatus"]
+            ).AttributionStatus(row["attribution_status"]),
+        ))
+    return ledger, report, tuple(records)
+
+
+def validate_record_lineage(
+    record: RecallContentRecord,
+    ledger: EpisodeLedger,
+    report: RecallReport,
+) -> LineageAudit:
+    """Validate record lineage against canonical report and ledger evidence."""
+    _validate_record(record)
+
+    if record.origin_kind is ContentOriginKind.RECOLLECTED:
+        if not record.supporting_signal_ids:
+            raise ValueError("recalled record requires supporting signals")
+        expected = set(_signal_sources(report, record.supporting_signal_ids[0]))
+        for signal_id in record.supporting_signal_ids[1:]:
+            expected.intersection_update(_signal_sources(report, signal_id))
+        if not expected:
+            raise ValueError("recalled signals do not share an episode source")
+        if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
+            raise ValueError("recalled source lineage does not match report evidence")
+
+    elif record.origin_kind is ContentOriginKind.INFERRED:
+        expected = set(_signal_sources(report, record.inference_parent_signal_ids[0]))
+        for signal_id in record.inference_parent_signal_ids[1:]:
+            expected.intersection_update(_signal_sources(report, signal_id))
+        if not expected:
+            raise ValueError("inference premises do not share an episode source")
+        if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
+            raise ValueError("inferred lineage is not the premise-source intersection")
+
+    elif record.origin_kind is ContentOriginKind.EXPECTED:
+        try:
+            expectation = ledger.get(record.expectation_event_id or "")
+        except KeyError as exc:
+            raise ValueError("expectation event does not exist in ledger") from exc
+        if expectation.event_type is not EpisodeEventType.TEMPORAL_EXPECTATION:
+            raise ValueError("expectation reference is not a temporal expectation event")
+        if expectation.payload.get("expected_signal_id") != record.content:
+            raise ValueError("expected content does not match expectation event")
+        expected = set(ledger.evidence_origin_ids(expectation.event_id))
+        if not expected:
+            raise ValueError("expectation has no historical evidence basis")
+        if tuple(sorted(expected)) != tuple(sorted(record.source_event_ids)):
+            raise ValueError("expected lineage does not match expectation evidence")
+
+    else:
+        raise ValueError("unsupported content origin kind")
+
+    for event_id in record.source_event_ids:
+        try:
+            ledger.get(event_id)
+        except KeyError as exc:
+            raise ValueError(f"source event does not exist: {event_id}") from exc
+
+    return LineageAudit(
+        valid=True,
+        expected_source_event_ids=tuple(sorted(expected)),
+        actual_source_event_ids=tuple(sorted(record.source_event_ids)),
+    )
