@@ -1,6 +1,6 @@
 import unittest
 
-from nca.episode_memory import EpisodeLedger
+from nca.episode_memory import EpisodeLedger, EvidenceSource
 from nca.learning_understanding import LearningUnderstandingSystem
 
 
@@ -28,11 +28,11 @@ class HistoricalKnowledgeSnapshot109Tests(unittest.TestCase):
         system.cognitive_time.advance(4)
         active_count = len(system.ledger.events)
 
-        withdrawn = system.learning.withdraw_source("book-A")
+        withdrawn = system.learning.withdraw_source("book-A", source=EvidenceSource.USER_INPUT)
         system.cognitive_time.advance(2)
         withdrawn_count = len(system.ledger.events)
 
-        restored = system.learning.restore_source("book-A")
+        restored = system.learning.restore_source("book-A", source=EvidenceSource.USER_INPUT)
         system.cognitive_time.advance(1)
         restored_count = len(system.ledger.events)
 
