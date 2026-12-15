@@ -385,5 +385,30 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         )
         self.assertEqual(restored.validate_integrity(), integrity)
 
+
+    def test_opposing_supported_proof_paths_keep_conclusion_conflicted(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("direct-positive-a", "猫属于动物。"),
+            ("direct-positive-b", "猫属于动物。"),
+            ("direct-negative-a", "猫不属于动物。"),
+            ("direct-negative-b", "猫不属于动物。"),
+            ("mammal-a", "猫属于哺乳动物。"),
+            ("mammal-b", "猫属于哺乳动物。"),
+            ("transitive-a", "哺乳动物属于动物。"),
+            ("transitive-b", "哺乳动物属于动物。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        self.assertEqual(answer["status"], "CONFLICT")
+        inference = system.ledger.get(answer["result_event_id"])
+        path_rows = inference.payload["proof_path_assessments"]
+        self.assertTrue(any(row["polarity"] is True for row in path_rows))
+        self.assertTrue(any(row["polarity"] is False for row in path_rows))
+        self.assertTrue(all(row["status"] == "SUPPORTED" for row in path_rows))
+        self.assertEqual(inference.payload["premise_evidence_status"], "CONFLICTED")
+        self.assertTrue(system.validate_integrity()["valid"])
+
 if __name__ == "__main__":
     unittest.main()
