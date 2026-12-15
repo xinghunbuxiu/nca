@@ -505,14 +505,18 @@ class LearningModel:
     def _aggregate_proof_path_assessments(rows: list[dict]) -> str:
         """Aggregate viable alternative paths without letting one failed path erase another."""
         supported = [row for row in rows if row.get("status") == "SUPPORTED"]
-        polarities = {row.get("polarity") for row in supported}
-        if len(polarities) > 1:
+        supported_polarities = {row.get("polarity") for row in supported}
+        conflicted_polarities = {
+            row.get("polarity") for row in rows
+            if row.get("status") == "CONFLICTED"
+        }
+        if len(supported_polarities) > 1:
             return "CONFLICTED"
-        if polarities == {True}:
-            return "SUPPORTED"
-        if polarities == {False}:
-            return "REFUTED"
-        if any(row.get("status") == "CONFLICTED" for row in rows):
+        if supported_polarities:
+            if any(polarity not in supported_polarities for polarity in conflicted_polarities):
+                return "CONFLICTED"
+            return "SUPPORTED" if supported_polarities == {True} else "REFUTED"
+        if conflicted_polarities:
             return "CONFLICTED"
         if rows and all(row.get("status") == "INVALIDATED" for row in rows):
             return "INVALIDATED"
