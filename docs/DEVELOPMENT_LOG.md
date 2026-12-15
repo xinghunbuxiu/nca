@@ -705,3 +705,13 @@
 - 最终研发日志与测试索引 HEAD `a1c4cb821c5a20b8914add1745d85ca4ff4001e2` 对应 CI #2621（run `49588103760`）completed/success；标准库测试 `Ran 964 tests`，结果 `OK`，完整工作流结束成功。
 - CI #2618 与 #2619 保留为相同解析语法夹具问题的失败记录；修正仅改变测试输入句式与实验描述，没有修改解析器或生产代码。
 - Prototype 110 已通过当前分支完整回归。PR #43 仍 Open / Draft / merged=false。
+
+
+## Prototype 111：历史理解查询与检索边界
+
+- 新增 `experiments/historical_understanding_query_111.py`、`tests/test_historical_understanding_query_111.py`、`docs/HISTORICAL_UNDERSTANDING_QUERY_111.zh-CN.md`，并更新测试索引。
+- 去重审计确认：UnderstandingModel.answer_question 已具备查询事件、检索事件、知识修订引用与结果事件父链；Prototype 109/110 已验证历史前缀知识恢复。本原型不新增API，只在历史前缀副本与当前系统中分别执行同一查询。
+- 验收：历史视图只检索前缀内知识；后续反向证据只影响当前回答；历史查询写入副本而不污染原始未来账本；重复查询保持历史候选集合不变。
+- 不修改生产代码。该实验只验证事件前缀隔离，不宣称自然语言通用理解或现实真伪判断。
+- Prototype 110 修正后 CI #2621（run `49588103760`，SHA `a1c4cb821c5a20b8914add1745d85ca4ff4001e2`）completed/success；标准库测试 964 项全部通过。随后仅追加验证记录的日志提交 `bc5ae37bf5f19c52a4c6efe93483f77f55bfe654`，该文档提交没有观察到独立 CI 运行。
+- Prototype 111 完整 CI 待本轮测试代码、实验、索引与日志提交后确认。
