@@ -202,6 +202,42 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
             third.knowledge_revision_event_id,
         )
 
+    def test_integrity_audit_covers_full_learning_retrieval_and_revision_chain(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="book-A")
+        system.learning.learn("动物需要水。", source_id="book-B")
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+
+        report = system.validate_integrity()
+        self.assertTrue(report["valid"])
+        self.assertEqual(report["source_origin_count"], 2)
+        self.assertEqual(report["input_count"], 2)
+        self.assertEqual(report["knowledge_candidate_count"], 2)
+        self.assertEqual(report["memory_encoding_count"], 2)
+        self.assertEqual(report["memory_retrieval_count"], 2)
+        self.assertEqual(report["knowledge_revision_count"], 2)
+
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        restored_report = restored.validate_integrity()
+        self.assertEqual(restored_report, report)
+
+    def test_integrity_audit_rejects_broken_understanding_query_reference(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.ledger.append(
+            event_id="broken-understanding",
+            event_type=EpisodeEventType.INTERPRETATION,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "answer": {"status": "UNKNOWN"},
+                "query_event_id": "missing-query",
+            },
+        )
+        with self.assertRaises(ValueError):
+            system.validate_integrity()
+
     def test_unknown_answer_is_not_promoted_to_inference(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         answer = system.understanding.answer_question("火星需要水吗？")
