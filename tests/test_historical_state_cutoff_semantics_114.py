@@ -22,9 +22,9 @@ class HistoricalStateCutoffSemantics114Tests(unittest.TestCase):
         self.bird = self.system.learning.learn("鸟属于动物。", source_id="source-bird")
 
     def test_at_event_includes_the_named_event_and_excludes_later_events(self):
-        cutoff = resolve_at_event(self.system, self.dog.input_event_id)
+        cutoff = resolve_at_event(self.system, self.dog.knowledge_event_id)
         view = view_at(self.system, cutoff)
-        self.assertEqual(view.ledger.events[-1].event_id, self.dog.input_event_id)
+        self.assertEqual(view.ledger.events[-1].event_id, self.dog.knowledge_event_id)
         self.assertEqual(len(view.knowledge.facts), 2)
         self.assertNotIn(self.bird.knowledge_event_id,
                          {event.event_id for event in view.ledger.events})
