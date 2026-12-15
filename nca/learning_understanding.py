@@ -518,6 +518,38 @@ class LearningModel:
             return "INVALIDATED"
         return "UNVERIFIED"
 
+    def _candidate_polarity_status(self, fact: Fact) -> EvidenceStatus:
+        """Assess evidence for this candidate's polarity without merging its opposite."""
+        claim_id = self.claim_id_for(fact)
+        full_assessment = self.evidence_assessment_for(fact)
+        conflicted_origin_groups = [
+            set(group.origin_event_ids)
+            for group in full_assessment.groups
+            if group.status is EvidenceStatus.CONFLICTED
+        ]
+        desired_polarity = (
+            EvidencePolarity.SUPPORTS if fact.polarity
+            else EvidencePolarity.REFUTES
+        )
+        polarity_assessment = EvidenceAggregator(
+            minimum_independent_groups=self._evidence_aggregator.minimum_independent_groups
+        )
+        for evidence in self._evidence_aggregator.evidence:
+            if evidence.claim_id != claim_id or evidence.polarity is not desired_polarity:
+                continue
+            origins = set(evidence.origin_event_ids)
+            if any(origins & conflicted for conflicted in conflicted_origin_groups):
+                continue
+            polarity_assessment.observe(evidence)
+        result = polarity_assessment.assess(claim_id).status
+        if (
+            fact.polarity and result is EvidenceStatus.SUPPORTED
+        ) or (
+            not fact.polarity and result is EvidenceStatus.REFUTED
+        ):
+            return EvidenceStatus.SUPPORTED
+        return EvidenceStatus.INSUFFICIENT
+
     def _proof_path_assessments(self, proof_paths: list[dict]) -> list[dict]:
         """Assess each proof path independently; never flatten alternative proofs."""
         rows = []
@@ -532,7 +564,7 @@ class LearningModel:
                     fact_data = candidate.payload.get("fact")
                     if not isinstance(fact_data, dict):
                         raise ValueError("proof path candidate has no fact")
-                    statuses.append(self.evidence_assessment_for(Fact(**fact_data)).status)
+                    statuses.append(self._candidate_polarity_status(Fact(**fact_data)))
             if any(status is EvidenceStatus.CONFLICTED for status in statuses):
                 state = "CONFLICTED"
             elif any(status is EvidenceStatus.REFUTED for status in statuses):
