@@ -34,3 +34,17 @@
 **本阶段定义：** 分别归一化 primal feasibility、dual feasibility、stationarity、complementarity；审计器独立于求解器。
 **关键限制：** 诊断残差不是前向误差界；不证明不可行；不包含坐标更新停滞处理；不修改QP求解器。
 **117-K结果：** 修正输入维度校验后，CI #2394 完整 success（841项测试及117-K实验通过）。审计器在9组缩放中保持四项归一化残差不变至浮点舍入误差；117-J基准缩放残差约5.57e-12，而1e6行缩放时约7.30e-6，明确识别当前solver的假成功。审计器仅为独立诊断，不修改solver。
+
+
+# NCA 认知学习主线状态（2026-12-15）
+
+**当前分支：** `research/nca-cognition-learning-regression`
+**当前阶段：** 学习—理解最小闭环 01；草稿 PR #43，未合并。
+**核心边界：** 两个核心模型：LearningModel 负责输入与学习，UnderstandingModel 负责问题理解与输出；两者共享同一个 EpisodeLedger 与 FactMemory。没有第三个 Agent。
+**已实现原型：** 原始声明输入 → 解析事件 → 知识候选事件 → 查询事件 → 推断/解释结果事件。结果事件可引用查询和知识候选，知识候选可追溯到原始输入。
+**记忆链原则：** parent_event_ids 与 evidence_origin_event_ids 分开；相同来源重复输入不制造独立来源；原始记录追加保留，不被后续推断覆盖。
+**个体边界：** 每个 LearningUnderstandingSystem 绑定一个 individual_id，拒绝跨个体身份访问；尚无群体知识聚合。
+**代码：** `nca/learning_understanding.py`；测试：`tests/test_learning_understanding.py`；设计记录：`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`。
+**CI：** PR #43 已创建并触发 NCA CI；截至本次状态记录，运行结果尚未完成/确认。不得标记成功。
+**限制：** 仅支持现有有限中文命题句式与 IS_A / REQUIRES 两条规则；尚未接入自动记忆 cue 编码、EvidenceAggregator、知识修正、撤回、跨个体传播。
+**下一步：** 根据 PR #43 CI 结果修复问题，再进行端到端记忆链回归与用户验收；未验收前不扩展多体模拟。
