@@ -68,6 +68,8 @@ class LearningModel:
             return EvidenceKind.USER_REPORT
         if source is EvidenceSource.EXTERNAL_MATERIAL:
             return EvidenceKind.EXTERNAL_MATERIAL
+        if source is EvidenceSource.INTERNAL_INFERENCE:
+            return EvidenceKind.INFERENCE
         raise ValueError(f"unsupported evidence source for assessment: {source.value}")
 
     @staticmethod
@@ -208,14 +210,27 @@ class LearningModel:
         source: EvidenceSource = EvidenceSource.USER_INPUT,
         source_id: str,
         individual_id: str | None = None,
+        provenance_parent_event_id: str | None = None,
     ) -> LearningReceipt:
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be non-empty text")
         if source not in (
             EvidenceSource.USER_INPUT,
             EvidenceSource.EXTERNAL_MATERIAL,
+            EvidenceSource.INTERNAL_INFERENCE,
         ):
-            raise ValueError("source must be USER_INPUT or EXTERNAL_MATERIAL in this prototype")
+            raise ValueError("unsupported evidence source")
+        if source is EvidenceSource.INTERNAL_INFERENCE:
+            if not isinstance(provenance_parent_event_id, str) or not provenance_parent_event_id.strip():
+                raise ValueError("internal inference learning requires a provenance parent")
+            provenance_parent = self.ledger.get(provenance_parent_event_id)
+            if (provenance_parent.event_type not in (
+                    EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+                ) or "answer" not in provenance_parent.payload
+                    or provenance_parent.payload.get("result_status") != "DERIVED"):
+                raise ValueError("provenance parent must be a derived inference event")
+        elif provenance_parent_event_id is not None:
+            raise ValueError("provenance parent is only valid for internal inference")
         if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError("source_id must be non-empty")
         if individual_id is not None and individual_id != self.individual_id:
@@ -223,6 +238,15 @@ class LearningModel:
         individual_id = self.individual_id
 
         raw = content.strip()
+        if source is EvidenceSource.INTERNAL_INFERENCE:
+            parent_answer = provenance_parent.payload["answer"]
+            parsed_parent = parent_answer.get("subject"), parent_answer.get("relation"), parent_answer.get("object"), parent_answer.get("polarity", True)
+            parsed_input = parse_sentence(raw)
+            if parsed_input.fact is None or (
+                parsed_input.fact.subject, parsed_input.fact.relation,
+                parsed_input.fact.object, parsed_input.fact.polarity
+            ) != parsed_parent:
+                raise ValueError("learned conclusion does not match its inference parent")
         normalized = " ".join(raw.split())
         dedupe_key = (source.value, source_id, hashlib.sha256(normalized.encode("utf-8")).hexdigest())
         source_key = (source.value, source_id)
@@ -236,7 +260,14 @@ class LearningModel:
                     "source_id": source_id,
                     "individual_id": individual_id,
                     "origin_kind": source.value,
+                    **({
+                        "evidence_origin_event_ids": [provenance_parent_event_id]
+                    } if provenance_parent_event_id is not None else {}),
                 },
+                parent_event_ids=(
+                    (provenance_parent_event_id,)
+                    if provenance_parent_event_id is not None else ()
+                ),
             )
             source_origin_event_id = source_origin.event_id
             self._source_origin_events[source_key] = source_origin_event_id
@@ -393,6 +424,22 @@ class LearningModel:
             knowledge_revision_event_id=revision_event_id,
             knowledge_revision_number=revision_number,
             knowledge_revision_status=revision_status,
+        )
+
+    def learn_from_inference(self, inference_event_id: str, content: str) -> LearningReceipt:
+        """Re-encode a derived conclusion without creating independent evidence."""
+        if not isinstance(inference_event_id, str) or not inference_event_id.strip():
+            raise ValueError("inference_event_id must be non-empty")
+        inference = self.ledger.get(inference_event_id)
+        if (inference.event_type not in (
+                EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+            ) or inference.payload.get("result_status") != "DERIVED"):
+            raise ValueError("event must be a recorded derived inference")
+        return self.learn(
+            content,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            source_id=f"inference:{inference_event_id}",
+            provenance_parent_event_id=inference_event_id,
         )
 
     def knowledge_event_for_origin(self, origin_input_event_id: str) -> str | None:
@@ -585,6 +632,20 @@ class LearningUnderstandingSystem:
                         or not payload["source_id"].strip()
                         or payload.get("individual_id") != self.individual_id):
                     raise ValueError(f"{event.event_id}: invalid source origin metadata")
+                if event.source is EvidenceSource.INTERNAL_INFERENCE:
+                    parents = [
+                        by_id[parent_id] for parent_id in event.parent_event_ids
+                    ]
+                    if (len(parents) != 1
+                            or parents[0].event_type not in (
+                                EpisodeEventType.INFERENCE,
+                                EpisodeEventType.INTERPRETATION,
+                            )
+                            or parents[0].payload.get("result_status") != "DERIVED"
+                            or payload.get("evidence_origin_event_ids") != [parents[0].event_id]):
+                        raise ValueError(f"{event.event_id}: invalid inferred source lineage")
+                elif event.parent_event_ids or "evidence_origin_event_ids" in payload:
+                    raise ValueError(f"{event.event_id}: unexpected source origin lineage")
 
             elif event.event_type is EpisodeEventType.INPUT:
                 source_origin_id = payload.get("source_origin_event_id")
