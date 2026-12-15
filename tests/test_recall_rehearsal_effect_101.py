@@ -11,6 +11,9 @@ class RecallRehearsalEffect101Tests(unittest.TestCase):
         self.assertLess(values[0], values[1])
         self.assertLess(values[1], values[2])
         self.assertEqual(result["retrieval_count"], 2)
+        scores = result["retrieval_scores"]
+        self.assertLess(scores[0], scores[1])
+        self.assertLess(scores[1], scores[2])
 
     def test_recalled_content_and_candidate_identity_remain_stable(self):
         result = run_experiment()
