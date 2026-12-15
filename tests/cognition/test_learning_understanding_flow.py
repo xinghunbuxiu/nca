@@ -406,7 +406,8 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         path_rows = inference.payload["proof_path_assessments"]
         self.assertTrue(any(row["polarity"] is True for row in path_rows))
         self.assertTrue(any(row["polarity"] is False for row in path_rows))
-        self.assertTrue(all(row["status"] == "SUPPORTED" for row in path_rows))
+        self.assertTrue(any(row["status"] == "SUPPORTED" for row in path_rows))
+        self.assertTrue(any(row["status"] == "CONFLICTED" for row in path_rows))
         self.assertEqual(inference.payload["premise_evidence_status"], "CONFLICTED")
         self.assertTrue(system.validate_integrity()["valid"])
 
