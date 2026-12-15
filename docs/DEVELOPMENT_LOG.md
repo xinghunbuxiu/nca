@@ -457,3 +457,6 @@
 - **提交：** 测试新增 `d4558cca94388675e16f1872326281acba7ebc89`；去除与 prototype 92–95 重复的竞争/直接 cue-strength 测试 `3b44c279494b035520f06ba593479f394449e246`；测试索引更新 `7faf850019a9334cdefa5ff44f22dc36ffd48d63`。
 - **生产代码：** 未修改。
 - **验证状态：** 当前提交未检索到对应 GitHub Actions workflow run，commit status 也为空；因此本轮新增测试尚不能报告为已通过。PR #43 保持 Draft / 未合并。
+
+- **验证结果补记（同日）：** 最终测试/审计提交 `0f2c89bc85f97ef5ed002a7a64dee3b5cf91e50e` 对应 PR CI #2538（Run `49534485285`）completed/success；标准库全量测试 `Ran 882 tests`，CI 全部步骤成功。新增的两项测试均包含在该次全量测试中。此验证不代表模型机制已获生物学验证。
+
