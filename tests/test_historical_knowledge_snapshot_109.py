@@ -69,8 +69,8 @@ class HistoricalKnowledgeSnapshot109Tests(unittest.TestCase):
         before = len(system.ledger.events)
         system.cognitive_time.advance(3)
         prefix_count = len(system.ledger.events)
-        system.learning.withdraw_source("book-A")
-        system.learning.restore_source("book-A")
+        system.learning.withdraw_source("book-A", source=EvidenceSource.USER_INPUT)
+        system.learning.restore_source("book-A", source=EvidenceSource.USER_INPUT)
 
         snapshot = self.replay_prefix(system, prefix_count)
         self.assertEqual(snapshot.cognitive_time.current_tick, 3)
