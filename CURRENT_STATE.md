@@ -74,3 +74,18 @@
 **限制：** 仅受限中文句式；USER_INPUT/EXTERNAL_MATERIAL；无自动知识撤销/版本生命周期；无跨个体通信；无群体知识视图；无通用语义理解。
 **可验证文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_02.zh-CN.md`。
 **下一步：** MemoryAccessibility 确定性 cue 检索接入理解路径，先验证可追溯回忆，不扩展第三个模型。
+
+
+# NCA 认知学习主线状态更新（2026-12-15，最小闭环03）
+
+**分支：** `research/nca-cognition-learning-regression`
+**PR：** #43 草稿，未合并 main。
+**最新已验证代码提交：** `62a8bae61c38e4801e4f4972db2a976553dbb8d3`。
+**CI：** #2427 完整 success；853 项标准库测试通过，后续全部现有受控实验步骤通过。
+**模型边界：** 仍只有 LearningModel（输入/学习）和 UnderstandingModel（检索/推理/输出），共享 EpisodeLedger、FactMemory 和事件驱动的 MemoryAccessibility。
+**来源与证据：** SOURCE_ORIGIN → INPUT → PARSED_PROPOSITION → KNOWLEDGE_CANDIDATE → EVIDENCE_ASSESSMENT；来源依赖由 EvidenceAggregator 评估。
+**记忆检索：** KNOWLEDGE_CANDIDATE → MEMORY_ENCODING；理解查询召回时写 MEMORY_RETRIEVAL。结果事件引用查询、知识候选和检索事件。
+**Cue 边界：** cue 仅由成功解析命题的 subject/relation/object 精确字段生成；关联扩散不等于语义理解。tick 为 ledger 事件序号，不是物理时间。
+**限制：** 无同义改写检索、无一般文本自动学习、无知识修正/撤回/版本生命周期、无跨个体通信和群体知识视图。
+**文档：** `docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_02.zh-CN.md`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_03.zh-CN.md`。
+**下一步：** 实现可追溯的知识修正与版本化，不删除原始经历，不把新判断覆盖成旧事实。
