@@ -66,6 +66,7 @@
 
 
 | `test_recall_snapshot_history_100.py` | Prototype 100：新经历改变未来检索候选时，验证旧回忆快照不可变、每次检索独立记录来源闭包及 JSON 恢复 |
+| `test_recall_rehearsal_effect_101.py` | Prototype 101：重复成功回忆对后续可及性与召回结果的影响、原始经历/历史快照不变、来源不增加及 JSON 状态恢复 |
 
 ## D. 注意、感知与信号处理（历史研究线）
 
