@@ -331,7 +331,9 @@ class LearningModel:
                 payload={
                     **self._assessment_payload(assessment),
                     "assessed_candidate_event_id": knowledge_event_id,
-                    "evidence_origin_event_ids": list(self.ledger.evidence_origin_ids(origin_id)),
+                    "evidence_origin_event_ids": [
+                        self.ledger.get(origin_id).payload["source_origin_event_id"]
+                    ],
                 },
                 parent_event_ids=(knowledge_event_id,),
             )
