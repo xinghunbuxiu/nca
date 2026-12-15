@@ -1232,26 +1232,20 @@ class LearningUnderstandingSystem:
         """Validate the complete learning, evidence, retrieval, and revision event chain."""
         events = self.ledger.events
         by_id = {event.event_id: event for event in events}
-        replayed_prefixes: dict[int, LearningUnderstandingSystem] = {}
-
         def replay_proof_path_states(event, proof_paths):
             """Recompute path states using only the immutable ledger prefix visible at event time."""
-            sequence = event.sequence
-            prefix_system = replayed_prefixes.get(sequence)
-            if prefix_system is None:
-                prefix_ledger = EpisodeLedger(origin_namespace=self.ledger.origin_namespace)
-                for prior in events[:sequence + 1]:
-                    prefix_ledger.append(
-                        event_id=prior.event_id,
-                        event_type=prior.event_type,
-                        source=prior.source,
-                        payload=prior.payload,
-                        parent_event_ids=prior.parent_event_ids,
-                    )
-                prefix_system = LearningUnderstandingSystem(
-                    prefix_ledger, individual_id=self.individual_id
+            prefix_ledger = EpisodeLedger(origin_namespace=self.ledger.origin_namespace)
+            for prior in events[:event.sequence + 1]:
+                prefix_ledger.append(
+                    event_id=prior.event_id,
+                    event_type=prior.event_type,
+                    source=prior.source,
+                    payload=prior.payload,
+                    parent_event_ids=prior.parent_event_ids,
                 )
-                replayed_prefixes[sequence] = prefix_system
+            prefix_system = LearningUnderstandingSystem(
+                prefix_ledger, individual_id=self.individual_id
+            )
             return prefix_system.learning._proof_path_assessments(proof_paths)
         revision_versions: dict[str, int] = {}
         latest_revision_ids: dict[str, str] = {}
