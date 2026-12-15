@@ -313,6 +313,19 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         self.assertEqual(restored.validate_integrity(), integrity)
 
 
+    def test_integrity_rejects_mismatched_proof_path_assessment_polarity(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        system.learning.learn("猫属于动物。", source_id="animal-A")
+        system.learning.learn("猫属于动物。", source_id="animal-B")
+        answer = system.understanding.answer_question("猫属于动物吗？")
+        inference = system.ledger.get(answer["result_event_id"])
+
+        assessment = inference.payload["proof_path_assessments"][0]
+        assessment["polarity"] = not assessment["polarity"]
+        with self.assertRaisesRegex(ValueError, "proof path assessment mismatch"):
+            system.validate_integrity()
+
+
     def test_alternative_proof_paths_are_assessed_independently(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
         for source_id, sentence in (
