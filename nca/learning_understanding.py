@@ -28,9 +28,12 @@ class LearningReceipt:
 class LearningModel:
     """Accept raw declarative text, preserve it, then create linked knowledge candidates."""
 
-    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory) -> None:
+    def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory, *, individual_id: str) -> None:
+        if not isinstance(individual_id, str) or not individual_id.strip():
+            raise ValueError("individual_id must be non-empty")
         self.ledger = ledger
         self.knowledge = knowledge
+        self.individual_id = individual_id
         self._dedupe_origins: dict[tuple[str, str, str], str] = {}
         self._knowledge_events: dict[str, str] = {}
         self._restore_indexes()
@@ -57,7 +60,7 @@ class LearningModel:
         *,
         source: EvidenceSource = EvidenceSource.USER_INPUT,
         source_id: str = "unspecified",
-        individual_id: str = "individual-1",
+        individual_id: str | None = None,
     ) -> LearningReceipt:
         if not isinstance(content, str) or not content.strip():
             raise ValueError("content must be non-empty text")
@@ -69,8 +72,9 @@ class LearningModel:
             raise ValueError("source must identify an input, external material, or communication")
         if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError("source_id must be non-empty")
-        if not isinstance(individual_id, str) or not individual_id.strip():
-            raise ValueError("individual_id must be non-empty")
+        if individual_id is not None and individual_id != self.individual_id:
+            raise ValueError("an individual memory cannot ingest another individual's input")
+        individual_id = self.individual_id
 
         raw = content.strip()
         normalized = " ".join(raw.split())
@@ -170,14 +174,20 @@ class UnderstandingModel:
     """Answer supported proposition questions with event-linked proof paths."""
 
     def __init__(self, ledger: EpisodeLedger, knowledge: FactMemory,
-                 learning: LearningModel) -> None:
+                 learning: LearningModel, *, individual_id: str) -> None:
+        if not isinstance(individual_id, str) or not individual_id.strip():
+            raise ValueError("individual_id must be non-empty")
         self.ledger = ledger
         self.knowledge = knowledge
         self.learning = learning
+        self.individual_id = individual_id
 
-    def answer_question(self, question: str, *, individual_id: str = "individual-1") -> dict:
+    def answer_question(self, question: str, *, individual_id: str | None = None) -> dict:
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be non-empty text")
+        if individual_id is not None and individual_id != self.individual_id:
+            raise ValueError("an individual memory cannot answer from another individual's identity")
+        individual_id = self.individual_id
         query_event = self.ledger.append(
             event_id=f"query:{uuid4().hex}",
             event_type=EpisodeEventType.UNDERSTANDING_QUERY,
@@ -226,15 +236,26 @@ class UnderstandingModel:
 class LearningUnderstandingSystem:
     """Wire the two models to one shared, serializable cognitive history."""
 
-    def __init__(self, ledger: EpisodeLedger | None = None) -> None:
+    def __init__(self, ledger: EpisodeLedger | None = None, *, individual_id: str = "individual-1") -> None:
+        if not isinstance(individual_id, str) or not individual_id.strip():
+            raise ValueError("individual_id must be non-empty")
         self.ledger = ledger or EpisodeLedger()
+        self.individual_id = individual_id
+        recorded_ids = {
+            event.payload.get("individual_id") for event in self.ledger.events
+            if isinstance(event.payload.get("individual_id"), str)
+        }
+        if recorded_ids and recorded_ids != {individual_id}:
+            raise ValueError("ledger contains events from a different individual")
         self.knowledge = FactMemory()
-        self.learning = LearningModel(self.ledger, self.knowledge)
-        self.understanding = UnderstandingModel(self.ledger, self.knowledge, self.learning)
+        self.learning = LearningModel(self.ledger, self.knowledge, individual_id=individual_id)
+        self.understanding = UnderstandingModel(
+            self.ledger, self.knowledge, self.learning, individual_id=individual_id
+        )
 
     def to_json(self) -> str:
         return self.ledger.to_json()
 
     @classmethod
-    def from_json(cls, content: str) -> "LearningUnderstandingSystem":
-        return cls(EpisodeLedger.from_json(content))
+    def from_json(cls, content: str, *, individual_id: str = "individual-1") -> "LearningUnderstandingSystem":
+        return cls(EpisodeLedger.from_json(content), individual_id=individual_id)
