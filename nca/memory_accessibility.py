@@ -41,6 +41,53 @@ class MemoryCandidate:
     retrieval_score: float
 
 
+class CognitiveTime:
+    """Ledger-backed monotonic clock; ticks are abstract model steps, not wall time."""
+
+    UNIT = "MODEL_STEP"
+
+    def __init__(self, ledger: EpisodeLedger) -> None:
+        if not isinstance(ledger, EpisodeLedger):
+            raise TypeError("ledger must be an EpisodeLedger")
+        self.ledger = ledger
+
+    @property
+    def current_tick(self) -> int:
+        tick = 0
+        for event in self.ledger.events:
+            if event.event_type is not EpisodeEventType.COGNITIVE_TIME_ADVANCED:
+                continue
+            payload = event.payload
+            steps = payload.get("steps")
+            next_tick = payload.get("tick")
+            if (payload.get("unit") != self.UNIT
+                    or payload.get("previous_tick") != tick
+                    or not isinstance(steps, int) or isinstance(steps, bool) or steps <= 0
+                    or not isinstance(next_tick, int) or isinstance(next_tick, bool)
+                    or next_tick != tick + steps):
+                raise ValueError(f"{event.event_id}: invalid cognitive time transition")
+            tick = next_tick
+        return tick
+
+    def advance(self, steps: int = 1):
+        """Advance by explicit abstract model steps; never infer elapsed wall time."""
+        if not isinstance(steps, int) or isinstance(steps, bool) or steps <= 0:
+            raise ValueError("steps must be a positive integer")
+        previous_tick = self.current_tick
+        tick = previous_tick + steps
+        return self.ledger.append(
+            event_id=f"cognitive-time:{tick}",
+            event_type=EpisodeEventType.COGNITIVE_TIME_ADVANCED,
+            source=EvidenceSource.SYSTEM_ACTION,
+            payload={
+                "previous_tick": previous_tick,
+                "tick": tick,
+                "steps": steps,
+                "unit": self.UNIT,
+            },
+        )
+
+
 class MemoryAccessibility:
     """A reversible retrieval layer over an append-only episode ledger."""
 
