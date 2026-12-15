@@ -40,7 +40,7 @@ def run_experiment() -> dict[str, Any]:
 
     first_report = form_recall_report(
         memory, cue, tick=4, candidate_limit=1,
-        minimum_candidate_score=0.0, minimum_item_score=0.0,
+        minimum_candidate_score=0.0, minimum_item_score=0.0, cue_strength=0.25,
     )
     first_snapshot = persist_recall_snapshot(
         ledger, first_report, cue, event_id="recall-snapshot-before-rehearsal",
@@ -54,7 +54,7 @@ def run_experiment() -> dict[str, Any]:
     after_one_accessibility = memory.accessibility(episode_id, tick=4)
     second_report = form_recall_report(
         memory, cue, tick=4, candidate_limit=1,
-        minimum_candidate_score=0.0, minimum_item_score=0.0,
+        minimum_candidate_score=0.0, minimum_item_score=0.0, cue_strength=0.25,
     )
     second_snapshot = persist_recall_snapshot(
         ledger, second_report, cue, event_id="recall-snapshot-after-rehearsal",
@@ -65,7 +65,7 @@ def run_experiment() -> dict[str, Any]:
     after_two_accessibility = memory.accessibility(episode_id, tick=4)
     third_report = form_recall_report(
         memory, cue, tick=4, candidate_limit=1,
-        minimum_candidate_score=0.0, minimum_item_score=0.0,
+        minimum_candidate_score=0.0, minimum_item_score=0.0, cue_strength=0.25,
     )
     third_snapshot = persist_recall_snapshot(
         ledger, third_report, cue, event_id="recall-snapshot-after-second-rehearsal",
