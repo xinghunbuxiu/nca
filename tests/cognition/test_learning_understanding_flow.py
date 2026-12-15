@@ -84,6 +84,19 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         answer = system.understanding.answer_question("猫需要水吗？")
         inference_id = answer["result_event_id"]
 
+        # Internal-inference provenance cannot be caller-invented, and a
+        # derived event cannot be reused to teach a different proposition.
+        with self.assertRaises(ValueError):
+            system.learning.learn(
+                "猫需要水。",
+                source=__import__("nca.episode_memory", fromlist=["EvidenceSource"]).EvidenceSource.INTERNAL_INFERENCE,
+                source_id="forged-inference",
+            )
+        with self.assertRaises(ValueError):
+            system.learning.learn_from_inference(
+                inference_id, "猫不需要水。"
+            )
+
         derived = system.learning.learn_from_inference(
             inference_id, "猫需要水。"
         )
