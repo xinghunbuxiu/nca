@@ -759,3 +759,13 @@
 - **预期解释：** tick 是抽象时间坐标，不是唯一状态快照 ID。同一 tick 可包含多个不同知识状态；事件顺序可派生分段 tick，但该值并非普通事件 payload 中显式存储的认知时间字段。某 tick 对应的唯一历史状态必须另行定义截止规则，不能默认存在。
 - **生产代码：** 未修改。不增加事件时间字段、不新增快照 API、不把事件 sequence 解释为 CognitiveTime。
 - **验证状态：** 等待本原型代码、测试、索引与日志的最终 CI。失败记录按实际结果追加，不覆盖。
+
+
+## Prototype 114：历史状态截止语义审计
+
+- **去重审计：** Prototype 109–110 已覆盖历史知识视图与未来知识隔离；111 已覆盖历史理解查询；112 已覆盖规范 JSON 前缀重放；113 已证明同一 tick 对应多个前缀。现有生产代码未提供统一的按事件/按 tick 截止快照 API。
+- **研究范围：** 明确区分 `AT_EVENT`（包含指定事件）、`AT_TICK_START`（包含进入该 tick 的推进事件）和 `AT_TICK_END`（截至下一次推进事件之前）。tick 0 起点定义为空账本前缀；多步推进跳过的 tick 不伪造起点。
+- **关键边界：** 当前账本尾部没有后继推进事件时，只能称为已观测尾部，不能证明该 tick 已结束。AT_TICK_END 因此是需要后继推进事件封口的回顾性边界。
+- **新增文件：** `experiments/historical_state_cutoff_semantics_114.py`、`tests/test_historical_state_cutoff_semantics_114.py`、`docs/HISTORICAL_STATE_CUTOFF_SEMANTICS_114.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **生产代码：** 未修改。不增加事件级 `cognitive_tick` 字段，不增加生产快照 API；只使用规范 JSON 前缀重放构建实验视图。
+- **验证状态：** 等待实验、专项测试、索引与日志最终提交对应的完整 CI。失败记录追加保留；PR #43 保持 Open / Draft，不合并 main。
