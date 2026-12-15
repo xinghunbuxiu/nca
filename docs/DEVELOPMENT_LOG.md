@@ -383,3 +383,13 @@
 - **验证：** CI #2430–#2435 全部 success；最新 #2435 对应提交 `8b2599dbe2b7e8f32d186bedbc175af1a6009c18`，853 项标准库测试和后续全部受控实验步骤通过。
 - **边界：** 这是证据状态版本化，不是现实事实真伪版本；尚无显式来源更正、撤回或可信度裁决操作。
 - **下一阶段：** 对最小闭环进行系统性审计与端到端验收，重点检查事件引用完整性、恢复一致性和检索子集推理边界。
+
+
+## 2026-12-15 — 最小闭环 05：端到端事件链完整性审计
+
+- **实现：** 新增 LearningUnderstandingSystem.validate_integrity()，检查来源事件、输入、解析、知识候选、证据评估、记忆编码、记忆检索、知识版本、理解结果的引用关系。
+- **跨层一致性：** 检查 MemoryAccessibility traces 与 MEMORY_ENCODING 事件集合一致，检索次数与 MEMORY_RETRIEVAL 历史一致，FactMemory 数量与新增知识候选一致；检查 revision 版本连续和 assessment 状态一致。
+- **测试：** 完整学习—检索—推断—版本链审计通过；JSON 恢复后摘要一致；人为制造缺失 query 引用时审计拒绝。
+- **失败记录：** CI #2439 中完整性审计发现 EVIDENCE_ASSESSMENT 的 evidence_origin_event_ids 错存为带 namespace 的解析字符串，而不是本地 SOURCE_ORIGIN event_id。修正为写入本地事件 ID，由 ledger 统一解析 namespace。
+- **最终验证：** CI #2440 完整 success；标准库测试 856 项通过，后续全部现有受控实验步骤通过。代码提交 `48c3a1439ca6dd6c6da09dc583f604cc411481cc`。
+- **下一阶段：** 对输入、检索、推理和知识版本进行系统级验收与参数敏感性实验；结构完整性不代表事实真实性或通用理解能力。
