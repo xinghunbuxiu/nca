@@ -48,3 +48,14 @@
 **CI：** PR #43 已创建并触发 NCA CI；截至本次状态记录，运行结果尚未完成/确认。不得标记成功。
 **限制：** 仅支持现有有限中文命题句式与 IS_A / REQUIRES 两条规则；尚未接入自动记忆 cue 编码、EvidenceAggregator、知识修正、撤回、跨个体传播。
 **下一步：** 根据 PR #43 CI 结果修复问题，再进行端到端记忆链回归与用户验收；未验收前不扩展多体模拟。
+
+
+# NCA 认知学习主线状态更新（2026-12-15，闭环01）
+
+**当前阶段：** 学习—理解最小闭环 01，PR #43 草稿，未合并。
+**当前代码提交：** `44a1ae8c07bca2ed0ad9bc0bc51b359964572441`（该代码提交的 CI #2401 完整 success）；后续仅补充了说明文档。
+**CI 结果：** #2396 通过；#2399/#2400 暴露一项测试夹具遗漏必填 source_id 的错误；#2401 修正后通过。标准库测试 850/850 通过，现有实验步骤成功。
+**来源边界：** source_id 必填；当前仅 USER_INPUT / EXTERNAL_MATERIAL。跨个体 RECEIVED_COMMUNICATION 暂缓，直到实现显式来源继承。
+**认识边界：** 知识候选为 RECORDED_UNVERIFIED；DIRECT/DERIVED 不代表事实真实性，输出提供 epistemic_status。
+**可验收文件：** `nca/learning_understanding.py`、`tests/test_learning_understanding.py`、`docs/LEARNING_UNDERSTANDING_MINIMAL_LOOP_01.zh-CN.md`。
+**下一步：** 用户验证输入、学习、检索/推理和记忆来源链；修正后再接入记忆可及性与证据评估，最后才进入多体实验。
