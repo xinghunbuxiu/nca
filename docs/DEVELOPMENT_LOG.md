@@ -499,3 +499,13 @@
 - **首次验证失败记录：** CI #2550（Run `49538459424`）和 #2551（Run `49538503960`）均在标准库测试阶段失败，902 tests 中 6 项报错。根因是实验的 expectation event 使用了普通 `basis_event_ids` 字段，而 `EpisodeLedger.evidence_origin_ids()` 只读取正式的 `evidence_origin_event_ids`；导致预期来源链为空。已修正字段，未改生产代码；失败运行保留，不覆盖。修复提交 `a6b9c1cd9a5826b71add8fba7204652d7f7a655e`。失败历史还包括 CI #2552（Run `49538563914`）与 #2553（Run `49538597569`），均是同一字段缺失问题，保留不覆盖。修复后 CI #2554（Run `49538684834`，commit `a6b9c1cd9a5826b71add8fba7204652d7f7a655e`）完整成功：902 项标准库测试通过，93/93 步骤成功。
 
 - **来源链加固：** 随后发现推理事件虽然有 parent_event_ids，但要让 `EpisodeLedger.evidence_origin_ids()` 递归返回原始经历根，还必须显式写入 `evidence_origin_event_ids`。已在 Prototype 98 的推理事件中补上该字段，并增加断言检查持久账本的根来源。此增量提交 `1315e40b66d119ce37d83ffc408a84253dfdda97`、测试提交 `f59c53216404ee106fbd07184c0149af7e5eaade`。CI #2557（Run `49538926470`）和 #2558（Run `49538943958`）均全量成功，902 项标准库测试通过，93/93 步骤成功；记录该验证结果的文档提交 `2d65ea44c9ebd3cbaebee6b8720b63c0056323b5` 对应 CI #2559（Run `49538983254`）也成功。
+
+
+## 2026-12-15 — Prototype 99：回忆内容来源链账本级审计
+
+- **审计发现：** Prototype 98 的 `_validate_record()` 只检查字段结构和内容类型约束；它不证明 `source_event_ids` 与 RecallReport / EpisodeLedger 中的真实来源一致。因此，结构合法但来源伪造的记录仍可能通过原验证器。
+- **新增实验：** `experiments/partial_recall_provenance_audit_99.py` 增加独立 `validate_record_lineage(record, ledger, report)`。RECOLLECTED 来源必须等于 supporting signals 的来源交集；INFERRED 来源必须等于所有前提来源交集；EXPECTED 必须引用真实 TEMPORAL_EXPECTATION 事件、内容值匹配，并精确继承该事件的历史 evidence origins。
+- **测试：** 新增 7 项回归，覆盖合法记录、伪造/不存在来源、推理来源并集冒充交集、当前经历冒充历史预期依据、错误事件类型和内容值错配。
+- **生产代码：** 未修改；本轮只增加实验审计与测试。
+- **验证状态：** 等待 GitHub Actions；不得在 CI 完成前标记通过。PR #43 保持 Draft / 未合并。
+- **限制：** 仍使用 Prototype 98 的人工信号和规则；来源链一致性不等于经历内容真实，也不构成通用回忆机制。
