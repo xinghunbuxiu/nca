@@ -64,6 +64,9 @@
 
 | `test_recall_provenance_audit_99.py` | Prototype 99：将直接回忆、推理记录和预期内容绑定到 RecallReport / EpisodeLedger；拒绝伪造来源、错误交集/并集、内容错配、缺失推理事件及错误预期事件 |
 
+
+| `test_recall_snapshot_history_100.py` | Prototype 100：新经历改变未来检索候选时，验证旧回忆快照不可变、每次检索独立记录来源闭包及 JSON 恢复 |
+
 ## D. 注意、感知与信号处理（历史研究线）
 
 | 测试文件 | 测试什么 |
