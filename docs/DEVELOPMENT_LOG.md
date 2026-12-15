@@ -649,3 +649,12 @@
 - **设计限制：** INTERPRETATION 当前还用于澄清结果，后续需约束 interpretation_kind 或新增专用事件类型；本原型只验证已解决状态，尚未覆盖未知/歧义/未感知/重评；不添加认知时间，不将 concept_id 提升为永久身份。
 - **生产代码：** 未修改；仅新增实验、测试、文档和测试索引。
 - **验证状态：** 等待完整 CI。PR #43 保持 Draft，未合并 main。
+
+
+### Prototype 107 首轮 CI 失败记录与测试修正
+
+- CI Run #2605（SHA 938d6414b2cd0501c09b099ea00493d76737d6a1）与 #2606（SHA 614351bb69d7a3e8822868a3413c3828ee12fc30）标准库测试均失败，均为同一条测试断言问题；不是生产代码异常。
+- 失败断言错误地假设 REFERENCE_ATTEMPT 的普通 parent_event_ids 会被 EpisodeLedger.evidence_origin_ids() 自动递归为来源根。实际实现只沿显式 evidence_origin_event_ids / external_evidence_origin_event_ids 解析，普通父链用于事件追溯，不自动等同证据来源传播。
+- 修正方式：测试直接比较原始 PERCEPTION 根事件与文本 INPUT 根事件的来源集合；另外断言 REFERENCE_ATTEMPT 和 REFERENCE_ANNOTATION 当前均没有显式证据来源根。未修改生产代码。
+- 此失败暴露一个真实架构边界：事件父链完整性与证据来源闭包是两套独立关系。未来若指称注释要携带证据来源，必须明确声明传播语义，不能从 parent_event_ids 猜测。
+- 修正后 CI 状态：等待重新验证。
