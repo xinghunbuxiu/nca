@@ -524,3 +524,7 @@
 
 - **上下文归属轴审计：** 对 RECOLLECTED 记录的 `attributed_source_event_ids` 增加候选集成员校验；它允许归属结论是错误的（MISATTRIBUTED），但不能引用 RecallReport 候选集之外的任意事件。候选事件本身也必须存在于同一账本。
 - **不存在来源测试修正：** 改为同时篡改报告来源绑定与记录来源，使验证真正走到 ledger 查找阶段，而不是仅因记录与报告不一致提前失败。测试总数 11 项。
+
+- **CI 失败记录保留：** Run #2567（commit `e0e887bd`）标准库测试失败，911 tests / 10 errors；失败原因是报告绑定辅助函数在一次文本替换后错误地递归调用自身，触发 `RecursionError`。修复已在后续提交完成，未删除或覆盖该失败记录。
+- **最终验证：** Run #2573（ID `49569953203`，commit `7babcb00cee28a75cf834338304a32156d4a2487`）completed/success；标准库测试 `Ran 913 tests`，完整工作流 93/93 步骤成功。该提交包含 11 项 Prototype 99 定向回归测试及最终来源闭包修正。
+- **PR：** #43 仍为 Draft/open，merged=false；未合并 main。
