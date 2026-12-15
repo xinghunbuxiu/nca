@@ -491,7 +491,7 @@ class LearningModel:
             ), None)
             previous_status = (
                 latest.payload.get("current_status") if latest is not None
-                else inference.payload.get("epistemic_status", "UNVERIFIED")
+                else inference.payload.get("premise_evidence_status", "UNVERIFIED")
             )
             if current_status == previous_status:
                 continue
@@ -623,6 +623,33 @@ class UnderstandingModel:
             event_id for origin in premise_origins
             if (event_id := self.learning.knowledge_event_for_origin(origin)) is not None
         })
+        premise_assessment_statuses = []
+        for premise_event_id in knowledge_event_ids:
+            premise_fact_data = self.ledger.get(premise_event_id).payload.get("fact")
+            if isinstance(premise_fact_data, dict):
+                premise_assessment_statuses.append(
+                    self.learning.evidence_assessment_for(
+                        Fact(**premise_fact_data)
+                    ).status
+                )
+        if any(
+            status is EvidenceStatus.CONFLICTED
+            for status in premise_assessment_statuses
+        ):
+            premise_evidence_status = "CONFLICTED"
+        elif any(
+            status is EvidenceStatus.REFUTED
+            for status in premise_assessment_statuses
+        ):
+            premise_evidence_status = "INVALIDATED"
+        elif premise_assessment_statuses and all(
+            status is EvidenceStatus.SUPPORTED
+            for status in premise_assessment_statuses
+        ):
+            premise_evidence_status = "SUPPORTED"
+        else:
+            premise_evidence_status = "UNVERIFIED"
+
         event_type = (
             EpisodeEventType.INFERENCE if result["status"] == "DERIVED"
             else EpisodeEventType.INTERPRETATION
@@ -638,6 +665,7 @@ class UnderstandingModel:
             payload={
                 "result_status": result["status"],
                 "epistemic_status": epistemic_status,
+                "premise_evidence_status": premise_evidence_status,
                 "evidence_assessment": evidence_assessment,
                 "evidence_assessment_event_id": evidence_assessment_event_id,
                 "query_event_id": query_event.event_id,
@@ -862,7 +890,8 @@ class LearningUnderstandingSystem:
                 if payload.get("current_status") != expected_status:
                     raise ValueError(f"{event.event_id}: reassessment status mismatch")
                 previous_status = latest_reassessment_status.get(
-                    inference_id, inference.payload.get("epistemic_status", "UNVERIFIED")
+                    inference_id,
+                    inference.payload.get("premise_evidence_status", "UNVERIFIED"),
                 )
                 if payload.get("previous_status") != previous_status:
                     raise ValueError(f"{event.event_id}: broken reassessment sequence")
