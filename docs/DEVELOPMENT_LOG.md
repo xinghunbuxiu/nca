@@ -597,4 +597,4 @@
 - **新增文件：** `experiments/temporal_proposition_boundary_104.py`、`tests/test_temporal_proposition_boundary_104.py`、`docs/TEMPORAL_PROPOSITION_BOUNDARY_104.zh-CN.md`；测试索引已同步。
 - **生产代码：** 未修改。没有引入 latest-wins、自动移动推断、事实真值衰减或新的时间字段。
 - **解释边界：** MODEL_STEP 不是现实时间；不同 tick 不足以证明对象移动。当前查询的 CONFLICT 只能说明查询缺少时态限定，不能证明两条经历相互矛盾。Prototype 104 是数据模型边界审计，不是完整时态推理实现。
-- **验证状态：** 等待新增文件与索引/日志最终提交对应的 CI；未验证前不报告通过。PR #43 继续 Draft，未合并 main。
+- **验证结果：** CI #2595（Run `49577400703`，SHA `0c9e6eb3bc8910c9c8bdf014492b2b86a5495d3e`）completed/success；完整标准库测试 `Ran 939 tests`，Prototype 104 的 5 项专项测试全部通过，完整工作流 93/93 步骤成功。该结果验证当时的代码与索引提交；本日志补记提交仍需独立 CI 复验。PR #43 继续 Draft，未合并 main。
