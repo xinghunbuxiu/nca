@@ -792,3 +792,10 @@
 - **新增文件：** `experiments/historical_query_determinism_115.py`、`tests/test_historical_query_determinism_115.py`、`docs/HISTORICAL_QUERY_DETERMINISM_115.zh-CN.md`；测试索引已更新并修复 Prototype 114 索引行的换行格式。
 - **生产代码：** 未修改；本轮只增加实验、专项测试和研究文档。
 - **验证状态：** 等待最终 Prototype 115 HEAD 的完整 CI。所有失败记录按实际结果追加，不覆盖；PR #43 保持 Draft，不合并 main。
+
+
+### Prototype 115 专项回归 CI 验证
+
+- Prototype 115 实验与测试提交 `d582e04b4b657bd7ff23e9e16daac8ff7353e346` 对应 CI #2639（run `49678873593`）completed/success；标准库回归 `Ran 985 tests`，结果 OK。
+- 日志明确显示 Prototype 115 四项专项测试全部通过：重复查询语义稳定、独立 JSON 恢复语义稳定、历史查询不修改原始前缀、生成事件 ID 与语义签名分离。
+- 未发现失败；本原型未修改生产代码。最终索引和研发日志 HEAD 的 CI #2640（run `49678901763`）仍在执行，不能提前宣称最终 HEAD 已通过。
