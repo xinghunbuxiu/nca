@@ -206,6 +206,7 @@ def run_experiment() -> dict:
             "claim": "cup:blue_in_kitchen",
             "premise_signal_ids": list(inference_parents),
             "inference_rule": "SAME_EPISODE_PREMISE_INTERSECTION",
+            "evidence_origin_event_ids": sorted(inferred_sources),
         },
         parent_event_ids=tuple(sorted(inferred_sources)),
     )
@@ -272,6 +273,7 @@ def run_experiment() -> dict:
                 sorted(same_value_kinds) == ["EXPECTED", "RECOLLECTED"]
             ),
             "inference_event_id": inference_event.event_id,
+            "inference_event_evidence_origins": list(ledger.evidence_origin_ids(inference_event.event_id)),
             "expectation_is_not_current_recall": not set(expected.source_event_ids).intersection(
                 report.candidate_event_ids
             ),
