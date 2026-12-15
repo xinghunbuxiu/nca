@@ -78,7 +78,7 @@ class ReferenceReassessmentLifecycle108Tests(unittest.TestCase):
             "attempt-108-c", "signal-vessel", ("concept-cup",), "scene-at-t0"
         ))
         self.assertEqual(initial.status, "UNRESOLVED")
-        self.assertEqual(original.parent_event_ids, ())
+        self.assertEqual(original.parent_event_ids, ("perception:p-cup",))
 
         self.expose(session, "cup-learning", "concept-cup", ("later-1", "later-2", "later-3"))
         _, revision = session.reassess_reference("attempt-108-c")
