@@ -501,6 +501,7 @@ class UnderstandingModel:
                 "epistemic_status": epistemic_status,
                 "evidence_assessment": evidence_assessment,
                 "evidence_assessment_event_id": evidence_assessment_event_id,
+                "query_event_id": query_event.event_id,
                 "retrieved_knowledge_event_ids": retrieved_knowledge_event_ids,
                 "retrieval_event_ids": retrieval_event_ids,
                 "knowledge_revision": knowledge_revision,
@@ -548,6 +549,206 @@ class LearningUnderstandingSystem:
         self.understanding = UnderstandingModel(
             self.ledger, self.knowledge, self.learning, individual_id=individual_id
         )
+
+    def validate_integrity(self) -> dict:
+        """Validate the complete learning, evidence, retrieval, and revision event chain."""
+        events = self.ledger.events
+        by_id = {event.event_id: event for event in events}
+        revision_versions: dict[str, int] = {}
+        latest_revision_ids: dict[str, str] = {}
+        encoded_ids: set[str] = set()
+        retrieval_counts: dict[str, int] = {}
+        candidate_ids = {
+            event.event_id for event in events
+            if event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE
+        }
+
+        def require(event_id: str, expected: EpisodeEventType, context: str):
+            if not isinstance(event_id, str) or event_id not in by_id:
+                raise ValueError(f"{context}: missing event reference {event_id!r}")
+            event = by_id[event_id]
+            if event.event_type is not expected:
+                raise ValueError(
+                    f"{context}: expected {expected.value}, got {event.event_type.value}"
+                )
+            return event
+
+        for event in events:
+            payload = event.payload
+            if "evidence_origin_event_ids" in payload or "external_evidence_origin_event_ids" in payload:
+                self.ledger.evidence_origin_ids(event.event_id)
+
+            if event.event_type is EpisodeEventType.SOURCE_ORIGIN:
+                if (not isinstance(payload.get("source_id"), str)
+                        or not payload["source_id"].strip()
+                        or payload.get("individual_id") != self.individual_id):
+                    raise ValueError(f"{event.event_id}: invalid source origin metadata")
+
+            elif event.event_type is EpisodeEventType.INPUT:
+                source_origin_id = payload.get("source_origin_event_id")
+                source_origin = require(
+                    source_origin_id, EpisodeEventType.SOURCE_ORIGIN, event.event_id
+                )
+                if (source_origin.payload.get("source_id") != payload.get("source_id")
+                        or source_origin.source is not event.source
+                        or source_origin_id not in event.parent_event_ids
+                        or payload.get("evidence_origin_event_ids") != [source_origin_id]):
+                    raise ValueError(f"{event.event_id}: source origin link mismatch")
+                origin_input_id = payload.get("origin_input_event_id")
+                if origin_input_id == event.event_id:
+                    pass
+                else:
+                    origin_input = require(origin_input_id, EpisodeEventType.INPUT, event.event_id)
+                    if (origin_input.payload.get("source_origin_event_id") != source_origin_id
+                            or origin_input_id not in event.parent_event_ids
+                            or origin_input.sequence >= event.sequence):
+                        raise ValueError(f"{event.event_id}: duplicate input origin mismatch")
+                if payload.get("individual_id") != self.individual_id:
+                    raise ValueError(f"{event.event_id}: individual identity mismatch")
+
+            elif event.event_type is EpisodeEventType.PARSED_PROPOSITION:
+                require(payload.get("origin_input_event_id"), EpisodeEventType.INPUT, event.event_id)
+                if not any(by_id[parent].event_type is EpisodeEventType.INPUT
+                           for parent in event.parent_event_ids):
+                    raise ValueError(f"{event.event_id}: missing input parent")
+
+            elif event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE:
+                require(payload.get("origin_input_event_id"), EpisodeEventType.INPUT, event.event_id)
+                if not any(by_id[parent].event_type is EpisodeEventType.PARSED_PROPOSITION
+                           for parent in event.parent_event_ids):
+                    raise ValueError(f"{event.event_id}: missing parsed proposition parent")
+                fact = payload.get("fact")
+                if not isinstance(fact, dict) or fact.get("source") != payload.get("origin_input_event_id"):
+                    raise ValueError(f"{event.event_id}: fact source mismatch")
+
+            elif event.event_type is EpisodeEventType.EVIDENCE_ASSESSMENT:
+                candidate_id = payload.get("assessed_candidate_event_id")
+                if candidate_id is not None:
+                    require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                    if candidate_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing assessed candidate parent")
+
+            elif event.event_type is EpisodeEventType.MEMORY_ENCODING:
+                candidate_id = require(
+                    payload.get("memory_event_id"), EpisodeEventType.KNOWLEDGE_CANDIDATE,
+                    event.event_id,
+                )
+                if candidate_id.event_id not in event.parent_event_ids:
+                    raise ValueError(f"{event.event_id}: missing encoded candidate parent")
+                cues = payload.get("cue_signature")
+                if (not isinstance(cues, list) or not cues
+                        or any(not isinstance(cue, str) or not cue.strip() for cue in cues)
+                        or len(cues) != len(set(cues))
+                        or payload.get("encoding_tick") != event.sequence):
+                    raise ValueError(f"{event.event_id}: invalid memory encoding metadata")
+                encoded_ids.add(candidate_id.event_id)
+
+            elif event.event_type is EpisodeEventType.MEMORY_RETRIEVAL:
+                target_id = payload.get("retrieved_event_id")
+                require(target_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                if target_id not in event.parent_event_ids:
+                    raise ValueError(f"{event.event_id}: missing retrieved candidate parent")
+                associations = payload.get("association_event_ids", [])
+                if not isinstance(associations, list):
+                    raise ValueError(f"{event.event_id}: invalid association event list")
+                for association_id in associations:
+                    require(association_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                    if association_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing association parent")
+                retrieval_counts[target_id] = retrieval_counts.get(target_id, 0) + 1
+                if (payload.get("retrieval_count") != retrieval_counts[target_id]
+                        or not isinstance(payload.get("tick"), int)
+                        or isinstance(payload.get("tick"), bool)
+                        or not isinstance(payload.get("cue_path"), list)
+                        or not payload.get("cue_path")):
+                    raise ValueError(f"{event.event_id}: invalid retrieval sequence")
+
+            elif event.event_type is EpisodeEventType.KNOWLEDGE_REVISION:
+                claim_id = payload.get("claim_id")
+                version = payload.get("revision_number")
+                if not isinstance(claim_id, str) or not isinstance(version, int) or isinstance(version, bool):
+                    raise ValueError(f"{event.event_id}: invalid revision identity")
+                expected_version = revision_versions.get(claim_id, 0) + 1
+                previous_id = latest_revision_ids.get(claim_id)
+                if (version != expected_version
+                        or payload.get("previous_revision_event_id") != previous_id):
+                    raise ValueError(f"{event.event_id}: broken revision sequence")
+                assessment_id = require(
+                    payload.get("assessment_event_id"), EpisodeEventType.EVIDENCE_ASSESSMENT,
+                    event.event_id,
+                )
+                if (assessment_id.event_id not in event.parent_event_ids
+                        or assessment_id.payload.get("claim_id") != claim_id
+                        or assessment_id.payload.get("status") != payload.get("state_status")):
+                    raise ValueError(f"{event.event_id}: revision assessment mismatch")
+                if previous_id is not None:
+                    require(previous_id, EpisodeEventType.KNOWLEDGE_REVISION, event.event_id)
+                    if previous_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing previous revision parent")
+                candidates = payload.get("candidate_event_ids")
+                if not isinstance(candidates, list) or not candidates:
+                    raise ValueError(f"{event.event_id}: revision has no candidate events")
+                for candidate_id in candidates:
+                    require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                revision_versions[claim_id] = version
+                latest_revision_ids[claim_id] = event.event_id
+
+            elif event.event_type in (
+                EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+            ) and "answer" in payload:
+                query_id = require(
+                    payload.get("query_event_id"), EpisodeEventType.UNDERSTANDING_QUERY,
+                    event.event_id,
+                )
+                if query_id.event_id not in event.parent_event_ids:
+                    raise ValueError(f"{event.event_id}: missing query parent")
+                for field in ("knowledge_event_ids", "retrieval_event_ids"):
+                    values = payload.get(field, [])
+                    if not isinstance(values, list):
+                        raise ValueError(f"{event.event_id}: invalid {field}")
+                    for referenced_id in values:
+                        expected = (
+                            EpisodeEventType.KNOWLEDGE_CANDIDATE
+                            if field == "knowledge_event_ids"
+                            else EpisodeEventType.MEMORY_RETRIEVAL
+                        )
+                        require(referenced_id, expected, event.event_id)
+                        if referenced_id not in event.parent_event_ids:
+                            raise ValueError(f"{event.event_id}: missing {field} parent")
+                revision_id = payload.get("knowledge_revision_event_id")
+                if revision_id is not None:
+                    require(revision_id, EpisodeEventType.KNOWLEDGE_REVISION, event.event_id)
+                    if revision_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing knowledge revision parent")
+
+        memory_trace_ids = {trace.event_id for trace in self.learning.memory_accessibility.traces}
+        if memory_trace_ids != encoded_ids:
+            raise ValueError("memory trace index does not match MEMORY_ENCODING events")
+        for event_id, trace in (
+            (trace.event_id, trace) for trace in self.learning.memory_accessibility.traces
+        ):
+            if trace.retrieval_count != retrieval_counts.get(event_id, 0):
+                raise ValueError(f"{event_id}: retrieval count does not match ledger history")
+        if len(self.knowledge.facts) != sum(
+            1 for event in events
+            if event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE
+            and event.payload.get("added_to_knowledge") is True
+        ):
+            raise ValueError("FactMemory view does not match added knowledge candidates")
+
+        return {
+            "valid": True,
+            "individual_id": self.individual_id,
+            "event_count": len(events),
+            "source_origin_count": sum(e.event_type is EpisodeEventType.SOURCE_ORIGIN for e in events),
+            "input_count": sum(e.event_type is EpisodeEventType.INPUT for e in events),
+            "knowledge_candidate_count": len(candidate_ids),
+            "memory_encoding_count": len(encoded_ids),
+            "memory_retrieval_count": sum(retrieval_counts.values()),
+            "knowledge_revision_count": sum(
+                e.event_type is EpisodeEventType.KNOWLEDGE_REVISION for e in events
+            ),
+        }
 
     def to_json(self) -> str:
         return self.ledger.to_json()
