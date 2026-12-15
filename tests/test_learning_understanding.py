@@ -237,6 +237,10 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             system.validate_integrity()
+        with self.assertRaises(ValueError):
+            LearningUnderstandingSystem.from_json(
+                system.to_json(), individual_id="person-A"
+            )
 
     def test_unknown_answer_is_not_promoted_to_inference(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
