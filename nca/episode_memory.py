@@ -24,6 +24,7 @@ class EpisodeEventType(str, Enum):
     EVIDENCE_ASSESSMENT = "EVIDENCE_ASSESSMENT"
     TEMPORAL_EXPECTATION = "TEMPORAL_EXPECTATION"
     MEMORY_RETRIEVAL = "MEMORY_RETRIEVAL"
+    SOURCE_ORIGIN = "SOURCE_ORIGIN"
     INPUT = "INPUT"
     PARSED_PROPOSITION = "PARSED_PROPOSITION"
     KNOWLEDGE_CANDIDATE = "KNOWLEDGE_CANDIDATE"
@@ -104,7 +105,8 @@ class EpisodeLedger:
             origins.update(self.evidence_origin_ids(origin_id))
         if not inherited and not external and event.event_type in (
             EpisodeEventType.PERCEPTION, EpisodeEventType.SENSORY_SIGNAL,
-            EpisodeEventType.GESTURE_OBSERVATION, EpisodeEventType.INPUT
+            EpisodeEventType.GESTURE_OBSERVATION, EpisodeEventType.SOURCE_ORIGIN,
+            EpisodeEventType.INPUT
         ):
             origins.add(f"{self.origin_namespace}:{event_id}")
         return tuple(sorted(origins))
