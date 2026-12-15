@@ -18,7 +18,7 @@ def run_experiment() -> dict:
     supported = system.learning.learn("猫属于动物。", source_id="book-B")
     system.cognitive_time.advance(5)
     supported_prefix_count = len(system.ledger.events)
-    later_fact = system.learning.learn("猫有尾巴。", source_id="book-C")
+    later_fact = system.learning.learn("猫需要尾巴。", source_id="book-C")
     contradiction = system.learning.learn("猫不属于动物。", source_id="book-D")
     historical = replay_prefix(system, supported_prefix_count)
     return {
