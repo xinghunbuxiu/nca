@@ -777,3 +777,18 @@
 - CI #2635（run `49595074129`，commit `9a0b3147fc8b386c4bdb0c3bd58a76751f274994`）修正了 AT_EVENT 的目标事件定位后，仍有 1 项 AT_TICK_END 断言失败；失败再次确认学习事件链在候选事件之后还有追加事件。
 - 修正原则：AT_EVENT 只断言指定事件包含在截止前缀且后续事件不包含，不把知识候选事件等同于整个学习流程完成；AT_TICK_END 只要求包含该 tick 的全部已追加事件，并排除下一次推进事件。
 - 不修改生产代码或事件顺序，不缩减语义边界；保留两轮 CI 失败记录，等待修正后完整 CI。
+
+
+## Prototype 114 完整 CI 验证
+
+- 最终 HEAD `725b773ac3d27c7122931d2ba8c00ab87b53a324` 对应 CI #2638（run `49595541552`）completed/success；标准库回归 `Ran 981 tests`，结果 OK，完整工作流成功。
+- 首轮 CI #2634/#2635 的两轮失败及边界修正已在上方保留；最终测试不再把知识候选事件误当作完整学习流程的结束事件。
+- PR #43 仍 Open / Draft / merged=false；没有合并 main。
+
+## Prototype 115：历史理解查询语义可重复性审计
+
+- **去重审计：** Prototype 111 已验证历史前缀查询隔离；112 已验证规范 JSON 重放保真；114 已定义历史截止边界。尚未验证同一前缀在同实例重复查询与独立 JSON 恢复后是否给出相同语义结论。
+- **研究范围：** 固定同一历史前缀，比较重复查询和独立恢复查询的答案状态、命题内容、证明路径、证据评估、检索知识候选及来源输入；排除查询/结果/检索事件 ID，因为它们是新追加事件的身份而非答案语义。
+- **新增文件：** `experiments/historical_query_determinism_115.py`、`tests/test_historical_query_determinism_115.py`、`docs/HISTORICAL_QUERY_DETERMINISM_115.zh-CN.md`；测试索引已更新并修复 Prototype 114 索引行的换行格式。
+- **生产代码：** 未修改；本轮只增加实验、专项测试和研究文档。
+- **验证状态：** 等待最终 Prototype 115 HEAD 的完整 CI。所有失败记录按实际结果追加，不覆盖；PR #43 保持 Draft，不合并 main。
