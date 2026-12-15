@@ -81,13 +81,13 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
 
     def test_different_statements_from_same_source_remain_dependent_and_conflicted(self):
         system = LearningUnderstandingSystem(individual_id="person-A")
-        positive = parse_sentence("猫是动物。")
-        negative = parse_sentence("猫不是动物。")
+        positive = parse_sentence("猫属于动物。")
+        negative = parse_sentence("猫不属于动物。")
         self.assertEqual(positive.status, "PARSED", positive.reason)
         self.assertEqual(negative.status, "PARSED", negative.reason)
         self.assertEqual(positive.fact.relation, negative.fact.relation)
-        system.learning.learn("猫是动物。", source_id="same-book")
-        receipt = system.learning.learn("猫不是动物。", source_id="same-book")
+        system.learning.learn("猫属于动物。", source_id="same-book")
+        receipt = system.learning.learn("猫不属于动物。", source_id="same-book")
         evidence_rows = system.learning._evidence_aggregator.evidence
         self.assertEqual(len(evidence_rows), 2)
         self.assertEqual(evidence_rows[0].claim_id, evidence_rows[1].claim_id)
@@ -99,7 +99,7 @@ class LearningUnderstandingRegressionTests(unittest.TestCase):
         self.assertEqual(assessment.supporting_groups, 0)
         self.assertEqual(assessment.conflicting_groups, 1)
         self.assertEqual(len(assessment.groups), 1)
-        answer = system.understanding.answer_question("猫是什么？")
+        answer = system.understanding.answer_question("猫属于动物吗？")
         self.assertEqual(answer["status"], "CONFLICT")
         self.assertEqual(answer["epistemic_status"], "CONFLICTED")
 
