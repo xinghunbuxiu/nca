@@ -586,3 +586,15 @@
 - **生产代码：** 未修改。使用既有 LearningUnderstandingSystem、LearningModel、MemoryAccessibility 与完整 integrity audit。
 - **解释边界：** 本原型检验数据流与来源边界，不声称模型具备语义歧义理解，也不证明人类认知机制。模糊输入影响研究留待先定义独立标注标准后开展。
 - **验证状态：** 等待 CI；不提前宣称测试通过。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 104：时间先后与命题冲突边界审计
+
+- **先行去重：** Prototype 74 的时间预期处理感官帧先后关系；CognitiveTime / MemoryAccessibility 时间审计处理模型步长与记忆可及性；Prototype 92–103 已覆盖检索竞争、来源隔离、回忆偏置和新输入边界。本轮不重复这些研究。
+- **代码审计发现：** `Fact` 不包含观察时间或有效时间；LearningModel 的 INPUT payload 不记录认知 tick；`claim_id_for` 仅按 subject/relation/object 建立命题身份；不同 object 值因此分属不同 claim。另一方面，旧 `FactMemory.query` 对 `位于` 等功能关系只要发现多个 object 就返回 CONFLICT，查询本身没有时间参数。
+- **研究问题：** 同一对象先后出现在不同位置时，系统能否区分状态变化与同一时态命题的证据冲突？
+- **实验设计：** 在 MODEL_STEP=0 输入「杯子位于厨房」，显式推进 5 步，再输入「杯子位于办公室」；检查输入时间元数据、候选保留、功能关系查询状态、两个精确 claim 的证据评估和账本完整性。
+- **新增文件：** `experiments/temporal_proposition_boundary_104.py`、`tests/test_temporal_proposition_boundary_104.py`、`docs/TEMPORAL_PROPOSITION_BOUNDARY_104.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。没有引入 latest-wins、自动移动推断、事实真值衰减或新的时间字段。
+- **解释边界：** MODEL_STEP 不是现实时间；不同 tick 不足以证明对象移动。当前查询的 CONFLICT 只能说明查询缺少时态限定，不能证明两条经历相互矛盾。Prototype 104 是数据模型边界审计，不是完整时态推理实现。
+- **验证状态：** 等待新增文件与索引/日志最终提交对应的 CI；未验证前不报告通过。PR #43 继续 Draft，未合并 main。
