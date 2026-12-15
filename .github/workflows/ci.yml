@@ -203,3 +203,7 @@ jobs:
         run: python -m unittest tests.test_qp_numerical_sensitivity_117h
       - name: Run prototype 117-H QP numerical sensitivity experiment
         run: python -m experiments.qp_numerical_sensitivity_117h
+      - name: Run prototype 117-I QP row-scaling audit tests
+        run: python -m unittest tests.test_qp_row_scaling_audit_117i
+      - name: Run prototype 117-I QP row-scaling audit experiment
+        run: python -m experiments.qp_row_scaling_audit_117i
