@@ -397,6 +397,9 @@ class LearningModel:
                     encoding_strength=1.0,
                 )
 
+        if parsed.fact is not None:
+            self._reassess_dependent_inferences(self.claim_id_for(fact))
+
         assessment_status = None
         assessment_event_id = None
         revision_event_id = None
@@ -425,6 +428,93 @@ class LearningModel:
             knowledge_revision_number=revision_number,
             knowledge_revision_status=revision_status,
         )
+
+    def _reassess_dependent_inferences(self, changed_claim_id: str) -> None:
+        """Append a reassessment when a premise's evidence state changes."""
+        known_ids = {event.event_id for event in self.ledger.events}
+        for inference in self.ledger.events:
+            if (inference.event_type not in (
+                    EpisodeEventType.INFERENCE, EpisodeEventType.INTERPRETATION
+                ) or inference.payload.get("result_status") != "DERIVED"):
+                continue
+            premise_ids = inference.payload.get("knowledge_event_ids", [])
+            premise_candidates = [
+                self.ledger.get(candidate_id) for candidate_id in premise_ids
+                if candidate_id in known_ids
+            ]
+            premise_facts = [
+                candidate.payload.get("fact") for candidate in premise_candidates
+            ]
+            if not any(
+                isinstance(data, dict)
+                and self.claim_id_for(Fact(**data)) == changed_claim_id
+                for data in premise_facts
+            ):
+                continue
+
+            premise_assessments = []
+            assessment_event_ids = []
+            candidate_event_ids = []
+            statuses = []
+            for candidate, data in zip(premise_candidates, premise_facts):
+                if not isinstance(data, dict):
+                    continue
+                fact = Fact(**data)
+                assessment = self.evidence_assessment_for(fact)
+                statuses.append(assessment.status)
+                candidate_event_ids.append(candidate.event_id)
+                assessment_id = self.assessment_event_for(fact)
+                if assessment_id is not None:
+                    assessment_event_ids.append(assessment_id)
+                premise_assessments.append({
+                    "candidate_event_id": candidate.event_id,
+                    "claim_id": self.claim_id_for(fact),
+                    "status": assessment.status.value,
+                    "supporting_groups": assessment.supporting_groups,
+                    "refuting_groups": assessment.refuting_groups,
+                    "conflicting_groups": assessment.conflicting_groups,
+                })
+
+            if any(status is EvidenceStatus.CONFLICTED for status in statuses):
+                current_status = "CONFLICTED"
+            elif any(status is EvidenceStatus.REFUTED for status in statuses):
+                current_status = "INVALIDATED"
+            elif statuses and all(status is EvidenceStatus.SUPPORTED for status in statuses):
+                current_status = "SUPPORTED"
+            else:
+                current_status = "UNVERIFIED"
+
+            latest = next((
+                event for event in reversed(self.ledger.events)
+                if event.event_type is EpisodeEventType.REASSESSMENT
+                and event.payload.get("inference_event_id") == inference.event_id
+            ), None)
+            previous_status = (
+                latest.payload.get("current_status") if latest is not None
+                else inference.payload.get("epistemic_status", "UNVERIFIED")
+            )
+            if current_status == previous_status:
+                continue
+
+            parent_ids = tuple(sorted(set([
+                inference.event_id, *candidate_event_ids, *assessment_event_ids
+            ])))
+            self.ledger.append(
+                event_id=f"reassessment:{uuid4().hex}",
+                event_type=EpisodeEventType.REASSESSMENT,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload={
+                    "inference_event_id": inference.event_id,
+                    "previous_status": previous_status,
+                    "current_status": current_status,
+                    "trigger_claim_id": changed_claim_id,
+                    "premise_assessments": premise_assessments,
+                    "premise_candidate_event_ids": candidate_event_ids,
+                    "assessment_event_ids": assessment_event_ids,
+                    "reassessment_kind": "PREMISE_EVIDENCE_CHANGE",
+                },
+                parent_event_ids=parent_ids,
+            )
 
     def learn_from_inference(self, inference_event_id: str, content: str) -> LearningReceipt:
         """Re-encode a derived conclusion without creating independent evidence."""
@@ -725,6 +815,33 @@ class LearningUnderstandingSystem:
                         or not isinstance(payload.get("cue_path"), list)
                         or not payload.get("cue_path")):
                     raise ValueError(f"{event.event_id}: invalid retrieval sequence")
+
+            elif event.event_type is EpisodeEventType.REASSESSMENT:
+                inference_id = payload.get("inference_event_id")
+                inference = require(
+                    inference_id, EpisodeEventType.INFERENCE, event.event_id
+                )
+                if (inference.payload.get("result_status") != "DERIVED"
+                        or inference_id not in event.parent_event_ids):
+                    raise ValueError(f"{event.event_id}: invalid reassessed inference")
+                premise_ids = payload.get("premise_candidate_event_ids")
+                assessment_ids = payload.get("assessment_event_ids")
+                if not isinstance(premise_ids, list) or not premise_ids:
+                    raise ValueError(f"{event.event_id}: missing premise candidates")
+                if not isinstance(assessment_ids, list):
+                    raise ValueError(f"{event.event_id}: invalid assessment references")
+                for candidate_id in premise_ids:
+                    require(candidate_id, EpisodeEventType.KNOWLEDGE_CANDIDATE, event.event_id)
+                    if candidate_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing premise candidate parent")
+                for assessment_id in assessment_ids:
+                    require(assessment_id, EpisodeEventType.EVIDENCE_ASSESSMENT, event.event_id)
+                    if assessment_id not in event.parent_event_ids:
+                        raise ValueError(f"{event.event_id}: missing premise assessment parent")
+                if payload.get("current_status") not in (
+                    "UNVERIFIED", "SUPPORTED", "CONFLICTED", "INVALIDATED"
+                ):
+                    raise ValueError(f"{event.event_id}: invalid reassessment status")
 
             elif event.event_type is EpisodeEventType.KNOWLEDGE_REVISION:
                 claim_id = payload.get("claim_id")
