@@ -62,6 +62,22 @@ def _build_context():
     return ledger, report, tuple(records)
 
 
+def _validated_signal_sources(ledger: EpisodeLedger, report: RecallReport, signal_id: str) -> tuple[str, ...]:
+    """Require report source bindings to describe the same cues in the ledger."""
+    source_ids = _validated_signal_sources(ledger, report, signal_id)
+    if not source_ids:
+        raise ValueError("recall report signal has no source events")
+    for event_id in source_ids:
+        try:
+            event = ledger.get(event_id)
+        except KeyError as exc:
+            raise ValueError(f"report source event is absent from ledger: {event_id}") from exc
+        attended = event.payload.get("attended_signal_ids", [])
+        if signal_id not in attended:
+            raise ValueError("report signal is not present in its ledger source event")
+    return source_ids
+
+
 def validate_record_lineage(
     record: RecallContentRecord,
     ledger: EpisodeLedger,
@@ -73,7 +89,7 @@ def validate_record_lineage(
     if record.origin_kind is ContentOriginKind.RECOLLECTED:
         if not record.supporting_signal_ids:
             raise ValueError("recalled record requires supporting signals")
-        expected = set(_signal_sources(report, record.supporting_signal_ids[0]))
+        expected = set(_validated_signal_sources(ledger, report, record.supporting_signal_ids[0]))
         for signal_id in record.supporting_signal_ids[1:]:
             expected.intersection_update(_signal_sources(report, signal_id))
         if not expected:
@@ -84,7 +100,7 @@ def validate_record_lineage(
             raise ValueError("recalled content does not match its supporting signal")
 
     elif record.origin_kind is ContentOriginKind.INFERRED:
-        expected = set(_signal_sources(report, record.inference_parent_signal_ids[0]))
+        expected = set(_validated_signal_sources(ledger, report, record.inference_parent_signal_ids[0]))
         for signal_id in record.inference_parent_signal_ids[1:]:
             expected.intersection_update(_signal_sources(report, signal_id))
         if not expected:
@@ -104,7 +120,7 @@ def validate_record_lineage(
         expected_origins = None
         for signal_id in record.inference_parent_signal_ids:
             signal_origins = set()
-            for source_event_id in _signal_sources(report, signal_id):
+            for source_event_id in _validated_signal_sources(ledger, report, signal_id):
                 signal_origins.update(ledger.evidence_origin_ids(source_event_id))
             expected_origins = signal_origins if expected_origins is None else expected_origins.intersection(signal_origins)
         if tuple(sorted(ledger.evidence_origin_ids(inference.event_id))) != tuple(sorted(expected_origins or ())):
