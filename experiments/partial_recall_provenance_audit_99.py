@@ -85,8 +85,20 @@ def validate_record_lineage(
 ) -> LineageAudit:
     """Validate record lineage against canonical report and ledger evidence."""
     _validate_record(record)
-
+    candidate_ids = set(report.candidate_event_ids)
+    for candidate_id in report.candidate_event_ids:
+        try:
+            ledger.get(candidate_id)
+        except KeyError as exc:
+            raise ValueError(f"recall candidate is absent from ledger: {candidate_id}") from exc
     if record.origin_kind is ContentOriginKind.RECOLLECTED:
+        for attributed_id in record.attributed_source_event_ids:
+            if attributed_id not in candidate_ids:
+                raise ValueError("attributed source is not a candidate in the recall report")
+            try:
+                ledger.get(attributed_id)
+            except KeyError as exc:
+                raise ValueError(f"attributed source is absent from ledger: {attributed_id}") from exc
         if not record.supporting_signal_ids:
             raise ValueError("recalled record requires supporting signals")
         expected = set(_validated_signal_sources(ledger, report, record.supporting_signal_ids[0]))
