@@ -27,7 +27,8 @@ Prototype 106 确认指称解释和语言命题解析之间缺少跨管线连接
 - 原始 PARSED_PROPOSITION 不被修改，Fact.subject 仍是词语字符串。
 - 注释事件可同时引用解析事件和指称事件。
 - 注释事件不自动生成 evidence origin，不成为第三个独立证据根。
-- 文本输入和感知/符号指称保留各自来源根。
+- 文本 INPUT 与原始 PERCEPTION 事件各自有明确来源根，二者不相同。
+- 现有 REFERENCE_ATTEMPT 通过普通 parent_event_ids 连接通信/感知事件，但没有显式 evidence_origin_event_ids；因此 evidence_origin_ids(reference_attempt) 当前为空。父事件可追溯不等于证据来源闭包已传播。
 - ledger JSON round-trip 保留注释与两个父事件的链接。
 - 学习完整性校验不应把独立解释注释误认为事实候选或知识修订。
 
