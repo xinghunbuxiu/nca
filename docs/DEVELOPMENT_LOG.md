@@ -562,3 +562,16 @@
 - **后续失败记录补全：** CI #2584（Run `49572399013`，commit `6b33ca62f65be49ae348d8b26421d9e7ce383f87`）与 #2585（Run `49572421837`，commit `29e8e4105a7ec6d4fb5a5482c9993e950b159729`）仍因同一 MEMORY_ENCODING 测试夹具缺失失败（924 tests / 1 error）；前者调整了 cue_strength，后者增加了分数单调性断言，均未解决恢复夹具根因。现已一并保留记录。
 - **实验参数审查修正：** 首版报告使用默认 `cue_strength=1.0`，按现有评分公式会抵消 accessibility 对 retrieval_score 的影响，导致分数无法体现强化效应。现将三次报告统一设为 `cue_strength=0.25`，并增加 retrieval_score 随两次强化严格上升的回归断言；不改变生产公式。
 - **最终验证：** CI #2586（Run `49572561164`，commit `6f1fa9bd80d6e482c93226a2400aa3e0b8d07dd1`）completed/success；标准库测试 `Ran 924 tests`，完整工作流 93/93 步骤成功。该 SHA 包含 Prototype 101 实验、5 项定向回归、修正后的 JSON 恢复夹具及可及性敏感分数对照。随后本日志提交仍需独立 CI 复验，不将 #2586 冒称为验证日志提交。
+
+
+## 2026-12-15 — Prototype 102：竞争经历下的重复回忆偏置
+
+- **先行去重：** Prototype 92 已覆盖多候选竞争与并列；Prototype 97 已覆盖多经历部分线索恢复及跨经历内容隔离；Prototype 100 已覆盖新经历对未来检索的影响与旧快照不可变；Prototype 101 已覆盖单经历重复回忆强化。本轮不重做这些能力。
+- **研究问题：** 两段经历共享宽泛线索时，只重复成功回忆其中一段，是否会改变下一次共同线索检索的候选顺序？排序偏置是否会导致竞争经历的独有细节发生来源污染？
+- **实验设计：** A=绿色杯子/厨房，编码强度 0.45；B=红色杯子/办公室，编码强度 0.65。固定 cue=`object:cup`、tick=4、decay_rate=0.05、rehearsal_gain=0.4、cue_strength=0.25。记录初始快照，仅对 A 连续成功回忆两次，每次后追加独立快照。
+- **观测项：** 候选顺序与分数、A/B retrieval_count、可及性、逐 signal source_event_ids、原始经历 payload、首次快照不变性、快照来源闭包及独立来源根数量。
+- **验收假设：** 初始 B 应领先；重复回忆 A 后 A 应反超；B 不应被强化；green/kitchen 细节只能来自 A，red/office 细节只能来自 B，共同 cup 线索允许双来源。
+- **文件：** `experiments/rehearsal_competition_bias_102.py`、`tests/test_rehearsal_competition_bias_102.py`、`docs/REHEARSAL_COMPETITION_BIAS_102.zh-CN.md`；`tests/README.md` 已同步。
+- **生产代码：** 未修改。只组合现有 MemoryAccessibility、RecallReport、EpisodeLedger 和 Prototype 100 快照验证器。
+- **解释边界：** 仅检验当前启发式可及性公式产生的检索排序偏置，不证明记忆内容重写、真实性变化或人类记忆机制；不引入 reconsolidation、工作记忆或意识机制。
+- **验证状态：** 等待该提交对应 GitHub Actions；在获取具体 SHA、Run ID、测试数和完整步骤结果前，不报告通过。PR #43 继续 Draft，未合并 main。
