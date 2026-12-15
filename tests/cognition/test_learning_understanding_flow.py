@@ -312,5 +312,71 @@ class LearningUnderstandingFlowTests(unittest.TestCase):
         )
         self.assertEqual(restored.validate_integrity(), integrity)
 
+
+    def test_alternative_proof_paths_are_assessed_independently(self):
+        system = LearningUnderstandingSystem(individual_id="person-A")
+        for source_id, sentence in (
+            ("mammal-a", "猫属于哺乳动物。"),
+            ("mammal-b", "猫属于哺乳动物。"),
+            ("mammal-needs-a", "哺乳动物需要水。"),
+            ("mammal-needs-b", "哺乳动物需要水。"),
+            ("animal-a", "猫属于动物。"),
+            ("animal-b", "猫属于动物。"),
+            ("animal-needs-a", "动物需要水。"),
+            ("animal-needs-b", "动物需要水。"),
+        ):
+            system.learning.learn(sentence, source_id=source_id)
+
+        answer = system.understanding.answer_question("猫需要水吗？")
+        self.assertEqual(answer["status"], "DERIVED")
+        inference_id = answer["result_event_id"]
+        inference = system.ledger.get(inference_id)
+        paths = inference.payload["proof_paths"]
+        self.assertGreaterEqual(len(paths), 2)
+
+        def path_has_object(path, object_name):
+            return any(
+                system.ledger.get(candidate_id).payload["fact"]["object"] == object_name
+                and system.ledger.get(candidate_id).payload["fact"]["subject"] == "猫"
+                for candidate_id in path["premise_candidate_event_ids"]
+            )
+
+        mammal_paths = [path for path in paths if path_has_object(path, "哺乳动物")]
+        animal_paths = [path for path in paths if path_has_object(path, "动物")]
+        self.assertTrue(mammal_paths)
+        self.assertTrue(animal_paths)
+        initial_states = {
+            row["proof_path_id"]: row["status"]
+            for row in inference.payload["proof_path_assessments"]
+        }
+        self.assertTrue(all(initial_states[path["proof_path_id"]] == "SUPPORTED"
+                            for path in mammal_paths + animal_paths))
+
+        system.learning.learn("猫不属于哺乳动物。", source_id="mammal-refutation")
+        reassessment = next(
+            event for event in reversed(system.ledger.events)
+            if event.event_type is EpisodeEventType.REASSESSMENT
+            and event.payload.get("inference_event_id") == inference_id
+        )
+        states = {
+            row["proof_path_id"]: row["status"]
+            for row in reassessment.payload["proof_path_assessments"]
+        }
+        self.assertTrue(all(states[path["proof_path_id"]] == "CONFLICTED"
+                            for path in mammal_paths))
+        self.assertTrue(all(states[path["proof_path_id"]] == "SUPPORTED"
+                            for path in animal_paths))
+        self.assertEqual(
+            system.ledger.get(inference_id).payload["proof_path_assessments"],
+            inference.payload["proof_path_assessments"],
+        )
+
+        integrity = system.validate_integrity()
+        self.assertTrue(integrity["valid"], integrity)
+        restored = LearningUnderstandingSystem.from_json(
+            system.to_json(), individual_id="person-A"
+        )
+        self.assertEqual(restored.validate_integrity(), integrity)
+
 if __name__ == "__main__":
     unittest.main()
