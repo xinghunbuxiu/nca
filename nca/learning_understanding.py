@@ -94,26 +94,66 @@ class LearningModel:
             ],
         }
 
-    def _internal_candidate_is_usable(self, candidate_event_id: str) -> bool:
+    def _active_candidate_origin_ids(
+        self, candidate_event_id: str, visited: set[str] | None = None
+    ) -> tuple[str, ...]:
+        """Resolve only active source roots along viable proof paths."""
+        visited = set() if visited is None else set(visited)
+        if candidate_event_id in visited:
+            return ()
+        visited.add(candidate_event_id)
+        candidate = self.ledger.get(candidate_event_id)
+        origin_input_id = candidate.payload.get("origin_input_event_id")
+        if not isinstance(origin_input_id, str):
+            return ()
+        input_event = self.ledger.get(origin_input_id)
+        source_origin_id = input_event.payload.get("source_origin_event_id")
+        if not isinstance(source_origin_id, str):
+            return ()
+        source_origin = self.ledger.get(source_origin_id)
+        if source_origin.source is not EvidenceSource.INTERNAL_INFERENCE:
+            if self._source_status_by_origin.get(source_origin_id, "ACTIVE") != "ACTIVE":
+                return ()
+            return (f"{self.ledger.origin_namespace}:{source_origin_id}",)
+
         dependency = self._candidate_dependency(candidate_event_id)
         if dependency is None:
-            return False
+            return ()
+        fact_data = candidate.payload.get("fact")
+        if not isinstance(fact_data, dict):
+            return ()
+        candidate_polarity = bool(fact_data.get("polarity", True))
         latest = self._latest_reassessment(dependency.event_id)
-        status = (
-            latest.payload.get("current_status") if latest is not None
-            else dependency.payload.get("premise_evidence_status", "UNVERIFIED")
+        assessment_rows = (
+            latest.payload.get("proof_path_assessments", [])
+            if latest is not None
+            else dependency.payload.get("proof_path_assessments", [])
         )
-        return status in ("SUPPORTED", "REFUTED")
+        path_states = {
+            row.get("proof_path_id"): row.get("status")
+            for row in assessment_rows if isinstance(row, dict)
+        }
+        origins: set[str] = set()
+        for path in dependency.payload.get("proof_paths", []):
+            if path.get("polarity") is not candidate_polarity:
+                continue
+            state = path_states.get(path.get("proof_path_id"), "UNVERIFIED")
+            if state not in ("SUPPORTED", "UNVERIFIED"):
+                continue
+            for premise_id in path.get("premise_candidate_event_ids", []):
+                origins.update(self._active_candidate_origin_ids(premise_id, visited))
+        return tuple(sorted(origins))
 
     def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
         source_id, source = self._input_metadata[origin_id]
-        if source is EvidenceSource.INTERNAL_INFERENCE and not self._internal_candidate_is_usable(event_id):
+        active_origins = self._active_candidate_origin_ids(event_id)
+        if not active_origins:
             return self._evidence_aggregator.assess(self.claim_id_for(fact))
         evidence = ClaimEvidence(
             evidence_id=event_id,
             claim_id=self.claim_id_for(fact),
             source_id=source_id,
-            origin_event_ids=self.ledger.evidence_origin_ids(origin_id),
+            origin_event_ids=active_origins,
             kind=self._evidence_kind(source),
             polarity=EvidencePolarity.SUPPORTS if fact.polarity else EvidencePolarity.REFUTES,
         )
@@ -134,14 +174,14 @@ class LearningModel:
                     continue
                 fact = Fact(**candidate.payload["fact"])
                 source_id, source = self._input_metadata[origin_id]
-                if (source is EvidenceSource.INTERNAL_INFERENCE
-                        and not self._internal_candidate_is_usable(candidate_id)):
+                active_origins = self._active_candidate_origin_ids(candidate_id)
+                if not active_origins:
                     continue
                 aggregator.observe(ClaimEvidence(
                     evidence_id=candidate_id,
                     claim_id=self.claim_id_for(fact),
                     source_id=source_id,
-                    origin_event_ids=self.ledger.evidence_origin_ids(origin_id),
+                    origin_event_ids=active_origins,
                     kind=self._evidence_kind(source),
                     polarity=(
                         EvidencePolarity.SUPPORTS if fact.polarity
