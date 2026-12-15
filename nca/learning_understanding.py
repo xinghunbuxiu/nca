@@ -12,6 +12,10 @@ from uuid import uuid4
 from .episode_memory import EpisodeEventType, EpisodeLedger, EvidenceSource
 from .facts import Fact, FactMemory, parse_sentence
 from .inference import InferenceEngine
+from .evidence_assessment import (
+    ClaimAssessment, ClaimEvidence, EvidenceAggregator, EvidenceKind,
+    EvidencePolarity, EvidenceStatus,
+)
 
 
 @dataclass(frozen=True)
@@ -22,6 +26,8 @@ class LearningReceipt:
     parse_status: str
     added_to_knowledge: bool
     origin_input_event_id: str
+    evidence_assessment_event_id: str | None
+    evidence_assessment_status: str | None
 
 
 class LearningModel:
@@ -35,7 +41,57 @@ class LearningModel:
         self.individual_id = individual_id
         self._dedupe_origins: dict[tuple[str, str, str], str] = {}
         self._knowledge_events: dict[str, str] = {}
+        self._input_metadata: dict[str, tuple[str, EvidenceSource]] = {}
+        self._evidence_aggregator = EvidenceAggregator()
+        self._assessment_event_ids: dict[str, str] = {}
         self._restore_indexes()
+
+    @staticmethod
+    def claim_id_for(fact: Fact) -> str:
+        """Stable identity for a proposition; polarity is deliberately excluded."""
+        canonical = "\0".join((fact.subject, fact.relation, fact.object))
+        return "claim:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _evidence_kind(source: EvidenceSource) -> EvidenceKind:
+        if source is EvidenceSource.USER_INPUT:
+            return EvidenceKind.USER_REPORT
+        if source is EvidenceSource.EXTERNAL_MATERIAL:
+            return EvidenceKind.EXTERNAL_MATERIAL
+        raise ValueError(f"unsupported evidence source for assessment: {source.value}")
+
+    @staticmethod
+    def _assessment_payload(assessment: ClaimAssessment) -> dict:
+        return {
+            "claim_id": assessment.claim_id,
+            "status": assessment.status.value,
+            "supporting_groups": assessment.supporting_groups,
+            "refuting_groups": assessment.refuting_groups,
+            "conflicting_groups": assessment.conflicting_groups,
+            "insufficient_groups": assessment.insufficient_groups,
+            "groups": [
+                {
+                    "dependence_group": group.dependence_group,
+                    "status": group.status.value,
+                    "evidence_ids": list(group.evidence_ids),
+                    "source_ids": list(group.source_ids),
+                    "origin_event_ids": list(group.origin_event_ids),
+                }
+                for group in assessment.groups
+            ],
+        }
+
+    def _observe_candidate(self, event_id: str, fact: Fact, origin_id: str) -> ClaimAssessment:
+        source_id, source = self._input_metadata[origin_id]
+        evidence = ClaimEvidence(
+            evidence_id=event_id,
+            claim_id=self.claim_id_for(fact),
+            source_id=source_id,
+            origin_event_ids=self.ledger.evidence_origin_ids(origin_id),
+            kind=self._evidence_kind(source),
+            polarity=EvidencePolarity.SUPPORTS if fact.polarity else EvidencePolarity.REFUTES,
+        )
+        return self._evidence_aggregator.observe(evidence)
 
     def _restore_indexes(self) -> None:
         for event in self.ledger.events:
@@ -45,13 +101,27 @@ class LearningModel:
                 origin_id = payload.get("origin_input_event_id", event.event_id)
                 if isinstance(key_data, list) and len(key_data) == 3:
                     self._dedupe_origins[tuple(key_data)] = origin_id
+                source_id = payload.get("source_id")
+                if isinstance(source_id, str) and isinstance(origin_id, str):
+                    self._input_metadata[origin_id] = (source_id, event.source)
             elif event.event_type is EpisodeEventType.KNOWLEDGE_CANDIDATE:
                 origin_id = payload.get("origin_input_event_id")
                 fact_data = payload.get("fact")
                 if isinstance(origin_id, str) and isinstance(fact_data, dict):
                     fact = Fact(**fact_data)
                     self.knowledge.add(fact)
-                    self._knowledge_events[origin_id] = event.event_id
+                    self._knowledge_events.setdefault(origin_id, event.event_id)
+                    self._observe_candidate(event.event_id, fact, origin_id)
+            elif event.event_type is EpisodeEventType.EVIDENCE_ASSESSMENT:
+                claim_id = payload.get("claim_id")
+                if isinstance(claim_id, str):
+                    self._assessment_event_ids[claim_id] = event.event_id
+
+    def evidence_assessment_for(self, fact: Fact) -> ClaimAssessment:
+        return self._evidence_aggregator.assess(self.claim_id_for(fact))
+
+    def assessment_event_for(self, fact: Fact) -> str | None:
+        return self._assessment_event_ids.get(self.claim_id_for(fact))
 
     def learn(
         self,
@@ -154,6 +224,26 @@ class LearningModel:
             )
             knowledge_event_id = knowledge_event.event_id
             self._knowledge_events.setdefault(origin_id, knowledge_event_id)
+            assessment = self._observe_candidate(knowledge_event_id, fact, origin_id)
+            assessment_event = self.ledger.append(
+                event_id=f"assessment:{uuid4().hex}",
+                event_type=EpisodeEventType.EVIDENCE_ASSESSMENT,
+                source=EvidenceSource.INTERNAL_INFERENCE,
+                payload={
+                    **self._assessment_payload(assessment),
+                    "assessed_candidate_event_id": knowledge_event_id,
+                    "evidence_origin_event_ids": list(self.ledger.evidence_origin_ids(origin_id)),
+                },
+                parent_event_ids=(knowledge_event_id,),
+            )
+            self._assessment_event_ids[assessment.claim_id] = assessment_event.event_id
+
+        assessment_status = None
+        assessment_event_id = None
+        if parsed.fact is not None:
+            assessment = self.evidence_assessment_for(fact)
+            assessment_status = assessment.status.value
+            assessment_event_id = self.assessment_event_for(fact)
 
         return LearningReceipt(
             input_event_id=input_event.event_id,
@@ -162,6 +252,8 @@ class LearningModel:
             parse_status=parsed.status,
             added_to_knowledge=added,
             origin_input_event_id=origin_id,
+            evidence_assessment_event_id=assessment_event_id,
+            evidence_assessment_status=assessment_status,
         )
 
     def knowledge_event_for_origin(self, origin_input_event_id: str) -> str | None:
@@ -193,8 +285,21 @@ class UnderstandingModel:
             payload={"question": question.strip(), "individual_id": individual_id},
         )
         result = InferenceEngine(self.knowledge).answer_question(question)
+        assessed_fact = None
+        evidence_assessment = None
+        evidence_assessment_event_id = None
+        if all(isinstance(result.get(key), str) for key in ("subject", "relation", "object")):
+            assessed_fact = Fact(
+                result["subject"], result["relation"], result["object"],
+                bool(result.get("polarity")) if result.get("polarity") is not None else True,
+                question.strip(), "query",
+            )
+            assessment = self.learning.evidence_assessment_for(assessed_fact)
+            evidence_assessment = self.learning._assessment_payload(assessment)
+            evidence_assessment_event_id = self.learning.assessment_event_for(assessed_fact)
         epistemic_status = (
             "CONFLICTED" if result["status"] == "CONFLICT"
+            or (evidence_assessment and evidence_assessment["status"] == EvidenceStatus.CONFLICTED.value)
             else "UNVERIFIED" if result.get("proofs")
             else "UNKNOWN"
         )
@@ -220,6 +325,8 @@ class UnderstandingModel:
             payload={
                 "result_status": result["status"],
                 "epistemic_status": epistemic_status,
+                "evidence_assessment": evidence_assessment,
+                "evidence_assessment_event_id": evidence_assessment_event_id,
                 "question": question.strip(),
                 "answer": result,
                 "premise_input_event_ids": premise_origins,
@@ -231,6 +338,8 @@ class UnderstandingModel:
         return {
             **result,
             "epistemic_status": epistemic_status,
+            "evidence_assessment": evidence_assessment,
+            "evidence_assessment_event_id": evidence_assessment_event_id,
             "query_event_id": query_event.event_id,
             "result_event_id": result_event.event_id,
             "knowledge_event_ids": knowledge_event_ids,
