@@ -44,6 +44,7 @@ class LearningModel:
         self.ledger = ledger
         self.knowledge = knowledge
         self.individual_id = individual_id
+        self.cognitive_time = cognitive_time or CognitiveTime(ledger)
         self._dedupe_origins: dict[tuple[str, str, str], str] = {}
         self._knowledge_events: dict[str, str] = {}
         self._input_metadata: dict[str, tuple[str, EvidenceSource]] = {}
@@ -1224,7 +1225,11 @@ class LearningUnderstandingSystem:
         if recorded_ids and recorded_ids != {individual_id}:
             raise ValueError("ledger contains events from a different individual")
         self.knowledge = FactMemory()
-        self.learning = LearningModel(self.ledger, self.knowledge, individual_id=individual_id)
+        self.cognitive_time = CognitiveTime(self.ledger)
+        self.learning = LearningModel(
+            self.ledger, self.knowledge, individual_id=individual_id,
+            cognitive_time=self.cognitive_time,
+        )
         self.understanding = UnderstandingModel(
             self.ledger, self.knowledge, self.learning, individual_id=individual_id
         )
@@ -1423,6 +1428,7 @@ class LearningUnderstandingSystem:
                 if (payload.get("retrieval_count") != retrieval_counts[target_id]
                         or not isinstance(payload.get("tick"), int)
                         or isinstance(payload.get("tick"), bool)
+                        or payload.get("tick") != current_cognitive_tick
                         or not isinstance(retrieval_trace, list)
                         or not retrieval_trace
                         or any(not isinstance(cue, str) or not cue.strip()
