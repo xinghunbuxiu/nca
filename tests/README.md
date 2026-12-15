@@ -10,12 +10,12 @@
 | 文件 | 测试对象 | 主要验证内容 |
 |---|---|---|
 | `cognition/test_learning_understanding_flow.py` | 学习→共享记忆→理解的端到端闭环 | 两条前提被学习、关联召回、形成 DERIVED 推理；推理事件保留查询/前提/检索引用；完整性计数正确 |
-| `../test_learning_understanding.py` | LearningUnderstandingSystem 回归 | 原始输入保留、解析失败、来源独立性/同源重复、证据冲突、推理状态、序列化恢复、个体隔离、事件链 |
-| `../test_memory_accessibility.py` | MemoryAccessibility | 编码、线索召回、关联扩散、可访问性变化、检索强化、序列化及非法输入 |
-| `../test_proposition_grounding.py` | 命题落地 | 文本命题解析与结构化命题边界 |
-| `../test_symbol_grounding.py` | 符号落地 | 符号与命题表示的约束 |
-| `../test_referential_interpretation.py` | 指称解释 | 指称关系解析与解释边界 |
-| `../test_revision.py` | 增量规则修订原型 | 反例对规则的削弱、撤销、恢复及快照恢复；这是独立旧原型，不等同于当前知识修订链 |
+| `test_learning_understanding.py` | LearningUnderstandingSystem 回归 | 原始输入保留、解析失败、来源独立性/同源重复、证据冲突、推理状态、序列化恢复、个体隔离、事件链 |
+| `test_memory_accessibility.py` | MemoryAccessibility | 编码、线索召回、关联扩散、可访问性变化、检索强化、序列化及非法输入 |
+| `test_proposition_grounding.py` | 命题落地 | 文本命题解析与结构化命题边界 |
+| `test_symbol_grounding.py` | 符号落地 | 符号与命题表示的约束 |
+| `test_referential_interpretation.py` | 指称解释 | 指称关系解析与解释边界 |
+| `test_revision.py` | 增量规则修订原型 | 反例对规则的削弱、撤销、恢复及快照恢复；这是独立旧原型，不等同于当前知识修订链 |
 
 ## 其他历史测试
 
