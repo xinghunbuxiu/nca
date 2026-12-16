@@ -868,3 +868,15 @@
 - **生产代码：** 未修改 nca/language_understanding.py、学习链或记忆链。
 - **新增：** experiments/relation_observation_119.py（观察适配器）、experiments/relation_observation_119_run.py（运行入口）、tests/test_relation_observation_119.py、docs/RELATION_OBSERVATION_119.zh-CN.md；测试索引已更新。
 - **验证状态：** 等待本轮最终 HEAD 对应 CI；不以中间提交 CI 代替最终 HEAD 验证。PR #43 保持 Open / Draft，不合并 main。
+
+
+## Prototype 120：关系句、动作句与状态句的角色结构比较
+
+- **研究动机：** Prototype 119 使用 source/predicate/complement 作为关系观察槽位，但这只适用于当前部分关系句。现有解析器对“我爱你”输出 experiencer/relation/target，对“我帮助你”输出 agent/patient，对“我很高兴”输出 experiencer/state。需要确认这些是否可被无损统一，而不是先验压成三槽位。
+- **实验方法：** 只读取现有 SemanticFrame，不修改解析器。分别记录 frame kind、predicate、原生角色名与角色值、极性、体貌和时间；以原生角色名序列作为结构签名。比较关系句、动作句、状态句的签名与角色值。
+- **主要观察：** 三类句子分别保留不同角色结构；动作句当前只有 agent/patient 两个显式角色，关系句有 experiencer/relation/target，状态句有 experiencer/state。即使角色数量接近，也不能据此推断它们具有相同的语义关系；predicate 已独立存在于 frame 字段。
+- **研究判断：** 当前可确认的共同点仅是“一个 frame 携带谓词/状态标识、带类型的角色槽位及极性/修饰等附加信息”这一表示层接口。不能据此宣称存在统一的深层语义本体。不同谓词的论元结构应先原样保留，再研究更高层抽象是否有解释和预测价值。
+- **边界：** 结果依赖现有有限解析规则和三条受控句子，不证明自然语言普遍规律、自动学习或主观体验；本原型不修改生产解析器、学习链或记忆链。
+- **新增：** experiments/frame_role_structure_120.py、tests/test_frame_role_structure_120.py、docs/FRAME_ROLE_STRUCTURE_120.zh-CN.md；测试索引已登记。
+- **运行：** `python experiments/frame_role_structure_120.py`；`python -m unittest tests.test_frame_role_structure_120 -v`。
+- **验证状态：** 等待本原型最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
