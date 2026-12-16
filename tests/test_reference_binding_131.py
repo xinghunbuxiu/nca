@@ -66,6 +66,12 @@ class ReferenceBindingLedgerTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.ledger.reassess("missing", ("c1",))
 
+    def test_invalid_candidate_ids_are_rejected_before_sorting(self):
+        with self.assertRaises(ValueError):
+            self.ledger.record(self.mention(), ("c1", 7))
+        with self.assertRaises(ValueError):
+            self.ledger.record(self.mention("m2"), ("",))
+
 
 if __name__ == "__main__":
     unittest.main()

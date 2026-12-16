@@ -70,9 +70,10 @@ class ReferenceBindingLedger:
                  evidence_refs: Iterable[str] = ()) -> BindingAssessment:
         if mention_id not in self._mentions:
             raise KeyError(mention_id)
-        candidates = tuple(sorted(set(candidate_concept_ids)))
-        if any(not isinstance(x, str) or not x.strip() for x in candidates):
+        supplied = tuple(candidate_concept_ids)
+        if any(not isinstance(x, str) or not x.strip() for x in supplied):
             raise ValueError("candidate concept IDs must be non-empty strings")
+        candidates = tuple(sorted(set(supplied)))
         additional = tuple(evidence_refs)
         if any(not isinstance(x, str) or not x.strip() for x in additional):
             raise ValueError("evidence references must be non-empty strings")
