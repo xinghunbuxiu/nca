@@ -21,6 +21,7 @@ class Experience:
     episode_id: str
     owner_id: str
     symbols: tuple[str, ...]
+    mode: str
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,29 @@ class Individual:
     def own_alleles(self) -> tuple[GeneticAllele, ...]:
         return tuple(sorted(self._own_alleles.values(), key=lambda x: x.allele_id))
 
-    def observe(self, episode_id: str, symbols: Sequence[str]) -> Experience:
+    def receive_batch(self, batch_id: str, symbols: Sequence[str]) -> Experience:
+        """Record simultaneous exposure without inventing order or pair relations."""
+        if not isinstance(batch_id, str) or not batch_id.strip():
+            raise ValueError("batch_id must be non-empty")
+        if batch_id in self._episode_ids:
+            raise ValueError(f"duplicate episode_id for individual: {batch_id}")
+        batch = tuple(symbols)
+        if not batch:
+            raise ValueError("stimulus batch must not be empty")
+        if len(batch) != len(set(batch)):
+            raise ValueError("simultaneous stimulus batch must contain unique symbols")
+        unknown = [symbol for symbol in batch if symbol not in self.stimulus_inventory]
+        if unknown:
+            raise ValueError(f"symbols outside stimulus inventory: {unknown}")
+        if any(not isinstance(symbol, str) or len(symbol) != 1 for symbol in batch):
+            raise ValueError("each batch stimulus must be exactly one Unicode code point")
+        experience = Experience(batch_id, self.individual_id, batch, "SIMULTANEOUS_BATCH")
+        self.experiences.append(experience)
+        self._episode_ids.add(batch_id)
+        return experience
+
+    def observe_sequence(self, episode_id: str, symbols: Sequence[str]) -> Experience:
+        """Record an ordered experience; only this mode can induce adjacent-pair patterns."""
         if not isinstance(episode_id, str) or not episode_id.strip():
             raise ValueError("episode_id must be non-empty")
         if episode_id in self._episode_ids:
@@ -116,7 +139,7 @@ class Individual:
         if any(not isinstance(symbol, str) or len(symbol) != 1 for symbol in sequence):
             raise ValueError("each observed symbol must be exactly one Unicode code point")
 
-        experience = Experience(episode_id, self.individual_id, sequence)
+        experience = Experience(episode_id, self.individual_id, sequence, "ORDERED_SEQUENCE")
         self.experiences.append(experience)
         self._episode_ids.add(episode_id)
 
@@ -237,15 +260,17 @@ def run_experiment() -> dict:
     inventory = ("人", "我", "们")
     parent_a = Individual("A", inventory)
     parent_b = Individual("B", inventory)
-    parent_a.observe("A-episode-1", ("人", "我"))
-    parent_a.observe("A-episode-2", ("人", "我"))
-    parent_b.observe("B-episode-1", ("我", "们"))
-    parent_b.observe("B-episode-2", ("我", "们"))
+    parent_a.receive_batch("A-batch", inventory)
+    parent_b.receive_batch("B-batch", inventory)
+    parent_a.observe_sequence("A-episode-1", ("人", "我"))
+    parent_a.observe_sequence("A-episode-2", ("人", "我"))
+    parent_b.observe_sequence("B-episode-1", ("我", "们"))
+    parent_b.observe_sequence("B-episode-2", ("我", "们"))
 
     child = reproduce(parent_a, parent_b, "C")
     inherited_before_learning = len(child.inherited_alleles)
-    child.observe("C-episode-1", ("人", "们"))
-    child.observe("C-episode-2", ("人", "们"))
+    child.observe_sequence("C-episode-1", ("人", "们"))
+    child.observe_sequence("C-episode-2", ("人", "们"))
 
     return {
         "parents": [parent_a.individual_id, parent_b.individual_id],

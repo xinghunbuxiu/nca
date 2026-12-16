@@ -15,15 +15,15 @@ class CognitiveInheritance132Tests(unittest.TestCase):
 
     def make_parent(self, individual_id, left, right):
         parent = Individual(individual_id, self.inventory)
-        parent.observe(f"{individual_id}-1", (left, right))
-        parent.observe(f"{individual_id}-2", (left, right))
+        parent.observe_sequence(f"{individual_id}-1", (left, right))
+        parent.observe_sequence(f"{individual_id}-2", (left, right))
         return parent
 
     def test_one_episode_is_not_promoted_to_transmissible_structure(self):
         individual = Individual("A", self.inventory)
-        individual.observe("episode-1", ("甲", "乙"))
+        individual.observe_sequence("episode-1", ("甲", "乙"))
         self.assertEqual(individual.own_alleles, ())
-        individual.observe("episode-2", ("甲", "乙"))
+        individual.observe_sequence("episode-2", ("甲", "乙"))
         self.assertEqual(len(individual.own_alleles), 1)
 
     def test_two_individuals_keep_independent_experience_histories(self):
@@ -79,8 +79,8 @@ class CognitiveInheritance132Tests(unittest.TestCase):
         parent_b = self.make_parent("B", "乙", "丙")
         child = reproduce(parent_a, parent_b, "C")
         inherited_before = child.inherited_alleles
-        child.observe("C-1", ("甲", "丁"))
-        child.observe("C-2", ("甲", "丁"))
+        child.observe_sequence("C-1", ("甲", "丁"))
+        child.observe_sequence("C-2", ("甲", "丁"))
 
         self.assertEqual(child.inherited_alleles, inherited_before)
         self.assertEqual(len(child.own_alleles), 1)
@@ -125,17 +125,30 @@ class CognitiveInheritance132Tests(unittest.TestCase):
         inventory = tuple(chr(0x4E00 + index) for index in range(3000))
         individual = Individual("large-inventory", inventory)
         self.assertEqual(len(individual.stimulus_inventory), 3000)
-        individual.observe("single-pair-1", (inventory[0], inventory[1]))
-        individual.observe("single-pair-2", (inventory[0], inventory[1]))
+        batch = individual.receive_batch("all-3000-at-once", inventory)
+        self.assertEqual(batch.mode, "SIMULTANEOUS_BATCH")
+        self.assertEqual(len(batch.symbols), 3000)
+        self.assertEqual(individual.own_alleles, ())
+
+        individual.observe_sequence("single-pair-1", (inventory[0], inventory[1]))
+        individual.observe_sequence("single-pair-2", (inventory[0], inventory[1]))
         self.assertEqual(len(individual.own_alleles), 1)
+
+    def test_simultaneous_batch_does_not_create_pairwise_relations(self):
+        individual = Individual("batch-only", self.inventory)
+        batch = individual.receive_batch("batch-1", self.inventory)
+        self.assertEqual(batch.mode, "SIMULTANEOUS_BATCH")
+        self.assertEqual(batch.symbols, self.inventory)
+        self.assertEqual(individual.own_alleles, ())
+        self.assertEqual(individual.genetic_material, ())
 
     def test_duplicate_episodes_and_out_of_inventory_symbols_are_rejected(self):
         individual = Individual("A", self.inventory)
-        individual.observe("episode-1", ("甲", "乙"))
+        individual.receive_batch("episode-1", ("甲", "乙"))
         with self.assertRaisesRegex(ValueError, "duplicate episode_id"):
-            individual.observe("episode-1", ("甲", "乙"))
+            individual.observe_sequence("episode-1", ("甲", "乙"))
         with self.assertRaisesRegex(ValueError, "outside stimulus inventory"):
-            individual.observe("episode-2", ("甲", "戊"))
+            individual.observe_sequence("episode-2", ("甲", "戊"))
 
     def test_parents_must_be_distinct_and_share_inventory(self):
         parent_a = self.make_parent("A", "甲", "乙")

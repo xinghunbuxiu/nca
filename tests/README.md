@@ -301,4 +301,4 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 
 | 测试文件 | 测试什么 |
 |---|---|
-| `test_cognitive_inheritance_132.py` | Prototype 132：独立经历、重复序列关联形成、双亲认知结构继承、跨父代路径重组、子代独立学习、两代传递路径、100→50→25 配对缩减及 3000 个单字符刺激库存；不测试语义理解 |
+| `test_cognitive_inheritance_132.py` | Prototype 132：同时接收 3000 个单字符刺激但不制造两两关系；后续独立序列经历形成关联；双亲结构继承、跨父代路径重组、子代独立学习、两代传递路径和 100→50→25 配对缩减；不测试语义理解 |
