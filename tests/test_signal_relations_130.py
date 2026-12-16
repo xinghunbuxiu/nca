@@ -36,7 +36,7 @@ class SignalRelationInducerTests(unittest.TestCase):
     def test_missing_signal_is_not_imputed(self):
         result = self.inducer.induce((frame("0",x=0,y=0),frame("1",x=1),frame("2",x=2,y=2)))
         self.assertEqual(result.patterns, ())
-        self.assertEqual(result.unpaired_transitions, (("1","2"),))
+        self.assertEqual(result.unpaired_transitions, (("0","1"),("1","2")))
 
     def test_structure_has_no_semantic_entity_or_role_fields(self):
         result = self.inducer.induce((frame("0",left=0,right=0),frame("1",left=1,right=1),frame("2",left=2,right=3)))
