@@ -866,5 +866,5 @@
 - **反例：** 将“宇宙 / ABSTRACT_DOMAIN”加入词典后，扫描器识别该语义类型，但“我爱宇宙”仍为 UNKNOWN。组合器仍依赖固定字符串白名单，词典扩展没有进入关系组合。
 - **结论边界：** 三槽位是观察与比较工具，不等于最终语义本体；不同谓词可能有不同论元结构，不能先验断言所有关系完全同构。该适配器不自动学习词义。
 - **生产代码：** 未修改 nca/language_understanding.py、学习链或记忆链。
-- **新增：** experiments/relation_observation_119.py、tests/test_relation_observation_119.py、docs/RELATION_OBSERVATION_119.zh-CN.md；测试索引已更新。
+- **新增：** experiments/relation_observation_119.py（观察适配器）、experiments/relation_observation_119_run.py（运行入口）、tests/test_relation_observation_119.py、docs/RELATION_OBSERVATION_119.zh-CN.md；测试索引已更新。
 - **验证状态：** 等待本轮最终 HEAD 对应 CI；不以中间提交 CI 代替最终 HEAD 验证。PR #43 保持 Open / Draft，不合并 main。

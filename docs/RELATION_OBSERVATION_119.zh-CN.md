@@ -37,5 +37,5 @@
 
 ## 运行
 
-    python experiments/relation_observation_119.py
+    python experiments/relation_observation_119_run.py
     python -m unittest tests.test_relation_observation_119 -v
