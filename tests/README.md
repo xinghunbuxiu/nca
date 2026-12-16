@@ -230,3 +230,5 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | test_sentence_understanding.py | Prototype 117：中文词法扫描与有限组合式句子理解；覆盖人称角色、情感关系/行为偏好、否定、情绪状态、程度、时间、临近将来、原因说明、未知片段与词典扩展。明确不代表通用中文理解。 |
 
 | test_love_relation_diagnostic_118.py | Prototype 118：诊断“爱”在不同对象上的解释是否真正使用词汇语义类型；记录当前谓词表面规则造成的关系类别塌缩，不把现状断言为正确语义。 |
+
+| test_relation_observation_119.py | Prototype 119：验证关系观察层保留 source/predicate/complement 槽位、词法类型、动作补足内部证据与极性；暴露词典扩展未进入组合器的断层。 |

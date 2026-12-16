@@ -856,3 +856,15 @@
 - **生产代码：** 未修改。本原型仅记录当前行为与表示断层，不把错误分类改写成目标语义。
 - **研究假设：** 先保留主体—关系—对象的通用实例，再研究对象类型、角色、场景、上下文和经验如何约束关系细化；不得预先将对象类别硬编码成最终词义。
 - **验证状态：** 等待 Prototype 118 最终 HEAD 对应 CI；失败记录按实际结果追加。PR #43 保持 Open / Draft，不合并 main。
+
+
+## Prototype 119：关系结构观察与词义解释分离
+
+- **基线：** HEAD fb8074fe638d6b7e8004de1ad3f17c5515de14c5；该 HEAD 对应 CI #2650（run 49706942714）completed/success；PR #43 Open / Draft / merged=false。
+- **实现：** 新增仅供研究实验使用的关系观察适配器，将已有 SemanticFrame 提取为 source / predicate / complement 三个可比较槽位，并保留每个槽位的原始词法证据（surface/category/semantic_type）与独立极性字段。
+- **关键实验：** “我爱你”与“我爱科学”槽位结构相同但目标语义类型不同；“我爱科学”与“我喜欢科学”目标证据相同而谓词不同；否定只改变极性；“我爱吃苹果”的补足成分保留“吃”+“苹果”两个词法片段。
+- **反例：** 将“宇宙 / ABSTRACT_DOMAIN”加入词典后，扫描器识别该语义类型，但“我爱宇宙”仍为 UNKNOWN。组合器仍依赖固定字符串白名单，词典扩展没有进入关系组合。
+- **结论边界：** 三槽位是观察与比较工具，不等于最终语义本体；不同谓词可能有不同论元结构，不能先验断言所有关系完全同构。该适配器不自动学习词义。
+- **生产代码：** 未修改 nca/language_understanding.py、学习链或记忆链。
+- **新增：** experiments/relation_observation_119.py、tests/test_relation_observation_119.py、docs/RELATION_OBSERVATION_119.zh-CN.md；测试索引已更新。
+- **验证状态：** 等待本轮最终 HEAD 对应 CI；不以中间提交 CI 代替最终 HEAD 验证。PR #43 保持 Open / Draft，不合并 main。
