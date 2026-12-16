@@ -93,7 +93,7 @@ class DivergentUnderstanding126Tests(unittest.TestCase):
 
     def test_unknown_token_is_preserved_not_invented(self):
         result = self.model.run("紫色的苹果")
-        self.assertIn("紫色", result["unknown_segments"])
+        self.assertIn("紫色的", result["unknown_segments"])
         self.assertFalse(any(item["candidate_id"] == "purple"
                              for item in result["active_candidates"]))
 
