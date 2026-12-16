@@ -88,7 +88,7 @@ def assess_evidence_dependencies(records: Iterable[EvidenceRecord]) -> EvidenceD
         if reasons:
             relation = "dependent"
             interpretation = "At least one recorded common source, event, environment, cause, or direct dependency links these records."
-        elif reciprocal_independence and not one_sided_independence:
+        elif reciprocal_independence:
             relation = "explicitly_independent"
             interpretation = "Both records explicitly declare pairwise independence and no recorded dependency indicator conflicts."
         else:
