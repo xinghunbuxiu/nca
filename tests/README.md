@@ -258,3 +258,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | 测试文件 | 测试什么 |
 |---|---|
 | `test_evidence_dependency_124.py` | Prototype 124：逐对区分已记录依赖、双方明确声明独立与依赖未知；结果一致性独立保留，不做多数票或可信度累计。 |
+
+
+## J. 输入驱动的发散式理解
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_divergent_understanding_126.py` | Prototype 126：输入触发多类型候选、显式反馈路径、属性绑定、冲突保留、事件角色匹配、来源真实性边界、迭代预算、确定性与非法输入校验。 |
