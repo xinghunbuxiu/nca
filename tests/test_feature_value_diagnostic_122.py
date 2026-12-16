@@ -16,8 +16,8 @@ class FeatureValueDiagnostic122Tests(unittest.TestCase):
             obs("a2", "a", 2, "side", "stable"),
             obs("a3", "a", 3, "dim", "stable"),
             obs("b1", "b", 1, "front", "stable"),
-            obs("b2", "b", 2, "side"),
-            obs("b3", "b", 3, "dim"),
+            obs("b2", "b", 2, "side", "b-side-other"),
+            obs("b3", "b", 3, "dim", "b-dim-other"),
         ))
         row = next(x for x in report.features if x.feature == "stable")
         self.assertAlmostEqual(row.mean_context_coverage, 2 / 3)
@@ -52,7 +52,7 @@ class FeatureValueDiagnostic122Tests(unittest.TestCase):
         )
         row = next(x for x in report.features if x.feature == "forecast-only")
         self.assertEqual(row.observed_track_count, 0)
-        self.assertIsNone(row.prediction_accuracy if row.prediction_trial_count == 0 else None)
+        self.assertEqual(row.prediction_accuracy, 1.0)
         self.assertEqual(row.prediction_trial_count, 1)
 
     def test_each_track_requires_strictly_increasing_sequences(self):
