@@ -232,3 +232,5 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | test_love_relation_diagnostic_118.py | Prototype 118：诊断“爱”在不同对象上的解释是否真正使用词汇语义类型；记录当前谓词表面规则造成的关系类别塌缩，不把现状断言为正确语义。 |
 
 | test_relation_observation_119.py | Prototype 119：验证关系观察层保留 source/predicate/complement 槽位、词法类型、动作补足内部证据与极性；暴露词典扩展未进入组合器的断层。 |
+| test_frame_role_structure_120.py | Prototype 120：比较关系句、动作句与状态句的原生角色结构，避免把槽位数量相似误当成深层语义相同。 |
+| test_cross_track_regularities_121.py | Prototype 121：统计不同对象轨迹之间的特征重复、变化、测量分布与同观察共现；不执行类别聚类或语义命名。 |

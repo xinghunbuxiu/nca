@@ -889,3 +889,14 @@
 - 结果支持当前有限解析器中关系句、动作句和状态句保留不同原生角色签名；动作体貌和否定极性独立于角色结构。此结论仅限受控样本与当前实现。
 - 未修改 `nca/language_understanding.py`、LearningModel、UnderstandingModel 或事件账本；只增加实验、专项测试、文档、测试索引与研发日志。
 - PR #43 继续 Open / Draft / merged=false；未合并 main。
+
+
+## Prototype 121：跨对象经历的特征规律观察
+
+- **去重审计：** Prototype 05/05b 已实现同一对象的时空连续追踪；Prototype 10 已统计单条轨迹内的特征重复/变化；Prototype 59 已处理交流信号与已有临时概念的接地。它们都没有形成跨对象的抽象类别。
+- **研究问题：** 多条独立对象轨迹之间，哪些感知特征重复、哪些变化、哪些在同一观察中共现？跨轨迹统计能提供什么证据，又不能推出什么？
+- **实现：** 新增仅供实验使用的跨轨迹规律分析器；分别统计特征覆盖轨迹数/观察数、数值测量（精确区分属性/单位/模态）的范围与均值、同一观察中的特征共现。不同轨迹不会合并，重复观察次数不会冒充不同对象数量。
+- **实验边界：** 特征字符串仍由上游提供；不从原始图像/声音/触觉学习，不聚类、不输出类别、不把频率最高的特征定义为本质，也不推断因果或独立证据。
+- **新增文件：** experiments/cross_track_regularities_121.py、tests/test_cross_track_regularities_121.py、docs/CROSS_TRACK_REGULARITIES_121.zh-CN.md；测试索引补齐 Prototype 120 并登记 Prototype 121。
+- **生产代码：** 未修改 nca/concept_formation.py、nca/perceptual_variation.py、nca/symbol_grounding.py、学习链或记忆链。
+- **验证状态：** 等待最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
