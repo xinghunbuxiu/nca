@@ -799,3 +799,16 @@
 - Prototype 115 实验与测试提交 `d582e04b4b657bd7ff23e9e16daac8ff7353e346` 对应 CI #2639（run `49678873593`）completed/success；标准库回归 `Ran 985 tests`，结果 OK。
 - 日志明确显示 Prototype 115 四项专项测试全部通过：重复查询语义稳定、独立 JSON 恢复语义稳定、历史查询不修改原始前缀、生成事件 ID 与语义签名分离。
 - 未发现失败；本原型未修改生产代码。最终索引和研发日志 HEAD 的 CI #2640（run `49678901763`）仍在执行，不能提前宣称最终 HEAD 已通过。
+
+## Prototype 116：理解查询中的回忆强化与证据边界
+
+- **最终 CI 基线：** Prototype 115 最终日志 HEAD `52ddfa33f7723235c26c4c7b4401e582e7b92ad7` 对应 CI #2641（run `49678991850`）completed/success；PR #43 仍 Open / Draft / merged=false。
+- **去重审计：** Prototype 93 已覆盖回忆次数与可及性；101 覆盖重复回忆、快照与来源根；102 覆盖竞争排序偏置；103 覆盖回忆与后续学习来源隔离；115 覆盖重复理解查询语义稳定。本原型不重复这些一般行为。
+- **新增研究问题：** UnderstandingModel 每次查询都会执行关联检索，并对命中的知识候选追加 MEMORY_RETRIEVAL。需要验证查询导致的回忆强化不会被错误计入新输入、来源根、知识候选或独立证据。
+- **实现审计发现：** 查询通过问题解析出的 subject/relation/object 构造 cue；命中候选后调用 record_associative_retrieval。该事件是 INTERNAL_INFERENCE，父链指向已有候选；MemoryTrace.retrieval_count 增长并影响后续 accessibility。当前查询路径未直接调用 learn，也未显式追加外部 evidence origin。
+- **新增文件：** `experiments/query_rehearsal_evidence_boundary_116.py`、`tests/test_query_rehearsal_evidence_boundary_116.py`、`docs/QUERY_REHEARSAL_EVIDENCE_BOUNDARY_116.zh-CN.md`；测试索引已登记。
+- **验收重点：** 两个独立来源支持同一命题；重复查询后 retrieval_count / accessibility 有变化，但 SOURCE_ORIGIN、INPUT、KNOWLEDGE_CANDIDATE、EVIDENCE_ASSESSMENT、KNOWLEDGE_REVISION 数量与身份不变；证据状态及独立组不变；语义答案保持一致；账本完整性校验通过。
+- **生产代码：** 未修改。本原型仅增加实验、测试与研究文档。
+- **解释边界：** 结果只说明当前确定性实现的查询回忆/证据隔离，不代表生物记忆规律。不同自然语言 cue 的语义等价性不在本轮范围内。
+- **验证状态：** 等待本轮最终测试、索引与日志 HEAD 对应的完整 CI；所有失败结果按实际情况追加，不覆盖。PR #43 保持 Open / Draft，不合并 main。
+
