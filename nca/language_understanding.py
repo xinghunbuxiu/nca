@@ -238,7 +238,11 @@ class SentenceUnderstandingModel:
                 "CHANGE_OR_COMPLETION" if text.endswith("了") else None, text,
             ), None
 
-        emotion_pattern = "|".join(map(re.escape, _EMOTIONS))
+        emotion_words = tuple(
+            entry.surface for entry in self.lexicon.entries
+            if entry.category == "ADJECTIVE" and "EMOTION" in entry.semantic_type
+        )
+        emotion_pattern = "|".join(map(re.escape, sorted(emotion_words, key=len, reverse=True)))
         degree_pattern = "|".join(map(re.escape, _DEGREES))
         pronoun_pattern = "|".join(map(re.escape, _PRONOUNS))
         match = re.fullmatch(
