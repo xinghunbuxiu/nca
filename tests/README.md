@@ -242,3 +242,12 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 |---|---|
 | `test_cross_track_regularities_121.py` | Prototype 121：跨对象轨迹特征分布、测量维度隔离、共现与来源追溯；不生成类别 |
 | `test_feature_value_diagnostic_122.py` | Prototype 122：跨上下文特征稳定性、轨迹可辨别性代理、行动预测成功/失败保留及输入来源校验；不定义概念本质 |
+
+
+## G. 概念形成与预测误差诊断
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_cross_track_regularities_121.py` | Prototype 121：跨对象轨迹特征分布、测量维度隔离、共现与来源追溯；不生成类别 |
+| `test_feature_value_diagnostic_122.py` | Prototype 122：跨上下文特征稳定性、轨迹覆盖代理、行动预测成功/失败保留；不定义概念本质 |
+| `test_prediction_discrepancy_123.py` | Prototype 123：对照预测前提与实际条件，区分上下文、行动、线索变化及记录前提匹配时的结果偏差；不自动修正认识 |
