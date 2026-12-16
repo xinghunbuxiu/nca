@@ -220,3 +220,4 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | `docs/INFERENCE_DEPENDENCY_PROPAGATION_AUDIT.zh-CN.md` | 多层推理依赖传播的现状审计、语义约束、实施顺序与验收场景；明确区分已实现的单层重新评估和未实现的级联传播 |
 
 | `test_historical_query_determinism_115.py` | Prototype 115：验证相同历史账本在重复查询与独立 JSON 恢复后语义回答一致，同时区分随机事件 ID 与认知结论 |
+| `test_query_rehearsal_evidence_boundary_116.py` | Prototype 116：验证理解查询触发的回忆强化只改变既有记忆可及性，不新增来源/输入/知识候选/证据评估/知识修订，也不改变独立证据组与语义回答 |
