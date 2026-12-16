@@ -880,3 +880,12 @@
 - **新增：** experiments/frame_role_structure_120.py、tests/test_frame_role_structure_120.py、docs/FRAME_ROLE_STRUCTURE_120.zh-CN.md；测试索引已登记。
 - **运行：** `python experiments/frame_role_structure_120.py`；`python -m unittest tests.test_frame_role_structure_120 -v`。
 - **验证状态：** 等待本原型最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
+
+
+### Prototype 120 完整 CI 验证
+
+- 最终实验/测试提交 `755549a33c78b01d3ec9a78251fd080ddbb8b20e` 对应 CI #2653（run `49713175003`）completed/success；完整工作流成功。
+- 标准库回归 `Ran 1019 tests`，结果 OK；日志确认 Prototype 120 新增的六项专项测试全部执行并通过。
+- 结果支持当前有限解析器中关系句、动作句和状态句保留不同原生角色签名；动作体貌和否定极性独立于角色结构。此结论仅限受控样本与当前实现。
+- 未修改 `nca/language_understanding.py`、LearningModel、UnderstandingModel 或事件账本；只增加实验、专项测试、文档、测试索引与研发日志。
+- PR #43 继续 Open / Draft / merged=false；未合并 main。
