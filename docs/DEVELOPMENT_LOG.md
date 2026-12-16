@@ -900,3 +900,12 @@
 - **新增文件：** experiments/cross_track_regularities_121.py、tests/test_cross_track_regularities_121.py、docs/CROSS_TRACK_REGULARITIES_121.zh-CN.md；测试索引补齐 Prototype 120 并登记 Prototype 121。
 - **生产代码：** 未修改 nca/concept_formation.py、nca/perceptual_variation.py、nca/symbol_grounding.py、学习链或记忆链。
 - **验证状态：** 等待最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
+
+
+### Prototype 121 完整 CI 验证
+
+- 实验/测试提交 `4c659039d7f9002f64f0fd3acf7b4d165dae1507` 对应 CI #2655（run `49714600755`）completed/success；完整工作流成功。
+- 标准库回归 `Ran 1027 tests`，结果 OK；日志确认 Prototype 121 新增的八项专项测试全部通过。
+- 验证了跨轨迹特征覆盖、轨迹数与观察数分离、轨迹内变化保留、测量属性/单位/模态隔离、同一观察共现、结果确定性及输入来源唯一性。
+- 结论边界：该实验只描述当前输入特征与测量的跨轨迹规律，不形成类别、不判断本质特征，也不证明自动概念习得。
+- PR #43 继续 Open / Draft / merged=false；未合并 main。
