@@ -234,3 +234,11 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | test_relation_observation_119.py | Prototype 119：验证关系观察层保留 source/predicate/complement 槽位、词法类型、动作补足内部证据与极性；暴露词典扩展未进入组合器的断层。 |
 | test_frame_role_structure_120.py | Prototype 120：比较关系句、动作句与状态句的原生角色结构，避免把槽位数量相似误当成深层语义相同。 |
 | test_cross_track_regularities_121.py | Prototype 121：统计不同对象轨迹之间的特征重复、变化、测量分布与同观察共现；不执行类别聚类或语义命名。 |
+
+
+## D. 概念形成的跨经历诊断
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_cross_track_regularities_121.py` | Prototype 121：跨对象轨迹特征分布、测量维度隔离、共现与来源追溯；不生成类别 |
+| `test_feature_value_diagnostic_122.py` | Prototype 122：跨上下文特征稳定性、轨迹可辨别性代理、行动预测成功/失败保留及输入来源校验；不定义概念本质 |
