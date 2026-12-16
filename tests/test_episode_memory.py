@@ -97,6 +97,45 @@ class EpisodeLedgerTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             ledger.evidence_origin_ids("bad-relay")
 
+    def test_evidence_origin_references_must_precede_current_event(self):
+        ledger = EpisodeLedger()
+        ledger.append(
+            event_id="relay", event_type=EpisodeEventType.COMMUNICATION,
+            source=EvidenceSource.RECEIVED_COMMUNICATION,
+            payload={"evidence_origin_event_ids": ["later"]},
+        )
+        ledger.append(
+            event_id="later", event_type=EpisodeEventType.PERCEPTION,
+            source=EvidenceSource.SELF_PERCEPTION, payload={},
+        )
+        with self.assertRaisesRegex(ValueError, "earlier event"):
+            ledger.evidence_origin_ids("relay")
+
+    def test_cyclic_evidence_origin_lineage_is_rejected_after_restore(self):
+        document = {
+            "schema_version": EpisodeLedger.SCHEMA_VERSION,
+            "origin_namespace": "cycle-test",
+            "events": [
+                {
+                    "event_id": "first", "sequence": 0,
+                    "event_type": EpisodeEventType.COMMUNICATION.value,
+                    "source": EvidenceSource.RECEIVED_COMMUNICATION.value,
+                    "parent_event_ids": [],
+                    "payload": {"evidence_origin_event_ids": ["second"]},
+                },
+                {
+                    "event_id": "second", "sequence": 1,
+                    "event_type": EpisodeEventType.COMMUNICATION.value,
+                    "source": EvidenceSource.RECEIVED_COMMUNICATION.value,
+                    "parent_event_ids": [],
+                    "payload": {"evidence_origin_event_ids": ["first"]},
+                },
+            ],
+        }
+        restored = EpisodeLedger.from_json(json.dumps(document))
+        with self.assertRaisesRegex(ValueError, "earlier event|cyclic"):
+            restored.evidence_origin_ids("first")
+
     def test_external_origin_tokens_survive_received_message_serialization(self):
         ledger = EpisodeLedger()
         ledger.append(

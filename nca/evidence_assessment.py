@@ -15,6 +15,8 @@ class EvidenceKind(str, Enum):
     COMMUNICATION = "COMMUNICATION"
     GESTURE = "GESTURE"
     INFERENCE = "INFERENCE"
+    USER_REPORT = "USER_REPORT"
+    EXTERNAL_MATERIAL = "EXTERNAL_MATERIAL"
 
 
 class EvidenceStatus(str, Enum):

@@ -41,6 +41,53 @@ class MemoryCandidate:
     retrieval_score: float
 
 
+class CognitiveTime:
+    """Ledger-backed monotonic clock; ticks are abstract model steps, not wall time."""
+
+    UNIT = "MODEL_STEP"
+
+    def __init__(self, ledger: EpisodeLedger) -> None:
+        if not isinstance(ledger, EpisodeLedger):
+            raise TypeError("ledger must be an EpisodeLedger")
+        self.ledger = ledger
+
+    @property
+    def current_tick(self) -> int:
+        tick = 0
+        for event in self.ledger.events:
+            if event.event_type is not EpisodeEventType.COGNITIVE_TIME_ADVANCED:
+                continue
+            payload = event.payload
+            steps = payload.get("steps")
+            next_tick = payload.get("tick")
+            if (payload.get("unit") != self.UNIT
+                    or payload.get("previous_tick") != tick
+                    or not isinstance(steps, int) or isinstance(steps, bool) or steps <= 0
+                    or not isinstance(next_tick, int) or isinstance(next_tick, bool)
+                    or next_tick != tick + steps):
+                raise ValueError(f"{event.event_id}: invalid cognitive time transition")
+            tick = next_tick
+        return tick
+
+    def advance(self, steps: int = 1):
+        """Advance by explicit abstract model steps; never infer elapsed wall time."""
+        if not isinstance(steps, int) or isinstance(steps, bool) or steps <= 0:
+            raise ValueError("steps must be a positive integer")
+        previous_tick = self.current_tick
+        tick = previous_tick + steps
+        return self.ledger.append(
+            event_id=f"cognitive-time:{tick}",
+            event_type=EpisodeEventType.COGNITIVE_TIME_ADVANCED,
+            source=EvidenceSource.SYSTEM_ACTION,
+            payload={
+                "previous_tick": previous_tick,
+                "tick": tick,
+                "steps": steps,
+                "unit": self.UNIT,
+            },
+        )
+
+
 class MemoryAccessibility:
     """A reversible retrieval layer over an append-only episode ledger."""
 
@@ -156,6 +203,8 @@ class MemoryAccessibility:
                 "cue_strength": float(cue_strength),
                 "accessibility_before_retrieval": before,
                 "retrieval_count": trace.retrieval_count + 1,
+                "tick": tick,
+                "retrieval_mode": "DIRECT",
             },
             parent_event_ids=(event_id,),
         )
@@ -165,6 +214,77 @@ class MemoryAccessibility:
         )
         self._traces[event_id] = updated
         return updated
+
+
+    def record_associative_retrieval(
+        self, candidate: AssociativeMemoryCandidate, *, tick: int,
+        cue_signature: Iterable[str], cue_strength: float = 1.0,
+    ) -> str:
+        """Append a traceable retrieval event for a candidate found by cue spreading."""
+        self._tick(tick, "tick")
+        cues = self._cues(cue_signature)
+        if not math.isfinite(cue_strength) or not 0 <= cue_strength <= 1:
+            raise ValueError("cue_strength must be between 0 and 1")
+        trace = self._traces[candidate.event_id]
+        if tick < trace.encoding_tick or (
+            trace.last_retrieval_tick is not None and tick < trace.last_retrieval_tick
+        ):
+            raise ValueError("retrieval ticks must not precede encoding or prior retrieval")
+        retrieval_count = trace.retrieval_count + 1
+        parents = tuple(sorted(set((candidate.event_id, *candidate.association_event_ids))))
+        event = self.ledger.append(
+            event_id=f"memory-retrieval:{candidate.event_id}:{retrieval_count}",
+            event_type=EpisodeEventType.MEMORY_RETRIEVAL,
+            source=EvidenceSource.INTERNAL_INFERENCE,
+            payload={
+                "retrieved_event_id": candidate.event_id,
+                "cue_signature": list(cues),
+                "cue_strength": float(cue_strength),
+                "tick": tick,
+                "retrieval_mode": "ASSOCIATIVE",
+                "retrieval_count": retrieval_count,
+                "accessibility_before_retrieval": self.accessibility(candidate.event_id, tick=tick),
+                "activation": candidate.activation,
+                "retrieval_score": candidate.retrieval_score,
+                "cue_path": list(candidate.cue_path),
+                "association_event_ids": list(candidate.association_event_ids),
+            },
+            parent_event_ids=parents,
+        )
+        self._traces[candidate.event_id] = MemoryTrace(
+            trace.event_id, trace.cue_signature, trace.encoding_tick,
+            trace.encoding_strength, retrieval_count, tick,
+        )
+        return event.event_id
+
+    def restore_event(self, event) -> None:
+        """Rebuild encoding and retrieval state from append-only ledger events."""
+        if event.event_type is EpisodeEventType.MEMORY_ENCODING:
+            payload = event.payload
+            self.encode(
+                payload["memory_event_id"],
+                cue_signature=payload["cue_signature"],
+                tick=payload["encoding_tick"],
+                encoding_strength=payload["encoding_strength"],
+            )
+            return
+        if event.event_type is not EpisodeEventType.MEMORY_RETRIEVAL:
+            raise ValueError("restore_event accepts only memory encoding/retrieval events")
+        payload = event.payload
+        event_id = payload.get("retrieved_event_id")
+        trace = self._traces[event_id]
+        tick = payload.get("tick")
+        retrieval_count = payload.get("retrieval_count")
+        self._tick(tick, "tick")
+        if (not isinstance(retrieval_count, int) or isinstance(retrieval_count, bool)
+                or retrieval_count != trace.retrieval_count + 1
+                or tick < trace.encoding_tick
+                or (trace.last_retrieval_tick is not None and tick < trace.last_retrieval_tick)):
+            raise ValueError("invalid or out-of-order memory retrieval event")
+        self._traces[event_id] = MemoryTrace(
+            trace.event_id, trace.cue_signature, trace.encoding_tick,
+            trace.encoding_strength, retrieval_count, tick,
+        )
 
 
     def retrieve_associative(

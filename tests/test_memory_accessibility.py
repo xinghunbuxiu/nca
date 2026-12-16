@@ -119,6 +119,29 @@ class MemoryAccessibilityTests(unittest.TestCase):
             self.memory.retrieve_associative(("rain",), tick=10),
         )
 
+    def test_unrelated_ledger_events_do_not_advance_explicit_memory_tick(self):
+        tick = 12
+        before = self.memory.accessibility("important", tick=tick)
+        for index in range(20):
+            self.ledger.append(
+                event_id=f"unrelated-{index}",
+                event_type=EpisodeEventType.PERCEPTION,
+                source=EvidenceSource.SELF_PERCEPTION,
+                payload={"features": ["unrelated", str(index)]},
+            )
+        after = self.memory.accessibility("important", tick=tick)
+        self.assertEqual(after, before)
+
+    def test_explicit_tick_step_reduces_accessibility_without_recall(self):
+        values = [
+            self.memory.accessibility("important", tick=tick)
+            for tick in (0, 1, 5, 20, 100)
+        ]
+        self.assertEqual(values[0], 0.95)
+        self.assertTrue(all(
+            earlier > later for earlier, later in zip(values, values[1:])
+        ))
+
     def test_invalid_trace_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
             self.memory.encode("ordinary", cue_signature=("again",), tick=1, encoding_strength=0.5)
@@ -126,6 +149,38 @@ class MemoryAccessibilityTests(unittest.TestCase):
             self.memory.encode("missing", cue_signature=("x",), tick=1, encoding_strength=0.5)
         with self.assertRaises(ValueError):
             MemoryAccessibility(self.ledger, decay_rate=-1)
+
+
+    def test_rehearsal_gain_saturates_with_repeated_successful_recall(self):
+        baseline = self.memory.accessibility("ordinary", tick=20)
+        self.memory.recall("ordinary", tick=20, cue_signature=("stone",), cue_strength=0.2)
+        after_one = self.memory.accessibility("ordinary", tick=20)
+        self.memory.recall("ordinary", tick=20, cue_signature=("shape",), cue_strength=0.2)
+        after_two = self.memory.accessibility("ordinary", tick=20)
+        self.memory.recall("ordinary", tick=20, cue_signature=("stone",), cue_strength=0.2)
+        after_three = self.memory.accessibility("ordinary", tick=20)
+
+        first_gain = after_one - baseline
+        second_gain = after_two - after_one
+        third_gain = after_three - after_two
+        self.assertGreater(first_gain, 0)
+        self.assertGreater(second_gain, 0)
+        self.assertGreater(third_gain, 0)
+        self.assertGreater(first_gain, second_gain)
+        self.assertGreater(second_gain, third_gain)
+
+    def test_associative_cue_strength_scales_seed_activation(self):
+        weak = self.memory.retrieve_associative(
+            ("rain",), tick=10, cue_strength=0.25, max_hops=1,
+        )
+        strong = self.memory.retrieve_associative(
+            ("rain",), tick=10, cue_strength=0.75, max_hops=1,
+        )
+        weak_candidate = next(item for item in weak if item.event_id == "important")
+        strong_candidate = next(item for item in strong if item.event_id == "important")
+        self.assertAlmostEqual(weak_candidate.activation, 0.25)
+        self.assertAlmostEqual(strong_candidate.activation, 0.75)
+        self.assertEqual(weak_candidate.accessibility, strong_candidate.accessibility)
 
 
 if __name__ == "__main__":

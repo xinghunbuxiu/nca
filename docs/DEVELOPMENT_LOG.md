@@ -321,3 +321,780 @@
 - 9组正比例行缩放下，审计器的归一化 primal/dual/stationarity/complementarity 指标在缩放表示与原始表示间保持不变至浮点舍入误差。
 - 基准尺度最大归一化KKT残差约5.57e-12；行缩放1e6后solver仍返回solved，但审计残差约7.2955e-6，显著超过tolerance=1e-10，成功识别117-J停止判据缺陷。
 - 该残差不是前向误差界。下一阶段需设计并验证solver停止判据，不能直接把独立审计器视作完整正确性证明。
+
+
+## 2026-12-15 — 学习—理解最小闭环 01：来源可追踪的命题学习
+
+- **问题：** 将两个核心模型（输入侧学习、输出侧理解）接入同一认知记忆，并让每个结论可回溯到原始输入。
+- **假设：** 先用现有受限中文命题解析与规则推理做一条小型垂直切片，可以验证事件链契约，不必先扩展自然语言模型或群体模拟。
+- **决策：** 保留 EpisodeLedger 作为追加式历史；LearningModel 与 UnderstandingModel 共享同一 FactMemory；原文、解析、知识候选、查询和推断/解释结果分别追加事件。parent_event_ids 表示记录/计算依赖，evidence_origin_event_ids 单独表示证据来源。
+- **实现：** 扩展 episode 事件类型和输入来源类型；新增 `nca/learning_understanding.py`；新增 `tests/test_learning_understanding.py`。代码提交：`d1e9d098770f913a93f529dd26fb5d7de1676414`、`1d0cc7798cf922369426913aa21e640c0451c653`、`e0c4f9582a8dab074049de9c0f0570fdbc915674`、`18a97122e7cfa18783e2485ea3824c4f9d47ea26`。
+- **实验设计：** 测试原文保留、解析失败、推断前提链、重复来源去重、不同来源保留、未知回答、序列化恢复、个体隔离。
+- **证据状态：** 已建立草稿 PR #43 触发 CI；截至本记录写入时，尚未取得该 head commit 的完成结果。不能宣称测试或 CI 已通过。
+- **失败/风险：** 当前仍依赖有限句式和两条规则；source_id 由调用方提供，不构成身份真实性证明；EvidenceAggregator、记忆可及性、知识修正和群体知识尚未集成。
+- **限制：** 这只验证可追踪软件管线，不证明通用理解或人类认知规律。
+- **下一问题：** 先修正 CI 暴露的问题，再让用户按原始输入—学习—查询—证据链进行验收；验收前不扩展群体规模。
+
+
+## 2026-12-15 — 学习—理解最小闭环 01：失败保留、来源边界修正与 CI 复验
+
+- **首轮结果：** 代码提交 `18a97122e7cfa18783e2485ea3824c4f9d47ea26` 的 PR CI #2396 完整成功，850项标准库测试通过。
+- **边界修正：** 为避免把收到的转述错误地建成新独立来源，当前原型只接受 USER_INPUT 与 EXTERNAL_MATERIAL；跨个体 RECEIVED_COMMUNICATION 在显式 origin 传递接口实现前拒绝接入。
+- **认识状态修正：** 知识候选标记为 `RECORDED_UNVERIFIED`。DIRECT / DERIVED 只表示当前存储中有直接记录或规则证明路径，不代表现实事实已验证；输出增加 `epistemic_status`。
+- **参数约束：** `source_id` 改为必填，避免默认来源标识导致无意合并不同来源；该 ID 仍是调用方标识，不是身份真实性证明。
+- **失败记录：** CI #2399（提交 `1088c4a63a2cf73bf990c8b7ce6807200d83daba`）和 #2400（提交 `bd365139be87c497ad202e71e312f179013984cb`）均在标准库测试中失败，850项中仅1项错误：个体隔离测试调用 learn 时未传新增必填 source_id，触发 TypeError。生产代码行为符合接口约束，问题位于测试夹具。
+- **修正：** 提交 `44a1ae8c07bca2ed0ad9bc0bc51b359964572441` 为隔离测试补充 source_id。
+- **复验：** CI #2401 完整 success；标准库测试 850/850 通过，后续现有实验步骤全部 success。
+- **当前限制：** EvidenceAggregator、自动记忆 cue 编码、知识修正/撤回、跨个体来源传递与群体知识视图仍未集成。
+- **下一问题：** 进入用户端端到端验证；重点验证原始输入到推断结果的全链回溯、重复来源不膨胀、恢复后索引一致和个体隔离。
+
+
+## 2026-12-15 — 学习—理解最小闭环 02：来源事件与证据评估接入
+
+- **问题：** 第一阶段虽保留输入链，但 EvidenceAggregator 尚未进入 LearningModel；source_id 对不同内容的依赖关系也没有稳定的账本根事件。
+- **实现：** 新增 `SOURCE_ORIGIN` 事件；每个个体账本中按 `(EvidenceSource, source_id)` 复用来源事件。INPUT 指向 SOURCE_ORIGIN，证据 lineage 通过 EpisodeLedger.evidence_origin_ids 解析。学习模型将知识候选转换为 ClaimEvidence，接入现有 EvidenceAggregator，并追加 EVIDENCE_ASSESSMENT 事件。理解模型返回证据评估结果与事件 ID。
+- **语法补充：** facts.py 增加明确否定的 `不属于` 命题句式，用于正反主张冲突测试；不扩展到一般自然语言。
+- **回归覆盖：** 单来源不足、重复输入、同源不同内容、不同来源相同内容、同源正反冲突、评估事件追溯、序列化恢复、个体隔离。
+- **失败记录：** CI #2405–#2408 暴露实时输入元数据未注册和否定命题测试句式不在受限语法内；CI #2409–#2413 进一步定位为来源分组测试依赖未被解析的否定句。修复为显式注册输入元数据，并新增受限 `不属于` 句式。CI #2416–#2419 暴露 SOURCE_ORIGIN 重构时一次变量替换遗漏，以及测试变量引用错误；均依据作业日志定位并修正。
+- **设计修正：** 曾短暂尝试用稳定 source-origin token 参与分组；随后将其升级为正式 SOURCE_ORIGIN 账本事件，避免把非事件标识伪装成 event_id。
+- **最终验证：** 代码提交 `ecfe77dd95a76ed6126aca9fffb058e225d13cd3` 对应 PR CI #2420 完整成功；853 项标准库测试通过，后续受控学习、解析器、记忆检索、来源归因和数值实验步骤均通过。
+- **证据边界：** SUPPORTED/REFUTED 只表示达到默认两个独立来源组门槛，不代表事实已验证。source_id 由调用方提供，不是身份认证。
+- **下一阶段：** 将 MemoryAccessibility 接入理解模型检索，但先做受限命题 cue 的确定性回归；不引入第三个核心模型或群体调度。
+
+
+## 2026-12-15 — 学习—理解最小闭环 03：事件驱动线索检索
+
+- **目标：** 将现有 MemoryAccessibility 从独立实验组件接入 UnderstandingModel 的真实检索路径。
+- **实现：** 新增 MEMORY_ENCODING 事件；首次加入知识视图的候选按解析命题的 subject/relation/object 字段生成 cue trace。理解查询将问题结构转为 cue，通过 retrieve_associative 召回候选，仅在召回的 FactMemory 子集上推理。每次召回追加 MEMORY_RETRIEVAL，保存 cue_path、association_event_ids、activation、retrieval_score、tick 和 retrieval_count。
+- **恢复：** LearningModel 初始化时按 ledger 顺序重放 MEMORY_ENCODING 与 MEMORY_RETRIEVAL，重建 trace 和检索强化状态；记忆状态不再依赖单独私有快照。
+- **失败记录：** CI #2424 首次暴露最终结果 parent 集合断言未考虑新加入的 MEMORY_RETRIEVAL 事件；CI #2425 暴露重复输入产生重复 MEMORY_ENCODING，以及恢复测试引用了错误的 ledger 实例。修正为仅对首次加入知识视图的候选编码，并校正恢复测试。相关失败均保留，不删除历史。
+- **最终验证：** 代码提交 `62a8bae61c38e4801e4f4972db2a976553dbb8d3` 对应 CI #2427 完整 success；853 项标准库测试通过，后续全部受控实验步骤通过。
+- **参数边界：** cue 只取受限命题字段；tick 是 ledger 事件序号，不是现实时间。encoding_strength=1.0、decay_rate=0.02、rehearsal_gain=0.15 只是当前原型控制值，未作生理标定。
+- **下一阶段：** 知识修正与版本化；旧经历保留，修正以新事件表达，不覆盖旧记录。
+
+
+## 2026-12-15 — 学习—理解最小闭环 04：知识评估版本化与冲突保留
+
+- **问题：** 新证据加入后，需要保留历史评估状态，避免当前判断覆盖旧记忆。
+- **实现：** 新增 KNOWLEDGE_REVISION 事件。每个新增知识候选加入知识视图时，记录递增 revision_number、previous_revision_event_id、当前 assessment_event_id、候选事件集合、证据状态和来源根。
+- **状态语义：** 两个独立来源支持时可以进入 SUPPORTED；新反证加入后转为 CONFLICTED / UNRESOLVED_CONFLICT，不使用多数票裁决。旧 revision 事件不可变，理解结果引用当前 revision。
+- **重复输入：** added_to_knowledge=false 的同源重复候选不会创建新 revision，也不会重复编码记忆，但原始输入和评估事件仍保留。
+- **回归覆盖：** INSUFFICIENT → SUPPORTED → CONFLICTED 的三版状态演化；旧版本内容保持不变；当前版本被理解结果引用；JSON 恢复后版本号和状态一致；revision 事件可追溯到候选和来源根。
+- **验证：** CI #2430–#2435 全部 success；最新 #2435 对应提交 `8b2599dbe2b7e8f32d186bedbc175af1a6009c18`，853 项标准库测试和后续全部受控实验步骤通过。
+- **边界：** 这是证据状态版本化，不是现实事实真伪版本；尚无显式来源更正、撤回或可信度裁决操作。
+- **下一阶段：** 对最小闭环进行系统性审计与端到端验收，重点检查事件引用完整性、恢复一致性和检索子集推理边界。
+
+
+## 2026-12-15 — 最小闭环 05：端到端事件链完整性审计
+
+- **实现：** 新增 LearningUnderstandingSystem.validate_integrity()，检查来源事件、输入、解析、知识候选、证据评估、记忆编码、记忆检索、知识版本、理解结果的引用关系。
+- **跨层一致性：** 检查 MemoryAccessibility traces 与 MEMORY_ENCODING 事件集合一致，检索次数与 MEMORY_RETRIEVAL 历史一致，FactMemory 数量与新增知识候选一致；检查 revision 版本连续和 assessment 状态一致。
+- **测试：** 完整学习—检索—推断—版本链审计通过；JSON 恢复后摘要一致；人为制造缺失 query 引用时审计拒绝。
+- **失败记录：** CI #2439 中完整性审计发现 EVIDENCE_ASSESSMENT 的 evidence_origin_event_ids 错存为带 namespace 的解析字符串，而不是本地 SOURCE_ORIGIN event_id。修正为写入本地事件 ID，由 ledger 统一解析 namespace。
+- **最终验证：** CI #2440 完整 success；标准库测试 856 项通过，后续全部现有受控实验步骤通过。代码提交 `48c3a1439ca6dd6c6da09dc583f604cc411481cc`。
+- **下一阶段：** 对输入、检索、推理和知识版本进行系统级验收与参数敏感性实验；结构完整性不代表事实真实性或通用理解能力。
+
+
+## 2026-12-15 — 完整性审计接入恢复入口
+
+- **修正：** LearningUnderstandingSystem.from_json() 在重建事件账本、知识视图、记忆 trace、证据聚合和知识版本索引后，自动执行 validate_integrity()。损坏的查询引用或来源链不再静默进入运行态。
+- **回归：** 人为追加指向不存在 query 的理解事件，validate_integrity 与 from_json 均拒绝；有效完整链恢复后摘要一致。
+- **验证：** CI #2444 success；856 项标准库测试通过，后续所有受控实验步骤通过。最新测试提交 `d3f980222d46ae1f7246827ac1ced153fd102aab`。
+
+
+## 2026-12-15 — 来源撤回/恢复与多路径级联重评估
+
+- **问题：** 来源证据一旦进入 EvidenceAggregator 就永久参与当前状态；没有来源撤回/更正时，旧推理无法因来源失效而可靠重新评估。
+- **实现：** 新增 `SOURCE_STATUS_CHANGE` 追加式事件。来源状态以 SOURCE_ORIGIN 为稳定锚点，记录 ACTIVE/WITHDRAWN 迁移。撤回不删除任何原始经历或候选；LearningModel 从账本重建当前活动证据聚合视图。
+- **接口：** `withdraw_source` 撤回来源；`restore_source` 恢复来源；`correct_source` 撤回旧来源并使用不同 source_id 学习一条替代命题。撤回来源不能继续复用输入，避免来源身份被悄悄复活。
+- **状态版本：** 来源状态变化后追加 EVIDENCE_ASSESSMENT 与 KNOWLEDGE_REVISION，即使总体状态不变也保留来源组变化快照。状态确实改变时，沿推理依赖触发重新评估。
+- **级联回归：** 两条 proof path 的多层推理中，撤回两条反证来源使结论恢复支持；逐条恢复反证后，单条冲突不影响另一条替代路径；两条都恢复后，下游回到冲突状态。
+- **失败记录：** CI #2490 发现测试误用 FactMemory 新增事实索引查找历史候选，以及完整性审计局部变量覆盖候选计数集合；修正测试使用规范关系标识，并将评估候选变量重命名，恢复全局计数口径。
+- **验证：** CI #2493（Run `49485924951`）completed/success，93/93 步骤成功；主标准库测试 866 项通过。
+- **限制：** source_id 由调用方提供，不构成来源身份鉴定；correct_source 目前只接受一条受限命题替换；依赖 DAG/循环检测、部分来源组撤回和不同极性内部推理继承仍需审计。
+- **代码提交：** `299b17a6b82e5d531b50ce7d2045eaf7204d87b7`。
+
+
+## 2026-12-15 — 派生候选的活动来源闭包修正
+
+- **审计发现：** 若内部推理候选永久继承最初推理的完整来源集合，所有上游来源撤回后，该派生候选仍可能携带旧来源根；再加一条新外部来源，可能错误凑出两个证据组。
+- **修正：** 新增 `_active_candidate_origin_ids`，沿 proof path 递归计算活动来源闭包。只纳入仍活动的外部来源根，并按上游当前 proof-path 状态筛选路径。派生候选仍可代表一个继承来源组，但不能创造独立来源，也不能保留已撤回来源的证据效力。
+- **失败记录：** CI #2499 暴露“完全排除内部推理候选”会破坏既有契约：一个有来源依赖的派生结论与新的独立外部来源共同形成两个依赖组。修正为“继承活动来源闭包”，而不是一概排除内部候选。
+- **回归：** 上游来源全部撤回后，内部推理候选不得继续把旧来源根带入证据聚合；只新增一个外部来源时，结论仍为 INSUFFICIENT。
+- **验证：** CI #2501（Run `49486989566`）completed/success，93/93 步骤成功；标准库测试通过（867 项）。
+- **剩余审计：** 来源组局部撤回、事务性多命题更正、事件依赖 DAG/循环检测，以及不同极性派生候选的闭包边界。
+- **代码提交：** `7f60853842985bc410a99adac472d62706d154f8`。
+
+
+## 2026-12-15 — 持久化与历史重放复用审计
+
+- **历史查证：** 检查当前可访问分支和文件提交历史，没有找到 `nca/learning_persistence.py`、`tests/test_learning_persistence.py`、`NCA_LEARNING_PERSISTENCE_V0_1.md` 的可核实仓库版本；不据此否认其他工作区曾有该实现。
+- **确认的旧实现：** 早期 `research/nca-1-5k-persistent-ledger` 分支包含 `nca/ledger.py`、`tests/test_ledger.py` 与文档。它实现 JSONL/fsync、Ed25519 签名链、独立外部 checkpoint 和截断/改写检测；目标是证据账本的抗篡改，不是 LearningModel 的知识/推理重放，且没有接入当前 EpisodeLedger。
+- **当前覆盖：** `_restore_indexes()` 重建来源、输入、候选、修订和评估索引；`_rebuild_evidence_aggregator()` 重建当前活动证据投影；记忆编码/检索按事件恢复；`from_json()` 调用 `validate_integrity()`。
+- **确认缺口：** 当前完整性审计检查 proof path 的结构、引用、状态枚举、极性和聚合一致性，但不在每个历史事件时间点重新计算每条路径。单条替代路径状态被篡改时，若另一条同极性路径保持聚合结果不变，当前聚合校验可能无法发现。
+- **重要区分：** 当前恢复是当前态投影重建，不是完整的逐事件语义重放；revision / reassessment 的历史快照校验也不等于从当时事件前缀独立重算。
+- **设计决策：** 不新增第二套 Persistence 或 Replay Engine。下一步在现有 `validate_integrity()` 上设计只读历史前缀验证，并先添加替代路径局部状态篡改回归。此项尚未实现，不能报告为已修复。
+- **限制：** 旧版签名账本可作为未来独立持久化安全层的参考，但不得宣称其已经保护当前 EpisodeLedger；结构校验也不等于密码学防篡改。
+
+
+## 2026-12-15 — 历史 proof path 前缀重算（第一阶段）
+
+- 在现有 `validate_integrity()` 中加入只读历史前缀重算：对每条 INFERENCE / REASSESSMENT，仅恢复该事件及之前的事件，重建当时可见的来源状态和证据投影，然后逐条重算 proof path 状态。
+- 初始推理和每次重评估的保存路径状态均与重算结果逐项比较；不是只比较聚合后的结论状态。
+- 新增回归：两条同极性替代路径中，一条冲突、一条仍支持时，篡改冲突路径为支持不会改变最终聚合状态；完整性验证必须仍能拒绝该序列化账本。
+- 不新增 Replay Engine，也不改写历史事件。
+- **验证状态：** 代码和回归已提交，等待 GitHub Actions。当前前缀重建为优先正确性的实现，尚未优化长账本性能；若基准显示成本过高，再在不改变语义的前提下优化缓存/增量投影。
+
+- **CI 结果补记：** Run #2511（https://github.com/xinghunbuxiu/nca/actions/runs/49503603593）93/93 steps 成功；标准库测试成功。PR #43 仍为 Draft，未合并。
+
+
+## 2026-12-15 — 回忆强化与竞争检索复查（E3/E4/E6）
+
+- **先查旧实验，避免重复：** prototype 92 已覆盖多候选竞争、优势差距、近似并列、共激活、冲突和未决；prototype 93 已区分候选搜索与显式成功回忆，并验证重复回忆提高后续可及性；prototype 94 已覆盖近因性、候选容量截断；prototype 95 已覆盖 cue-match 与 recency 的权衡及 cue_strength 扫描。以上均已列入 `tests/README.md`，本轮不再重做相同的排序/容量测试。
+- **本轮新增回归：** 在 `test_memory_accessibility.py` 增加同一 tick、同一记忆、固定参数下的多次成功回忆边际增益测试，检查强化增益递减，而不是只检查可及性单调增加；增加联想检索中 cue_strength 对种子激活幅度的独立控制测试。
+- **实现审计：** 当前直接检索分数为 cue similarity 与 accessibility/cue_strength 的组合；联想检索将 cue_strength 作为种子激活，并逐跳乘 spread_factor。显式 `recall()` 只在调用方确认回忆成功后增加 retrieval_count；cue_strength 被记录，但不改变 rehearsal_gain。这一语义暂时保留，不把弱线索强行解释为失败回忆，也不把反复回忆当成新证据。
+- **竞争边界：** `retrieve()` / `retrieve_associative()` 已有分数排序和 limit 截断。当前学习—理解集成使用 `limit=50`，因此它提供较宽的候选工作集，不应被描述为已经实现了唯一胜出记忆选择。后续若研究“只有胜出候选才进入意识/工作记忆”，需要另立选择阶段与可观察的未胜出候选记录，不能仅调整 limit 猜测。
+- **提交：** 测试新增 `d4558cca94388675e16f1872326281acba7ebc89`；去除与 prototype 92–95 重复的竞争/直接 cue-strength 测试 `3b44c279494b035520f06ba593479f394449e246`；测试索引更新 `7faf850019a9334cdefa5ff44f22dc36ffd48d63`。
+- **生产代码：** 未修改。
+- **验证状态：** 当前提交未检索到对应 GitHub Actions workflow run，commit status 也为空；因此本轮新增测试尚不能报告为已通过。PR #43 保持 Draft / 未合并。
+
+- **验证结果补记（同日）：** 最终测试/审计提交 `0f2c89bc85f97ef5ed002a7a64dee3b5cf91e50e` 对应 PR CI #2538（Run `49534485285`）completed/success；标准库全量测试 `Ran 882 tests`，CI 全部步骤成功。新增的两项测试均包含在该次全量测试中。此验证不代表模型机制已获生物学验证。
+
+
+
+## 2026-12-15 — Prototype 96：候选激活与成功回忆分离
+
+- **研究问题：** 当前检索 API 返回排序候选，而 `recall()` 是显式强化操作；两者之间缺少可独立观察的“成功唤起”判定阶段。不能把候选出现直接等同于成功回忆。
+- **实验设计：** 新增 `experiments/retrieval_success_gate_96.py`。固定 episode、cue 集合、编码强度、衰减率、认知 tick 和成功阈值，只改变 cue_strength；每个条件使用独立账本，避免前一个条件的回忆强化污染后一个条件。
+- **实验性流程：** 先用现有 `retrieve()` 得到候选激活分数，再由原型阈值决定是否调用 `recall()`。失败条件不产生 MEMORY_RETRIEVAL 事件、不增加 retrieval_count；成功条件追加事件并产生可及性强化。原始 episode 内容不变。
+- **重要边界：** 成功阈值 0.25 只是本实验参数，不是生理阈值；评分复用现有 Jaccard/accessibility heuristic。失败尝试目前只在实验输出中记录，不写入持久账本。该门控尚未进入生产 MemoryAccessibility API。
+- **文件：** `experiments/retrieval_success_gate_96.py`、`tests/test_retrieval_success_gate_96.py`；测试索引同步更新。
+- **生产代码：** 未修改。
+- **验证状态：** CI 正在运行，结果待补记。实验不构成对人类回忆机制的生物学证明。
+
+- **失败记录：** 首次 CI #2542（提交 `f2a222e`）发现测试错误地把 standalone `MemoryAccessibility.encode()` 当作会自动追加 MEMORY_ENCODING 账本事件，实际该方法只在内存 trace 中编码；MEMORY_ENCODING 由上层 LearningModel 集成负责追加。失败条件账本事件数应为 1（仅原始 episode），成功回忆后为 2。测试断言已修正，未改生产语义。
+- **最终验证：** 修正提交 `ac590ee3e7d2aeafaad60159ddeaba5c112fc82e` 对应 CI #2543（Run `49536891729`）completed/success；标准库测试 `Ran 887 tests`，其余全部 93 个 CI 步骤通过。首次失败保留在 Actions 历史中。
+
+
+
+## 2026-12-15 — Prototype 97：部分线索恢复与经历来源隔离
+
+- **研究问题：** 一个查询可能同时部分匹配多段经历。需要检验系统能否保留多个部分恢复结果，并防止不同经历的线索被混合成一段经历。
+- **先查重：** Prototype 92 已覆盖多候选竞争、并列和共同激活；Prototype 96 已覆盖候选激活与成功回忆门控。本轮不重做排序或阈值机制，而是检查候选内部可恢复线索的来源边界。
+- **实验设计：** 两段经历分别为 `rain/roof/kitchen` 与 `rain/window/livingroom`，查询为 `rain/roof/window`。每个候选分别输出匹配线索、未恢复的经历线索、该经历不存在的查询线索、原经历 ID 和回忆事件 parent ID。
+- **预期行为：** 第一段只恢复 `rain/roof`，第二段只恢复 `rain/window`；缺失线索不自动补全，其他经历的线索不得迁入当前候选。阈值失败不追加回忆事件、不强化。
+- **文件：** `experiments/partial_cue_reinstatement_97.py`、`tests/test_partial_cue_reinstatement_97.py`、`docs/PARTIAL_CUE_REINSTATEMENT_97.zh-CN.md`，测试索引同步。
+- **生产代码：** 未修改。该原型只使用人工 cue 集合，不是自然语言内容重建，也不代表真实神经或意识机制。
+- **验证结果：** Prototype 97 代码提交 `d7e999a72f80a15d452163783893c4b9cf25d780` 对应 CI #2547（Run `49537621133`）全量 893 项标准库测试通过，全部 93 个 CI 步骤成功。随后包含本记录的文档提交 `e2b51acffcc685d208c6704be0a450e6bb81f426` 对应 CI #2548（Run `49537656025`）也全部成功。PR #43 仍保持 Draft。
+
+
+## 2026-12-15 — Prototype 98：直接回忆、推理补充与预期内容分离
+
+- **先行审计：** Prototype 86 已覆盖实际来源绑定和多来源歧义；Prototype 87 已覆盖上下文归属推断、误导上下文导致的来源错配。Prototype 98 复用这两层，不重复实现来源识别。
+- **研究问题：** 回忆内容、基于回忆的推理结论、既有经验形成的预期，可能出现相同内容值，但它们的认识来源不同，不能混成同一种“回忆”。
+- **实验设计：** 两段当前经历（厨房蓝杯、办公室红杯），历史两次厨房相关经历形成一个预期。当前查询同时召回两段经历；人为提供误导性上下文，将红色细节错误归到厨房经历；再用同一经历内的三个已召回前提形成显式推理结论。
+- **关键区分：** 内容类型（RECOLLECTED / INFERRED / EXPECTED）与来源归属状态（MATCHED / MISATTRIBUTED / AMBIGUOUS / UNRESOLVED）正交。实际来源不能被推断归属覆盖；推理只继承前提来源交集；预期只继承历史依据。
+- **文件：** `experiments/recall_content_origin_98.py`、`tests/test_recall_content_origin_98.py`、`docs/RECALL_CONTENT_ORIGIN_98.zh-CN.md`，测试索引已更新。
+- **生产代码：** 未修改。复用现有 RecallReport、source attribution、EpisodeLedger provenance API。
+- **首次验证失败记录：** CI #2550（Run `49538459424`）和 #2551（Run `49538503960`）均在标准库测试阶段失败，902 tests 中 6 项报错。根因是实验的 expectation event 使用了普通 `basis_event_ids` 字段，而 `EpisodeLedger.evidence_origin_ids()` 只读取正式的 `evidence_origin_event_ids`；导致预期来源链为空。已修正字段，未改生产代码；失败运行保留，不覆盖。修复提交 `a6b9c1cd9a5826b71add8fba7204652d7f7a655e`。失败历史还包括 CI #2552（Run `49538563914`）与 #2553（Run `49538597569`），均是同一字段缺失问题，保留不覆盖。修复后 CI #2554（Run `49538684834`，commit `a6b9c1cd9a5826b71add8fba7204652d7f7a655e`）完整成功：902 项标准库测试通过，93/93 步骤成功。
+
+- **来源链加固：** 随后发现推理事件虽然有 parent_event_ids，但要让 `EpisodeLedger.evidence_origin_ids()` 递归返回原始经历根，还必须显式写入 `evidence_origin_event_ids`。已在 Prototype 98 的推理事件中补上该字段，并增加断言检查持久账本的根来源。此增量提交 `1315e40b66d119ce37d83ffc408a84253dfdda97`、测试提交 `f59c53216404ee106fbd07184c0149af7e5eaade`。CI #2557（Run `49538926470`）和 #2558（Run `49538943958`）均全量成功，902 项标准库测试通过，93/93 步骤成功；记录该验证结果的文档提交 `2d65ea44c9ebd3cbaebee6b8720b63c0056323b5` 对应 CI #2559（Run `49538983254`）也成功。
+
+
+## 2026-12-15 — Prototype 99：回忆内容来源链账本级审计
+
+- **审计发现：** Prototype 98 的 `_validate_record()` 只检查字段结构和内容类型约束；它不证明 `source_event_ids` 与 RecallReport / EpisodeLedger 中的真实来源一致。因此，结构合法但来源伪造的记录仍可能通过原验证器。
+- **新增实验：** `experiments/partial_recall_provenance_audit_99.py` 增加独立 `validate_record_lineage(record, ledger, report)`。RECOLLECTED 来源必须等于 supporting signals 的来源交集；INFERRED 来源必须等于所有前提来源交集；EXPECTED 必须引用真实 TEMPORAL_EXPECTATION 事件、内容值匹配，并精确继承该事件的历史 evidence origins。
+- **测试：** 新增 7 项回归，覆盖合法记录、伪造/不存在来源、推理来源并集冒充交集、当前经历冒充历史预期依据、错误事件类型和内容值错配。
+- **生产代码：** 未修改；本轮只增加实验审计与测试。
+- **验证状态：** 等待 GitHub Actions；不得在 CI 完成前标记通过。PR #43 保持 Draft / 未合并。
+- **限制：** 仍使用 Prototype 98 的人工信号和规则；来源链一致性不等于经历内容真实，也不构成通用回忆机制。
+
+
+## 2026-12-15 — Prototype 99 加强：记录内容与账本事件双向绑定
+
+- **二次审计发现：** 初版 Prototype 99 测试夹具分别创建 RecallReport 与记录输出，账本中没有实际的 INFERENCE 事件；因此初版只能验证推理前提来源交集，不能证明推理内容确实由账本中的推理事件产生。
+- **修正：** 测试夹具现在在同一账本中重建对应 INFERENCE 事件。验证器要求每条 INFERRED 记录唯一匹配一条账本推理事件，前提信号一致，且推理事件的 evidence-origin 闭包等于前提来源闭包的交集。
+- **新增约束：** RECOLLECTED 内容值必须与 supporting signal 一致；避免保留真实来源 ID、却把内容字段替换成另一条信号。
+- **测试增至 9 项：** 在原 7 项基础上新增回忆内容/信号错配与推理内容无对应账本事件两项拒绝测试。
+- **生产代码：** 未修改。实验代码和测试已更新，等待 CI 实际执行；尚未声称测试通过。
+- **研究边界：** 账本来源闭环只验证记录与已保存事件的一致性，不证明事件描述符合外部现实，也不证明回忆内容正确。
+
+- **第三轮来源绑定审计：** 发现 RecallReport 与账本即使使用相同事件 ID，仍可能在独立夹具中携带不一致的信号内容。验证器现要求每个报告来源事件的 `attended_signal_ids` 实际包含对应信号；新增错误报告来源绑定拒绝测试。回归总数增至 10 项。
+
+- **上下文归属轴审计：** 对 RECOLLECTED 记录的 `attributed_source_event_ids` 增加候选集成员校验；它允许归属结论是错误的（MISATTRIBUTED），但不能引用 RecallReport 候选集之外的任意事件。候选事件本身也必须存在于同一账本。
+- **不存在来源测试修正：** 改为同时篡改报告来源绑定与记录来源，使验证真正走到 ledger 查找阶段，而不是仅因记录与报告不一致提前失败。测试总数 11 项。
+
+- **CI 失败记录保留：** Run #2567（commit `e0e887bd`）标准库测试失败，911 tests / 10 errors；失败原因是报告绑定辅助函数在一次文本替换后错误地递归调用自身，触发 `RecursionError`。修复已在后续提交完成，未删除或覆盖该失败记录。
+- **最终验证：** Run #2573（ID `49569953203`，commit `7babcb00cee28a75cf834338304a32156d4a2487`）completed/success；标准库测试 `Ran 913 tests`，完整工作流 93/93 步骤成功。该提交包含 11 项 Prototype 99 定向回归测试及最终来源闭包修正。
+- **PR：** #43 仍为 Draft/open，merged=false；未合并 main。
+
+
+## 2026-12-15 — Prototype 100：回忆历史快照与后续经历干扰
+
+- **研究问题：** 后续经历可以改变下一次检索的候选，但不得改写此前回忆的历史内容和来源。
+- **方法：** 对早期蓝色杯子经历进行一次检索并追加 MEMORY_RETRIEVAL 快照；再加入更强编码的红色杯子经历，以同一 cue 检索第二次；比较候选变化与首次快照 payload 不变性。
+- **来源审计：** 每个快照记录当时 cue、tick、候选、候选分数、恢复信号、逐信号来源与上下文，并通过 evidence_origin_event_ids 继承来源闭包。增加 JSON roundtrip 验证。
+- **测试：** 新增 5 项，等待 CI。
+- **生产代码：** 未修改；仅新增实验与测试。
+- **边界：** 快照证明系统当时记录了什么，不证明回忆真实；未来检索结果变化不等同于既有记忆内容被重写。
+
+- **Prototype 100 二次审计：** 补充验证快照对象自身的 recall_tick、候选顺序和恢复信号必须与 RecallReport 一致；快照事件 payload 中直接来源事件 ID 必须与报告证据完全一致。新增第 6 项回归。
+- **验证状态：** 等待 CI；本轮未修改生产代码。
+
+- **CI 失败记录保留：** Prototype 100 的 Run #2575（`0e166a92`）因测试引用尚未加入的 `_build_scenario` 失败（918 tests，3 errors）；该测试夹具已补齐。Run #2577 与 #2578（`ac135c63` / `8b52d2df`）因断言正则使用下划线而实际错误信息使用空格失败（919 tests，1 failure）；仅修正断言匹配文本，没有放宽生产校验。
+- **最终验证：** Run #2579（ID `49570970441`，commit `de72e2d8995ffb7a812f3ef5848ab36ba35c32dc`）completed/success；标准库测试 919 项通过，完整工作流 93/93 步骤成功。
+- **PR：** #43 仍为 Draft/open，merged=false；未合并 main。
+
+
+## 2026-12-15 — Prototype 101：重复回忆对下一次回忆的影响
+
+- **先行审计：** Prototype 96 已覆盖成功回忆门控与失败尝试不强化；Prototype 98/99 已覆盖回忆内容与来源归属；Prototype 100 已覆盖每次回忆快照不可变。本轮不重复这些机制，而是隔离现有 retrieval_count 强化规则。
+- **研究问题：** 对同一段经历连续成功回忆，下一次检索的可及性、候选分数和恢复信号是否变化？内容是否保持不变？回忆是否被错误计为新的独立证据来源？
+- **实验设计：** 单一经历“绿色杯子在桌面”，固定 cue、编码强度、衰减率、强化参数和模型 tick；首次报告后执行两次成功直接回忆，每次回忆后再次生成报告并追加独立快照。比较可及性、候选身份、恢复信号、分数、检索计数和来源闭包。
+- **文件：** `experiments/recall_rehearsal_effect_101.py`、`tests/test_recall_rehearsal_effect_101.py`、`docs/RECALL_REHEARSAL_EFFECT_101.zh-CN.md`；测试索引同步。
+- **生产代码：** 未修改。沿用当前 MemoryAccessibility 的 retrieval_count 强化模型；不引入 reconsolidation、工作记忆或意识机制。
+- **关键边界：** 可及性提高不代表事实真实性提高；相同内容在单经历控制场景下保持稳定，不代表竞争线索场景也稳定；内部回忆事件不得增加独立外部来源根。
+- **验证状态：** 本次文件提交触发 GitHub Actions，等待实际结果；CI 完成前不标记通过。PR #43 继续保持 Draft，未合并 main。
+
+- **首轮 CI 失败记录：** CI #2581（Run `49572120250`）、#2582（Run `49572187190`）和 #2583（Run `49572244857`）均在标准库测试阶段失败，924 项测试中同一项 JSON 恢复测试报错。根因是测试只调用 standalone `MemoryAccessibility.encode()`，却直接重放账本；standalone encode 不会写入 MEMORY_ENCODING 事件，恢复时因此找不到 episode trace。修正测试夹具：显式追加与生产集成一致的 MEMORY_ENCODING 事件，再按账本顺序恢复编码和回忆事件；不修改生产 API。上述失败运行保留，不覆盖。
+
+- **后续失败记录补全：** CI #2584（Run `49572399013`，commit `6b33ca62f65be49ae348d8b26421d9e7ce383f87`）与 #2585（Run `49572421837`，commit `29e8e4105a7ec6d4fb5a5482c9993e950b159729`）仍因同一 MEMORY_ENCODING 测试夹具缺失失败（924 tests / 1 error）；前者调整了 cue_strength，后者增加了分数单调性断言，均未解决恢复夹具根因。现已一并保留记录。
+- **实验参数审查修正：** 首版报告使用默认 `cue_strength=1.0`，按现有评分公式会抵消 accessibility 对 retrieval_score 的影响，导致分数无法体现强化效应。现将三次报告统一设为 `cue_strength=0.25`，并增加 retrieval_score 随两次强化严格上升的回归断言；不改变生产公式。
+- **最终验证：** CI #2586（Run `49572561164`，commit `6f1fa9bd80d6e482c93226a2400aa3e0b8d07dd1`）completed/success；标准库测试 `Ran 924 tests`，完整工作流 93/93 步骤成功。该 SHA 包含 Prototype 101 实验、5 项定向回归、修正后的 JSON 恢复夹具及可及性敏感分数对照。随后本日志提交仍需独立 CI 复验，不将 #2586 冒称为验证日志提交。
+
+
+## 2026-12-15 — Prototype 102：竞争经历下的重复回忆偏置
+
+- **先行去重：** Prototype 92 已覆盖多候选竞争与并列；Prototype 97 已覆盖多经历部分线索恢复及跨经历内容隔离；Prototype 100 已覆盖新经历对未来检索的影响与旧快照不可变；Prototype 101 已覆盖单经历重复回忆强化。本轮不重做这些能力。
+- **研究问题：** 两段经历共享宽泛线索时，只重复成功回忆其中一段，是否会改变下一次共同线索检索的候选顺序？排序偏置是否会导致竞争经历的独有细节发生来源污染？
+- **实验设计：** A=绿色杯子/厨房，编码强度 0.45；B=红色杯子/办公室，编码强度 0.65。固定 cue=`object:cup`、tick=4、decay_rate=0.05、rehearsal_gain=0.4、cue_strength=0.25。记录初始快照，仅对 A 连续成功回忆两次，每次后追加独立快照。
+- **观测项：** 候选顺序与分数、A/B retrieval_count、可及性、逐 signal source_event_ids、原始经历 payload、首次快照不变性、快照来源闭包及独立来源根数量。
+- **验收假设：** 初始 B 应领先；重复回忆 A 后 A 应反超；B 不应被强化；green/kitchen 细节只能来自 A，red/office 细节只能来自 B，共同 cup 线索允许双来源。
+- **文件：** `experiments/rehearsal_competition_bias_102.py`、`tests/test_rehearsal_competition_bias_102.py`、`docs/REHEARSAL_COMPETITION_BIAS_102.zh-CN.md`；`tests/README.md` 已同步。
+- **生产代码：** 未修改。只组合现有 MemoryAccessibility、RecallReport、EpisodeLedger 和 Prototype 100 快照验证器。
+- **解释边界：** 仅检验当前启发式可及性公式产生的检索排序偏置，不证明记忆内容重写、真实性变化或人类记忆机制；不引入 reconsolidation、工作记忆或意识机制。
+- **验证状态：** 等待该提交对应 GitHub Actions；在获取具体 SHA、Run ID、测试数和完整步骤结果前，不报告通过。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 103：重复回忆偏置与新学习输入边界
+
+- **研究动机：** Prototype 102 证明当前可及性模型中，单个候选的重复回忆可改变竞争排序。本轮检验该检索偏置是否越界污染后续 LearningModel 的显式新输入。
+- **实验设计：** 先通过 LearningModel 输入“杯子位于厨房”和“杯子位于办公室”，分别使用独立 source_id；对厨房知识候选执行一次直接回忆；随后显式输入“杯子位于书房”，使用第三个 source_id。检查候选检索、检索次数、新输入原文、解析事实、来源根、parent links 和全量完整性。
+- **验收重点：** 回忆事件不成为新 INPUT 或 KNOWLEDGE_CANDIDATE 的 parent；新事实必须与新原文一致；新知识来源只继承第三个来源根；旧输入内容不变。
+- **文件：** `experiments/recall_learning_boundary_103.py`、`tests/test_recall_learning_boundary_103.py`、`docs/RECALL_LEARNING_BOUNDARY_103.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。使用既有 LearningUnderstandingSystem、LearningModel、MemoryAccessibility 与完整 integrity audit。
+- **解释边界：** 本原型检验数据流与来源边界，不声称模型具备语义歧义理解，也不证明人类认知机制。模糊输入影响研究留待先定义独立标注标准后开展。
+- **验证状态：** 等待 CI；不提前宣称测试通过。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 104：时间先后与命题冲突边界审计
+
+- **先行去重：** Prototype 74 的时间预期处理感官帧先后关系；CognitiveTime / MemoryAccessibility 时间审计处理模型步长与记忆可及性；Prototype 92–103 已覆盖检索竞争、来源隔离、回忆偏置和新输入边界。本轮不重复这些研究。
+- **代码审计发现：** `Fact` 不包含观察时间或有效时间；LearningModel 的 INPUT payload 不记录认知 tick；`claim_id_for` 仅按 subject/relation/object 建立命题身份；不同 object 值因此分属不同 claim。另一方面，旧 `FactMemory.query` 对 `位于` 等功能关系只要发现多个 object 就返回 CONFLICT，查询本身没有时间参数。
+- **研究问题：** 同一对象先后出现在不同位置时，系统能否区分状态变化与同一时态命题的证据冲突？
+- **实验设计：** 在 MODEL_STEP=0 输入「杯子位于厨房」，显式推进 5 步，再输入「杯子位于办公室」；检查输入时间元数据、候选保留、功能关系查询状态、两个精确 claim 的证据评估和账本完整性。
+- **新增文件：** `experiments/temporal_proposition_boundary_104.py`、`tests/test_temporal_proposition_boundary_104.py`、`docs/TEMPORAL_PROPOSITION_BOUNDARY_104.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。没有引入 latest-wins、自动移动推断、事实真值衰减或新的时间字段。
+- **解释边界：** MODEL_STEP 不是现实时间；不同 tick 不足以证明对象移动。当前查询的 CONFLICT 只能说明查询缺少时态限定，不能证明两条经历相互矛盾。Prototype 104 是数据模型边界审计，不是完整时态推理实现。
+- **验证结果：** CI #2595（Run `49577400703`，SHA `0c9e6eb3bc8910c9c8bdf014492b2b86a5495d3e`）completed/success；完整标准库测试 `Ran 939 tests`，Prototype 104 的 5 项专项测试全部通过，完整工作流 93/93 步骤成功。该结果验证当时的代码与索引提交；本日志补记提交仍需独立 CI 复验。PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 105：词语类别与个体对象身份边界审计
+
+- **先行去重：** 已审查 `ConceptLearner` / Prototype 09 的感知轨迹连续性、`SymbolGroundingLearner` 的多概念歧义、`ReferentialInterpreter` / `ClarificationProtocol` 的感知候选指称解析，以及 Prototype 71 的结构化命题身份约束。没有重复实现这些模块。
+- **发现：** 感知层可以为同一帧的两个相似检测创建不同临时 concept ID；符号落地层可以将同一信号对两个概念的关联标为 AMBIGUOUS。但语言事实层的 `Fact.subject` 仍只是字符串，解析器没有 concept/entity reference，也没有连接到指称解释层。
+- **实验：** 同一帧生成两个杯子概念；同一词语信号分别关联两个概念；再解析「杯子位于厨房」和「杯子位于办公室」并存入 FactMemory。检查语言层是否丢失个体区分。
+- **新增文件：** `experiments/lexical_entity_identity_boundary_105.py`、`tests/test_lexical_entity_identity_boundary_105.py`、`docs/LEXICAL_ENTITY_IDENTITY_BOUNDARY_105.zh-CN.md`；测试索引已同步。
+- **生产代码：** 未修改。不把内部 concept ID 提升为持久世界实体 ID，不创建全局实体注册表，不引入自动追踪。
+- **解释边界：** 该实验验证感知、符号和语言事实三个子系统之间的接口断层；不能据此断言真实世界对象身份，也不能用字符串相同证明两个描述指向同一对象。
+- **验证状态：** 新增实验、5 项专项测试、索引和日志提交已触发 CI；等待最终日志提交对应 SHA 的验证。
+- PR #43 继续 Draft，未合并 main。
+
+
+### Prototype 105 首轮 CI 失败记录与夹具修正
+
+- CI Run `49578417639`（SHA `beccc87a878208cea36e36b6384d2dc78bb4c0fd`）在标准库测试阶段失败：5 项 Prototype 105 测试均因实验夹具把 `SymbolGroundingLearner(minimum_support=1)` 设为非法值而抛出 ValueError。
+- 根因是测试夹具违反现有模块契约（最低支持数必须 >= 2），不是生产代码缺陷，也不是对象身份假设本身被证伪。
+- 已改为使用默认阈值，并为两个候选概念分别提供三个不同上下文的符号暴露；保留失败运行，不覆盖历史。
+- 修正后 CI 结果待确认。
+
+
+### Prototype 105 修正后验证结果
+
+- CI Run `49578640317`（SHA `d3a83f589e9ae7edf97afff6122b93d1f1629f27`）completed/success。
+- 标准库测试 `Ran 944 tests`，Prototype 105 的 5 项专项测试全部通过；完整工作流 93/93 步骤成功。
+- 首轮失败运行 `49578417639` 和日志提交后的失败运行 `49578484155` 保留为夹具修正记录；修正提交已通过完整回归。
+- 本结果对应修正后的代码 SHA；后续仅追加本验证记录的文档提交不改变实验/测试代码。PR #43 保持 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 106：指称事件与语言命题学习管线边界审计
+
+- **先行去重：** 复查 Prototype 59–63。SymbolGroundingLearner 已支持信号到临时概念的跨上下文关联及多概念歧义；ReferentialInterpreter 已支持当前候选解析和旧尝试重评；ClarificationProtocol 已支持基于接收者观察的澄清；CognitiveInteractionSession 已将感知、交流、指称、澄清、解释和重评写入 EpisodeLedger。事件级指称机制已经存在，不再重复实现。
+- **新增问题：** Prototype 105 暴露的断层并非没有事件级指称，而是指称事件是否与 LearningModel 的文本命题解析、FactMemory 知识候选相连接。
+- **实验：** 在同一 EpisodeLedger 中先完成临时概念感知、符号接地和指称解析，再通过 LearningUnderstandingSystem.learning.learn 输入「杯子位于厨房」；检查 INPUT、PARSED_PROPOSITION、KNOWLEDGE_CANDIDATE 的父事件与 payload。另验证两个不同信号可以分别关联同一临时概念。
+- **新增文件：** experiments/reference_proposition_pipeline_boundary_106.py、tests/test_reference_proposition_pipeline_boundary_106.py、docs/REFERENCE_PROPOSITION_PIPELINE_BOUNDARY_106.zh-CN.md；测试索引已同步。
+- **初步代码审计结论：** CognitiveInteractionSession 与 LearningUnderstandingSystem 可以共享同一个 EpisodeLedger，但 LearningModel.learn 不接收 ReferenceResolution/reference event；Fact.subject 仍是原始字面字符串；解析事件与知识候选没有 concept/entity reference，输入来源链也不连接先前指称事件。共享账本不等于跨管线语义连接。
+- **设计边界：** 不把 concept_id 塞入 Fact.subject，不创建全局实体注册表，不推断永久身份或词语同义；下一步应研究独立、可追溯、局部有效的指称注释如何附着于解析事件，同时保留未知、候选、歧义和重评状态。
+- **生产代码：** 未修改。当前提交仅新增实验、专项测试、研究文档和测试索引。
+- **验证状态：** 等待完整 CI；PR #43 继续 Draft，未合并 main。
+
+
+## 2026-12-15 — Prototype 107：独立指称注释事件边界验证
+
+- **研究动机：** Prototype 106 已确认指称事件与语言命题管线未连接。本轮进一步识别出证据污染风险：指称关联是语义解释，不是命题真值证据；不能把感知/符号链与文本来源简单合并为新的独立证据根。
+- **方案验证：** 在同一 EpisodeLedger 中追加一个 INTERPRETATION 事件，标记 interpretation_kind=REFERENCE_ANNOTATION，父事件分别指向 PARSED_PROPOSITION 与 REFERENCE_ATTEMPT。注释记录原始主语、指称尝试、信号、上下文、解析状态和临时 concept ID，并显式标记 proposition_truth_effect=NONE。
+- **新增文件：** experiments/reference_annotation_event_boundary_107.py、tests/test_reference_annotation_event_boundary_107.py、docs/REFERENCE_ANNOTATION_EVENT_BOUNDARY_107.zh-CN.md；测试索引已同步。
+- **测试目标：** 原始 Fact 不变；注释拥有两条可追溯父链；注释自身 evidence_origin_ids 为空；文本输入与指称尝试保留不同来源根；JSON 往返保留父链；LearningUnderstandingSystem 完整性校验仍有效。
+- **设计限制：** INTERPRETATION 当前还用于澄清结果，后续需约束 interpretation_kind 或新增专用事件类型；本原型只验证已解决状态，尚未覆盖未知/歧义/未感知/重评；不添加认知时间，不将 concept_id 提升为永久身份。
+- **生产代码：** 未修改；仅新增实验、测试、文档和测试索引。
+- **验证状态：** 等待完整 CI。PR #43 保持 Draft，未合并 main。
+
+
+### Prototype 107 首轮 CI 失败记录与测试修正
+
+- CI Run #2605（SHA 938d6414b2cd0501c09b099ea00493d76737d6a1）与 #2606（SHA 614351bb69d7a3e8822868a3413c3828ee12fc30）标准库测试均失败，均为同一条测试断言问题；不是生产代码异常。
+- 失败断言错误地假设 REFERENCE_ATTEMPT 的普通 parent_event_ids 会被 EpisodeLedger.evidence_origin_ids() 自动递归为来源根。实际实现只沿显式 evidence_origin_event_ids / external_evidence_origin_event_ids 解析，普通父链用于事件追溯，不自动等同证据来源传播。
+- 修正方式：测试直接比较原始 PERCEPTION 根事件与文本 INPUT 根事件的来源集合；另外断言 REFERENCE_ATTEMPT 和 REFERENCE_ANNOTATION 当前均没有显式证据来源根。未修改生产代码。
+- 此失败暴露一个真实架构边界：事件父链完整性与证据来源闭包是两套独立关系。未来若指称注释要携带证据来源，必须明确声明传播语义，不能从 parent_event_ids 猜测。
+- 修正后 CI 状态：等待重新验证。
+
+
+## Prototype 108：指称重评生命周期与时间边界审计
+
+- 新增 `experiments/reference_reassessment_lifecycle_108.py`、`tests/test_reference_reassessment_lifecycle_108.py`、`docs/REFERENCE_REASSESSMENT_LIFECYCLE_108.zh-CN.md`。
+- 去重审计确认：`ReferentialInterpreter.reassess` 与 `CognitiveInteractionSession.reassess_reference` 已存在；既有会话测试已覆盖一次从未知到已解决的重评。因此本原型不重复实现该能力，改为覆盖多次重评状态变化、旧版本不变、后续学习事件进入重评父链以及账本恢复。
+- 初始指称事件保留当时状态；后续学习后追加的重评事件引用原始尝试与相关通信学习事件。后续学习没有被回填到原始尝试的父链。
+- 发现边界：账本 `sequence` 只表达追加顺序；当前重评 payload 没有 CognitiveTime 快照，也没有独立的本次知识可用性快照。因此当前实现支持历史追溯，但尚不能精确重放某个认知时刻的知识视图。
+- 本原型不修改生产代码；不能将事件序号误当作认知时间，也不能将后来解析结果回写成过去的观察。
+- CI 结果待本轮最终测试代码与索引/日志提交后核实。
+
+- Prototype 108 首轮 CI #2609（run `49584806763`，SHA `e50333e5d6bec700e9faebb0eac5f74d0ccee38c`）失败：两条新增测试错误假设原始尝试没有初始感知父事件、以及重评事件彼此串联。实际实现中原始尝试引用候选概念的感知事件；每次重评均直接引用原始尝试与当前相关学习事件，不引用上一次重评。已修正测试与文档，保留该失败记录；等待修正后 CI。
+- Prototype 108 修正后 CI #2611（run `49584990977`，SHA `594619d1bd31119a13c05bf81409797bfaea7180`）仍失败：同一测试中还有一处初始父链断言未同步修正，实际初始父事件是候选概念的 `perception:p-cup`。已修正该断言，等待下一轮 CI；这仍是测试预期问题，不涉及生产代码。
+
+
+## Prototype 109：历史知识快照与来源状态重放
+
+- 新增 `experiments/historical_knowledge_snapshot_109.py`、`tests/test_historical_knowledge_snapshot_109.py`、`docs/HISTORICAL_KNOWLEDGE_SNAPSHOT_109.zh-CN.md`，并更新测试索引。
+- 去重审计确认：CognitiveTime、来源撤回/恢复、账本前缀重放基础均已存在；`validate_integrity()` 也已有按事件前缀重建证明路径状态的内部实现。本原型不新增生产快照接口。
+- 新增回归场景：两个独立来源支持同一命题时为 SUPPORTED；撤回一个来源后为 INSUFFICIENT；恢复后回到 SUPPORTED。分别截取三个账本前缀，独立重建历史视图，并检查 CognitiveTime 与来源状态。
+- 目标是验证当前账本前缀是否足以重建过去的来源有效性，而非将当前状态写回旧事件。CI 结果待最终测试代码及索引提交后核实。
+
+- Prototype 109 首轮 CI #2613（run `49585808460`，SHA `cecad803daf6ee6c469f2a7b3412356c8c58947a`）失败：测试与实验使用 `learn()` 默认来源 USER_INPUT，却调用撤回/恢复 API 的默认 EXTERNAL_MATERIAL，导致找不到来源。此处是调用参数不一致，不是历史重放缺陷；已明确传入 `EvidenceSource.USER_INPUT`，保留失败记录并等待修正后 CI。
+
+- Prototype 109 修正后的 HEAD CI #2616（run `49585986485`，SHA `9c4d1883bb490a5ef4a331cd5f1e5edd22b7dba6`）仍有一处相同的默认来源参数未修正，位于第二条测试。已补齐 USER_INPUT 参数；保留该失败记录，等待新 HEAD 的 CI。
+
+
+## Prototype 110：历史知识可用性与后续证据修订
+
+- 新增 `experiments/historical_knowledge_availability_110.py`、`tests/test_historical_knowledge_availability_110.py`、`docs/HISTORICAL_KNOWLEDGE_AVAILABILITY_110.zh-CN.md`，并更新测试索引。
+- 去重审计确认：Prototype 109 已覆盖来源状态历史重放；既有 KNOWLEDGE_REVISION 也已保存追加式版本。本原型不新增快照API，专门验证后续才出现的知识候选与反向证据不会污染早期账本前缀。
+- 测试场景：先由两个来源支持命题并记录前缀；随后学习新命题或反向命题；从早期前缀恢复时，后续候选不可见，早期 SUPPORTED 修订仍保持不变，而当前状态可转为 CONFLICTED。
+- 不修改生产代码；SUPPORTED 仍仅表示独立来源门槛满足，不代表现实真伪证明。
+- Prototype 109 CI #2617（run `49586121588`，SHA `f8b9a88edeb1fc10f7b189bab655a84211d3455b`）完整成功；PR #43 继续 Draft、未合并。
+- Prototype 110 CI 待最终测试代码、实验、索引与日志提交后的完整工作流确认。
+
+### Prototype 110 首轮 CI #2618 失败与语法夹具修正
+
+- CI #2618（run `49587885808`，SHA `d1d0fa2457d70d6d9396cd848c1cbe601db51dfb`）标准库测试有 2 项失败：测试/实验使用「猫有尾巴」「鸟会飞」等当前小型中文解析器不支持的句式，导致这些输入没有生成知识候选。失败原因是实验夹具超出解析器当前明确语法，不是历史前缀重放缺陷。
+- 已将句式改为解析器支持的「猫需要尾巴」「鸟需要水」「鸟不属于动物」，不扩展语法、不放宽断言；实验、测试、文档同步修正。保留首轮失败记录，等待修正后 CI。
+
+### Prototype 110 修正后完整 CI 验证
+
+- Prototype 110 最终测试/实验修正提交 `585e1d3e495373b718dd080475bd0df0d772453b` 对应 CI #2620（run `49588066628`）成功；该 SHA 的完整工作流通过。
+- 最终研发日志与测试索引 HEAD `a1c4cb821c5a20b8914add1745d85ca4ff4001e2` 对应 CI #2621（run `49588103760`）completed/success；标准库测试 `Ran 964 tests`，结果 `OK`，完整工作流结束成功。
+- CI #2618 与 #2619 保留为相同解析语法夹具问题的失败记录；修正仅改变测试输入句式与实验描述，没有修改解析器或生产代码。
+- Prototype 110 已通过当前分支完整回归。PR #43 仍 Open / Draft / merged=false。
+
+
+## Prototype 111：历史理解查询与检索边界
+
+- 新增 `experiments/historical_understanding_query_111.py`、`tests/test_historical_understanding_query_111.py`、`docs/HISTORICAL_UNDERSTANDING_QUERY_111.zh-CN.md`，并更新测试索引。
+- 去重审计确认：UnderstandingModel.answer_question 已具备查询事件、检索事件、知识修订引用与结果事件父链；Prototype 109/110 已验证历史前缀知识恢复。本原型不新增API，只在历史前缀副本与当前系统中分别执行同一查询。
+- 验收：历史视图只检索前缀内知识；后续反向证据只影响当前回答；历史查询写入副本而不污染原始未来账本；重复查询保持历史候选集合不变。
+- 不修改生产代码。该实验只验证事件前缀隔离，不宣称自然语言通用理解或现实真伪判断。
+- Prototype 110 修正后 CI #2621（run `49588103760`，SHA `a1c4cb821c5a20b8914add1745d85ca4ff4001e2`）completed/success；标准库测试 964 项全部通过。随后仅追加验证记录的日志提交 `bc5ae37bf5f19c52a4c6efe93483f77f55bfe654`，该文档提交没有观察到独立 CI 运行。
+- Prototype 111 完整 CI 待本轮测试代码、实验、索引与日志提交后确认。
+
+### Prototype 111 首轮 CI #2623 失败与断言修正
+
+- CI #2623（run `49588584425`，SHA `c8e68f7cf1a2abc33ee8037c41ea62926f92243d`）标准库测试 `Ran 967 tests`，仅 1 项失败：历史查询的实际结果状态为 `DIRECT`，测试错误期待 `ANSWER`。这是测试对 InferenceEngine 既有返回状态命名的假设错误，不是历史检索或快照污染。
+- 已将断言修正为 `DIRECT`，不修改 UnderstandingModel 或 InferenceEngine。保留首轮失败记录，等待修正后的完整 CI。
+
+
+## Prototype 111 修正后完整 CI 验证
+
+- 最新分支 HEAD `cae80538ee0f5047e4b74e72ca79ec033736cfcc` 对应 CI #2625（run `49588740917`）completed/success；该工作流验证了修正后的 Prototype 111 测试与当前分支状态。
+- Prototype 111 首轮断言错误（期待 `ANSWER`，实际 API 状态为 `DIRECT`）保留在上方记录，不覆盖失败历史。
+- PR #43 继续 Open / Draft / merged=false。
+
+## Prototype 112：历史账本前缀重放保真度审计
+
+- **研究动机：** Prototype 109–111 使用手工字段复制重建历史账本前缀。当前复制逻辑覆盖现有 `EpisodeEvent` 字段，但未来 schema 增加持久化字段时，测试 helper 可能静默遗漏。需要审计历史快照夹具本身是否遵循规范持久化契约。
+- **去重审计：** `EpisodeLedger.to_json()/from_json()` 已提供规范序列化/恢复机制；本轮不新增生产快照API，不改事件 schema，也不重复验证历史来源状态本身。
+- **实验设计：** 从完整账本 JSON 截取事件数组前缀，保留 schema version 与 origin namespace，再通过 `EpisodeLedger.from_json()` 恢复；逐项比较事件 ID、sequence、type、source、parent links、payload 与每个事件的 evidence-origin closure。
+- **历史投影：** 沿用来源 ACTIVE → WITHDRAWN → ACTIVE 的三个截面，比较 CognitiveTime、证据状态及 integrity audit，确保规范重放与历史知识视图一致。
+- **新增文件：** `experiments/historical_ledger_replay_fidelity_112.py`、`tests/test_historical_ledger_replay_fidelity_112.py`、`docs/HISTORICAL_LEDGER_REPLAY_FIDELITY_112.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **生产代码：** 未修改。当前仅增加实验、回归测试、文档和索引。
+- **解释边界：** 本实验只审计当前 schema 的规范 JSON 重放保真度，不代表已实现按 CognitiveTime 查询的公共快照 API；事件 sequence 不等于认知时间。
+- **验证状态：** 等待最终代码、索引与日志提交对应的 GitHub Actions 完整结果。保留所有失败记录；PR #43 继续 Draft，不合并 main。
+
+
+### Prototype 112 完整 CI 验证
+
+- 最新实验/测试 HEAD `7428d3d114e66d69d2e0fb465ee89efbd51167e9` 对应 CI #2629（run `49591224522`）completed/success。
+- 标准库回归 `Ran 970 tests`，结果 OK；日志确认 Prototype 112 专项测试被执行，完整工作流各步骤均成功。
+- 在 CI 执行前，审查发现实验读取了错误的 CognitiveTime payload 键 `current_tick`；已按账本实际字段 `tick` 修正。该问题只在实验输出读取层，不涉及生产代码。修正后 CI #2629 成功。
+- Prototype 112 当前未发现规范 JSON 前缀重放的事件字段或来源闭包丢失；这一结论限定于当前 schema 与本实验覆盖场景。
+- PR #43 仍 Open / Draft / merged=false；不合并 main。
+
+
+## Prototype 113：认知时间与账本前缀映射审计
+
+- **CI 基线：** Prototype 112 最终研发日志 HEAD `255cde3abb0bab00b2d810a31bd9f9ea621faf50` 对应 CI #2630（run `49591430992`）completed/success；PR #43 仍 Open / Draft / merged=false。
+- **去重审计：** Prototype 108 已区分事件序号与认知时间；Prototype 109–112 已覆盖历史前缀重放和规范 JSON 保真度。当前 `CognitiveTime.current_tick` 通过扫描 `COGNITIVE_TIME_ADVANCED` 事件计算，普通学习事件不会自动推进时间，也没有统一写入事件级 `cognitive_tick` 元数据。
+- **研究问题：** 同一个 cognitive tick 是否唯一对应一个账本前缀？如果同一 tick 内继续发生学习，是否能出现知识状态不同、时间坐标相同的多个历史前缀？
+- **新增文件：** `experiments/cognitive_tick_prefix_mapping_113.py`、`tests/test_cognitive_tick_prefix_mapping_113.py`、`docs/COGNITIVE_TICK_PREFIX_MAPPING_113.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **实验设计：** 在 tick 0 内连续学习两个命题并分别截取前缀；显式推进到 tick 2 后，在同一 tick 内再学习一个命题；比较各前缀的 CognitiveTime 与知识内容，并从事件顺序派生分段 tick。
+- **预期解释：** tick 是抽象时间坐标，不是唯一状态快照 ID。同一 tick 可包含多个不同知识状态；事件顺序可派生分段 tick，但该值并非普通事件 payload 中显式存储的认知时间字段。某 tick 对应的唯一历史状态必须另行定义截止规则，不能默认存在。
+- **生产代码：** 未修改。不增加事件时间字段、不新增快照 API、不把事件 sequence 解释为 CognitiveTime。
+- **验证状态：** 等待本原型代码、测试、索引与日志的最终 CI。失败记录按实际结果追加，不覆盖。
+
+
+## Prototype 114：历史状态截止语义审计
+
+- **去重审计：** Prototype 109–110 已覆盖历史知识视图与未来知识隔离；111 已覆盖历史理解查询；112 已覆盖规范 JSON 前缀重放；113 已证明同一 tick 对应多个前缀。现有生产代码未提供统一的按事件/按 tick 截止快照 API。
+- **研究范围：** 明确区分 `AT_EVENT`（包含指定事件）、`AT_TICK_START`（包含进入该 tick 的推进事件）和 `AT_TICK_END`（截至下一次推进事件之前）。tick 0 起点定义为空账本前缀；多步推进跳过的 tick 不伪造起点。
+- **关键边界：** 当前账本尾部没有后继推进事件时，只能称为已观测尾部，不能证明该 tick 已结束。AT_TICK_END 因此是需要后继推进事件封口的回顾性边界。
+- **新增文件：** `experiments/historical_state_cutoff_semantics_114.py`、`tests/test_historical_state_cutoff_semantics_114.py`、`docs/HISTORICAL_STATE_CUTOFF_SEMANTICS_114.zh-CN.md`；`tests/README.md` 已登记测试目的。
+- **生产代码：** 未修改。不增加事件级 `cognitive_tick` 字段，不增加生产快照 API；只使用规范 JSON 前缀重放构建实验视图。
+- **验证状态：** 等待实验、专项测试、索引与日志最终提交对应的完整 CI。失败记录追加保留；PR #43 保持 Open / Draft，不合并 main。
+
+
+### Prototype 114 首轮 CI 失败与断言边界修正
+
+- CI #2634（run `49594943255`，commit `7e8836659751ceb477a0e8422193be81316e1d8f`）标准库测试 `Ran 981 tests`，2 项失败：AT_EVENT 测试错误地假设在指定知识候选事件处截断时，知识投影已包含后续记忆编码/评估等事件；AT_TICK_END 测试错误地假设该 tick 最后一个事件就是知识候选事件，实际同一学习流程还会追加记忆编码事件。
+- CI #2635（run `49595074129`，commit `9a0b3147fc8b386c4bdb0c3bd58a76751f274994`）修正了 AT_EVENT 的目标事件定位后，仍有 1 项 AT_TICK_END 断言失败；失败再次确认学习事件链在候选事件之后还有追加事件。
+- 修正原则：AT_EVENT 只断言指定事件包含在截止前缀且后续事件不包含，不把知识候选事件等同于整个学习流程完成；AT_TICK_END 只要求包含该 tick 的全部已追加事件，并排除下一次推进事件。
+- 不修改生产代码或事件顺序，不缩减语义边界；保留两轮 CI 失败记录，等待修正后完整 CI。
+
+
+## Prototype 114 完整 CI 验证
+
+- 最终 HEAD `725b773ac3d27c7122931d2ba8c00ab87b53a324` 对应 CI #2638（run `49595541552`）completed/success；标准库回归 `Ran 981 tests`，结果 OK，完整工作流成功。
+- 首轮 CI #2634/#2635 的两轮失败及边界修正已在上方保留；最终测试不再把知识候选事件误当作完整学习流程的结束事件。
+- PR #43 仍 Open / Draft / merged=false；没有合并 main。
+
+## Prototype 115：历史理解查询语义可重复性审计
+
+- **去重审计：** Prototype 111 已验证历史前缀查询隔离；112 已验证规范 JSON 重放保真；114 已定义历史截止边界。尚未验证同一前缀在同实例重复查询与独立 JSON 恢复后是否给出相同语义结论。
+- **研究范围：** 固定同一历史前缀，比较重复查询和独立恢复查询的答案状态、命题内容、证明路径、证据评估、检索知识候选及来源输入；排除查询/结果/检索事件 ID，因为它们是新追加事件的身份而非答案语义。
+- **新增文件：** `experiments/historical_query_determinism_115.py`、`tests/test_historical_query_determinism_115.py`、`docs/HISTORICAL_QUERY_DETERMINISM_115.zh-CN.md`；测试索引已更新并修复 Prototype 114 索引行的换行格式。
+- **生产代码：** 未修改；本轮只增加实验、专项测试和研究文档。
+- **验证状态：** 等待最终 Prototype 115 HEAD 的完整 CI。所有失败记录按实际结果追加，不覆盖；PR #43 保持 Draft，不合并 main。
+
+
+### Prototype 115 专项回归 CI 验证
+
+- Prototype 115 实验与测试提交 `d582e04b4b657bd7ff23e9e16daac8ff7353e346` 对应 CI #2639（run `49678873593`）completed/success；标准库回归 `Ran 985 tests`，结果 OK。
+- 日志明确显示 Prototype 115 四项专项测试全部通过：重复查询语义稳定、独立 JSON 恢复语义稳定、历史查询不修改原始前缀、生成事件 ID 与语义签名分离。
+- 未发现失败；本原型未修改生产代码。最终索引和研发日志 HEAD 的 CI #2640（run `49678901763`）仍在执行，不能提前宣称最终 HEAD 已通过。
+
+## Prototype 116：理解查询中的回忆强化与证据边界
+
+- **最终 CI 基线：** Prototype 115 最终日志 HEAD `52ddfa33f7723235c26c4c7b4401e582e7b92ad7` 对应 CI #2641（run `49678991850`）completed/success；PR #43 仍 Open / Draft / merged=false。
+- **去重审计：** Prototype 93 已覆盖回忆次数与可及性；101 覆盖重复回忆、快照与来源根；102 覆盖竞争排序偏置；103 覆盖回忆与后续学习来源隔离；115 覆盖重复理解查询语义稳定。本原型不重复这些一般行为。
+- **新增研究问题：** UnderstandingModel 每次查询都会执行关联检索，并对命中的知识候选追加 MEMORY_RETRIEVAL。需要验证查询导致的回忆强化不会被错误计入新输入、来源根、知识候选或独立证据。
+- **实现审计发现：** 查询通过问题解析出的 subject/relation/object 构造 cue；命中候选后调用 record_associative_retrieval。该事件是 INTERNAL_INFERENCE，父链指向已有候选；MemoryTrace.retrieval_count 增长并影响后续 accessibility。当前查询路径未直接调用 learn，也未显式追加外部 evidence origin。
+- **新增文件：** `experiments/query_rehearsal_evidence_boundary_116.py`、`tests/test_query_rehearsal_evidence_boundary_116.py`、`docs/QUERY_REHEARSAL_EVIDENCE_BOUNDARY_116.zh-CN.md`；测试索引已登记。
+- **验收重点：** 两个独立来源支持同一命题；重复查询后 retrieval_count / accessibility 有变化，但 SOURCE_ORIGIN、INPUT、KNOWLEDGE_CANDIDATE、EVIDENCE_ASSESSMENT、KNOWLEDGE_REVISION 数量与身份不变；证据状态及独立组不变；语义答案保持一致；账本完整性校验通过。
+- **生产代码：** 未修改。本原型仅增加实验、测试与研究文档。
+- **解释边界：** 结果只说明当前确定性实现的查询回忆/证据隔离，不代表生物记忆规律。不同自然语言 cue 的语义等价性不在本轮范围内。
+- **验证状态：** 等待本轮最终测试、索引与日志 HEAD 对应的完整 CI；所有失败结果按实际情况追加，不覆盖。PR #43 保持 Open / Draft，不合并 main。
+
+### Prototype 116 CI 验证
+
+- 含 Prototype 116 实验、专项测试与研究文档的提交 `d0300d6d8c6c6f70466b486984e36b0ecb303dc8` 对应 CI #2642（run `49680031123`）completed/success；标准库测试步骤 completed/success，完整工作流结论 success。
+- 本原型新增的五项专项测试包含在标准库测试发现范围内；工作流成功，未观察到失败步骤。
+- 随后只更新 `tests/README.md` 与本研发日志，最终文档 HEAD 为 `3fecc5c125f014187b5f8fba19c4e289a9a7144b`。GitHub 未返回该纯文档 HEAD 的独立 CI run，因此不把 #2642 标记为最终文档 HEAD 的直接 CI 验证。
+- 生产代码未修改；PR #43 仍 Open / Draft / merged=false。
+
+
+## Prototype 117：中文组合式句子理解模型 0.1
+
+- **研究动机：** 当前 facts.py 只解析少量事实陈述模板，不能组合解释“我爱你”“今天好高兴，因为快要过年了”等表达。需要独立验证语言形式到情境语义框架的最小能力。
+- **去重审计：** 已有 proposition_grounding 是测量命题与观测值比较；symbol_grounding / referential_interpretation 处理内部概念候选与符号指称，但尚未形成通用中文句子组合器。本原型不重复修改这些模块。
+- **实现：** 新增 nca/language_understanding.py，包含可扩展初始词典、最长匹配扫描、语义框架、分句关系与保守未知状态；不改 facts.py、LearningModel、UnderstandingModel 或事件账本。
+- **专项覆盖：** 人称角色、爱/喜欢不同对象的组合、行为偏好与人际情感区分、否定极性、情绪状态、程度、时间背景、临近将来、经验体、显式原因说明、逗号不蕴含因果、未知片段保留。
+- **新增文件：** tests/test_sentence_understanding.py、experiments/sentence_understanding_01.py、docs/SENTENCE_UNDERSTANDING_01.zh-CN.md；测试索引已登记。
+- **边界：** 这是人工初始词典与有限组合规则，不是自学习模型或通用中文理解；语义框架不证明现实事实，未给出上下文时不把代词解析为具体人物。失败/未知是合法输出。
+- **生产学习链：** 未修改。PR #43 继续 Open / Draft / merged=false。
+- **验证：** 等待最终 HEAD 对应 GitHub Actions 完整 CI；不得把专项设计或单元测试计划写成已通过。
+
+
+### Prototype 117 首轮 CI 失败记录
+
+- CI #2645（run 49695068612，commit fe4c08fb557f2f50c90758483bb2c262db143154）标准库测试 1005 项中 1 项失败：新增词典条目“兴奋”被词法扫描识别，但情绪组合规则仍引用静态模块常量 _EMOTIONS，因此未能组合“今天兴奋”。这是词典扩展接口与组合器读取方式不一致。
+- 修正方向：情绪词集合应从当前实例词典中按 ADJECTIVE + EMOTION 语义类型动态读取，而不是维护第二份静态词表。保留本次失败，不降低词典扩展测试要求。
+
+
+### Prototype 117 修正后完整 CI 验证
+
+- 修正提交 d5f091d5715a0c77ec865e14b4d643bd56c1f324 对应 CI #2646（run 49695179226）completed/success；完整工作流 93 个步骤成功，标准库测试步骤通过（1005 项）。
+- 修正内容：情绪组合规则从实例词典动态读取 ADJECTIVE 且 semantic_type 包含 EMOTION 的词条，消除词典扫描和句子组合器各自维护词表造成的不一致。
+- 词典扩展示例“今天兴奋”通过；新增省略主语继承测试“他不喜欢苹果，但喜欢梨”通过。首次失败 CI #2645 保留，不覆盖。
+- **验证边界：** 本次 CI 证明当前受控语料与测试中的组合规则正确运行，不证明通用中文理解、自动习得词义或主观体验。
+- PR #43 仍 Open / Draft / merged=false；没有合并 main。
+
+
+## Prototype 118：关系词“爱”的对象敏感性诊断
+
+- **基线：** HEAD 1e53419bdae244e9f0e81a0bf14acee4dbb0010f；PR #43 Open / Draft / merged=false；该 HEAD 对应 CI #2647 completed/success（1005 项标准库测试）。
+- **审计发现：** 我爱你 与 我爱科学 的目标词分别具有 SECOND_PERSON_SINGULAR 和 KNOWLEDGE_DOMAIN 语义类型，但组合器都输出 AFFECTIVE_RELATION。原因是当前分支按谓词“爱”直接指定关系类别，并通过固定对象字符串列表放行；对象的词汇语义类型未参与关系解释。
+- **对照：** 我喜欢科学 因谓词不同被标为 PREFERENCE_RELATION；我爱吃苹果 则由对象前缀规则标为 PREFERENCE_FOR_ACTION。这些差异显示当前分类高度依赖词面规则。
+- **新增：** experiments/love_relation_diagnostic_118.py、tests/test_love_relation_diagnostic_118.py、docs/LOVE_RELATION_DIAGNOSTIC_118.zh-CN.md；测试索引已登记。
+- **生产代码：** 未修改。本原型仅记录当前行为与表示断层，不把错误分类改写成目标语义。
+- **研究假设：** 先保留主体—关系—对象的通用实例，再研究对象类型、角色、场景、上下文和经验如何约束关系细化；不得预先将对象类别硬编码成最终词义。
+- **验证状态：** 等待 Prototype 118 最终 HEAD 对应 CI；失败记录按实际结果追加。PR #43 保持 Open / Draft，不合并 main。
+
+
+## Prototype 119：关系结构观察与词义解释分离
+
+- **基线：** HEAD fb8074fe638d6b7e8004de1ad3f17c5515de14c5；该 HEAD 对应 CI #2650（run 49706942714）completed/success；PR #43 Open / Draft / merged=false。
+- **实现：** 新增仅供研究实验使用的关系观察适配器，将已有 SemanticFrame 提取为 source / predicate / complement 三个可比较槽位，并保留每个槽位的原始词法证据（surface/category/semantic_type）与独立极性字段。
+- **关键实验：** “我爱你”与“我爱科学”槽位结构相同但目标语义类型不同；“我爱科学”与“我喜欢科学”目标证据相同而谓词不同；否定只改变极性；“我爱吃苹果”的补足成分保留“吃”+“苹果”两个词法片段。
+- **反例：** 将“宇宙 / ABSTRACT_DOMAIN”加入词典后，扫描器识别该语义类型，但“我爱宇宙”仍为 UNKNOWN。组合器仍依赖固定字符串白名单，词典扩展没有进入关系组合。
+- **结论边界：** 三槽位是观察与比较工具，不等于最终语义本体；不同谓词可能有不同论元结构，不能先验断言所有关系完全同构。该适配器不自动学习词义。
+- **生产代码：** 未修改 nca/language_understanding.py、学习链或记忆链。
+- **新增：** experiments/relation_observation_119.py（观察适配器）、experiments/relation_observation_119_run.py（运行入口）、tests/test_relation_observation_119.py、docs/RELATION_OBSERVATION_119.zh-CN.md；测试索引已更新。
+- **验证状态：** 等待本轮最终 HEAD 对应 CI；不以中间提交 CI 代替最终 HEAD 验证。PR #43 保持 Open / Draft，不合并 main。
+
+
+## Prototype 120：关系句、动作句与状态句的角色结构比较
+
+- **研究动机：** Prototype 119 使用 source/predicate/complement 作为关系观察槽位，但这只适用于当前部分关系句。现有解析器对“我爱你”输出 experiencer/relation/target，对“我帮助你”输出 agent/patient，对“我很高兴”输出 experiencer/state。需要确认这些是否可被无损统一，而不是先验压成三槽位。
+- **实验方法：** 只读取现有 SemanticFrame，不修改解析器。分别记录 frame kind、predicate、原生角色名与角色值、极性、体貌和时间；以原生角色名序列作为结构签名。比较关系句、动作句、状态句的签名与角色值。
+- **主要观察：** 三类句子分别保留不同角色结构；动作句当前只有 agent/patient 两个显式角色，关系句有 experiencer/relation/target，状态句有 experiencer/state。即使角色数量接近，也不能据此推断它们具有相同的语义关系；predicate 已独立存在于 frame 字段。
+- **研究判断：** 当前可确认的共同点仅是“一个 frame 携带谓词/状态标识、带类型的角色槽位及极性/修饰等附加信息”这一表示层接口。不能据此宣称存在统一的深层语义本体。不同谓词的论元结构应先原样保留，再研究更高层抽象是否有解释和预测价值。
+- **边界：** 结果依赖现有有限解析规则和三条受控句子，不证明自然语言普遍规律、自动学习或主观体验；本原型不修改生产解析器、学习链或记忆链。
+- **新增：** experiments/frame_role_structure_120.py、tests/test_frame_role_structure_120.py、docs/FRAME_ROLE_STRUCTURE_120.zh-CN.md；测试索引已登记。
+- **运行：** `python experiments/frame_role_structure_120.py`；`python -m unittest tests.test_frame_role_structure_120 -v`。
+- **验证状态：** 等待本原型最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
+
+
+### Prototype 120 完整 CI 验证
+
+- 最终实验/测试提交 `755549a33c78b01d3ec9a78251fd080ddbb8b20e` 对应 CI #2653（run `49713175003`）completed/success；完整工作流成功。
+- 标准库回归 `Ran 1019 tests`，结果 OK；日志确认 Prototype 120 新增的六项专项测试全部执行并通过。
+- 结果支持当前有限解析器中关系句、动作句和状态句保留不同原生角色签名；动作体貌和否定极性独立于角色结构。此结论仅限受控样本与当前实现。
+- 未修改 `nca/language_understanding.py`、LearningModel、UnderstandingModel 或事件账本；只增加实验、专项测试、文档、测试索引与研发日志。
+- PR #43 继续 Open / Draft / merged=false；未合并 main。
+
+
+## Prototype 121：跨对象经历的特征规律观察
+
+- **去重审计：** Prototype 05/05b 已实现同一对象的时空连续追踪；Prototype 10 已统计单条轨迹内的特征重复/变化；Prototype 59 已处理交流信号与已有临时概念的接地。它们都没有形成跨对象的抽象类别。
+- **研究问题：** 多条独立对象轨迹之间，哪些感知特征重复、哪些变化、哪些在同一观察中共现？跨轨迹统计能提供什么证据，又不能推出什么？
+- **实现：** 新增仅供实验使用的跨轨迹规律分析器；分别统计特征覆盖轨迹数/观察数、数值测量（精确区分属性/单位/模态）的范围与均值、同一观察中的特征共现。不同轨迹不会合并，重复观察次数不会冒充不同对象数量。
+- **实验边界：** 特征字符串仍由上游提供；不从原始图像/声音/触觉学习，不聚类、不输出类别、不把频率最高的特征定义为本质，也不推断因果或独立证据。
+- **新增文件：** experiments/cross_track_regularities_121.py、tests/test_cross_track_regularities_121.py、docs/CROSS_TRACK_REGULARITIES_121.zh-CN.md；测试索引补齐 Prototype 120 并登记 Prototype 121。
+- **生产代码：** 未修改 nca/concept_formation.py、nca/perceptual_variation.py、nca/symbol_grounding.py、学习链或记忆链。
+- **验证状态：** 等待最终 HEAD 对应完整 CI。PR #43 保持 Open / Draft / merged=false，不合并 main。
+
+
+### Prototype 121 完整 CI 验证
+
+- 实验/测试提交 `4c659039d7f9002f64f0fd3acf7b4d165dae1507` 对应 CI #2655（run `49714600755`）completed/success；完整工作流成功。
+- 标准库回归 `Ran 1027 tests`，结果 OK；日志确认 Prototype 121 新增的八项专项测试全部通过。
+- 验证了跨轨迹特征覆盖、轨迹数与观察数分离、轨迹内变化保留、测量属性/单位/模态隔离、同一观察共现、结果确定性及输入来源唯一性。
+- 结论边界：该实验只描述当前输入特征与测量的跨轨迹规律，不形成类别、不判断本质特征，也不证明自动概念习得。
+- PR #43 继续 Open / Draft / merged=false；未合并 main。
+
+
+## 2026-12-16 — Prototype 122：特征稳定性、可辨别性与预测价值诊断
+
+- 新增实验适配器，将跨上下文稳定性、跨轨迹覆盖/可辨别性代理、行动前预测与实际结果对照分开统计。
+- 预测失败与成功同时保留；只把显式列为行动线索的特征关联到该试验，不将其他共现特征错误归因。
+- 上下文、轨迹和行动结果均由实验输入显式提供；不读取隐藏世界状态、不使用类别标签、不修改生产概念。
+- 新增 8 项专项测试，覆盖稳定性与重复次数区分、普遍特征与稀有特征、预测失败保留、无感知支持的预测线索、序列/ID 校验和确定性。
+- 解释边界：稳定不等于本质，稀有不等于可分类，预测相关不等于因果；“未观察到”不等于属性不存在。
+
+
+## 2026-12-16 — Prototype 122 首轮 CI 失败与测试夹具修正
+
+- 首轮 CI #2657（commit `9718d05`）中 1035 项测试有 1 项错误：稳定性测试为某轨迹提供了空特征观察，但 `FeatureObservation` 按设计要求每次观察至少有一个实际特征。
+- 将该轨迹在对应上下文中的记录改为明确的其他特征，使其表达“目标特征未被观察到”，而不是构造非法的空观察。
+- 同时强化预测线索未出现在感知记录中的测试断言，明确验证该线索的预测准确率来自显式试验记录，且感知轨迹支持数仍为零。
+- 不放宽输入校验、不改分析逻辑；保留首轮失败记录。
+
+
+## 2026-12-16 — Prototype 123：预测差异定位，不自动修正认识
+
+- 新增独立实验适配器，对照预测时上下文/行动/线索与实际观察记录，并保留预测结果和实际结果。
+- 差异按上下文、行动、线索分别记录；前提变化且结果不符时不强行归因；记录前提匹配但结果不符时标记为条件预测受到挑战，同时保留随机性/未记录因素可能。
+- 即使预测失败，也不自动判定概念错误；所有诊断的 revision_warranted 均为 false。
+- 新增 10 项专项测试，覆盖完全匹配、各类前提偏移、多重偏移、结果偶然匹配、记录前提匹配但结果偏差、线索顺序、非法输入和重复 ID。
+- 不修改生产概念、学习链或记忆链。
+
+
+## 2026-12-16 — Prototype 124：证据依赖与独立性边界
+
+- 审计既有来源归属、证据评估和预测差异原型后，确认本轮不是重做来源分组，而是研究不同记录能否作为独立证据。
+- 新增逐对依赖诊断：相同来源、事件、环境、共享原因或显式直接依赖均标记为 dependent；双方互相声明独立且无依赖冲突才标记 explicitly_independent；其余为 unknown_dependency。
+- 结果一致性与依赖关系分开记录；未知依赖不计为独立证据，不使用多数票、样本数置信度或自动知识修订。
+- 新增 12 项专项测试，覆盖来源/事件/环境/共同原因/直接依赖、双向/单向独立声明、冲突声明、结果一致性分离、逐对统计及输入校验。
+- 边界：共同环境是保守的依赖风险指标，不证明完全重复；显式独立声明只是输入主张，不是客观独立性证明；隐藏共同原因仍无法自动发现。
+
+
+### Prototype 124 首轮 CI 失败记录
+
+- 首轮 CI #2660（commit `75eec2e78089bc901cad79b93fe37fdcf2b9d0ce`）执行 1057 项测试，1 项失败。
+- 失败原因：双向独立声明判断条件错误地要求“存在双向声明且不存在任一方向声明”，逻辑条件互相矛盾，导致双向声明被归为 unknown_dependency。
+- 修正为：双方均明确声明时判定 explicitly_independent；单向声明仍为 unknown_dependency；任何已记录依赖线索仍优先判定 dependent。
+- 不放宽输入校验，不改变依赖规则；保留首轮失败记录。
+
+
+## 2026-12-16 — 输入驱动的发散式理解模型 0.1（研究设计）
+
+- **研究主线重新聚焦：** 语言与句子理解。机器不复制人类感官器官，而是建立自身的信息通道和内部认识结构；文字输入可以触发由不同通道、外部描述、经历和内部推导形成的相关认识。
+- **关键研究过程：** 输入触发 → 多方向候选激活 → 候选间补充/约束/冲突反馈 → 整体结构组织 → 返回当前解释并允许再反馈。
+- **去重审计：** 已有 Prototype 59（符号接地）、71（跨模态命题核验）、89（上下文记忆关联）、90（感官共现关联）、91–96（关联召回与竞争）、117（有限中文句子组合）、118–120（关系和角色结构诊断）。这些是局部机制，不等于已贯通完整发散式理解过程。
+- **最小案例：** “苹果”“绿色的苹果”“我吃了一个苹果”；明确区分直接输入、外部描述、已有经历和内部推导，禁止把外部味觉描述伪装成机器亲身体验。
+- **研究边界：** 当前仅冻结设计草案，不新增运行时代码，不修改生产学习链、记忆链或现有解析器；不把激活等同理解，不把多通道等同独立证据，不把正确答案等同认知。
+- **下一步：** 只读审计现有调用链，核实输入触发、多方向激活、反馈、整体组织和返回分别有哪些实际实现与缺口；确认缺口后再决定最小实验。
+
+
+## 2026-12-16 — 输入驱动发散式理解：现有代码调用链审计 01
+
+- 审计基线：e12f5c86e009109084f17c3bfb94aae93502a277。
+- 发现：Prototype 117 的 SentenceUnderstandingModel 与 LearningUnderstandingSystem 的命题解析链分离；后者调用 facts.parse_sentence 固定正则模板。
+- 已有局部能力：MemoryAccessibility cue 共现图扩散召回；AttentionSelector 有限注意分配；SensoryAssociationBuilder 感官信号共现统计；SymbolGroundingLearner 使用上游概念候选接地；proposition_grounding 对结构化数值测量做跨模态核验。
+- 关键缺口：这些机制未形成“语言输入 → 多方向候选激活 → 候选反馈 → 整体组织 → 再反馈”的统一调用链。cue 扩散是记忆召回，不等于语义理解或候选间推理。
+- 三个输入检查：“苹果”只有词汇扫描；“绿色的苹果”不能形成属性绑定；“我吃了一个苹果”不支持完整事件结构。
+- 决定：不新增通用关联图，不改生产学习/记忆链。下一步设计隔离的跨模块实验适配器，验证候选表示、反馈关系和整体组织的独立贡献。
+- 验证边界：本轮静态审计，未运行测试、未新增运行时代码。
+
+
+## 2026-12-16 — Prototype 126：输入驱动的多方向认识激活与反馈
+
+- 复用 Prototype 117 的 ChineseLexicon 词法扫描；未复制词法器，也未修改生产语言解析器。
+- 新增隔离实验执行器：从输入触发候选，按显式反馈关系传播，并记录来源、触发片段、迭代、关系理由、属性绑定和未解决冲突。
+- 关系类型明确区分补充、约束、冲突、属性绑定和角色匹配；传播具有最大迭代预算，结果稳定排序。
+- 使用“苹果”“绿色的苹果”“我吃了一个苹果”三组输入，并对照词法扫描、无反馈激活和完整反馈组织。
+- 所有候选知识与关系边均来自实验 fixture；外部味觉描述没有伪装成机器亲身体验，既有红色概括与绿色属性冲突保留为未解决状态。
+- 新增 14 项专项测试；测试索引已登记。
+- 不修改 LearningModel、UnderstandingModel、facts.py、生产记忆链或事件账本。
+- 解释边界：本原型验证已给定候选和关系的执行/追踪机制，不证明自主语义发现、自动词义学习或通用句子理解。
+- 验证状态：等待本提交对应完整 CI；PR #43 继续 Open / Draft / merged=false，不合并 main。
+
+
+- 回归修正记录：首轮 1071 项中 1070 项通过，1 项专项断言错误地拆分了词法器输出的未知片段“紫色的”；现改为验证未知片段原样保留，不修改词法器行为。
+
+
+### Prototype 126 完整 CI 验证
+
+- 修正提交 `d7a28b38a407706f609bd4fb65b3f7bddac9fa6f` 对应 PR workflow Run #2665（run `49722901823`）completed/success。
+- 该运行的 head SHA 与修正提交完全一致；Prototype 126 的未知片段断言修正已通过对应 CI。
+- PR #43 仍 Open / Draft / merged=false；不合并 main。
+
+## 2026-12-16 — Prototype 127：关系认识形成机制审计与实验设计
+
+- **问题：** Prototype 126 的候选反馈关系来自人工 fixture，尚未说明机器如何从经历中形成关系。
+- **去重审计：** 复用现有 ConceptLearner（跨帧概念轨迹）、TemporalSignalAssociationLearner（原始信号同时/先后关联）、ExperienceMemory（相似经历的预期与身体变化）、proposition_grounding（明确测量与命题比较）及 SentenceUnderstandingModel（有限句式原生角色结构）。这些模块当前彼此独立，没有形成从概念轨迹到关系表征的统一路径。
+- **关键区分：** 共现、时间先后、共同变化、几何关系、动作条件关系和语义/因果关系不是同一层。共现与先后不得直接升级为对象语义或因果。
+- **设计决定：** Prototype 127 先研究无语义命名的几何关系观察：复用 ConceptLearner 的暂定概念 ID，从同帧成对观察自动派生相对位移和距离；关系状态由多次原始观察计算，保留变化历史和来源，不输入关系名称或隐藏实体标签。
+- **验收重点：** 整体平移不改变相对配置；单次共现不足以形成重复关系；后续分离保留历史并改变当前状态；追踪歧义不强行生成关系。
+- **边界：** 本轮仅完成静态审计与实验设计，未新增运行时代码、未运行 Prototype 127 测试；不修改生产学习链、记忆链、语言解析器或概念形成模块。设计文档：`docs/RELATION_FORMATION_127.zh-CN.md`。
+- **下一步：** 按设计实现隔离实验与专项测试，再对照原始观察逐项验收。通过后才研究如何把关系观察与中文句子的原生角色槽位匹配。
+
+
+## 2026-12-16 — Prototype 127：从连续观察派生几何关系结构
+
+- 新增隔离实验 `experiments/relational_configuration_127.py`，复用 `ConceptLearner` 的暂定概念分配，不修改概念形成模块。
+- 不输入关系名称、世界实体 ID 或隐藏标签；仅对同帧、不同且明确分配的概念派生相对位移向量和欧氏距离。
+- 同一概念对的原始观察追加保留，当前状态由观察数量与配置容差计算：INSUFFICIENT、REPEATED_CONFIGURATION、VARIABLE_CONFIGURATION。
+- 歧义追踪单独保留观察 ID 与候选概念 ID，不强行形成确定关系。
+- 实验序列相对位移为 (5.0, 0.0)、(5.0, 0.0)、(5.9, 0.0)：先形成重复配置，后续变化使当前状态变为 VARIABLE_CONFIGURATION，早期观察不被覆盖。
+- 新增 11 项专项测试，覆盖无标签派生、单次共现、重复配置、整体平移不变、后续分离、歧义追踪、不同轨迹、禁止自关系、端点确定性、输入原子性和参数校验。
+- 边界：只形成无语义命名的几何观察；不推断“上面/里面/接触”等语义，不推断因果，不接入生产 FactMemory 或学习/记忆链。
+- 本提交的测试与完整 CI 结果尚待对应 SHA 验证。
+
+
+## 2026-12-16 — Prototype 128：整体认识与语言转化分离设计
+
+- 明确认识反馈组织器先形成完整/部分/歧义/未知的语言中立结果；独立 Language Realizer 只负责表达，不负责裁决含义。
+- 定义整体认识结果与语言表达结果的最小数据契约，要求表达片段可追溯、属性与角色绑定不变、冲突和不确定性不被润色隐藏。
+- 明确未知内容不得补全，语言转化不得写回认识状态；本阶段仅完成设计，不声称代码实现或运行测试。
+- 当前分支 HEAD 的 Prototype 127 对应 CI Run #2667（commit ca40dc715dc7bf34c969deb39504bbe33634fcc1）已 completed/success；PR #43 仍保持 Open / Draft / 未合并。
+
+
+## 2026-12-16 — Prototype 129：语言中立认识结构的确定性表达
+
+- 新增隔离模块 `experiments/language_realization_129.py`：定义 Entity、Relation、RoleBinding、Attribute、Conflict、Uncertainty、Understanding 与 LanguageRealization。
+- LanguageRealizer 只消费已组织的 Understanding，不解析输入、不触发认识、不处理反馈，也不写回上游状态。
+- 当前确定性中文模板覆盖“我吃苹果”、属性修饰、否定、属性冲突、部分/未知表达；未支持谓词不猜测，显式返回 UNREALIZABLE 或部分表达。
+- 每个表达/遗漏内容保留稳定引用；构造时检查实体 ID、内容 ID 与角色/属性引用。
+- 新增 10 项专项测试，覆盖简单角色表达、属性绑定、否定、冲突、部分理解、未知、未支持结构、引用完整性、确定性和输入不可变性。
+- 研究边界：模板由人工提供，不代表模型已学会语言；认识结构由调用方提供，不代表反馈组织器已经接通；不接入生产学习/理解/记忆链。
+- 完整 CI 尚待本提交精确 SHA 对应运行确认。
+
+
+## 2026-12-16 — Prototype 130：从无语义标签的信号变化形成关系模式
+
+- 新增隔离实验 `experiments/signal_relations_130.py`：仅输入不透明 signal_id、数值与观察帧，从相邻帧派生信号变化并记录信号对的同向/反向变化模式。
+- 状态区分 INSUFFICIENT、SAME_DIRECTION、OPPOSITE_DIRECTION、VARIABLE；保留每次变化与帧来源，不覆盖历史。
+- 不预设对象、动作、主宾语、施受角色或谓词；不推断因果，不比较变化幅度，不插补缺失值。
+- 新增 10 项专项测试，覆盖重复/反向模式、单次不足、后续变化、零变化、缺失信号、无语义字段、时间顺序与输入校验。
+- 限制：signal_id 仍由输入端提供；只证明无语义信号间的变化模式可追踪，不证明自主发现对象身份、语义关系或中文理解。
+- 不连接 Prototype 126/127/129，不修改生产学习、理解或记忆链。
+
+
+## 2026-12-16 — Prototype 131：语言提及的局部指称绑定假设
+
+- 新增 `experiments/reference_binding_131.py`：为每次具体语言提及建立独立记录，并保存当前候选感知概念集合及证据引用。
+- 状态仅为 UNKNOWN、CANDIDATE、AMBIGUOUS；明确不提供 RESOLVED 或持久世界实体身份。
+- 每次重新评估追加历史，不覆盖旧判断；相同词面不同提及不自动合并，也不跨提及传播候选。
+- 新增 10 项专项测试；不改语言 Fact、生产记忆链或 Prototype 129。
+- 该原型只补充 Prototype 105 所发现的语言提及与感知候选之间的接口缺口，不证明现实世界对象身份。
+
+
+## 2026-12-16 — Prototype 132：双个体认知遗传与交叉重组
+
+- **研究问题：** 两个独立个体能否将各自形成的认知结构传给子代，并在子代中产生父代未持有的新组合，同时保留经历归属？
+- **实现：** 新增 `experiments/cognitive_inheritance_132.py`。个体只记录自己的单字符序列经历；同一有序相邻字符对至少出现在两个不同经历中，才形成可遗传结构。
+- **遗传：** 子代分别继承双亲结构，保留原始个体、原始经历、父代等位结构 ID 和传递路径；父代经历不进入子代的亲身经历列表。
+- **重组：** 若两方结构首尾相接，子代产生新的组合路径。该操作只组合可观察序列结构，不赋予字义。
+- **代际数量：** 配对产生一个子代；100→50→25。奇数队列的未配对个体显式保留，例如 25→12 个子代+1 个未配对个体。
+- **实验：** A 的重复结构「人→我」与 B 的重复结构「我→们」在 C 中重组为「人→我→们」；C 再通过自己的两次经历形成独立结构「人→们」。
+- **测试：** 新增 `tests/test_cognitive_inheritance_132.py`，覆盖独立经历、重复门槛、双亲继承、路径重组、子代自主学习、两代传递、队列缩减、3000 个单字符库存和输入边界。
+- **明确限制：** 相邻关系不等于语义关系；路径拼接是显式规则；没有随机突变、适应度选择或自主语义发现；3000 字库存不等于认识了 3000 个字。
+- **验证状态：** 等待本提交精确 HEAD 的 PR CI；不得引用旧 HEAD 的 CI 作为本次验证结果。PR #43 保持 Draft/Open，不合并。
+
+
+### Prototype 132 输入边界复核与修正
+
+- 首轮实现提交 `e75410dcd65657fe3e374c5b97dcb70cb0025f23` 对应 PR CI #2675 completed/success；标准库测试 1113 项通过，Prototype 132 专项 11 项全部通过。
+- 复核发现首轮 API 将有序序列观察作为唯一输入方式，未显式表达用户提出的“3000 个汉字同时交给个体”。若把批次输入直接当作序列，会把人为输入顺序误当成个体发现。
+- 修正：新增 `receive_batch`，只记录同时接收的刺激集合，不生成两两关联；将有序经历接口明确命名为 `observe_sequence`，只有后续独立序列经历才形成相邻关联。
+- 新增回归：3000 个刺激全部同时接收后，个体仍没有任何两两关联；随后独立经历重复出现的有序字符对，才形成可遗传结构。
+- 修正提交的精确 HEAD CI 待完成；首轮通过结果保留，不覆盖。
+
+
+### Prototype 132：3000 字规模重组审计
+
+- 同时刺激批次与后续序列经历分离的提交 `0b951d192e9982e12d1c9d30d154b17e87a1df3f` 对应 PR CI #2676 completed/success；标准库测试 1114 项通过，Prototype 132 专项 12 项全部通过。
+- 规模审计发现朴素重组遍历父代 A/B 的全部结构笛卡尔积，若两方各形成约 2999 个相邻结构，会进行约 900 万次配对比较。
+- 优化为按第二父代结构的首尾符号建立索引，只检查可能首尾相接的候选；规则和结果语义不变。
+- 新增规模测试：两名个体分别同时接收 3000 字批次，再各自重复经历同一 3000 字序列；每方形成 2999 个重复相邻结构，子代继承 5998 份父代材料并产生 5996 个三符号重组路径。
+- 当前提交的精确 HEAD CI 待验证；此前首轮与批次修正两次 CI 结果均保留。
+
+
+### Prototype 132 精确 HEAD 验证结果
+
+- 精确实现 HEAD：`008d5cdd2a9a88ebed64cfd3b64292ab1bf4a7b3`。
+- PR CI #2677 / run `49808984326` completed/success；运行 head SHA 完全匹配。
+- 完整工作流 93/93 步骤成功；标准库回归 1115 项通过；Prototype 132 专项 13 项通过。
+- 3000 字规模测试中，两个个体各自通过两次完整序列经历形成 2999 个有序相邻结构；子代继承 5998 份父代结构，并生成 5996 个三符号重组路径。该专项约 0.053 秒，完整标准库测试约 1.928 秒。
+- 同时接收的 3000 字批次没有产生任何两两关联；只有后续独立有序经历形成相邻关联。
+- **结论：** 本原型验证了认知结构传递、来源/经历边界、显式交叉重组和 3000 字规模下的实现效率。它没有验证字义、语义关系、自主发现重组规则、随机突变或自然语言理解。
+- PR #43 保持 Draft/Open/未合并；Final Held-out 未解封。

@@ -28,6 +28,7 @@ _PATTERNS = [
     ("出生于", re.compile(r"^(.+?)出生于(.+)$"), True),
     ("发明", re.compile(r"^(.+?)发明了(.+)$"), True),
     ("位于", re.compile(r"^(.+?)位于(.+)$"), True),
+    ("IS_A", re.compile(r"^(.+?)不属于(.+)$"), False),
     ("IS_A", re.compile(r"^(.+?)属于(.+)$"), True),
     ("REQUIRES", re.compile(r"^(.+?)需要(.+)$"), True),
     ("包含", re.compile(r"^(.+?)包含(.+)$"), True),
