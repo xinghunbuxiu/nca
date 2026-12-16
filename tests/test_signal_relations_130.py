@@ -56,9 +56,8 @@ class SignalRelationInducerTests(unittest.TestCase):
             self.inducer.induce((frame("x",a=1),frame("x",a=2)))
 
     def test_duplicate_signal_ids_rejected(self):
-        bad=ObservationFrame("x",(SignalValue("a",1),SignalValue("a",2)))
         with self.assertRaises(ValueError):
-            self.inducer.induce((bad,))
+            ObservationFrame("x",(SignalValue("a",1),SignalValue("a",2)))
 
 
 if __name__ == "__main__":
