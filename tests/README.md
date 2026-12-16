@@ -221,3 +221,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 
 | `test_historical_query_determinism_115.py` | Prototype 115：验证相同历史账本在重复查询与独立 JSON 恢复后语义回答一致，同时区分随机事件 ID 与认知结论 |
 | `test_query_rehearsal_evidence_boundary_116.py` | Prototype 116：验证理解查询触发的回忆强化只改变既有记忆可及性，不新增来源/输入/知识候选/证据评估/知识修订，也不改变独立证据组与语义回答 |
+
+
+## I. 中文组合式句子理解模型
+
+| 测试文件 | 测试什么 |
+|---|---|
+| test_sentence_understanding.py | Prototype 117：中文词法扫描与有限组合式句子理解；覆盖人称角色、情感关系/行为偏好、否定、情绪状态、程度、时间、临近将来、原因说明、未知片段与词典扩展。明确不代表通用中文理解。 |

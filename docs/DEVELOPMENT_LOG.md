@@ -818,3 +818,15 @@
 - 本原型新增的五项专项测试包含在标准库测试发现范围内；工作流成功，未观察到失败步骤。
 - 随后只更新 `tests/README.md` 与本研发日志，最终文档 HEAD 为 `3fecc5c125f014187b5f8fba19c4e289a9a7144b`。GitHub 未返回该纯文档 HEAD 的独立 CI run，因此不把 #2642 标记为最终文档 HEAD 的直接 CI 验证。
 - 生产代码未修改；PR #43 仍 Open / Draft / merged=false。
+
+
+## Prototype 117：中文组合式句子理解模型 0.1
+
+- **研究动机：** 当前 facts.py 只解析少量事实陈述模板，不能组合解释“我爱你”“今天好高兴，因为快要过年了”等表达。需要独立验证语言形式到情境语义框架的最小能力。
+- **去重审计：** 已有 proposition_grounding 是测量命题与观测值比较；symbol_grounding / referential_interpretation 处理内部概念候选与符号指称，但尚未形成通用中文句子组合器。本原型不重复修改这些模块。
+- **实现：** 新增 nca/language_understanding.py，包含可扩展初始词典、最长匹配扫描、语义框架、分句关系与保守未知状态；不改 facts.py、LearningModel、UnderstandingModel 或事件账本。
+- **专项覆盖：** 人称角色、爱/喜欢不同对象的组合、行为偏好与人际情感区分、否定极性、情绪状态、程度、时间背景、临近将来、经验体、显式原因说明、逗号不蕴含因果、未知片段保留。
+- **新增文件：** tests/test_sentence_understanding.py、experiments/sentence_understanding_01.py、docs/SENTENCE_UNDERSTANDING_01.zh-CN.md；测试索引已登记。
+- **边界：** 这是人工初始词典与有限组合规则，不是自学习模型或通用中文理解；语义框架不证明现实事实，未给出上下文时不把代词解析为具体人物。失败/未知是合法输出。
+- **生产学习链：** 未修改。PR #43 继续 Open / Draft / merged=false。
+- **验证：** 等待最终 HEAD 对应 GitHub Actions 完整 CI；不得把专项设计或单元测试计划写成已通过。
