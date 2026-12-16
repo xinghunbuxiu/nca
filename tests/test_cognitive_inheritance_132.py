@@ -142,6 +142,27 @@ class CognitiveInheritance132Tests(unittest.TestCase):
         self.assertEqual(individual.own_alleles, ())
         self.assertEqual(individual.genetic_material, ())
 
+    def test_3000_symbol_sequence_recombines_without_all_pairs_scan(self):
+        inventory = tuple(chr(0x4E00 + index) for index in range(3000))
+        parent_a = Individual("large-A", inventory)
+        parent_b = Individual("large-B", inventory)
+        parent_a.receive_batch("large-A-batch", inventory)
+        parent_b.receive_batch("large-B-batch", inventory)
+
+        parent_a.observe_sequence("large-A-1", inventory)
+        parent_a.observe_sequence("large-A-2", inventory)
+        parent_b.observe_sequence("large-B-1", inventory)
+        parent_b.observe_sequence("large-B-2", inventory)
+
+        self.assertEqual(len(parent_a.own_alleles), 2999)
+        self.assertEqual(len(parent_b.own_alleles), 2999)
+
+        child = reproduce(parent_a, parent_b, "large-C")
+        self.assertEqual(child.experiences, [])
+        self.assertEqual(len(child.inherited_alleles), 5998)
+        self.assertEqual(len(child.recombined_alleles), 5996)
+        self.assertTrue(all(len(item.symbols) == 3 for item in child.recombined_alleles))
+
     def test_duplicate_episodes_and_out_of_inventory_symbols_are_rejected(self):
         individual = Individual("A", self.inventory)
         individual.receive_batch("episode-1", ("甲", "乙"))

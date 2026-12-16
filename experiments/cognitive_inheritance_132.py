@@ -198,31 +198,45 @@ def reproduce(parent_a: Individual, parent_b: Individual, child_id: str) -> Indi
                 InheritedAllele(inherited_from=parent.individual_id, allele=transmitted)
             )
 
-    for allele_a in parent_a.genetic_material:
-        for allele_b in parent_b.genetic_material:
-            for first, second in ((allele_a, allele_b), (allele_b, allele_a)):
-                combined = _compose(first, second)
-                if combined is None:
-                    continue
-                parent_ids = tuple(sorted((first.allele_id, second.allele_id)))
-                allele_id = "mix:" + _stable_id(child_id, *parent_ids, *combined)
-                origins = tuple(sorted(set(
-                    first.origin_individual_ids + second.origin_individual_ids
-                )))
-                episodes = tuple(sorted(set(
-                    first.origin_episode_ids + second.origin_episode_ids
-                )))
-                child._recombined_alleles[allele_id] = GeneticAllele(
-                    allele_id=allele_id,
-                    symbols=combined,
-                    origin_individual_ids=origins,
-                    origin_episode_ids=episodes,
-                    parent_allele_ids=(first.allele_id, second.allele_id),
-                    source_kind="RECOMBINED_SEQUENCE_PATH",
-                    transmission_path=(
-                        parent_a.individual_id, parent_b.individual_id, child_id
-                    ),
-                )
+    material_a = parent_a.genetic_material
+    material_b = parent_b.genetic_material
+    # Index the second parent's path endpoints. This makes recombination scale
+    # with the number of matching joins rather than comparing every allele pair.
+    second_by_first: dict[str, list[GeneticAllele]] = {}
+    second_by_last: dict[str, list[GeneticAllele]] = {}
+    for allele in material_b:
+        second_by_first.setdefault(allele.symbols[0], []).append(allele)
+        second_by_last.setdefault(allele.symbols[-1], []).append(allele)
+
+    def add_recombined(first: GeneticAllele, second: GeneticAllele) -> None:
+        combined = _compose(first, second)
+        if combined is None:
+            return
+        parent_ids = tuple(sorted((first.allele_id, second.allele_id)))
+        allele_id = "mix:" + _stable_id(child_id, *parent_ids, *combined)
+        origins = tuple(sorted(set(
+            first.origin_individual_ids + second.origin_individual_ids
+        )))
+        episodes = tuple(sorted(set(
+            first.origin_episode_ids + second.origin_episode_ids
+        )))
+        child._recombined_alleles[allele_id] = GeneticAllele(
+            allele_id=allele_id,
+            symbols=combined,
+            origin_individual_ids=origins,
+            origin_episode_ids=episodes,
+            parent_allele_ids=(first.allele_id, second.allele_id),
+            source_kind="RECOMBINED_SEQUENCE_PATH",
+            transmission_path=(
+                parent_a.individual_id, parent_b.individual_id, child_id
+            ),
+        )
+
+    for allele_a in material_a:
+        for allele_b in second_by_first.get(allele_a.symbols[-1], ()):
+            add_recombined(allele_a, allele_b)
+        for allele_b in second_by_last.get(allele_a.symbols[0], ()):
+            add_recombined(allele_b, allele_a)
     return child
 
 
