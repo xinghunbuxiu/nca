@@ -812,3 +812,9 @@
 - **解释边界：** 结果只说明当前确定性实现的查询回忆/证据隔离，不代表生物记忆规律。不同自然语言 cue 的语义等价性不在本轮范围内。
 - **验证状态：** 等待本轮最终测试、索引与日志 HEAD 对应的完整 CI；所有失败结果按实际情况追加，不覆盖。PR #43 保持 Open / Draft，不合并 main。
 
+### Prototype 116 CI 验证
+
+- 含 Prototype 116 实验、专项测试与研究文档的提交 `d0300d6d8c6c6f70466b486984e36b0ecb303dc8` 对应 CI #2642（run `49680031123`）completed/success；标准库测试步骤 completed/success，完整工作流结论 success。
+- 本原型新增的五项专项测试包含在标准库测试发现范围内；工作流成功，未观察到失败步骤。
+- 随后只更新 `tests/README.md` 与本研发日志，最终文档 HEAD 为 `3fecc5c125f014187b5f8fba19c4e289a9a7144b`。GitHub 未返回该纯文档 HEAD 的独立 CI run，因此不把 #2642 标记为最终文档 HEAD 的直接 CI 验证。
+- 生产代码未修改；PR #43 仍 Open / Draft / merged=false。
