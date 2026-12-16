@@ -274,3 +274,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | 测试文件 | 测试什么 |
 |---|---|
 | `test_relational_configuration_127.py` | Prototype 127：不输入关系语义标签，从 ConceptLearner 的已解析概念轨迹自动派生同帧相对几何配置；验证重复/变化状态、整体平移不变性、单次共现不足、追踪歧义保留和来源观察追溯。 |
+
+
+## L. 整体认识到语言表达
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_language_realization_129.py` | Prototype 129：从语言中立认识结构确定性生成中文表达；验证角色/属性绑定、否定、冲突、部分与未知状态、不支持结构拒绝猜测、来源引用及输入不可变性。 |

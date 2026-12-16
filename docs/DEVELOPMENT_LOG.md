@@ -1026,3 +1026,14 @@
 - 定义整体认识结果与语言表达结果的最小数据契约，要求表达片段可追溯、属性与角色绑定不变、冲突和不确定性不被润色隐藏。
 - 明确未知内容不得补全，语言转化不得写回认识状态；本阶段仅完成设计，不声称代码实现或运行测试。
 - 当前分支 HEAD 的 Prototype 127 对应 CI Run #2667（commit ca40dc715dc7bf34c969deb39504bbe33634fcc1）已 completed/success；PR #43 仍保持 Open / Draft / 未合并。
+
+
+## 2026-12-16 — Prototype 129：语言中立认识结构的确定性表达
+
+- 新增隔离模块 `experiments/language_realization_129.py`：定义 Entity、Relation、RoleBinding、Attribute、Conflict、Uncertainty、Understanding 与 LanguageRealization。
+- LanguageRealizer 只消费已组织的 Understanding，不解析输入、不触发认识、不处理反馈，也不写回上游状态。
+- 当前确定性中文模板覆盖“我吃苹果”、属性修饰、否定、属性冲突、部分/未知表达；未支持谓词不猜测，显式返回 UNREALIZABLE 或部分表达。
+- 每个表达/遗漏内容保留稳定引用；构造时检查实体 ID、内容 ID 与角色/属性引用。
+- 新增 10 项专项测试，覆盖简单角色表达、属性绑定、否定、冲突、部分理解、未知、未支持结构、引用完整性、确定性和输入不可变性。
+- 研究边界：模板由人工提供，不代表模型已学会语言；认识结构由调用方提供，不代表反馈组织器已经接通；不接入生产学习/理解/记忆链。
+- 完整 CI 尚待本提交精确 SHA 对应运行确认。
