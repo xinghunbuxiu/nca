@@ -219,6 +219,7 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 |---|---|
 | `docs/INFERENCE_DEPENDENCY_PROPAGATION_AUDIT.zh-CN.md` | 多层推理依赖传播的现状审计、语义约束、实施顺序与验收场景；明确区分已实现的单层重新评估和未实现的级联传播 |
 | `docs/RELATION_FORMATION_127.zh-CN.md` | Prototype 127：从连续感知经历形成无语义命名的关系结构；区分共现、先后、几何关系与因果，定义输入、状态、反例和验收标准 |
+| `docs/RELATIONAL_CONFIGURATION_127.zh-CN.md` | Prototype 127 实现结果：从已追踪概念的同帧位置派生相对几何配置，保留变化历史和追踪歧义 |
 
 | `test_historical_query_determinism_115.py` | Prototype 115：验证相同历史账本在重复查询与独立 JSON 恢复后语义回答一致，同时区分随机事件 ID 与认知结论 |
 | `test_query_rehearsal_evidence_boundary_116.py` | Prototype 116：验证理解查询触发的回忆强化只改变既有记忆可及性，不新增来源/输入/知识候选/证据评估/知识修订，也不改变独立证据组与语义回答 |
@@ -266,3 +267,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | 测试文件 | 测试什么 |
 |---|---|
 | `test_divergent_understanding_126.py` | Prototype 126：输入触发多类型候选、显式反馈路径、属性绑定、冲突保留、事件角色匹配、来源真实性边界、迭代预算、确定性与非法输入校验。 |
+
+
+## K. 从经历形成关系结构
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_relational_configuration_127.py` | Prototype 127：不输入关系语义标签，从 ConceptLearner 的已解析概念轨迹自动派生同帧相对几何配置；验证重复/变化状态、整体平移不变性、单次共现不足、追踪歧义保留和来源观察追溯。 |
