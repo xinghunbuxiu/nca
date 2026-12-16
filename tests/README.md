@@ -288,3 +288,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | 测试文件 | 测试什么 |
 |---|---|
 | `test_signal_relations_130.py` | Prototype 130：从连续数值信号变化中形成同向/反向关系模式；验证重复证据、历史保留、零变化/缺失值边界、时间顺序及不预设实体/动作/角色/谓词语义。 |
+
+
+## N. 语言提及的局部指称绑定
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_reference_binding_131.py` | Prototype 131：每次语言提及独立绑定当前感知候选；验证未知/单候选/多候选、同词面隔离、追加式重新评估与证据保留。 |
