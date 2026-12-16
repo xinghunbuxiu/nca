@@ -281,3 +281,10 @@ python -m unittest tests.test_learning_understanding tests.test_memory_accessibi
 | 测试文件 | 测试什么 |
 |---|---|
 | `test_language_realization_129.py` | Prototype 129：从语言中立认识结构确定性生成中文表达；验证角色/属性绑定、否定、冲突、部分与未知状态、不支持结构拒绝猜测、来源引用及输入不可变性。 |
+
+
+## M. 无语义标签的关系模式形成
+
+| 测试文件 | 测试什么 |
+|---|---|
+| `test_signal_relations_130.py` | Prototype 130：从连续数值信号变化中形成同向/反向关系模式；验证重复证据、历史保留、零变化/缺失值边界、时间顺序及不预设实体/动作/角色/谓词语义。 |
