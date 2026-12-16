@@ -845,3 +845,14 @@
 - 词典扩展示例“今天兴奋”通过；新增省略主语继承测试“他不喜欢苹果，但喜欢梨”通过。首次失败 CI #2645 保留，不覆盖。
 - **验证边界：** 本次 CI 证明当前受控语料与测试中的组合规则正确运行，不证明通用中文理解、自动习得词义或主观体验。
 - PR #43 仍 Open / Draft / merged=false；没有合并 main。
+
+
+## Prototype 118：关系词“爱”的对象敏感性诊断
+
+- **基线：** HEAD 1e53419bdae244e9f0e81a0bf14acee4dbb0010f；PR #43 Open / Draft / merged=false；该 HEAD 对应 CI #2647 completed/success（1005 项标准库测试）。
+- **审计发现：** 我爱你 与 我爱科学 的目标词分别具有 SECOND_PERSON_SINGULAR 和 KNOWLEDGE_DOMAIN 语义类型，但组合器都输出 AFFECTIVE_RELATION。原因是当前分支按谓词“爱”直接指定关系类别，并通过固定对象字符串列表放行；对象的词汇语义类型未参与关系解释。
+- **对照：** 我喜欢科学 因谓词不同被标为 PREFERENCE_RELATION；我爱吃苹果 则由对象前缀规则标为 PREFERENCE_FOR_ACTION。这些差异显示当前分类高度依赖词面规则。
+- **新增：** experiments/love_relation_diagnostic_118.py、tests/test_love_relation_diagnostic_118.py、docs/LOVE_RELATION_DIAGNOSTIC_118.zh-CN.md；测试索引已登记。
+- **生产代码：** 未修改。本原型仅记录当前行为与表示断层，不把错误分类改写成目标语义。
+- **研究假设：** 先保留主体—关系—对象的通用实例，再研究对象类型、角色、场景、上下文和经验如何约束关系细化；不得预先将对象类别硬编码成最终词义。
+- **验证状态：** 等待 Prototype 118 最终 HEAD 对应 CI；失败记录按实际结果追加。PR #43 保持 Open / Draft，不合并 main。
