@@ -57,13 +57,35 @@ class Segmentation11QualificationTests(unittest.TestCase):
         self.assertFalse(result["independence_established"])
 
     def test_false_certainty_on_unknown_fails_gate(self):
-        answers = {"q1": "UNIT", "q2": "AMBIGUOUS", "q3": "UNIT"}
+        items, references, answers = [], {}, {}
+        for index in range(5):
+            for klass, expected, actual in (
+                ("UNAMBIGUOUS", "UNIT", "UNIT"),
+                ("MULTI_VALID", "AMBIGUOUS", "AMBIGUOUS"),
+                ("UNKNOWN", "UNSURE", "UNIT" if index == 0 else "UNSURE"),
+            ):
+                item_id = "failure-" + klass.lower() + "-" + str(index)
+                items.append({
+                    "item_id": item_id,
+                    "context_family_id": "family-" + item_id,
+                    "raw_text": "sample " + item_id,
+                    "context": "full context " + item_id,
+                    "item_class": klass,
+                })
+                references[item_id] = expected
+                answers[item_id] = actual
+        prepared = prepare_qualification(
+            items=items, references=references, policy=POLICY,
+            target_item_ids=["target-failure"],
+            target_context_family_ids=["target-family-failure"],
+        )
         result = evaluate_qualification(
-            prepared=self.prepared, answers=answers, references=REFERENCES,
+            prepared=prepared, answers=answers, references=references,
             adjudicator_id="reviewer-a",
         )
         self.assertEqual(result["qualification_status"], "FAIL")
-        self.assertEqual(result["metrics"]["false_certainty_rate_unknown"], 1.0)
+        self.assertEqual(result["sample"]["total"], 15)
+        self.assertEqual(result["metrics"]["false_certainty_rate_unknown"], 0.2)
 
     def test_undersized_or_missing_class_is_insufficient_not_pass(self):
         policy = {**POLICY, "min_items": 16}
