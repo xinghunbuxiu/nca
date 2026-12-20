@@ -66,9 +66,12 @@ class DurableReferenceAnchor:
 
     def _load(self):
         try:
-            state = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            raw = self.path.read_bytes()
+            state = json.loads(raw.decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise AnchorError("durable anchor state is unreadable; refusing service") from exc
+        if _canonical(state) != raw:
+            raise AnchorError("durable anchor state is not canonical; refusing service")
         required = {"schema", "anchor_id", "revision", "sequence",
                     "checkpoint_sha256", "active_witnesses", "operations", "decisions"}
         if not isinstance(state, dict) or set(state) != required:
@@ -84,6 +87,22 @@ class DurableReferenceAnchor:
                 raise AnchorError("durable state map is invalid")
         if not isinstance(state["decisions"], list):
             raise AnchorError("durable decision log is invalid")
+        digest = state["checkpoint_sha256"]
+        if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise AnchorError("durable checkpoint digest is invalid")
+        for identity, key_digest in state["active_witnesses"].items():
+            if not isinstance(identity, str) or not identity or not isinstance(key_digest, str) or len(key_digest) != 64 or any(ch not in "0123456789abcdef" for ch in key_digest):
+                raise AnchorError("durable witness registry is invalid")
+        for operation_id, record in state["operations"].items():
+            if (not isinstance(operation_id, str) or len(operation_id) != 32
+                    or any(ch not in "0123456789abcdef" for ch in operation_id)
+                    or not isinstance(record, dict)
+                    or set(record) != {"request_sha256", "receipt"}
+                    or not isinstance(record["request_sha256"], str)
+                    or len(record["request_sha256"]) != 64
+                    or not isinstance(record["receipt"], dict)
+                    or set(record["receipt"]) != {"body", "signature"}):
+                raise AnchorError("durable idempotency registry is invalid")
         return state
 
     def _store(self, state):
