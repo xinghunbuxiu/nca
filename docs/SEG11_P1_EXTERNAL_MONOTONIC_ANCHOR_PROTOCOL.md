@@ -114,3 +114,33 @@ Still not implemented:
 - integration with local policy advance, witness registration, frozen-run lifecycle, or actual evaluator-key release.
 
 The fake model is deliberately in-memory and process-local. Its lock demonstrates the intended ordering in unit tests only. It is not evidence of distributed linearizability, durable commits, service authentication, production security, or consensus.
+
+## Lifecycle integration — reference implementation added
+
+The external atomic release-decision client is now connected to the frozen-run lifecycle through \`unseal_for_evaluator_with_external_anchor()\`.
+
+The call order is deliberately constrained:
+
+1. Acquire the run lifecycle lock, then the local monotonic policy-head lease.
+2. Re-verify the frozen manifest, every submission and intake receipt, witness archive, signed witness receipt, independent witness-key pin, signed trust policy, and local policy checkpoint.
+3. Confirm that the witness identity and key fingerprint in the verified signed receipt match the recorded witness event.
+4. Only after all local integrity checks pass, call the external atomic release-decision operation using the exact anchor revision, policy sequence/checkpoint, run ID, frozen manifest digest, witness identity/key fingerprint, and caller-supplied operation ID.
+5. Verify the signed external receipt through \`ExternalReleaseDecisionClient\`.
+6. Append \`EVALUATOR_UNSEALED\` with the external decision fields and the SHA-256 digests of the signed receipt and detached signature.
+
+The remote request therefore occurs immediately before the local unseal event append, while the local lifecycle lock and local policy-head lease remain held. A remote conflict, timeout, invalid signature, wrong receipt binding, or local integrity failure produces no \`EVALUATOR_UNSEALED\` event.
+
+The supported lifecycle CLI now requires an authenticated transport factory (\`module.path:callable\`), independently pinned anchor signing key and anchor ID, expected anchor revision, and a caller-generated operation ID. If a previous attempt recorded \`WITNESS_RECEIPT_VERIFIED\` but the remote response was lost, the CLI skips duplicate witness recording and retries the exact external operation using the same ID.
+
+The old \`unseal_for_evaluator()\` API remains a local-checkpoint reference path for historical tests. It is not the externally anchored pilot path. New integrations should use \`unseal_for_evaluator_with_external_anchor()\` or the CLI with a separately implemented authenticated transport adapter.
+
+### Validation boundary
+
+The integration tests cover:
+- successful external decision binding in the local unseal event;
+- revocation committed first, which denies unseal;
+- local frozen-input mutation, which prevents any remote release request;
+- lost response after remote commit, followed by same-operation-ID recovery without a second decision.
+
+This is still a reference integration, not a production key-custody deployment. The external service and authenticated transport are not deployed here; its durable idempotency, authoritative policy verification, writer authentication, backup/recovery and signing-key custody remain service-side obligations. The code appends a verified lifecycle unseal event; the answer key remains in out-of-band evaluator-controlled storage, so this does not claim that cryptographic key material is physically released by this repository.
+
