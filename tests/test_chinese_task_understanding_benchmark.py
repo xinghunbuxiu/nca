@@ -70,7 +70,10 @@ class ChineseTaskUnderstandingBenchmarkTests(unittest.TestCase):
         result = self.module.evaluate(DATASET)
         self.assertEqual(result["sample_count"], 40)
         self.assertEqual(sum(result["confusion_matrix"].values()), 40)
-        self.assertEqual(result["scope"]["scored"], ["binary QUESTION vs NON_QUESTION only"])
+        self.assertEqual(
+            result["scope"]["scored"],
+            ["binary QUESTION vs NON_QUESTION only", "error slices by task_type and domain"],
+        )
         self.assertFalse(result["scope"]["general_understanding_claim_permitted"])
         self.assertIn("task_type", result["scope"]["not_scored"])
         self.assertEqual(sum(item["sample_count"] for item in result["by_task_type"].values()), 40)
