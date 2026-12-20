@@ -382,6 +382,59 @@ class DurableReferencePanelLedger:
             state = self._read_unlocked()
             return json.loads(_bytes(state).decode("utf-8"))
 
+    def record_panel_prepared(self, prepared: dict) -> dict:
+        manifest = prepared.get("evaluator_manifest") if isinstance(prepared, dict) else None
+        packets = prepared.get("reviewer_packets") if isinstance(prepared, dict) else None
+        if not isinstance(manifest, dict) or not isinstance(packets, dict):
+            raise ReferencePanelError("invalid prepared panel")
+        core = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+        if manifest.get("manifest_sha256") != _digest(core):
+            raise ReferencePanelError("evaluator manifest digest mismatch")
+        expected = set(manifest["primary_reviewer_ids"])
+        if set(packets) != expected:
+            raise ReferencePanelError("reviewer packet assignments mismatch")
+        packet_digests = {}
+        for reviewer, packet in packets.items():
+            packet_core = {k: v for k, v in packet.items() if k != "packet_sha256"}
+            if packet.get("reviewer_id") != reviewer or packet.get("packet_sha256") != _digest(packet_core):
+                raise ReferencePanelError("reviewer packet integrity failure")
+            packet_digests[reviewer] = packet["packet_sha256"]
+        if packet_digests != manifest["packet_sha256_by_reviewer"]:
+            raise ReferencePanelError("reviewer packet manifest mismatch")
+        return self.append(
+            event_id="panel-prepared:" + manifest["manifest_sha256"],
+            event={"type": "PANEL_PREPARED", "manifest": manifest,
+                   "packet_sha256_by_reviewer": packet_digests},
+        )
+
+    def record_submission(self, submission: dict) -> dict:
+        if not isinstance(submission, dict) or submission.get("schema") != SCHEMA:
+            raise ReferencePanelError("unsupported submission")
+        core = {k: v for k, v in submission.items() if k != "submission_sha256"}
+        digest = submission.get("submission_sha256")
+        if not isinstance(digest, str) or digest != _digest(core):
+            raise ReferencePanelError("submission digest mismatch")
+        reviewer = _text(submission.get("reviewer_id"), "reviewer_id", 200)
+        return self.append(
+            event_id="submission:" + digest,
+            event={"type": "REVIEW_SUBMITTED", "reviewer_id": reviewer,
+                   "packet_sha256": submission.get("packet_sha256"),
+                   "submission_sha256": digest, "submission": submission},
+        )
+
+    def record_evaluation(self, result: dict) -> dict:
+        if not isinstance(result, dict) or result.get("schema") != SCHEMA:
+            raise ReferencePanelError("unsupported panel evaluation")
+        manifest_digest = result.get("manifest_sha256")
+        if not isinstance(manifest_digest, str) or len(manifest_digest) != 64:
+            raise ReferencePanelError("evaluation has no valid manifest digest")
+        result_digest = _digest(result)
+        return self.append(
+            event_id="evaluation:" + result_digest,
+            event={"type": "PANEL_EVALUATED", "manifest_sha256": manifest_digest,
+                   "result_sha256": result_digest, "result": result},
+        )
+
     def append(self, *, event_id: str, event: dict) -> dict:
         event_id = _text(event_id, "event_id", 200)
         if not isinstance(event, dict) or not event:
