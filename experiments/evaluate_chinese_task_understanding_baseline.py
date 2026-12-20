@@ -46,8 +46,33 @@ def evaluate(dataset_path: Path = DATASET) -> dict:
 
     total = len(samples)
     correct = matrix[("QUESTION", "QUESTION")] + matrix[("NON_QUESTION", "NON_QUESTION")]
+
+    def grouped_metrics(key: str) -> dict:
+        groups: dict[str, Counter] = {}
+        for sample in samples:
+            group = str(sample["reference"].get(key, ""))
+            groups.setdefault(group, Counter())
+            expected = sample["reference"]["speech_act"]
+            result = classify_intent(sample["prompt"])
+            predicted = "QUESTION" if result.status == "QUESTION" else "NON_QUESTION"
+            gold = "QUESTION" if expected == "QUESTION" else "NON_QUESTION"
+            groups[group][(gold, predicted)] += 1
+        output = {}
+        for group, counts in sorted(groups.items()):
+            n = sum(counts.values())
+            group_correct = counts[("QUESTION", "QUESTION")] + counts[("NON_QUESTION", "NON_QUESTION")]
+            output[group] = {
+                "sample_count": n,
+                "accuracy": group_correct / n if n else 0.0,
+                "gold_question_predicted_question": counts[("QUESTION", "QUESTION")],
+                "gold_question_predicted_non_question": counts[("QUESTION", "NON_QUESTION")],
+                "gold_non_question_predicted_question": counts[("NON_QUESTION", "QUESTION")],
+                "gold_non_question_predicted_non_question": counts[("NON_QUESTION", "NON_QUESTION")],
+            }
+        return output
+
     return {
-        "schema": "NCA-CHINESE-TASK-UNDERSTANDING-BASELINE-RESULT-01",
+        "schema": "NCA-CHINESE-TASK-UNDERSTANDING-BASELINE-RESULT-02",
         "dataset_schema": payload["schema"],
         "dataset_version": payload["version"],
         "dataset_freeze_status": payload["freeze_status"],
@@ -59,16 +84,18 @@ def evaluate(dataset_path: Path = DATASET) -> dict:
             "gold_non_question_predicted_question": matrix[("NON_QUESTION", "QUESTION")],
             "gold_non_question_predicted_non_question": matrix[("NON_QUESTION", "NON_QUESTION")],
         },
+        "by_task_type": grouped_metrics("task_type"),
+        "by_domain": grouped_metrics("domain"),
         "raw_classifier_label_counts": dict(sorted(raw_classifier_labels.items())),
         "errors": errors,
         "scope": {
-            "scored": ["binary QUESTION vs NON_QUESTION only"],
+            "scored": ["binary QUESTION vs NON_QUESTION only", "error slices by task_type and domain"],
             "not_scored": [
                 "task_type", "target", "operation", "constraints", "referents",
                 "missing_information", "understanding_status", "clarification_quality",
             ],
             "general_understanding_claim_permitted": False,
-            "reason": "The existing intent classifier emits coarse labels only.",
+            "reason": "The existing intent classifier emits coarse labels only; grouped metrics are diagnostic slices, not task-type predictions.",
         },
     }
 
