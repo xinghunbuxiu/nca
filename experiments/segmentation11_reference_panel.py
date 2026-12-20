@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
+import tempfile
+from pathlib import Path
 from typing import Any
 
 SCHEMA = "NCA-SEG11-REFERENCE-PANEL-01"
@@ -307,3 +310,93 @@ def append_ledger_event(ledger: list[dict], event: dict) -> list[dict]:
     record = {"sequence": len(ledger) + 1, "previous_sha256": previous, "event": event}
     record["event_sha256"] = _digest(record)
     return [*ledger, record]
+
+
+class DurableReferencePanelLedger:
+    """Single-host durable append-only ledger with process locking and fsync.
+
+    This is a local reference implementation, not a distributed consensus log.
+    The lock file must reside on a filesystem with reliable POSIX flock semantics.
+    """
+
+    STORE_SCHEMA = "NCA-SEG11-REFERENCE-PANEL-LEDGER-01"
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.lock_path = self.path.with_suffix(self.path.suffix + ".lock")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.lock_path.touch(exist_ok=True)
+        self._initialize()
+
+    def _locked(self):
+        import fcntl
+        class Lock:
+            def __init__(inner, lock_path):
+                inner.lock_path = lock_path
+                inner.handle = None
+            def __enter__(inner):
+                inner.handle = open(inner.lock_path, "r+b")
+                fcntl.flock(inner.handle.fileno(), fcntl.LOCK_EX)
+                return inner
+            def __exit__(inner, exc_type, exc, tb):
+                fcntl.flock(inner.handle.fileno(), fcntl.LOCK_UN)
+                inner.handle.close()
+        return Lock(self.lock_path)
+
+    def _read_unlocked(self) -> dict:
+        if not self.path.exists():
+            return {"schema": self.STORE_SCHEMA, "events": []}
+        try:
+            state = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ReferencePanelError("durable ledger is unreadable") from exc
+        if not isinstance(state, dict) or set(state) != {"schema", "events"}:
+            raise ReferencePanelError("durable ledger has invalid top-level schema")
+        if state["schema"] != self.STORE_SCHEMA or not isinstance(state["events"], list):
+            raise ReferencePanelError("durable ledger schema mismatch")
+        # Reuse the in-memory verifier to validate every persisted hash link.
+        append_ledger_event(state["events"], {"type": "_VALIDATION_SENTINEL"})
+        return state
+
+    def _write_unlocked(self, state: dict) -> None:
+        payload = _bytes(state) + b"\\n"
+        fd, temp_name = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp",
+                                         dir=str(self.path.parent))
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp_name, self.path)
+            dir_fd = os.open(self.path.parent, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        finally:
+            if os.path.exists(temp_name):
+                os.unlink(temp_name)
+
+    def snapshot(self) -> dict:
+        with self._locked():
+            state = self._read_unlocked()
+            return json.loads(_bytes(state).decode("utf-8"))
+
+    def append(self, *, event_id: str, event: dict) -> dict:
+        event_id = _text(event_id, "event_id", 200)
+        if not isinstance(event, dict) or not event:
+            raise ReferencePanelError("event must be a non-empty object")
+        with self._locked():
+            state = self._read_unlocked()
+            for row in state["events"]:
+                if row["event"].get("event_id") == event_id:
+                    if row["event"] == {"event_id": event_id, **event}:
+                        return dict(row)
+                    raise ReferencePanelError("event_id already exists with different payload")
+            ledger_event = {"event_id": event_id, **event}
+            if len(ledger_event) != len(event) + 1:
+                raise ReferencePanelError("event payload must not define event_id")
+            updated = append_ledger_event(state["events"], ledger_event)
+            state["events"] = updated
+            self._write_unlocked(state)
+            return dict(updated[-1])
