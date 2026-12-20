@@ -2095,3 +2095,11 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Added tests for invalid policy signatures, persisted signature tampering, sequence replay/skip, generation jump, root-pin mismatch, unsigned mutation rejection, malformed release requests, revocation ordering, restart recovery, and two-process CAS.
 - The exact-head SEGMENTATION-11 JCS and NCA CI runs for `0e0880a82e6bd6933b578779b16a38460dda1fc1` have not yet been returned by the workflow-run lookup. Earlier P2 tests passed on the preceding commit, but they do not validate this expanded final test set. Do not claim the current HEAD passed until its own runs complete.
 - Scope remains a single-host experimental reference service; no remote deployment, authenticated writer transport, independent trust-root custody, HSM/KMS, consensus, HA, or disaster-recovery implementation is claimed.
+
+
+### SEG-11 P2 test-fixture amendment
+
+- Follow-up exact code/test HEAD: `d81f9ca79907d82a91159ff74a7a16909778baf8`.
+- Corrected the generation-jump test fixture to append one actual LF byte to the canonical policy JSON (rather than the two literal characters backslash+n).
+- This is a test-fixture correction only; service implementation semantics are unchanged.
+- Exact-head Push CI lookup has not yet returned a run for this commit. Earlier CI on `0e0880a82e6bd6933b578779b16a38460dda1fc1` was queued at the last check and does not validate this corrected fixture.
