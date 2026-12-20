@@ -166,6 +166,8 @@ jobs:
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_monotonic_policy_store.py" -v
       - name: Run SEG-11 P1 signed external monotonic anchor protocol tests
         run: python -m unittest discover -s experiments -p "test_segmentation11_p1_external_monotonic_anchor.py" -v
+      - name: Run SEG-11 P2 durable external anchor reference-service tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_p2_durable_anchor_reference.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
