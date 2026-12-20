@@ -2083,3 +2083,15 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Unsigned direct witness mutation is rejected. Signed policy installation and release decisions share the same cross-process transaction lock.
 - Expanded tests cover signed revocation, invalid signatures, policy replay/skip, root pin mismatch, restart verification, and existing release/revocation ordering and multiprocess CAS behavior.
 - CI for this updated exact HEAD is pending. Scope remains a single-host experimental reference service, not a production external trust anchor.
+
+
+## SEG-11 P2 — service-side signed-policy verification and strict request boundary (CI pending)
+
+- Exact implementation branch HEAD: `0e0880a82e6bd6933b578779b16a38460dda1fc1`.
+- The durable reference service no longer permits direct unsigned witness activation/revocation. It requires a configured policy-root public key and an independently pinned SHA-256 fingerprint.
+- It reuses the existing P1 signed trust-policy verifier; persists the exact policy bytes and signature; re-verifies the persisted bundle on state load; and rejects an active-witness projection that differs from the verified ACTIVE entries.
+- Policy sequence must advance exactly once; generation cannot roll back or jump by more than one. Root-key fingerprint is rechecked immediately before the serialized policy commit.
+- The release endpoint now validates exact request fields, positive integer versions, lowercase digest syntax, bounded trimmed IDs, and the sole supported decision type before touching state.
+- Added tests for invalid policy signatures, persisted signature tampering, sequence replay/skip, generation jump, root-pin mismatch, unsigned mutation rejection, malformed release requests, revocation ordering, restart recovery, and two-process CAS.
+- The exact-head SEGMENTATION-11 JCS and NCA CI runs for `0e0880a82e6bd6933b578779b16a38460dda1fc1` have not yet been returned by the workflow-run lookup. Earlier P2 tests passed on the preceding commit, but they do not validate this expanded final test set. Do not claim the current HEAD passed until its own runs complete.
+- Scope remains a single-host experimental reference service; no remote deployment, authenticated writer transport, independent trust-root custody, HSM/KMS, consensus, HA, or disaster-recovery implementation is claimed.
