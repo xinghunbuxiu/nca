@@ -11,7 +11,7 @@ from segmentation11_p1_external_monotonic_anchor import (
     AnchorError, ExternalReleaseDecisionClient, _canonical,
 )
 from segmentation11_p1_witness_trust_policy import (
-    SCHEMA as POLICY_SCHEMA, _sha, public_key_fingerprint,
+    SCHEMA as POLICY_SCHEMA, _canonical as _policy_canonical, _sha, public_key_fingerprint,
 )
 from segmentation11_p2_durable_anchor_reference import DurableReferenceAnchor
 
@@ -89,7 +89,7 @@ class DurableAnchorReferenceTests(unittest.TestCase):
                             "public_key_sha256": "b" * 64,
                             "status": "ACTIVE" if active else "REVOKED"}]),
         }
-        raw = _canonical(policy) + b"\n"
+        raw = _policy_canonical(policy) + b"\n"
         unsigned = self.root / "policy.json"
         signature = self.root / "policy.sig"
         unsigned.write_bytes(raw)
