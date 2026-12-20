@@ -2074,3 +2074,12 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Added the P2 focused test to the SEGMENTATION-11 JCS workflow.
 - This model is deliberately single-host and non-production. It does not establish independent custody, network authentication, signed authoritative policy verification, disaster recovery, consensus, HSM custody, or physical evaluator-key release. No service deployment or production key provisioning was performed.
 - Exact-head CI result is pending.
+
+## SEG-11 P2 — root-signed witness policy enforcement
+
+- Extended the durable reference service to require a configured policy-root public key and independent fingerprint pin for signed witness-policy operations.
+- The service reuses the P1 canonical signed-policy verifier, persists exact policy bytes/signature, re-verifies the bundle on state load, and checks that the active-witness projection exactly matches signed ACTIVE entries.
+- Policy sequence must advance contiguously; generation cannot roll back or jump by more than one. The root-key fingerprint is rechecked at the serialized commit boundary.
+- Unsigned direct witness mutation is rejected. Signed policy installation and release decisions share the same cross-process transaction lock.
+- Expanded tests cover signed revocation, invalid signatures, policy replay/skip, root pin mismatch, restart verification, and existing release/revocation ordering and multiprocess CAS behavior.
+- CI for this updated exact HEAD is pending. Scope remains a single-host experimental reference service, not a production external trust anchor.
