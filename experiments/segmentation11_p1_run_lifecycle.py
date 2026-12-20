@@ -515,7 +515,7 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
                           expected_trust_policy_sequence: int,
                           policy_checkpoint_database: Path,
                           expected_policy_checkpoint_sha256: str) -> dict:
-    """Formal API: evaluator release always requires independently anchored Trust Policy."""
+    """Local-checkpoint reference unseal only; not an externally anchored pilot path."""
     return _unseal_for_evaluator_impl(
         run_id, expected_manifest_sha256, root, intake_store, evaluator_identity,
         archive, witness_receipt, witness_signature, witness_public_key,
@@ -569,6 +569,20 @@ def unseal_for_evaluator_with_external_anchor(
     )
 
 
+def _load_external_anchor_transport(factory_spec: str):
+    import importlib
+
+    if not isinstance(factory_spec, str) or ":" not in factory_spec:
+        raise ValueError("transport factory must use module.path:callable syntax")
+    module_name, attribute_name = factory_spec.split(":", 1)
+    if not module_name or not attribute_name:
+        raise ValueError("transport factory must use module.path:callable syntax")
+    factory = getattr(importlib.import_module(module_name), attribute_name, None)
+    if not callable(factory):
+        raise TypeError("configured external anchor transport factory is not callable")
+    return factory()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -602,6 +616,14 @@ def main() -> None:
     un.add_argument("--expected-trust-policy-sequence", required=True, type=int)
     un.add_argument("--policy-checkpoint-database", required=True, type=Path)
     un.add_argument("--expected-policy-checkpoint-sha256", required=True)
+    un.add_argument("--external-anchor-transport-factory", required=True,
+                    help="Authenticated transport factory as module.path:callable")
+    un.add_argument("--external-anchor-signing-public-key", required=True, type=Path)
+    un.add_argument("--expected-external-anchor-signing-key-sha256", required=True)
+    un.add_argument("--expected-external-anchor-id", required=True)
+    un.add_argument("--expected-external-anchor-revision", required=True, type=int)
+    un.add_argument("--external-release-operation-id", required=True,
+                    help="32 lowercase hex characters; reuse exactly after uncertain timeout")
     args = parser.parse_args()
     if args.command == "open":
         result = {"run_dir": str(initialize_run(args.run_id, args.package_sha256, args.root))}
@@ -609,30 +631,49 @@ def main() -> None:
         result = freeze_run(args.run_id, args.package_sha256, args.intake_store, args.root)
     else:
         from segmentation11_p1_witness_gate import record_witness_receipt
-        record_witness_receipt(args.run_id, args.archive, args.witness_receipt, args.witness_signature,
-                              args.witness_public_key, args.root, args.expected_witness_public_key_sha256,
-                              trust_policy_path=args.trust_policy,
-                              trust_policy_signature_path=args.trust_policy_signature,
-                              trust_root_public_key=args.trust_root_public_key,
-                              expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
-                              expected_trust_policy_sha256=args.expected_trust_policy_sha256,
-                              expected_trust_policy_generation=args.expected_trust_policy_generation,
-                              expected_trust_policy_sequence=args.expected_trust_policy_sequence,
-                              policy_checkpoint_database=args.policy_checkpoint_database,
-                              expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256)
-        result = unseal_for_evaluator(args.run_id, args.manifest_sha256, args.root, args.intake_store,
-                                      args.evaluator_identity, args.archive, args.witness_receipt,
-                                      args.witness_signature, args.witness_public_key,
-                                      args.expected_witness_public_key_sha256,
-                                      trust_policy_path=args.trust_policy,
-                                      trust_policy_signature_path=args.trust_policy_signature,
-                                      trust_root_public_key=args.trust_root_public_key,
-                                      expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
-                                      expected_trust_policy_sha256=args.expected_trust_policy_sha256,
-                                      expected_trust_policy_generation=args.expected_trust_policy_generation,
-                                      expected_trust_policy_sequence=args.expected_trust_policy_sequence,
-                                      policy_checkpoint_database=args.policy_checkpoint_database,
-                                      expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256)
+        kinds = [event.get("event_type") for event in _load_events(args.root / args.run_id)]
+        if kinds == ["RUN_OPENED", "RUN_FROZEN"]:
+            record_witness_receipt(
+                args.run_id, args.archive, args.witness_receipt, args.witness_signature,
+                args.witness_public_key, args.root, args.expected_witness_public_key_sha256,
+                trust_policy_path=args.trust_policy,
+                trust_policy_signature_path=args.trust_policy_signature,
+                trust_root_public_key=args.trust_root_public_key,
+                expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
+                expected_trust_policy_sha256=args.expected_trust_policy_sha256,
+                expected_trust_policy_generation=args.expected_trust_policy_generation,
+                expected_trust_policy_sequence=args.expected_trust_policy_sequence,
+                policy_checkpoint_database=args.policy_checkpoint_database,
+                expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256,
+            )
+        elif kinds != ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"]:
+            raise ValueError("CLI unseal requires an opened, frozen run with one verified witness receipt")
+
+        from segmentation11_p1_external_monotonic_anchor import ExternalReleaseDecisionClient
+        transport = _load_external_anchor_transport(args.external_anchor_transport_factory)
+        release_client = ExternalReleaseDecisionClient(
+            transport, args.external_anchor_signing_public_key,
+            expected_signing_key_sha256=args.expected_external_anchor_signing_key_sha256,
+            expected_anchor_id=args.expected_external_anchor_id,
+        )
+        result = unseal_for_evaluator_with_external_anchor(
+            args.run_id, args.manifest_sha256, args.root, args.intake_store,
+            args.evaluator_identity, args.archive, args.witness_receipt,
+            args.witness_signature, args.witness_public_key,
+            args.expected_witness_public_key_sha256,
+            trust_policy_path=args.trust_policy,
+            trust_policy_signature_path=args.trust_policy_signature,
+            trust_root_public_key=args.trust_root_public_key,
+            expected_trust_root_public_key_sha256=args.expected_trust_root_public_key_sha256,
+            expected_trust_policy_sha256=args.expected_trust_policy_sha256,
+            expected_trust_policy_generation=args.expected_trust_policy_generation,
+            expected_trust_policy_sequence=args.expected_trust_policy_sequence,
+            policy_checkpoint_database=args.policy_checkpoint_database,
+            expected_policy_checkpoint_sha256=args.expected_policy_checkpoint_sha256,
+            external_release_decision_client=release_client,
+            expected_external_anchor_revision=args.expected_external_anchor_revision,
+            external_release_operation_id=args.external_release_operation_id,
+        )
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
 
 
