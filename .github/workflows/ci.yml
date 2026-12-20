@@ -401,3 +401,14 @@ jobs:
           name: zh-pinyin-p01-no-model-learner-attempts
           path: experiments/results/zh_pinyin_p01_learner_attempts.json
           if-no-files-found: error
+
+      - name: Evaluate Chinese task-understanding coarse baseline
+        run: |
+          mkdir -p experiments/results
+          python -m experiments.evaluate_chinese_task_understanding_baseline > experiments/results/chinese_task_understanding_baseline.json
+      - name: Upload Chinese task-understanding baseline result
+        uses: actions/upload-artifact@v4
+        with:
+          name: chinese-task-understanding-baseline
+          path: experiments/results/chinese_task_understanding_baseline.json
+          if-no-files-found: error
