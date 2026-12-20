@@ -162,3 +162,14 @@ The reference model:
 Focused tests cover restart recovery, durable idempotency, different-request key reuse, revocation-first denial, release-first ordering, and two separate processes racing with different operation IDs.
 
 **Boundary:** this is not a production anchor. The lock and state file are on one host and share one filesystem trust boundary; the private key is supplied by the test/operator and is not protected by HSM custody. The simplified witness registry is not a signed policy-verification subsystem. There is no authenticated network transport, writer identity, independent administrator, backup/restore protocol, consensus, HA, or evaluator-key release. It must not be treated as an authoritative remote anchor. SQLite is not used as the authority.
+
+
+## P2 signed-policy enforcement at the service boundary
+
+The durable reference service now accepts witness-registry changes only as root-signed trust-policy documents. It uses the existing P1 `verify_trust_policy` verifier rather than implementing a second signature or canonicalization protocol.
+
+Service configuration must provide a policy-root public key and an independently pinned SHA-256 fingerprint. A policy installation verifies the exact policy bytes, signature, root fingerprint, schema, generation, sequence, witness uniqueness, and ACTIVE/REVOKED entries. Under the same cross-process transaction lock used by release decisions, the service rechecks the root-key pin, enforces a contiguous policy sequence (and at most one generation advance), updates the policy bundle and active-witness projection, and advances the anchor head.
+
+On every state load, the persisted policy signature and root pin are reverified; the stored active-witness projection must exactly equal the ACTIVE entries in that signed policy. Direct unsigned `set_witness` and `revoke_witness` mutations are rejected. Policy installation and release-decision append share one serialization lock, so their durable order defines whether revocation or release wins.
+
+This remains an experimental single-host reference implementation. It does not provide authenticated network writers, independent root-key custody, HSM/KMS protection, distributed consensus, high availability, backup/restore, or production trust-root administration.
