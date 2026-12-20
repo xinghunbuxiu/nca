@@ -252,7 +252,7 @@ def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path)
         return _freeze_run_locked(run_id, package_sha256, intake_store, root)
 
 
-def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
+def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str, *, release_decision_callback=None) -> dict:
     _safe_run_id(run_id)
     if not isinstance(evaluator_identity, str) or not evaluator_identity.strip():
         raise ValueError("evaluator identity is required")
@@ -302,11 +302,16 @@ def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root
             raise ValueError("frozen submission changed after freeze")
         if sha256(receipt_path.read_bytes()) != item["receipt_sha256"]:
             raise ValueError("frozen intake receipt changed after freeze")
-    return _append_event(run_dir, "EVALUATOR_UNSEALED", {
+    payload = {
         "manifest_sha256": expected_manifest_sha256,
         "evaluator_identity_asserted_by_operator": evaluator_identity,
         "answer_key_location": "OUT_OF_BAND_EVALUATOR_CONTROLLED_STORAGE",
-    })
+    }
+    # The external decision is requested only after every local frozen-run
+    # integrity check has passed, immediately before the unseal event append.
+    if release_decision_callback is not None:
+        payload["external_release_decision"] = release_decision_callback()
+    return _append_event(run_dir, "EVALUATOR_UNSEALED", payload)
 
 
 def unseal_for_evaluator_legacy(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str) -> dict:
@@ -334,8 +339,11 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
                           expected_trust_policy_generation: int | None = None,
                           expected_trust_policy_sequence: int | None = None,
                           policy_checkpoint_database: Path | None = None,
-                          expected_policy_checkpoint_sha256: str | None = None) -> dict:
-    """Strict P1 unseal: re-verifies signed witness artifacts at the point of evaluator release."""
+                          expected_policy_checkpoint_sha256: str | None = None,
+                          external_release_decision_client=None,
+                          expected_external_anchor_revision: int | None = None,
+                          external_release_operation_id: str | None = None) -> dict:
+    """Strict P1 unseal with an optional externally serialized release decision."""
     _safe_run_id(run_id)
     # Local import avoids a module cycle: the gate itself uses lifecycle primitives.
     from segmentation11_p1_witness_receipt import (
@@ -343,6 +351,15 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
     )
     if (policy_checkpoint_database is None) != (expected_policy_checkpoint_sha256 is None):
         raise ValueError("policy checkpoint database and independent checkpoint pin are required together")
+    external_args = (external_release_decision_client, expected_external_anchor_revision,
+                     external_release_operation_id)
+    if any(value is not None for value in external_args) and any(value is None for value in external_args):
+        raise ValueError("external release client, expected anchor revision, and operation ID are required together")
+    if external_release_decision_client is not None:
+        if type(expected_external_anchor_revision) is not int or expected_external_anchor_revision < 1:
+            raise ValueError("expected external anchor revision must be a positive integer")
+        if policy_checkpoint_database is None:
+            raise ValueError("external release decision requires the independently pinned local policy checkpoint")
     if policy_checkpoint_database is not None:
         from segmentation11_p1_monotonic_policy_store import MonotonicPolicyStore
         lease = MonotonicPolicyStore(policy_checkpoint_database).head_lease(
@@ -429,7 +446,45 @@ def _unseal_for_evaluator_impl(run_id: str, expected_manifest_sha256: str, root:
                 raise ValueError("witness event binding differs from signed receipt: " + event_field)
         if witness_payload.get("verified_archive_event_chain_head") != checked.get("event_chain_head"):
             raise ValueError("witness archive event-chain head changed after receipt verification")
-        return _unseal_after_freeze_locked(run_id, expected_manifest_sha256, root, intake_store, evaluator_identity)
+
+        release_decision_callback = None
+        if external_release_decision_client is not None:
+            if policy_head is None:
+                raise ValueError("external release decision requires an active monotonic policy-head lease")
+
+            def release_decision_callback():
+                receipt = external_release_decision_client.append_release_decision(
+                    expected_revision=expected_external_anchor_revision,
+                    expected_sequence=policy_head["sequence"],
+                    expected_checkpoint_sha256=policy_head["checkpoint_sha256"],
+                    run_id=run_id,
+                    frozen_manifest_sha256=expected_manifest_sha256,
+                    witness_identity=verified["witness_identity"],
+                    witness_key_sha256=verified["witness_public_key_sha256"],
+                    operation_id=external_release_operation_id,
+                )
+                return {
+                    "schema": "NCA-SEG11-P1-EXTERNAL-RELEASE-DECISION-01",
+                    "anchor_id": receipt.anchor_id,
+                    "revision": receipt.revision,
+                    "policy_sequence": receipt.sequence,
+                    "checkpoint_sha256": receipt.checkpoint_sha256,
+                    "status": receipt.status,
+                    "operation_id": receipt.operation_id,
+                    "run_id": receipt.run_id,
+                    "frozen_manifest_sha256": receipt.frozen_manifest_sha256,
+                    "witness_identity": receipt.witness_identity,
+                    "witness_key_sha256": receipt.witness_key_sha256,
+                    "decision_type": receipt.decision_type,
+                    "decision_sha256": receipt.decision_sha256,
+                    "receipt_sha256": receipt.receipt_sha256,
+                    "signature_sha256": receipt.signature_sha256,
+                    "verification": "SIGNED_EXTERNAL_ATOMIC_RELEASE_DECISION_VERIFIED",
+                }
+
+        return _unseal_after_freeze_locked(
+            run_id, expected_manifest_sha256, root, intake_store,
+            evaluator_identity, release_decision_callback=release_decision_callback)
 
 
 
@@ -475,6 +530,44 @@ def unseal_for_evaluator(run_id: str, expected_manifest_sha256: str, root: Path,
         policy_checkpoint_database=policy_checkpoint_database,
         expected_policy_checkpoint_sha256=expected_policy_checkpoint_sha256,
     )
+
+def unseal_for_evaluator_with_external_anchor(
+        run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path,
+        evaluator_identity: str, archive: Path, witness_receipt: Path,
+        witness_signature: Path, witness_public_key: Path,
+        expected_witness_public_key_sha256: str, *,
+        trust_policy_path: Path, trust_policy_signature_path: Path,
+        trust_root_public_key: Path, expected_trust_root_public_key_sha256: str,
+        expected_trust_policy_sha256: str, expected_trust_policy_generation: int,
+        expected_trust_policy_sequence: int, policy_checkpoint_database: Path,
+        expected_policy_checkpoint_sha256: str,
+        external_release_decision_client,
+        expected_external_anchor_revision: int,
+        external_release_operation_id: str) -> dict:
+    """Formal release path: local witness/policy checks plus external atomic authorization.
+
+    The external decision is requested only after local frozen-run integrity checks
+    pass, immediately before EVALUATOR_UNSEALED is appended. A retry after an
+    uncertain response must reuse the exact same operation ID and request.
+    """
+    return _unseal_for_evaluator_impl(
+        run_id, expected_manifest_sha256, root, intake_store, evaluator_identity,
+        archive, witness_receipt, witness_signature, witness_public_key,
+        expected_witness_public_key_sha256,
+        trust_policy_path=trust_policy_path,
+        trust_policy_signature_path=trust_policy_signature_path,
+        trust_root_public_key=trust_root_public_key,
+        expected_trust_root_public_key_sha256=expected_trust_root_public_key_sha256,
+        expected_trust_policy_sha256=expected_trust_policy_sha256,
+        expected_trust_policy_generation=expected_trust_policy_generation,
+        expected_trust_policy_sequence=expected_trust_policy_sequence,
+        policy_checkpoint_database=policy_checkpoint_database,
+        expected_policy_checkpoint_sha256=expected_policy_checkpoint_sha256,
+        external_release_decision_client=external_release_decision_client,
+        expected_external_anchor_revision=expected_external_anchor_revision,
+        external_release_operation_id=external_release_operation_id,
+    )
+
 
 def main() -> None:
     parser = argparse.ArgumentParser()
