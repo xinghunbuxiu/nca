@@ -15,7 +15,7 @@ ITEM_CLASSES = {"UNAMBIGUOUS", "MULTI_VALID", "UNKNOWN"}
 ANSWERS = {"UNIT", "NOT_UNIT", "AMBIGUOUS", "UNSURE"}
 _REQUIRED_ITEM = {"item_id", "context_family_id", "raw_text", "context", "item_class"}
 _REQUIRED_POLICY = {
-    "protocol_version", "language_scope", "min_items", "min_exact_agreement",
+    "protocol_version", "language_scope", "min_items", "min_per_class", "min_exact_agreement",
     "min_ambiguity_preservation", "max_false_certainty",
 }
 
@@ -53,6 +53,8 @@ def prepare_qualification(*, items: list[dict], references: dict[str, str],
     _nonblank(policy["language_scope"], "language_scope", 200)
     if type(policy["min_items"]) is not int or policy["min_items"] < 1:
         raise QualificationError("min_items must be a positive integer")
+    if type(policy["min_per_class"]) is not int or policy["min_per_class"] < 5:
+        raise QualificationError("min_per_class must be an integer of at least 5")
     for field in ("min_exact_agreement", "min_ambiguity_preservation", "max_false_certainty"):
         value = policy[field]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
@@ -156,7 +158,7 @@ def evaluate_qualification(*, prepared: dict, answers: dict[str, str],
     ambiguity_rate = ambiguity_preserved / ambiguous_n if ambiguous_n else None
     false_rate = false_certainty / unknown_n if unknown_n else None
     policy = prepared["policy"]
-    enough = total >= policy["min_items"] and unambiguous_n > 0 and ambiguous_n > 0 and unknown_n > 0
+    enough = (total >= policy["min_items"] and min(unambiguous_n, ambiguous_n, unknown_n) >= policy["min_per_class"])
     if not enough:
         status = "INSUFFICIENT_QUALIFICATION_SAMPLE"
     else:
