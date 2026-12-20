@@ -23,3 +23,10 @@ This experiment adds service-side verification of root-signed witness policy to 
 ## Bounded conclusion
 
 The failed run exposed two test-oracle/fixture defects, not a demonstrated failure of the signed-policy enforcement code. The experiment remains OPEN until the corrected exact-head SEGMENTATION-11 JCS workflow and the corresponding NCA CI complete successfully.
+
+## Corrected exact-head validation
+
+- Corrected code/test HEAD: `0a003675e56705dac02b0f41b163af4e59a3ac87`.
+- SEGMENTATION-11 JCS Push run `50641550603` passed both Python and Node jobs. The P2 focused step passed with all 13 tests green.
+- NCA full CI run `50641550634` was still running when recorded; full-suite validation remains pending.
+- The initial failed run remains part of the permanent experiment record.
