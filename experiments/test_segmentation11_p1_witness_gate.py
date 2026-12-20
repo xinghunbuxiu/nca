@@ -8,7 +8,11 @@ from pathlib import Path
 from generate_segmentation11_p1_fixtures import build as fixtures
 from segmentation11_p1_package import build
 from segmentation11_p1_intake import accept
-from segmentation11_p1_run_lifecycle import initialize_run, freeze_run, unseal_for_evaluator, unseal_for_evaluator_witness_legacy, canonical_bytes, sha256
+from segmentation11_p1_run_lifecycle import (
+    initialize_run, freeze_run, unseal_for_evaluator,
+    unseal_for_evaluator_witness_legacy, unseal_for_evaluator_with_external_anchor,
+    canonical_bytes, sha256,
+)
 from segmentation11_p1_audit_export import export
 from segmentation11_p1_witness_receipt import create_receipt, public_key_fingerprint
 from segmentation11_p1_witness_gate import record_witness_receipt, record_witness_receipt_legacy
@@ -246,6 +250,153 @@ class WitnessGateTests(unittest.TestCase):
                 "gate-run", self.frozen["manifest"]["manifest_sha256"],
                 self.run_root, self.store, "evaluator", self.archive,
                 self.receipt, self.signature, self.public, self.public_fingerprint)
+
+    def _external_anchor_client(self, policy_kwargs):
+        from test_segmentation11_p1_external_monotonic_anchor import FakeAnchorService
+        from segmentation11_p1_external_monotonic_anchor import ExternalReleaseDecisionClient
+        from segmentation11_p1_witness_trust_policy import public_key_fingerprint
+
+        anchor_private = self.root / "external-anchor-private.pem"
+        anchor_public = self.root / "external-anchor-public.pem"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
+             "rsa_keygen_bits:2048", "-out", str(anchor_private)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        subprocess.run(
+            ["openssl", "pkey", "-in", str(anchor_private), "-pubout",
+             "-out", str(anchor_public)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        service = FakeAnchorService(anchor_private)
+        service.sequence = policy_kwargs["expected_trust_policy_sequence"]
+        service.checkpoint = policy_kwargs["expected_policy_checkpoint_sha256"]
+        service.active_witnesses = {"witness-gate-test": self.public_fingerprint}
+        anchor_pin = public_key_fingerprint(anchor_public)
+        client = ExternalReleaseDecisionClient(
+            service, anchor_public,
+            expected_signing_key_sha256=anchor_pin,
+            expected_anchor_id="test-anchor",
+        )
+        return service, client
+
+    def _external_unseal(self, policy_kwargs, client, operation_id="a" * 32):
+        return unseal_for_evaluator_with_external_anchor(
+            "gate-run", self.frozen["manifest"]["manifest_sha256"],
+            self.run_root, self.store, "external-evaluator",
+            self.archive, self.receipt, self.signature, self.public,
+            self.public_fingerprint,
+            external_release_decision_client=client,
+            expected_external_anchor_revision=1,
+            external_release_operation_id=operation_id,
+            **policy_kwargs,
+        )
+
+    def test_external_atomic_release_receipt_is_bound_to_unseal_event(self):
+        policy_kwargs = self._signed_policy_kwargs()
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint, **policy_kwargs,
+        )
+        service, client = self._external_anchor_client(policy_kwargs)
+        event = self._external_unseal(policy_kwargs, client)
+        decision = event["payload"]["external_release_decision"]
+        self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
+        self.assertEqual(decision["status"], "COMMITTED")
+        self.assertEqual(decision["revision"], 2)
+        self.assertEqual(decision["policy_sequence"], 1)
+        self.assertEqual(decision["run_id"], "gate-run")
+        self.assertEqual(
+            decision["frozen_manifest_sha256"],
+            self.frozen["manifest"]["manifest_sha256"],
+        )
+        self.assertEqual(decision["witness_identity"], "witness-gate-test")
+        self.assertEqual(decision["witness_key_sha256"], self.public_fingerprint)
+        self.assertEqual(decision["decision_type"], "EVALUATOR_KEY_RELEASE")
+        self.assertEqual(len(decision["receipt_sha256"]), 64)
+        self.assertEqual(len(decision["signature_sha256"]), 64)
+        self.assertEqual(len(service.decision_log), 1)
+        self.assertEqual(service.revision, 2)
+
+    def test_revocation_committed_first_denies_external_unseal(self):
+        policy_kwargs = self._signed_policy_kwargs()
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint, **policy_kwargs,
+        )
+        service, client = self._external_anchor_client(policy_kwargs)
+        service.revoke_witness(new_checkpoint="f" * 64)
+        with self.assertRaisesRegex(ValueError, "conflicted"):
+            self._external_unseal(policy_kwargs, client)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertEqual(
+            [event["event_type"] for event in _load_events(self.run)],
+            ["RUN_OPENED", "RUN_FROZEN", "WITNESS_RECEIPT_VERIFIED"],
+        )
+        self.assertEqual(service.decision_log, [])
+
+    def test_local_frozen_input_failure_prevents_remote_release_request(self):
+        policy_kwargs = self._signed_policy_kwargs()
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint, **policy_kwargs,
+        )
+        service, client = self._external_anchor_client(policy_kwargs)
+        (self.store / "candidate-gate" / "submission.json").write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError, "changed after freeze"):
+            self._external_unseal(policy_kwargs, client)
+        self.assertEqual(service.decision_log, [])
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertNotIn("EVALUATOR_UNSEALED", [e["event_type"] for e in _load_events(self.run)])
+
+    def test_lost_remote_response_retries_same_operation_before_unseal(self):
+        policy_kwargs = self._signed_policy_kwargs()
+        record_witness_receipt(
+            "gate-run", self.archive, self.receipt, self.signature,
+            self.public, self.run_root, self.public_fingerprint, **policy_kwargs,
+        )
+        service, client = self._external_anchor_client(policy_kwargs)
+
+        class LoseFirstResponse:
+            def __init__(self):
+                self.first = True
+
+            def append_release_decision(self, **request):
+                response = service.append_release_decision(**request)
+                if self.first:
+                    self.first = False
+                    raise TimeoutError("simulated lost response after remote commit")
+                return response
+
+        retry_client = type(client)(
+            client.transport, client.signing_public_key,
+            expected_signing_key_sha256=client.transport_pin,
+            expected_anchor_id="test-anchor",
+        ) if False else None
+        # Rebuild the client around a response-losing transport while retaining
+        # the same independently pinned public key.
+        from segmentation11_p1_external_monotonic_anchor import ExternalReleaseDecisionClient
+        from segmentation11_p1_witness_trust_policy import public_key_fingerprint
+        anchor_public = self.root / "external-anchor-public.pem"
+        anchor_pin = public_key_fingerprint(anchor_public)
+        losing_client = ExternalReleaseDecisionClient(
+            LoseFirstResponse(), anchor_public,
+            expected_signing_key_sha256=anchor_pin,
+            expected_anchor_id="test-anchor",
+        )
+        operation_id = "b" * 32
+        with self.assertRaisesRegex(TimeoutError, "lost response"):
+            self._external_unseal(policy_kwargs, losing_client, operation_id)
+        from segmentation11_p1_run_lifecycle import _load_events
+        self.assertNotIn("EVALUATOR_UNSEALED", [e["event_type"] for e in _load_events(self.run)])
+        self.assertEqual(len(service.decision_log), 1)
+
+        # The exact same operation ID and request recover the original receipt.
+        event = self._external_unseal(policy_kwargs, client, operation_id)
+        self.assertEqual(event["event_type"], "EVALUATOR_UNSEALED")
+        self.assertEqual(event["payload"]["external_release_decision"]["operation_id"], operation_id)
+        self.assertEqual(len(service.decision_log), 1)
+
 
     def _signed_policy_kwargs(self, status="ACTIVE", sequence=1):
         from segmentation11_p1_witness_trust_policy import _canonical, _sha, public_key_fingerprint
