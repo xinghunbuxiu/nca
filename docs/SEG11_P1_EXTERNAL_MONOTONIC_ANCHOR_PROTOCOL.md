@@ -144,3 +144,21 @@ The integration tests cover:
 
 This is still a reference integration, not a production key-custody deployment. The external service and authenticated transport are not deployed here; its durable idempotency, authoritative policy verification, writer authentication, backup/recovery and signing-key custody remain service-side obligations. The code appends a verified lifecycle unseal event; the answer key remains in out-of-band evaluator-controlled storage, so this does not claim that cryptographic key material is physically released by this repository.
 
+
+
+## SEG-11 P2 — durable reference service transaction model (experimental)
+
+The repository now contains `experiments/segmentation11_p2_durable_anchor_reference.py`. It is a single-host POSIX reference model intended to test service-side transaction obligations that the P1 in-memory fake could not establish.
+
+The reference model:
+- serializes writers across processes with an OS file lock;
+- writes the head, witness registry, idempotency request digests, exact signed receipts, and append-only release-decision records into one canonical state image;
+- commits by writing and fsyncing a temporary file, atomically replacing the state file, then fsyncing the containing directory;
+- returns the original exact signed receipt after reconstruction/restart for a repeated operation ID and identical request;
+- rejects reuse of an operation ID with different request bytes;
+- persists conflict receipts, so a previously denied operation cannot become allowed merely because the head later changes;
+- serializes witness revocation and release-decision append under the same cross-process lock.
+
+Focused tests cover restart recovery, durable idempotency, different-request key reuse, revocation-first denial, release-first ordering, and two separate processes racing with different operation IDs.
+
+**Boundary:** this is not a production anchor. The lock and state file are on one host and share one filesystem trust boundary; the private key is supplied by the test/operator and is not protected by HSM custody. The simplified witness registry is not a signed policy-verification subsystem. There is no authenticated network transport, writer identity, independent administrator, backup/restore protocol, consensus, HA, or evaluator-key release. It must not be treated as an authoritative remote anchor. SQLite is not used as the authority.
