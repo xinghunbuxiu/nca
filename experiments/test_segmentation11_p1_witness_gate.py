@@ -368,11 +368,6 @@ class WitnessGateTests(unittest.TestCase):
                     raise TimeoutError("simulated lost response after remote commit")
                 return response
 
-        retry_client = type(client)(
-            client.transport, client.signing_public_key,
-            expected_signing_key_sha256=client.transport_pin,
-            expected_anchor_id="test-anchor",
-        ) if False else None
         # Rebuild the client around a response-losing transport while retaining
         # the same independently pinned public key.
         from segmentation11_p1_external_monotonic_anchor import ExternalReleaseDecisionClient
