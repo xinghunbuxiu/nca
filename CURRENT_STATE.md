@@ -2054,3 +2054,15 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - [ ] Add append-only learning-event sequence/head validation and deterministic snapshot projection.
 - [ ] Add lifecycle transition authorization and explicit external-reference manifest support.
 - [ ] Full combined workflow remains red only at the separate SEG-11 external monotonic anchor test failure.
+
+## SEG-11 P1 — external atomic release decision integrated at lifecycle unseal boundary
+
+- Added receipt/signature SHA-256 fields to \`ReleaseDecisionReceipt\`, allowing the local lifecycle event to bind the exact signed external response without treating the digest as a substitute for the remote signature.
+- Added \`unseal_for_evaluator_with_external_anchor()\`. It retains the run lifecycle lock and local monotonic policy-head lease, re-verifies the frozen manifest/submissions/intake receipts, witness archive and receipt, independently pinned witness key, signed trust policy, and local checkpoint. Only after these local checks pass does it request the external atomic release decision; it appends \`EVALUATOR_UNSEALED\` only after the signed external receipt is verified.
+- The local unseal event records the external anchor ID/revision, policy sequence/checkpoint, run and manifest binding, witness identity/key fingerprint, operation ID, decision digest, and exact receipt/signature digests.
+- Added integration tests for successful decision binding, revocation-first denial, local frozen-input mutation preventing a remote request, and timeout-after-remote-commit recovery using the same operation ID. These tests passed in SEGMENTATION-11 JCS workflow run \`50613818014\` on code commit \`c2750db8490d10e18a0907facb1576d235658453\`.
+- The supported lifecycle CLI now requires an authenticated transport factory, independently pinned anchor signing key and anchor ID, expected anchor revision, and operation ID. It recognizes an existing \`WITNESS_RECEIPT_VERIFIED\` event so an uncertain remote timeout can be retried without attempting to record the witness receipt twice.
+- Protocol documentation updated in \`docs/SEG11_P1_EXTERNAL_MONOTONIC_ANCHOR_PROTOCOL.md\`.
+- Exact code commit \`c2750db8490d10e18a0907facb1576d235658453\`: SEGMENTATION-11 JCS workflow \`50613818014\` SUCCESS; NCA full CI \`50613818018\` was still running at handoff. Documentation-updated HEAD is \`274abf8fa4cd16bd4a5ad282dfbb35f56e42147b\`; exact-head JCS workflow \`50613867178\` and NCA full CI \`50613867173\` were still running.
+- Remaining boundary: no independent remote anchor service or authenticated transport is deployed; service-side durable idempotency, authoritative policy verification, writer authentication, backup/recovery, and signing-key custody remain unimplemented. The lifecycle appends an externally authorized unseal event, but the answer key remains in out-of-band evaluator-controlled storage; physical key release is not implemented or claimed. The older \`unseal_for_evaluator()\` remains a local-checkpoint reference API for historical tests and is not the externally anchored CLI path.
+
