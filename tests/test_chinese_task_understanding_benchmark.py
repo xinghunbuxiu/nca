@@ -73,6 +73,10 @@ class ChineseTaskUnderstandingBenchmarkTests(unittest.TestCase):
         self.assertEqual(result["scope"]["scored"], ["binary QUESTION vs NON_QUESTION only"])
         self.assertFalse(result["scope"]["general_understanding_claim_permitted"])
         self.assertIn("task_type", result["scope"]["not_scored"])
+        self.assertEqual(sum(item["sample_count"] for item in result["by_task_type"].values()), 40)
+        self.assertEqual(sum(item["sample_count"] for item in result["by_domain"].values()), 40)
+        self.assertTrue(result["by_task_type"])
+        self.assertTrue(result["by_domain"])
 
 
 if __name__ == "__main__":
