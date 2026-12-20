@@ -129,6 +129,15 @@ class DurableAnchorReferenceTests(unittest.TestCase):
         self.assertEqual(snapshot["revision"], 4)
         self.assertNotIn("witness-A", snapshot["active_witnesses"])
 
+    def test_noncanonical_or_tampered_state_fails_closed(self):
+        original = self.state.read_bytes()
+        self.state.write_bytes(original + b" ")
+        with self.assertRaisesRegex(AnchorError, "not canonical"):
+            DurableReferenceAnchor(self.state, self.private, anchor_id="p2-test")
+        self.state.write_bytes(b"{")
+        with self.assertRaisesRegex(AnchorError, "unreadable"):
+            DurableReferenceAnchor(self.state, self.private, anchor_id="p2-test")
+
     def test_two_processes_with_different_ids_have_one_cas_winner(self):
         context = multiprocessing.get_context("fork")
         barrier = context.Barrier(2)
