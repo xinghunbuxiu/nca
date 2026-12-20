@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -50,6 +51,10 @@ class ChineseTaskUnderstandingBenchmarkTests(unittest.TestCase):
             self.assertIsInstance(reference["referents"], list)
             self.assertIsInstance(reference["requires_external_input"], bool)
             self.assertTrue(sample["prompt"].strip())
+            self.assertIsNone(
+                re.search(r"[\u0400-\u04FF]", sample["prompt"]),
+                f"unexpected Cyrillic text in {sample['id']}",
+            )
             self.assertEqual(sample["annotation_status"], "provisional_review_required")
 
     def test_coverage_spans_multiple_task_types_and_domains(self):
