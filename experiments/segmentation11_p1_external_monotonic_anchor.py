@@ -245,6 +245,8 @@ class ReleaseDecisionReceipt:
     witness_key_sha256: str
     decision_type: str
     decision_sha256: str | None
+    receipt_sha256: str
+    signature_sha256: str
 
 
 class ExternalReleaseDecisionClient:
@@ -363,4 +365,5 @@ class ExternalReleaseDecisionClient:
             value["run_id"], value["frozen_manifest_sha256"],
             value["witness_identity"], value["witness_key_sha256"],
             value["decision_type"], value["decision_sha256"],
+            _sha(raw), _sha(signature),
         )
