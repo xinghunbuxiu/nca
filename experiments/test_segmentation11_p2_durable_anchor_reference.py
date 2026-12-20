@@ -200,6 +200,22 @@ class DurableAnchorReferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(AnchorError, "generation rollback or non-contiguous"):
             self.service.install_signed_policy(raw, signature_path.read_bytes())
 
+    def test_service_validates_untrusted_release_request_schema(self):
+        before = self.service.snapshot_for_test()
+        malformed = self._request("7" * 32)
+        malformed["unreviewed_override"] = True
+        with self.assertRaisesRegex(AnchorError, "exact service contract"):
+            self.service.append_release_decision(**malformed)
+        malformed = self._request("8" * 32)
+        malformed["expected_revision"] = True
+        with self.assertRaisesRegex(AnchorError, "positive integer"):
+            self.service.append_release_decision(**malformed)
+        malformed = self._request("9" * 32)
+        malformed["decision_type"] = "ADMIN_OVERRIDE"
+        with self.assertRaisesRegex(AnchorError, "unsupported release decision"):
+            self.service.append_release_decision(**malformed)
+        self.assertEqual(self.service.snapshot_for_test(), before)
+
     def test_service_refuses_direct_unsigned_witness_mutation(self):
         with self.assertRaisesRegex(AnchorError, "root-signed policy"):
             self.service.set_witness("attacker", "c" * 64)
