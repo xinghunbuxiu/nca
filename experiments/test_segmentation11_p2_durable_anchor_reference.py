@@ -203,10 +203,12 @@ class DurableAnchorReferenceTests(unittest.TestCase):
     def test_service_validates_untrusted_release_request_schema(self):
         before = self.service.snapshot_for_test()
         malformed = self._request("7" * 32)
+        malformed["decision_type"] = "EVALUATOR_KEY_RELEASE"
         malformed["unreviewed_override"] = True
         with self.assertRaisesRegex(AnchorError, "exact service contract"):
             self.service.append_release_decision(**malformed)
         malformed = self._request("8" * 32)
+        malformed["decision_type"] = "EVALUATOR_KEY_RELEASE"
         malformed["expected_revision"] = True
         with self.assertRaisesRegex(AnchorError, "positive integer"):
             self.service.append_release_decision(**malformed)
