@@ -169,6 +169,37 @@ class DurableAnchorReferenceTests(unittest.TestCase):
             self.service.install_signed_policy(raw, signature)
         self.assertEqual(self.service.snapshot_for_test(), before)
 
+    def test_persisted_policy_signature_is_reverified_after_restart(self):
+        import base64
+        import json
+        state = self.service.snapshot_for_test()
+        bundle = state["policy_bundle"]
+        raw = bytearray(base64.b64decode(bundle["raw"]))
+        raw[-2] = ord(" ")
+        altered = bytes(raw)
+        bundle["raw"] = base64.b64encode(altered).decode("ascii")
+        bundle["policy_sha256"] = _sha(altered)
+        self.service._store(state)
+        with self.assertRaisesRegex(AnchorError, "failed verification"):
+            self._service()
+
+    def test_policy_generation_cannot_jump(self):
+        raw, signature = self._signed_policy(sequence=2, active=False)
+        import json
+        policy = json.loads(raw.decode("utf-8"))
+        policy["generation"] = 3
+        raw = _policy_canonical(policy) + b"\\n"
+        unsigned = self.root / "policy-generation-jump.json"
+        signature_path = self.root / "policy-generation-jump.sig"
+        unsigned.write_bytes(raw)
+        subprocess.run(
+            ["openssl", "dgst", "-sha256", "-sign", str(self.policy_private),
+             "-out", str(signature_path), str(unsigned)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        with self.assertRaisesRegex(AnchorError, "generation rollback or non-contiguous"):
+            self.service.install_signed_policy(raw, signature_path.read_bytes())
+
     def test_service_refuses_direct_unsigned_witness_mutation(self):
         with self.assertRaisesRegex(AnchorError, "root-signed policy"):
             self.service.set_witness("attacker", "c" * 64)
