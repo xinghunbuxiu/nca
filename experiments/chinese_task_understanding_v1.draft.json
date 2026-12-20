@@ -1,0 +1,806 @@
+{
+  "schema": "NCA-CHINESE-TASK-UNDERSTANDING-BENCHMARK-01",
+  "version": "1.0-draft",
+  "language": "zh-CN",
+  "sample_count": 40,
+  "freeze_status": "NOT_FROZEN_PENDING_INDEPENDENT_REVIEW",
+  "annotation_protocol": "Reference labels were drafted without executing the system on these prompts. Independent human review is required before this set is frozen or used for claims.",
+  "samples": [
+    {
+      "id": "CTU-001",
+      "coverage": "回忆",
+      "domain": "生物",
+      "prompt": "什么是光合作用？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "RECALL",
+        "target": "光合作用",
+        "operation": "定义",
+        "constraints": "",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "询问概念定义。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-002",
+      "coverage": "回忆",
+      "domain": "地理",
+      "prompt": "说出地球上面积最大的 океан。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "RECALL",
+        "target": "地球海洋",
+        "operation": "说出最大者",
+        "constraints": "",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "要求回忆并给出最大项。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-003",
+      "coverage": "回忆",
+      "domain": "历史",
+      "prompt": "请写出秦朝建立的年代。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "RECALL",
+        "target": "秦朝建立年代",
+        "operation": "写出",
+        "constraints": "",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "要求提取一个历史时间。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-004",
+      "coverage": "回忆",
+      "domain": "数学",
+      "prompt": "解释一下什么叫质数。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "RECALL",
+        "target": "质数",
+        "operation": "解释定义",
+        "constraints": "",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "以解释式指令要求回忆概念。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-005",
+      "coverage": "识别",
+      "domain": "生物",
+      "prompt": "找出下列句子中表示动物的词语：猫会喝水，树会生长。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "IDENTIFY",
+        "target": "句子中的动物词语",
+        "operation": "找出",
+        "constraints": "下列句子",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "目标是从给定文本识别词语。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-006",
+      "coverage": "识别",
+      "domain": "语言",
+      "prompt": "辨认这句话里的动词：小明快速地跑回家。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "IDENTIFY",
+        "target": "句子中的动词",
+        "operation": "辨认",
+        "constraints": "这句话",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "输入载体明确为句子。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-007",
+      "coverage": "识别",
+      "domain": "地理",
+      "prompt": "从这张地图上找出长江。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "IDENTIFY",
+        "target": "地图中的长江",
+        "operation": "找出",
+        "constraints": "这张地图",
+        "referents": [
+          "图像/地图"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供地图图片。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "目标明确，但地图输入未随文本提供。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-008",
+      "coverage": "选择",
+      "domain": "生物",
+      "prompt": "从猫、石头、狗、桌子中选出哺乳动物。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "SELECT",
+        "target": "哺乳动物",
+        "operation": "从候选项中选择",
+        "constraints": "候选范围：猫、石头、狗、桌子",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "候选集合与选择标准明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-009",
+      "coverage": "选择",
+      "domain": "数学",
+      "prompt": "在 3、8、11、14 中，哪些数是偶数？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "SELECT",
+        "target": "偶数",
+        "operation": "从候选项中选择",
+        "constraints": "候选范围：3、8、11、14",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "问句形式，但任务操作是选择。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-010",
+      "coverage": "选择",
+      "domain": "语言",
+      "prompt": "请选出下面句子中没有错别字的一项。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "SELECT",
+        "target": "无错别字的句子",
+        "operation": "选择",
+        "constraints": "候选范围：下面各项；具体选项未提供",
+        "referents": [
+          "选项文本"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请把下面的选项发给我。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "选择标准明确，但候选内容缺失。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-011",
+      "coverage": "列举",
+      "domain": "生物",
+      "prompt": "列出三种会进行光合作用的生物。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "LIST",
+        "target": "会进行光合作用的生物",
+        "operation": "列举",
+        "constraints": "数量：3",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "动作和数量限制明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-012",
+      "coverage": "列举",
+      "domain": "地理",
+      "prompt": "请说出中国的三个沿海省级行政区。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "LIST",
+        "target": "中国沿海省级行政区",
+        "operation": "列举",
+        "constraints": "数量：3；范围：中国",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "数量与地理范围明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-013",
+      "coverage": "列举",
+      "domain": "数学",
+      "prompt": "写出所有小于 10 的正偶数。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "LIST",
+        "target": "小于10的正偶数",
+        "operation": "列举",
+        "constraints": "范围：正整数且小于10；要求全部",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "存在明确范围和穷尽约束。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-014",
+      "coverage": "分类",
+      "domain": "生物",
+      "prompt": "把苹果、猫、梨、狗分成植物和动物两类。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "CLASSIFY",
+        "target": "苹果、猫、梨、狗",
+        "operation": "按类别分类",
+        "constraints": "类别：植物、动物",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "对象和分类类别均明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-015",
+      "coverage": "分类",
+      "domain": "地理",
+      "prompt": "将这些城市按所属国家分类。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "CLASSIFY",
+        "target": "这些城市",
+        "operation": "按所属国家分类",
+        "constraints": "城市列表未提供",
+        "referents": [
+          "这些城市的先行内容"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供需要分类的城市列表。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "分类动作明确，指代对象缺失。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-016",
+      "coverage": "分类",
+      "domain": "数学",
+      "prompt": "把下面的图形按边数分组。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "CLASSIFY",
+        "target": "下面的图形",
+        "operation": "按边数分组",
+        "constraints": "图形集合未提供；分类依据：边数",
+        "referents": [
+          "图形图片或名称"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供图形集合。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "分类依据明确，输入对象缺失。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-017",
+      "coverage": "解释",
+      "domain": "物理",
+      "prompt": "用自己的话说明为什么冰会融化。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "EXPLAIN",
+        "target": "冰融化的原因",
+        "operation": "用自己的话说明",
+        "constraints": "表达方式：自己的话",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "要求解释原因并限定表达方式。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-018",
+      "coverage": "解释",
+      "domain": "历史",
+      "prompt": "说明丝绸之路对古代交流有什么影响。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "EXPLAIN",
+        "target": "丝绸之路对古代交流的影响",
+        "operation": "说明影响",
+        "constraints": "",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "解释对象与关系明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-019",
+      "coverage": "解释",
+      "domain": "生物",
+      "prompt": "请解释植物为什么需要水，并举一个例子。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "EXPLAIN",
+        "target": "植物需要水的原因",
+        "operation": "解释并举例",
+        "constraints": "要求包含一个例子",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "复合操作：解释加举例。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-020",
+      "coverage": "比较",
+      "domain": "地理",
+      "prompt": "比较长江和黄河在流向与注入海域方面的不同。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "COMPARE",
+        "target": "长江和黄河",
+        "operation": "比较",
+        "constraints": "维度：流向、注入海域",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "两个比较对象和两个维度明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-021",
+      "coverage": "比较",
+      "domain": "生物",
+      "prompt": "猫和狗有哪些相同点与不同点？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "COMPARE",
+        "target": "猫和狗",
+        "operation": "比较",
+        "constraints": "方面：相同点、不同点",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "问句承担比较任务。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-022",
+      "coverage": "比较",
+      "domain": "数学",
+      "prompt": "比较 3/4 和 2/3 的大小，并说明判断依据。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "COMPARE",
+        "target": "3/4 和 2/3",
+        "operation": "比较大小并说明依据",
+        "constraints": "必须说明判断依据",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "操作包含比较与论证。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-023",
+      "coverage": "转换",
+      "domain": "语言",
+      "prompt": "把“天气很好”改写成一个感叹句。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "“天气很好”",
+        "operation": "改写为感叹句",
+        "constraints": "目标形式：感叹句",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "输入文本与目标形式明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-024",
+      "coverage": "转换",
+      "domain": "数学",
+      "prompt": "将 0.75 转换成最简分数。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "0.75",
+        "operation": "转换为最简分数",
+        "constraints": "目标形式：最简分数",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "转换源和目标表示明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-025",
+      "coverage": "转换",
+      "domain": "语言",
+      "prompt": "把下面这段话翻译成英文。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "下面这段话",
+        "operation": "翻译成英文",
+        "constraints": "目标语言：英语；源文本未提供",
+        "referents": [
+          "待翻译文本"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供需要翻译的段落。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "目标语言明确，源材料缺失。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-026",
+      "coverage": "应用",
+      "domain": "物理",
+      "prompt": "如果一个物体在水平地面上静止，受到的合力应满足什么条件？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "APPLY",
+        "target": "水平地面上静止的物体",
+        "operation": "将力学条件应用到情境",
+        "constraints": "情境：水平地面；状态：静止",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "给出情境并要求应用知识。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-027",
+      "coverage": "应用",
+      "domain": "生活科学",
+      "prompt": "遇到有人轻微烫伤时，首先应该采取什么处理措施？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "APPLY",
+        "target": "轻微烫伤情境",
+        "operation": "应用急救常识",
+        "constraints": "约束：询问首先采取的措施",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "以现实情境调用程序性知识。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-028",
+      "coverage": "应用",
+      "domain": "数学",
+      "prompt": "小华有 12 个苹果，平均分给 4 个朋友，每人分到多少个？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "APPLY",
+        "target": "12个苹果平均分给4个朋友",
+        "operation": "计算平均分配结果",
+        "constraints": "数量：12；人数：4",
+        "referents": [],
+        "understanding_status": "UNDERSTOOD",
+        "clarification_question": "",
+        "requires_external_input": false
+      },
+      "annotation_rationale": "应用除法解决具体情境题。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-029",
+      "coverage": "多模态",
+      "domain": "语言",
+      "prompt": "听这段录音，写出说话人说的最后一句话。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "MULTIMODAL",
+        "target": "录音中的最后一句话",
+        "operation": "听取并转写",
+        "constraints": "输出：文字；音频未提供",
+        "referents": [
+          "音频"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请上传录音。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "需要音频输入，文本提示本身可理解。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-030",
+      "coverage": "多模态",
+      "domain": "艺术",
+      "prompt": "看这幅画，描述画面中最显眼的三种颜色。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "MULTIMODAL",
+        "target": "画面中的颜色",
+        "operation": "观察并描述",
+        "constraints": "数量：3；图像未提供",
+        "referents": [
+          "图像"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请上传图片。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "需要视觉输入。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-031",
+      "coverage": "多模态",
+      "domain": "语言",
+      "prompt": "朗读下面的英文句子，并录下自己的声音。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "MULTIMODAL",
+        "target": "下面的英文句子",
+        "operation": "朗读并录音",
+        "constraints": "输出：录音；英文句子未提供",
+        "referents": [
+          "英文句子",
+          "录音能力"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供英文句子，并确认可以提交录音。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "同时缺少源文本并依赖音频输出能力。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-032",
+      "coverage": "指代",
+      "domain": "数学",
+      "prompt": "把它们按从小到大的顺序排列。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "它们（未解析）",
+        "operation": "按数值升序排列",
+        "constraints": "排序方向：从小到大",
+        "referents": [
+          "它们的先行对象"
+        ],
+        "understanding_status": "AMBIGUOUS",
+        "clarification_question": "你指的是哪些数或对象？",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "动作和排序方向清楚，但代词没有可见先行项。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-033",
+      "coverage": "指代",
+      "domain": "生物",
+      "prompt": "这些动物中，哪一种是夜行动物？",
+      "reference": {
+        "speech_act": "QUESTION",
+        "task_type": "SELECT",
+        "target": "这些动物（未解析）",
+        "operation": "从集合中选择符合条件者",
+        "constraints": "条件：夜行；动物集合未提供",
+        "referents": [
+          "这些动物的先行对象"
+        ],
+        "understanding_status": "AMBIGUOUS",
+        "clarification_question": "你说的“这些动物”具体是哪些？",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "指代集合缺失，无法确定候选范围。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-034",
+      "coverage": "指代",
+      "domain": "语言",
+      "prompt": "把上一段中的第二个句子翻译成中文。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "上一段中的第二个句子",
+        "operation": "翻译成中文",
+        "constraints": "目标语言：中文；先行段落不可见",
+        "referents": [
+          "上一段文本"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请把上一段文字发来。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "指代目标可由上下文解析，但当前上下文缺失。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-035",
+      "coverage": "指代",
+      "domain": "地理",
+      "prompt": "根据刚才那张地图，指出它的最北端。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "IDENTIFY",
+        "target": "刚才那张地图及其最北端",
+        "operation": "指出",
+        "constraints": "参照：此前地图；当前不可见",
+        "referents": [
+          "此前地图"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请重新提供地图，或说明地图名称。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "它指向地图，但当前对话没有地图材料。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-036",
+      "coverage": "歧义",
+      "domain": "数学",
+      "prompt": "把这个数化简。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "这个数（未提供）",
+        "operation": "化简",
+        "constraints": "数值缺失；化简规则未明确",
+        "referents": [
+          "数值"
+        ],
+        "understanding_status": "AMBIGUOUS",
+        "clarification_question": "请提供要化简的数。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "缺少核心操作对象。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-037",
+      "coverage": "歧义",
+      "domain": "语言",
+      "prompt": "把这句话改得更好。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "TRANSFORM",
+        "target": "这句话（未提供）",
+        "operation": "改写/润色",
+        "constraints": "“更好”的评价标准不明确",
+        "referents": [
+          "原句",
+          "期望风格或标准"
+        ],
+        "understanding_status": "AMBIGUOUS",
+        "clarification_question": "请提供原句，并说明希望更清楚、正式还是简洁。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "输入对象和优化标准均不明确。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-038",
+      "coverage": "歧义",
+      "domain": "科学",
+      "prompt": "找出实验中不合理的地方。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "IDENTIFY",
+        "target": "实验过程或记录",
+        "operation": "找出不合理之处",
+        "constraints": "实验材料未提供；判断标准未限定",
+        "referents": [
+          "实验描述或数据"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供实验步骤或记录。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "任务类型可识别，但缺少被检查的实验材料。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-039",
+      "coverage": "组合约束",
+      "domain": "生物",
+      "prompt": "从下面的动物中选出两种食草动物，并按名称首字母排序。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "SELECT",
+        "target": "下面的动物",
+        "operation": "选择并排序",
+        "constraints": "数量：2；条件：食草；排序：名称首字母；候选项未提供",
+        "referents": [
+          "动物候选列表"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供动物候选列表。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "组合了选择条件、数量与排序约束。",
+      "annotation_status": "provisional_review_required"
+    },
+    {
+      "id": "CTU-040",
+      "coverage": "组合约束",
+      "domain": "历史",
+      "prompt": "比较下面两段材料对同一事件的说法，列出两处差异，并说明哪一处有原文证据支持。",
+      "reference": {
+        "speech_act": "INSTRUCTION",
+        "task_type": "COMPARE",
+        "target": "两段材料对同一事件的说法",
+        "operation": "比较、列举差异并核对证据",
+        "constraints": "数量：两处差异；需指出原文证据；材料未提供",
+        "referents": [
+          "两段材料"
+        ],
+        "understanding_status": "PARTIAL",
+        "clarification_question": "请提供两段材料。",
+        "requires_external_input": true
+      },
+      "annotation_rationale": "组合比较、定量列举和证据约束。",
+      "annotation_status": "provisional_review_required"
+    }
+  ]
+}
