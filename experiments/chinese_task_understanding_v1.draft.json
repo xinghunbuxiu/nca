@@ -29,7 +29,7 @@
       "id": "CTU-002",
       "coverage": "回忆",
       "domain": "地理",
-      "prompt": "说出地球上面积最大的 океан。",
+      "prompt": "说出地球上面积最大的海洋。",
       "reference": {
         "speech_act": "INSTRUCTION",
         "task_type": "RECALL",
