@@ -1,0 +1,309 @@
+"""SEGMENTATION-11 blind reference-panel workflow prototype.
+
+This component separates reviewer packets and immutable submissions. Agreement
+is not truth; third-party dispositions are recorded but never auto-promoted to
+ADJUDICATED_REFERENCE. Synthetic fixtures only; no OS-level isolation/auth.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+from typing import Any
+
+SCHEMA = "NCA-SEG11-REFERENCE-PANEL-01"
+DECISIONS = {"UNIT", "NOT_UNIT", "AMBIGUOUS", "UNKNOWN"}
+ITEM_KEYS = {"item_id", "context_family_id", "raw_text", "context"}
+GENESIS = "0" * 64
+
+
+class ReferencePanelError(ValueError):
+    pass
+
+
+def _bytes(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_bytes(value)).hexdigest()
+
+
+def _text(value: Any, name: str, limit: int = 5000) -> str:
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > limit:
+        raise ReferencePanelError(f"{name} must be non-empty, trimmed, bounded text")
+    return value
+
+
+def prepare_panel(*, items: list[dict], reviewer_ids: list[str],
+                  third_reviewer_id: str, protocol_version: str,
+                  randomization_seed: int) -> dict:
+    """Prepare separately addressed reviewer packets and evaluator-only manifest."""
+    if not isinstance(items, list) or not items:
+        raise ReferencePanelError("items must be a non-empty list")
+    if len(reviewer_ids) != 2 or len(set(reviewer_ids)) != 2:
+        raise ReferencePanelError("exactly two distinct primary reviewers are required")
+    reviewers = [_text(x, "reviewer_id", 200) for x in reviewer_ids]
+    third = _text(third_reviewer_id, "third_reviewer_id", 200)
+    if third in reviewers:
+        raise ReferencePanelError("third reviewer must be distinct from primary reviewers")
+    version = _text(protocol_version, "protocol_version", 100)
+    if type(randomization_seed) is not int or randomization_seed < 0:
+        raise ReferencePanelError("randomization_seed must be a non-negative integer")
+
+    normalized, ids, families = [], set(), set()
+    for item in items:
+        if not isinstance(item, dict) or set(item) != ITEM_KEYS:
+            raise ReferencePanelError("each item must contain exactly the declared fields")
+        item_id = _text(item["item_id"], "item_id", 200)
+        family = _text(item["context_family_id"], "context_family_id", 200)
+        _text(item["raw_text"], "raw_text")
+        _text(item["context"], "context")
+        if item_id in ids or family in families:
+            raise ReferencePanelError("item IDs and context families must be unique")
+        ids.add(item_id)
+        families.add(family)
+        normalized.append({k: item[k] for k in sorted(ITEM_KEYS)})
+
+    packets = {}
+    packet_digests = {}
+    for reviewer in reviewers:
+        packet_items = list(normalized)
+        seed_material = f"{randomization_seed}:{version}:{reviewer}".encode()
+        reviewer_seed = int.from_bytes(hashlib.sha256(seed_material).digest()[:8], "big")
+        random.Random(reviewer_seed).shuffle(packet_items)
+        packet = {
+            "schema": SCHEMA,
+            "packet_type": "PRIMARY_BLIND_REVIEW",
+            "protocol_version": version,
+            "reviewer_id": reviewer,
+            "items": packet_items,
+        }
+        packet["packet_sha256"] = _digest(packet)
+        packets[reviewer] = packet
+        packet_digests[reviewer] = packet["packet_sha256"]
+
+    manifest_core = {
+        "schema": SCHEMA,
+        "protocol_version": version,
+        "item_ids": sorted(ids),
+        "context_family_ids": sorted(families),
+        "primary_reviewer_ids": sorted(reviewers),
+        "third_reviewer_id": third,
+        "randomization_seed": randomization_seed,
+        "packet_sha256_by_reviewer": packet_digests,
+        "items_sha256": _digest(normalized),
+    }
+    manifest = dict(manifest_core)
+    manifest["manifest_sha256"] = _digest(manifest_core)
+    return {"reviewer_packets": packets, "evaluator_manifest": manifest}
+
+
+def make_submission(*, packet: dict, responses: dict[str, dict]) -> dict:
+    """Create a reviewer submission without accepting peer or reference data."""
+    if not isinstance(packet, dict) or packet.get("schema") != SCHEMA:
+        raise ReferencePanelError("unsupported reviewer packet")
+    packet_core = {k: v for k, v in packet.items() if k != "packet_sha256"}
+    if packet.get("packet_sha256") != _digest(packet_core):
+        raise ReferencePanelError("reviewer packet digest mismatch")
+    ids = {item["item_id"] for item in packet["items"]}
+    if not isinstance(responses, dict) or set(responses) != ids:
+        raise ReferencePanelError("responses must cover each assigned item exactly once")
+    records = []
+    for item_id in sorted(ids):
+        response = responses[item_id]
+        if not isinstance(response, dict) or set(response) != {"decision", "rationale"}:
+            raise ReferencePanelError("each response requires decision and rationale only")
+        if response["decision"] not in DECISIONS:
+            raise ReferencePanelError("unsupported decision")
+        rationale = _text(response["rationale"], "rationale", 2000)
+        records.append({"item_id": item_id, "decision": response["decision"],
+                        "rationale": rationale})
+    submission = {
+        "schema": SCHEMA,
+        "submission_type": packet["packet_type"],
+        "reviewer_id": packet["reviewer_id"],
+        "protocol_version": packet["protocol_version"],
+        "packet_sha256": packet["packet_sha256"],
+        "responses": records,
+    }
+    submission["submission_sha256"] = _digest(submission)
+    return submission
+
+
+def _validate_submission(submission: dict, *, reviewer_id: str,
+                         packet_digest: str, item_ids: set[str],
+                         submission_type: str) -> dict[str, dict]:
+    if not isinstance(submission, dict) or submission.get("schema") != SCHEMA:
+        raise ReferencePanelError("unsupported submission")
+    core = {k: v for k, v in submission.items() if k != "submission_sha256"}
+    if submission.get("submission_sha256") != _digest(core):
+        raise ReferencePanelError("submission digest mismatch")
+    if (submission.get("reviewer_id") != reviewer_id
+            or submission.get("packet_sha256") != packet_digest
+            or submission.get("submission_type") != submission_type):
+        raise ReferencePanelError("submission identity, packet, or type mismatch")
+    responses = submission.get("responses")
+    if not isinstance(responses, list):
+        raise ReferencePanelError("submission responses must be an array")
+    result = {}
+    for row in responses:
+        if not isinstance(row, dict) or set(row) != {"item_id", "decision", "rationale"}:
+            raise ReferencePanelError("malformed submission response")
+        item_id = row["item_id"]
+        if item_id in result or item_id not in item_ids or row["decision"] not in DECISIONS:
+            raise ReferencePanelError("duplicate, unknown, or invalid response")
+        _text(row["rationale"], "rationale", 2000)
+        result[item_id] = row
+    if set(result) != item_ids:
+        raise ReferencePanelError("submission is incomplete")
+    return result
+
+
+def prepare_resolution_packet(*, prepared: dict, sealed_submissions: list[dict]) -> dict:
+    """Reveal only disputed item contexts to a distinct third reviewer."""
+    manifest = prepared.get("evaluator_manifest") if isinstance(prepared, dict) else None
+    packets = prepared.get("reviewer_packets") if isinstance(prepared, dict) else None
+    if not isinstance(manifest, dict) or not isinstance(packets, dict):
+        raise ReferencePanelError("invalid prepared panel")
+    reviewers = manifest["primary_reviewer_ids"]
+    if not isinstance(sealed_submissions, list) or len(sealed_submissions) != 2:
+        raise ReferencePanelError("exactly two sealed primary submissions are required")
+    by_reviewer = {}
+    for submission in sealed_submissions:
+        reviewer = submission.get("reviewer_id") if isinstance(submission, dict) else None
+        if reviewer in by_reviewer:
+            raise ReferencePanelError("duplicate primary reviewer submission")
+        by_reviewer[reviewer] = submission
+    if set(by_reviewer) != set(reviewers):
+        raise ReferencePanelError("both assigned primary reviewers must submit")
+    validated = {}
+    for reviewer in reviewers:
+        packet = packets[reviewer]
+        validated[reviewer] = _validate_submission(
+            by_reviewer[reviewer], reviewer_id=reviewer,
+            packet_digest=packet["packet_sha256"],
+            item_ids=set(manifest["item_ids"]),
+            submission_type="PRIMARY_BLIND_REVIEW",
+        )
+    disputed = [item_id for item_id in manifest["item_ids"]
+                if validated[reviewers[0]][item_id]["decision"]
+                != validated[reviewers[1]][item_id]["decision"]]
+    source_items = {item["item_id"]: item for packet in packets.values()
+                    for item in packet["items"]}
+    resolution_items = [source_items[item_id] for item_id in disputed]
+    packet = {
+        "schema": SCHEMA,
+        "packet_type": "THIRD_PARTY_RESOLUTION",
+        "protocol_version": manifest["protocol_version"],
+        "reviewer_id": manifest["third_reviewer_id"],
+        "primary_submissions_sealed": True,
+        "items": resolution_items,
+    }
+    packet["packet_sha256"] = _digest(packet)
+    return packet
+
+
+def evaluate_panel(*, prepared: dict, sealed_submissions: list[dict],
+                   resolution_submission: dict | None = None) -> dict:
+    """Compare sealed primary reviews; third-party outcomes remain non-reference."""
+    manifest = prepared.get("evaluator_manifest") if isinstance(prepared, dict) else None
+    packets = prepared.get("reviewer_packets") if isinstance(prepared, dict) else None
+    if not isinstance(manifest, dict) or not isinstance(packets, dict):
+        raise ReferencePanelError("invalid prepared panel")
+    if _digest({k: v for k, v in manifest.items() if k != "manifest_sha256"}) != manifest.get("manifest_sha256"):
+        raise ReferencePanelError("evaluator manifest digest mismatch")
+    if not isinstance(sealed_submissions, list) or len(sealed_submissions) != 2:
+        raise ReferencePanelError("exactly two primary submissions are required")
+    reviewers = manifest["primary_reviewer_ids"]
+    by_reviewer = {}
+    for submission in sealed_submissions:
+        reviewer = submission.get("reviewer_id") if isinstance(submission, dict) else None
+        if reviewer in by_reviewer:
+            raise ReferencePanelError("duplicate primary submission")
+        by_reviewer[reviewer] = submission
+    if set(by_reviewer) != set(reviewers):
+        raise ReferencePanelError("primary reviewer assignment mismatch")
+    validated = {}
+    for reviewer in reviewers:
+        validated[reviewer] = _validate_submission(
+            by_reviewer[reviewer], reviewer_id=reviewer,
+            packet_digest=packets[reviewer]["packet_sha256"],
+            item_ids=set(manifest["item_ids"]),
+            submission_type="PRIMARY_BLIND_REVIEW",
+        )
+    resolution_rows = {}
+    disputed = []
+    for item_id in manifest["item_ids"]:
+        left = validated[reviewers[0]][item_id]
+        right = validated[reviewers[1]][item_id]
+        if left["decision"] == right["decision"]:
+            status = "PANEL_AGREEMENT_NOT_REFERENCE"
+        else:
+            status = "DISAGREEMENT_REQUIRES_THIRD_REVIEW"
+            disputed.append(item_id)
+        resolution_rows[item_id] = {
+            "reviewer_decisions": {
+                reviewers[0]: left["decision"],
+                reviewers[1]: right["decision"],
+            },
+            "panel_status": status,
+            "reference_status": "NOT_PROMOTED",
+        }
+
+    if resolution_submission is not None:
+        packet = prepare_resolution_packet(prepared=prepared, sealed_submissions=sealed_submissions)
+        if not packet["items"]:
+            raise ReferencePanelError("no disputed items require third-party review")
+        rows = _validate_submission(
+            resolution_submission, reviewer_id=manifest["third_reviewer_id"],
+            packet_digest=packet["packet_sha256"],
+            item_ids=set(disputed), submission_type="THIRD_PARTY_RESOLUTION",
+        )
+        for item_id, row in rows.items():
+            resolution_rows[item_id]["third_party_disposition"] = row["decision"]
+            resolution_rows[item_id]["third_party_rationale"] = row["rationale"]
+            resolution_rows[item_id]["panel_status"] = (
+                "AMBIGUOUS_PRESERVED" if row["decision"] == "AMBIGUOUS"
+                else "UNKNOWN_PRESERVED" if row["decision"] == "UNKNOWN"
+                else "THIRD_PARTY_DISPOSITION_RECORDED"
+            )
+            resolution_rows[item_id]["reference_status"] = "NOT_PROMOTED"
+
+    return {
+        "schema": SCHEMA,
+        "protocol_version": manifest["protocol_version"],
+        "manifest_sha256": manifest["manifest_sha256"],
+        "primary_submission_sha256": {
+            reviewer: by_reviewer[reviewer]["submission_sha256"] for reviewer in reviewers
+        },
+        "items": resolution_rows,
+        "adjudicated_reference_count": 0,
+        "limitations": [
+            "Primary agreement is not treated as truth.",
+            "Third-party disposition is recorded, not automatically promoted to reference.",
+            "Synthetic fixture logic does not provide OS-level isolation or reviewer authentication.",
+        ],
+    }
+
+
+def append_ledger_event(ledger: list[dict], event: dict) -> list[dict]:
+    """Return a new hash-chained ledger; existing events are never mutated."""
+    if not isinstance(ledger, list) or not isinstance(event, dict) or not event:
+        raise ReferencePanelError("ledger and event must be valid objects")
+    previous = GENESIS
+    for index, row in enumerate(ledger):
+        if not isinstance(row, dict) or set(row) != {"sequence", "previous_sha256", "event", "event_sha256"}:
+            raise ReferencePanelError("malformed ledger event")
+        if row["sequence"] != index + 1 or row["previous_sha256"] != previous:
+            raise ReferencePanelError("ledger sequence or previous hash mismatch")
+        expected = _digest({"sequence": row["sequence"],
+                            "previous_sha256": row["previous_sha256"],
+                            "event": row["event"]})
+        if row["event_sha256"] != expected:
+            raise ReferencePanelError("ledger event digest mismatch")
+        previous = row["event_sha256"]
+    record = {"sequence": len(ledger) + 1, "previous_sha256": previous, "event": event}
+    record["event_sha256"] = _digest(record)
+    return [*ledger, record]
