@@ -1,0 +1,42 @@
+name: CORE-102 Compositional Discovery
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+    paths:
+      - "experiments/evaluate_core102_compositional_discovery.py"
+      - "tests/test_core102_compositional_discovery.py"
+      - ".github/workflows/core102-compositional-discovery.yml"
+  pull_request:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run CORE-102 focused tests
+        run: python -m unittest tests.test_core102_compositional_discovery -v
+
+      - name: Run CORE-102 multi-seed evaluator
+        run: python -m experiments.evaluate_core102_compositional_discovery
+
+      - name: Upload CORE-102 result artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-102-compositional-discovery
+          path: experiments/results/core_102_compositional_discovery.json
+          if-no-files-found: error
