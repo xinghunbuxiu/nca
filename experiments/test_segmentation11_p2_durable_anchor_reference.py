@@ -188,7 +188,7 @@ class DurableAnchorReferenceTests(unittest.TestCase):
         import json
         policy = json.loads(raw.decode("utf-8"))
         policy["generation"] = 3
-        raw = _policy_canonical(policy) + b"\\n"
+        raw = _policy_canonical(policy) + b"\n"
         unsigned = self.root / "policy-generation-jump.json"
         signature_path = self.root / "policy-generation-jump.sig"
         unsigned.write_bytes(raw)
