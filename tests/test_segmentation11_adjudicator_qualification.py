@@ -8,7 +8,8 @@ from experiments.segmentation11_adjudicator_qualification import (
 POLICY = {
     "protocol_version": "SEG11-UNIT-01",
     "language_scope": "zh-CN unit-boundary annotation",
-    "min_items": 3,
+    "min_items": 15,
+    "min_per_class": 5,
     "min_exact_agreement": 0.8,
     "min_ambiguity_preservation": 1.0,
     "max_false_certainty": 0.0,
@@ -39,10 +40,18 @@ class Segmentation11QualificationTests(unittest.TestCase):
         self.assertNotIn("tf1", str(packet))
 
     def test_exact_answer_key_digest_and_policy_are_bound(self):
-        result = evaluate_qualification(
-            prepared=self.prepared, answers=REFERENCES, references=REFERENCES,
-            adjudicator_id="reviewer-a",
-        )
+        items, references = [], {}
+        for index in range(5):
+            for klass, answer in (("UNAMBIGUOUS", "UNIT"), ("MULTI_VALID", "AMBIGUOUS"), ("UNKNOWN", "UNSURE")):
+                item_id = "q-" + klass.lower() + "-" + str(index)
+                items.append({"item_id": item_id, "context_family_id": "family-" + item_id,
+                              "raw_text": "sample " + item_id, "context": "full context " + item_id,
+                              "item_class": klass})
+                references[item_id] = answer
+        prepared = prepare_qualification(items=items, references=references, policy=POLICY,
+                                         target_item_ids=["target-1"], target_context_family_ids=["target-family-1"])
+        result = evaluate_qualification(prepared=prepared, answers=references, references=references,
+                                        adjudicator_id="reviewer-a")
         self.assertEqual(result["qualification_status"], "PASS")
         self.assertFalse(result["target_outcomes_used"])
         self.assertFalse(result["independence_established"])
@@ -57,7 +66,7 @@ class Segmentation11QualificationTests(unittest.TestCase):
         self.assertEqual(result["metrics"]["false_certainty_rate_unknown"], 1.0)
 
     def test_undersized_or_missing_class_is_insufficient_not_pass(self):
-        policy = {**POLICY, "min_items": 4}
+        policy = {**POLICY, "min_items": 16}
         prepared = prepare_qualification(
             items=ITEMS, references=REFERENCES, policy=policy,
             target_item_ids=[], target_context_family_ids=[],
