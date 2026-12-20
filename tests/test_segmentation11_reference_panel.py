@@ -119,6 +119,23 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
             self.assertEqual(len(snapshot["events"]), 1)
             self.assertEqual(snapshot["events"][0]["event"]["event_id"], "event-001")
 
+    def test_durable_ledger_records_panel_submission_and_evaluation_lifecycle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            prepared_event = ledger.record_panel_prepared(self.prepared)
+            a_event = ledger.record_submission(self.a)
+            b_event = ledger.record_submission(self.b)
+            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, self.b])
+            evaluation_event = ledger.record_evaluation(result)
+            snapshot = ledger.snapshot()
+            self.assertEqual(prepared_event["event"]["type"], "PANEL_PREPARED")
+            self.assertEqual(a_event["event"]["type"], "REVIEW_SUBMITTED")
+            self.assertEqual(b_event["event"]["type"], "REVIEW_SUBMITTED")
+            self.assertEqual(evaluation_event["event"]["type"], "PANEL_EVALUATED")
+            self.assertEqual([row["sequence"] for row in snapshot["events"]], [1, 2, 3, 4])
+            self.assertEqual(snapshot["events"][1]["event"]["submission"]["submission_sha256"],
+                             self.a["submission_sha256"])
+
     def test_durable_ledger_rejects_event_id_payload_reuse(self):
         with tempfile.TemporaryDirectory() as directory:
             ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
