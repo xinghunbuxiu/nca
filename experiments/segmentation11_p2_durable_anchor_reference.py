@@ -244,8 +244,12 @@ class DurableReferenceAnchor:
         with self._locked():
             state = self._load()
             prior = state["policy_bundle"]
+            if public_key_fingerprint(self.policy_root_public_key) != self.expected_policy_root_sha256:
+                raise AnchorError("service policy root key changed before policy commit")
             if prior is not None:
-                if generation < prior["generation"] or sequence != prior["sequence"] + 1:
+                if (generation < prior["generation"]
+                        or generation > prior["generation"] + 1
+                        or sequence != prior["sequence"] + 1):
                     raise AnchorError("signed policy generation rollback or non-contiguous sequence")
             elif sequence != 1:
                 raise AnchorError("initial signed policy sequence must be 1")
