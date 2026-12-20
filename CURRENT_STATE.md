@@ -2111,3 +2111,12 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Initial exact-head JCS run `50641433428` failed two P2 tests. Both were test-fixture defects: one encoded a literal backslash+n instead of LF; another omitted the required `decision_type` when directly invoking the service.
 - Corrections: `66fd0c0c2e49a59c06c2fc66c21c5f26275cb6d1` and `0a003675e56705dac02b0f41b163af4e59a3ac87`.
 - The branch now includes the permanent failure record at `64d660e102a9d442ed44432d15c1bf78ab9f855c`. Corrected exact-head CI remains pending; the earlier failed run is not erased.
+
+
+### SEG11-P2-POLICY-01 — corrected exact-head focused validation
+
+- Corrected code/test HEAD: `0a003675e56705dac02b0f41b163af4e59a3ac87`.
+- SEGMENTATION-11 JCS Push run `50641550603` completed successfully; both `python-reference` and `node-reference` jobs passed. The P2 durable service test step completed `success`.
+- NCA full CI run `50641550634` was still in progress when this amendment was recorded. Do not mark full NCA CI passed until it completes.
+- The earlier failed run `50641433428` remains retained in the experiment archive; it is not erased by the corrected run.
+- Latest documentation/archive amendments follow the validated code/test HEAD; they do not alter implementation or test code.
