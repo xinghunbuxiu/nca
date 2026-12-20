@@ -19,16 +19,27 @@ from pathlib import Path
 from segmentation11_p1_external_monotonic_anchor import (
     AnchorError, RELEASE_DECISION_SCHEMA, SCHEMA, _canonical, _sha,
 )
+from segmentation11_p1_witness_trust_policy import (
+    SCHEMA as TRUST_POLICY_SCHEMA, public_key_fingerprint, verify_trust_policy,
+)
 
 
 class DurableReferenceAnchor:
     """Single-host durable transaction model; signing key is externally supplied."""
 
     def __init__(self, state_path: Path, signing_private_key: Path, *,
-                 anchor_id: str, initial_checkpoint: str = "1" * 64):
+                 anchor_id: str, initial_checkpoint: str = "1" * 64,
+                 policy_root_public_key: Path | None = None,
+                 expected_policy_root_sha256: str | None = None):
         self.path = Path(state_path)
         self.key = Path(signing_private_key)
         self.anchor_id = anchor_id
+        self.policy_root_public_key = Path(policy_root_public_key) if policy_root_public_key else None
+        self.expected_policy_root_sha256 = expected_policy_root_sha256
+        if self.policy_root_public_key is not None:
+            actual_root_pin = public_key_fingerprint(self.policy_root_public_key)
+            if actual_root_pin != expected_policy_root_sha256:
+                raise AnchorError("policy root public-key fingerprint does not match service pin")
         if not anchor_id or len(anchor_id) > 256:
             raise AnchorError("anchor ID must be a non-empty bounded string")
         if self.key.is_symlink() or not self.key.is_file():
@@ -40,10 +51,11 @@ class DurableReferenceAnchor:
         with self._locked():
             if not self.path.exists():
                 self._store({
-                    "schema": "SEG11-P2-REFERENCE-STATE-01",
+                    "schema": "SEG11-P2-REFERENCE-STATE-02",
                     "anchor_id": anchor_id, "revision": 1, "sequence": 1,
                     "checkpoint_sha256": initial_checkpoint,
-                    "active_witnesses": {}, "operations": {}, "decisions": [],
+                    "active_witnesses": {}, "policy_bundle": None,
+                    "operations": {}, "decisions": [],
                 })
             else:
                 state = self._load()
@@ -73,10 +85,11 @@ class DurableReferenceAnchor:
         if _canonical(state) != raw:
             raise AnchorError("durable anchor state is not canonical; refusing service")
         required = {"schema", "anchor_id", "revision", "sequence",
-                    "checkpoint_sha256", "active_witnesses", "operations", "decisions"}
+                    "checkpoint_sha256", "active_witnesses", "policy_bundle",
+                    "operations", "decisions"}
         if not isinstance(state, dict) or set(state) != required:
             raise AnchorError("durable anchor state schema mismatch")
-        if state["schema"] != "SEG11-P2-REFERENCE-STATE-01" or state["anchor_id"] != self.anchor_id:
+        if state["schema"] != "SEG11-P2-REFERENCE-STATE-02" or state["anchor_id"] != self.anchor_id:
             raise AnchorError("durable anchor identity/schema mismatch")
         if type(state["revision"]) is not int or state["revision"] < 1:
             raise AnchorError("durable revision is invalid")
@@ -93,6 +106,11 @@ class DurableReferenceAnchor:
         for identity, key_digest in state["active_witnesses"].items():
             if not isinstance(identity, str) or not identity or not isinstance(key_digest, str) or len(key_digest) != 64 or any(ch not in "0123456789abcdef" for ch in key_digest):
                 raise AnchorError("durable witness registry is invalid")
+        if state["policy_bundle"] is None:
+            if state["active_witnesses"]:
+                raise AnchorError("active witnesses exist without a verified signed policy")
+        else:
+            self._verify_policy_bundle(state)
         for operation_id, record in state["operations"].items():
             if (not isinstance(operation_id, str) or len(operation_id) != 32
                     or any(ch not in "0123456789abcdef" for ch in operation_id)
@@ -156,35 +174,101 @@ class DurableReferenceAnchor:
                 "status": "HEAD", "operation_id": None,
             })
 
-    def set_witness(self, identity, key_sha256, *, active=True):
-        if not identity or len(identity) > 256 or len(key_sha256) != 64:
-            raise AnchorError("invalid witness registry entry")
+    def _verify_policy_bundle(self, state):
+        if self.policy_root_public_key is None or not self.expected_policy_root_sha256:
+            raise AnchorError("service policy root key and independent fingerprint pin are required")
+        bundle = state["policy_bundle"]
+        if not isinstance(bundle, dict) or set(bundle) != {
+                "raw", "signature", "policy_sha256", "generation", "sequence"}:
+            raise AnchorError("persisted signed policy bundle is malformed")
+        try:
+            raw = base64.b64decode(bundle["raw"], validate=True)
+            signature = base64.b64decode(bundle["signature"], validate=True)
+        except Exception as exc:
+            raise AnchorError("persisted signed policy encoding is invalid") from exc
+        if _sha(raw) != bundle["policy_sha256"]:
+            raise AnchorError("persisted signed policy digest mismatch")
+        with tempfile.TemporaryDirectory() as td:
+            policy_path, signature_path = Path(td) / "policy.json", Path(td) / "policy.sig"
+            policy_path.write_bytes(raw)
+            signature_path.write_bytes(signature)
+            try:
+                verified = verify_trust_policy(
+                    policy_path, signature_path, self.policy_root_public_key,
+                    expected_root_public_key_sha256=self.expected_policy_root_sha256,
+                    expected_policy_sha256=bundle["policy_sha256"],
+                    expected_generation=bundle["generation"],
+                    expected_sequence=bundle["sequence"],
+                )
+            except (ValueError, RuntimeError) as exc:
+                raise AnchorError("persisted witness trust policy failed verification: " + str(exc)) from exc
+        derived = {
+            item["identity"]: item["public_key_sha256"]
+            for item in verified["policy"]["witnesses"] if item["status"] == "ACTIVE"
+        }
+        if derived != state["active_witnesses"]:
+            raise AnchorError("active witness projection differs from verified signed policy")
+        return verified
+
+    def install_signed_policy(self, policy_raw: bytes, signature: bytes):
+        """Verify a root-signed policy and atomically advance policy + anchor head."""
+        if not isinstance(policy_raw, bytes) or not isinstance(signature, bytes):
+            raise AnchorError("signed policy must be supplied as exact bytes")
+        if self.policy_root_public_key is None or not self.expected_policy_root_sha256:
+            raise AnchorError("service policy root key and independent fingerprint pin are required")
+        try:
+            policy = json.loads(policy_raw.decode("utf-8", "strict"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise AnchorError("signed witness policy is not valid UTF-8 JSON") from exc
+        if not isinstance(policy, dict) or policy.get("schema") != TRUST_POLICY_SCHEMA:
+            raise AnchorError("unsupported signed witness policy")
+        generation, sequence = policy.get("generation"), policy.get("sequence")
+        digest = _sha(policy_raw)
+        with tempfile.TemporaryDirectory() as td:
+            policy_path, signature_path = Path(td) / "policy.json", Path(td) / "policy.sig"
+            policy_path.write_bytes(policy_raw)
+            signature_path.write_bytes(signature)
+            try:
+                verified = verify_trust_policy(
+                    policy_path, signature_path, self.policy_root_public_key,
+                    expected_root_public_key_sha256=self.expected_policy_root_sha256,
+                    expected_policy_sha256=digest,
+                    expected_generation=generation, expected_sequence=sequence,
+                )
+            except (ValueError, RuntimeError) as exc:
+                raise AnchorError("new witness trust policy failed verification: " + str(exc)) from exc
+        active = {
+            item["identity"]: item["public_key_sha256"]
+            for item in verified["policy"]["witnesses"] if item["status"] == "ACTIVE"
+        }
         with self._locked():
             state = self._load()
-            if active:
-                state["active_witnesses"][identity] = key_sha256
-            else:
-                state["active_witnesses"].pop(identity, None)
+            prior = state["policy_bundle"]
+            if prior is not None:
+                if generation < prior["generation"] or sequence != prior["sequence"] + 1:
+                    raise AnchorError("signed policy generation rollback or non-contiguous sequence")
+            elif sequence != 1:
+                raise AnchorError("initial signed policy sequence must be 1")
+            state["policy_bundle"] = {
+                "raw": base64.b64encode(policy_raw).decode("ascii"),
+                "signature": base64.b64encode(signature).decode("ascii"),
+                "policy_sha256": digest, "generation": generation, "sequence": sequence,
+            }
+            state["active_witnesses"] = active
             state["revision"] += 1
             state["sequence"] += 1
             state["checkpoint_sha256"] = _sha(_canonical({
-                "previous": state["checkpoint_sha256"], "witness": identity,
-                "key": key_sha256, "active": active,
+                "previous": state["checkpoint_sha256"], "policy_sha256": digest,
+                "policy_generation": generation, "policy_sequence": sequence,
                 "revision": state["revision"],
             }))
             self._store(state)
 
+    def set_witness(self, identity, key_sha256, *, active=True):
+        raise AnchorError("direct witness mutation is forbidden; install a root-signed policy")
+
     def revoke_witness(self, identity, *, new_checkpoint=None):
-        with self._locked():
-            state = self._load()
-            state["active_witnesses"].pop(identity, None)
-            state["revision"] += 1
-            state["sequence"] += 1
-            state["checkpoint_sha256"] = new_checkpoint or _sha(_canonical({
-                "previous": state["checkpoint_sha256"], "revoked": identity,
-                "revision": state["revision"],
-            }))
-            self._store(state)
+        raise AnchorError("direct witness revocation is forbidden; install a root-signed policy")
 
     def append_release_decision(self, **request):
         operation_id = request.get("operation_id")
