@@ -2066,3 +2066,11 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Exact code commit \`c2750db8490d10e18a0907facb1576d235658453\`: SEGMENTATION-11 JCS workflow \`50613818014\` SUCCESS; NCA full CI \`50613818018\` was still running at handoff. Documentation-updated HEAD is \`274abf8fa4cd16bd4a5ad282dfbb35f56e42147b\`; exact-head JCS workflow \`50613867178\` and NCA full CI \`50613867173\` were still running.
 - Remaining boundary: no independent remote anchor service or authenticated transport is deployed; service-side durable idempotency, authoritative policy verification, writer authentication, backup/recovery, and signing-key custody remain unimplemented. The lifecycle appends an externally authorized unseal event, but the answer key remains in out-of-band evaluator-controlled storage; physical key release is not implemented or claimed. The older \`unseal_for_evaluator()\` remains a local-checkpoint reference API for historical tests and is not the externally anchored CLI path.
 
+
+## SEG-11 P2 — durable reference anchor service prototype
+
+- Added `experiments/segmentation11_p2_durable_anchor_reference.py`: test-only POSIX filesystem reference model with cross-process advisory locking, fsync + atomic state replacement, persisted operation request digests and exact signed receipts, and serialized revocation/release ordering.
+- Added `experiments/test_segmentation11_p2_durable_anchor_reference.py`: restart/idempotency, operation-ID misuse, persisted conflict, revoke-first, release-first, and two-process CAS race tests.
+- Added the P2 focused test to the SEGMENTATION-11 JCS workflow.
+- This model is deliberately single-host and non-production. It does not establish independent custody, network authentication, signed authoritative policy verification, disaster recovery, consensus, HSM custody, or physical evaluator-key release. No service deployment or production key provisioning was performed.
+- Exact-head CI result is pending.
