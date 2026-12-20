@@ -12,6 +12,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -275,8 +276,27 @@ class DurableReferenceAnchor:
         raise AnchorError("direct witness revocation is forbidden; install a root-signed policy")
 
     def append_release_decision(self, **request):
-        operation_id = request.get("operation_id")
-        if not isinstance(operation_id, str) or len(operation_id) != 32 or any(c not in "0123456789abcdef" for c in operation_id):
+        required = {
+            "expected_revision", "expected_sequence", "expected_checkpoint_sha256",
+            "run_id", "frozen_manifest_sha256", "witness_identity",
+            "witness_key_sha256", "decision_type", "operation_id",
+        }
+        if set(request) != required:
+            raise AnchorError("release request fields do not match exact service contract")
+        for field in ("expected_revision", "expected_sequence"):
+            if type(request[field]) is not int or request[field] < 1:
+                raise AnchorError(field + " must be a positive integer")
+        for field in ("expected_checkpoint_sha256", "frozen_manifest_sha256", "witness_key_sha256"):
+            if not isinstance(request[field], str) or not re.fullmatch(r"[0-9a-f]{64}", request[field]):
+                raise AnchorError(field + " must be a lowercase SHA-256 digest")
+        for field in ("run_id", "witness_identity"):
+            value = request[field]
+            if not isinstance(value, str) or not value or value.strip() != value or len(value) > 256:
+                raise AnchorError(field + " must be a non-empty trimmed string of at most 256 characters")
+        if request["decision_type"] != "EVALUATOR_KEY_RELEASE":
+            raise AnchorError("unsupported release decision type")
+        operation_id = request["operation_id"]
+        if not isinstance(operation_id, str) or not re.fullmatch(r"[0-9a-f]{32}", operation_id):
             raise AnchorError("invalid operation ID")
         request_digest = _sha(_canonical(request))
         with self._locked():
