@@ -15,7 +15,7 @@ from segmentation11_p2_durable_anchor_reference import DurableReferenceAnchor
 
 
 def _release_worker(args, barrier, output):
-    state, private, public, pin, operation_id = args
+    state, private, public, pin, checkpoint, operation_id = args
     service = DurableReferenceAnchor(Path(state), Path(private), anchor_id="p2-test")
     client = ExternalReleaseDecisionClient(
         service, Path(public), expected_signing_key_sha256=pin,
@@ -25,7 +25,7 @@ def _release_worker(args, barrier, output):
     try:
         receipt = client.append_release_decision(
             expected_revision=2, expected_sequence=2,
-            expected_checkpoint_sha256="2" * 64,
+            expected_checkpoint_sha256=checkpoint,
             run_id="race-run", frozen_manifest_sha256="a" * 64,
             witness_identity="witness-A", witness_key_sha256="b" * 64,
             operation_id=operation_id,
@@ -134,8 +134,8 @@ class DurableAnchorReferenceTests(unittest.TestCase):
         barrier = context.Barrier(2)
         output = context.Queue()
         args = [
-            (str(self.state), str(self.private), str(self.public), self.pin, "5" * 32),
-            (str(self.state), str(self.private), str(self.public), self.pin, "6" * 32),
+            (str(self.state), str(self.private), str(self.public), self.pin, self.service.snapshot_for_test()["checkpoint_sha256"], "5" * 32),
+            (str(self.state), str(self.private), str(self.public), self.pin, self.service.snapshot_for_test()["checkpoint_sha256"], "6" * 32),
         ]
         workers = [context.Process(target=_release_worker, args=(item, barrier, output))
                    for item in args]
