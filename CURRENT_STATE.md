@@ -2103,3 +2103,11 @@ Exact tested code commit: `1b97fb296a69ecb6bd5bb336dfd5fbea92540a51`. Workflow #
 - Corrected the generation-jump test fixture to append one actual LF byte to the canonical policy JSON (rather than the two literal characters backslash+n).
 - This is a test-fixture correction only; service implementation semantics are unchanged.
 - Exact-head Push CI lookup has not yet returned a run for this commit. Earlier CI on `0e0880a82e6bd6933b578779b16a38460dda1fc1` was queued at the last check and does not validate this corrected fixture.
+
+
+### SEG11-P2-POLICY-01 — initial CI failure retained; fixture corrections pending validation
+
+- Permanent experiment record: `experiments/SEG11-P2-POLICY-01/README.md`.
+- Initial exact-head JCS run `50641433428` failed two P2 tests. Both were test-fixture defects: one encoded a literal backslash+n instead of LF; another omitted the required `decision_type` when directly invoking the service.
+- Corrections: `66fd0c0c2e49a59c06c2fc66c21c5f26275cb6d1` and `0a003675e56705dac02b0f41b163af4e59a3ac87`.
+- The branch now includes the permanent failure record at `64d660e102a9d442ed44432d15c1bf78ab9f855c`. Corrected exact-head CI remains pending; the earlier failed run is not erased.
