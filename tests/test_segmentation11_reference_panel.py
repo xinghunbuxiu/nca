@@ -1,9 +1,12 @@
 import copy
+import json
+import tempfile
 import unittest
 
 from experiments.segmentation11_reference_panel import (
     ReferencePanelError, prepare_panel, make_submission,
     prepare_resolution_packet, evaluate_panel, append_ledger_event,
+    DurableReferencePanelLedger,
 )
 
 ITEMS = [
@@ -101,6 +104,40 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
         with self.assertRaisesRegex(ReferencePanelError, "distinct"):
             prepare_panel(items=ITEMS, reviewer_ids=["a", "b"],
                           third_reviewer_id="b", protocol_version="v1", randomization_seed=1)
+
+    def test_durable_ledger_survives_restart_and_retries_idempotently(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = directory + "/panel-ledger.json"
+            first = DurableReferencePanelLedger(path)
+            event = {"type": "REVIEW_SUBMITTED",
+                     "submission_sha256": self.a["submission_sha256"]}
+            stored = first.append(event_id="event-001", event=event)
+            restarted = DurableReferencePanelLedger(path)
+            replay = restarted.append(event_id="event-001", event=event)
+            snapshot = restarted.snapshot()
+            self.assertEqual(stored, replay)
+            self.assertEqual(len(snapshot["events"]), 1)
+            self.assertEqual(snapshot["events"][0]["event"]["event_id"], "event-001")
+
+    def test_durable_ledger_rejects_event_id_payload_reuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            ledger.append(event_id="event-001", event={"type": "REVIEW_SUBMITTED"})
+            with self.assertRaisesRegex(ReferencePanelError, "different payload"):
+                ledger.append(event_id="event-001", event={"type": "REVIEW_RETRACTED"})
+
+    def test_durable_ledger_detects_persisted_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = directory + "/panel-ledger.json"
+            ledger = DurableReferencePanelLedger(path)
+            ledger.append(event_id="event-001", event={"type": "REVIEW_SUBMITTED"})
+            with open(path, "r", encoding="utf-8") as stream:
+                state = json.load(stream)
+            state["events"][0]["event"]["type"] = "REWRITTEN"
+            with open(path, "w", encoding="utf-8") as stream:
+                json.dump(state, stream)
+            with self.assertRaisesRegex(ReferencePanelError, "digest mismatch"):
+                DurableReferencePanelLedger(path).snapshot()
 
 
 if __name__ == "__main__":
