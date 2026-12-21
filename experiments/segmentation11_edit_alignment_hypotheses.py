@@ -97,6 +97,28 @@ def enumerate_edit_hypotheses(
                             "optimal_alignment_count": len(alignments),
                             "optimal_alignments": alignments,
                         })
+        # A normalized LCS similarity is used only to order hypotheses for
+        # inspection. Equal scores share a rank; no hypothesis is discarded.
+        for hypothesis in hypotheses:
+            hypothesis["normalized_lcs_similarity"] = (
+                2 * hypothesis["lcs_length"]
+                / (len(hypothesis["candidate"]) + len(hypothesis["target_surface"]))
+            )
+        ranked = sorted(
+            hypotheses,
+            key=lambda row: (
+                -row["normalized_lcs_similarity"],
+                row["start"], row["end"], row["candidate"],
+            ),
+        )
+        previous_score = None
+        current_rank = 0
+        for position, hypothesis in enumerate(ranked, start=1):
+            score = hypothesis["normalized_lcs_similarity"]
+            if score != previous_score:
+                current_rank = position
+                previous_score = score
+            hypothesis["inspection_rank"] = current_rank
         hypotheses.sort(key=lambda row: (
             row["start"], row["end"], row["candidate"],
             -row["candidate_coverage"], -row["target_coverage"],
@@ -127,6 +149,7 @@ def enumerate_edit_hypotheses(
             "min_target_coverage": min_target_coverage,
             "max_length_delta": max_length_delta,
             "selection": "NONE_ALL_QUALIFYING_HYPOTHESES_RETAINED",
+            "inspection_order": "NORMALIZED_LCS_SIMILARITY_DENSE_RANK_TIES_RETAINED",
         },
         "candidate_surfaces": unique_candidates,
         "targets": result,
