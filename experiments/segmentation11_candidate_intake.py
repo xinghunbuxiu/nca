@@ -82,13 +82,13 @@ def validate_candidate_intake(bundle: dict) -> dict:
         if row["source_sha256"] != _sha_text(source_text):
             raise CandidateIntakeError("source artifact digest mismatch")
         _required_text(row["origin"], "origin", 2000)
-        if row["rights_basis"] not in RIGHTS_BASES:
+        if not isinstance(row["rights_basis"], str) or row["rights_basis"] not in RIGHTS_BASES:
             raise CandidateIntakeError("source rights basis is not eligible")
         _required_text(row["rights_evidence_ref"], "rights_evidence_ref", 2000)
         if row["custodian_reviewed"] is not True:
             raise CandidateIntakeError("source rights require explicit custodian review")
         _required_text(row["source_family_id"], "source_family_id", 200)
-        if row["lineage_status"] not in LINEAGE_STATES:
+        if not isinstance(row["lineage_status"], str) or row["lineage_status"] not in LINEAGE_STATES:
             raise CandidateIntakeError("invalid source lineage status")
         if row["lineage_status"] == "UNKNOWN" and row["source_family_id"] != "UNKNOWN":
             raise CandidateIntakeError("unknown lineage must use the shared UNKNOWN family marker")
@@ -107,7 +107,8 @@ def validate_candidate_intake(bundle: dict) -> dict:
         item_id = _required_text(row["item_id"], "item_id", 200)
         if item_id in item_by_id:
             raise CandidateIntakeError("duplicate source item")
-        artifact = artifacts.get(row["artifact_id"])
+        artifact_id = _required_text(row["artifact_id"], "artifact_id", 200)
+        artifact = artifacts.get(artifact_id)
         if artifact is None:
             raise CandidateIntakeError("source item references unknown artifact")
         source = artifact["source_text"]
@@ -120,7 +121,7 @@ def validate_candidate_intake(bundle: dict) -> dict:
         _required_text(row["inclusion_rationale"], "inclusion_rationale", 2000)
         item = {
             "item_id": item_id,
-            "artifact_id": row["artifact_id"],
+            "artifact_id": artifact_id,
             "source_sha256": artifact["source_sha256"],
             "source_family_id": artifact["source_family_id"],
             "lineage_status": artifact["lineage_status"],
@@ -171,7 +172,7 @@ def validate_candidate_intake(bundle: dict) -> dict:
             "generator_a_id", "generator_b_id",
         }, "candidate pair")
         pair_id = _required_text(row["pair_id"], "pair_id", 200)
-        item_id = row["item_id"]
+        item_id = _required_text(row["item_id"], "item_id", 200)
         if pair_id in pair_ids or item_id in paired_items:
             raise CandidateIntakeError("pair IDs and paired source items must be unique")
         pair_ids.add(pair_id)
@@ -179,9 +180,11 @@ def validate_candidate_intake(bundle: dict) -> dict:
         item = item_by_id.get(item_id)
         if item is None:
             raise CandidateIntakeError("candidate pair references unknown source item")
-        generator_a = generators.get(row["generator_a_id"])
-        generator_b = generators.get(row["generator_b_id"])
-        if generator_a is None or generator_b is None or row["generator_a_id"] == row["generator_b_id"]:
+        generator_a_id = _required_text(row["generator_a_id"], "generator_a_id", 200)
+        generator_b_id = _required_text(row["generator_b_id"], "generator_b_id", 200)
+        generator_a = generators.get(generator_a_id)
+        generator_b = generators.get(generator_b_id)
+        if generator_a is None or generator_b is None or generator_a_id == generator_b_id:
             raise CandidateIntakeError("A/B candidates require two distinct registered generators")
         if (generator_a["code_revision"], generator_a["config_sha256"]) == (
             generator_b["code_revision"], generator_b["config_sha256"]
@@ -189,8 +192,8 @@ def validate_candidate_intake(bundle: dict) -> dict:
             raise CandidateIntakeError("A/B generators are the same code/configuration")
         candidate_a = _required_text(row["candidate_a"], "candidate_a", 5000)
         candidate_b = _required_text(row["candidate_b"], "candidate_b", 5000)
-        outputs[row["generator_a_id"]].append({"item_id": item_id, "candidate": candidate_a})
-        outputs[row["generator_b_id"]].append({"item_id": item_id, "candidate": candidate_b})
+        outputs[generator_a_id].append({"item_id": item_id, "candidate": candidate_a})
+        outputs[generator_b_id].append({"item_id": item_id, "candidate": candidate_b})
         panel_pairs.append({
             "pair_id": pair_id,
             "context": item["context"],
