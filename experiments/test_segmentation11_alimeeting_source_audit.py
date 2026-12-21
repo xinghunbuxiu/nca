@@ -277,5 +277,39 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(parsed["gap_between_interval_pair_count"], 0)
 
 
+    def test_non_adjacent_overlap_is_detected_independent_of_source_order(self):
+        content = TEXTGRID.replace(
+            '        intervals: size = 2\n'
+            '        intervals [1]:\n'
+            '            xmin = 0\n'
+            '            xmax = 1.0\n'
+            '            text = "你好<$>世界"\n'
+            '        intervals [2]:\n'
+            '            xmin = 1.0\n'
+            '            xmax = 2.0\n'
+            '            text = "啊 是"',
+            '        intervals: size = 3\n'
+            '        intervals [1]:\n'
+            '            xmin = 0\n'
+            '            xmax = 10.0\n'
+            '            text = "first"\n'
+            '        intervals [2]:\n'
+            '            xmin = 11.0\n'
+            '            xmax = 12.0\n'
+            '            text = "second"\n'
+            '        intervals [3]:\n'
+            '            xmin = 1.0\n'
+            '            xmax = 2.0\n'
+            '            text = "third"',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "non-adjacent-overlap.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["overlapping_interval_pair_count"], 1)
+        self.assertEqual(parsed["out_of_order_interval_count"], 1)
+        self.assertEqual(parsed["gap_between_interval_pair_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
