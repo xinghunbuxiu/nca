@@ -107,7 +107,7 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fixture.jsonl"
             path.write_text(
-                "\\n".join(json.dumps(row, ensure_ascii=False) for row in rows),
+                "\n".join(json.dumps(row, ensure_ascii=False) for row in rows),
                 encoding="utf-8",
             )
             training, targets = load_text_splits(path)
