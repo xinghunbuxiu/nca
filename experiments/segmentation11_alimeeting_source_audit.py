@@ -31,6 +31,8 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     tiers: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     interval_count = 0
+    interval_record_count = 0
+    malformed_interval_count = 0
     empty_count = 0
     internal_whitespace = 0
     marker_counts: Counter[str] = Counter()
@@ -42,24 +44,33 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     interval_text: str | None = None
 
     def finish_interval() -> None:
-        nonlocal interval_count, empty_count, internal_whitespace
+        nonlocal interval_count, interval_record_count, malformed_interval_count
+        nonlocal empty_count, internal_whitespace, in_interval
         nonlocal interval_xmin, interval_xmax, interval_text
-        if interval_text is None:
+        if not in_interval:
             return
-        interval_count += 1
-        value = _unquote(interval_text)
-        if not value:
-            empty_count += 1
-        if value != value.strip() or re.search(r"\S\s+\S", value):
-            internal_whitespace += 1
-        for marker in MARKER.findall(value):
-            marker_counts[marker] += 1
-            if marker not in KNOWN_MARKERS:
-                unknown_marker_counts[marker] += 1
+        interval_record_count += 1
+        if interval_text is None or interval_xmin is None or interval_xmax is None:
+            malformed_interval_count += 1
+        if interval_text is not None:
+            interval_count += 1
+            value = _unquote(interval_text)
+            if not value:
+                empty_count += 1
+            if value != value.strip() or re.search(r"\\S\\s+\\S", value):
+                internal_whitespace += 1
+            for marker in MARKER.findall(value):
+                if marker in KNOWN_MARKERS:
+                    marker_counts[marker] += 1
+                else:
+                    # Never echo arbitrary marker payloads into audit reports.
+                    marker_counts["<unknown>"] += 1
+                    unknown_marker_counts["<unknown>"] += 1
         if interval_xmin is not None and interval_xmax is not None:
             interval_bounds.append((interval_xmin, interval_xmax))
         interval_xmin = interval_xmax = None
         interval_text = None
+        in_interval = False
 
     for line in lines:
         stripped = line.strip()
@@ -92,6 +103,8 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         "global_xmax": global_xmax,
         "tier_count": len(tiers),
         "interval_count": interval_count,
+        "interval_record_count": interval_record_count,
+        "malformed_interval_count": malformed_interval_count,
         "empty_interval_count": empty_count,
         "internal_whitespace_interval_count": internal_whitespace,
         "marker_counts": dict(sorted(marker_counts.items())),
@@ -190,6 +203,8 @@ def audit_file(path: Path, audio_root: Path | None = None,
     if parsed["interval_max"] is not None and parsed["global_xmax"] is not None:
         if parsed["interval_max"] > parsed["global_xmax"] + 1e-6:
             findings.append("INTERVAL_AFTER_GLOBAL_END")
+    if parsed["malformed_interval_count"]:
+        findings.append("MALFORMED_INTERVAL_RECORDS")
     if parsed["internal_whitespace_interval_count"]:
         findings.append("INTERNAL_WHITESPACE_PRESENT")
     if parsed["unknown_marker_counts"]:
@@ -215,6 +230,8 @@ def audit_file(path: Path, audio_root: Path | None = None,
         "audio_duration_seconds": audio_duration,
         "tier_count": parsed["tier_count"],
         "interval_count": parsed["interval_count"],
+        "interval_record_count": parsed["interval_record_count"],
+        "malformed_interval_count": parsed["malformed_interval_count"],
         "empty_interval_count": parsed["empty_interval_count"],
         "internal_whitespace_interval_count": parsed["internal_whitespace_interval_count"],
         "marker_counts": parsed["marker_counts"],
@@ -255,32 +272,35 @@ def audit_tree(root: Path, audio_root: Path | None = None,
     # Build meeting-speaker connected components. Meetings are connected
     # transitively when they share any speaker; split boundaries are checked
     # at component level, not only by direct speaker-ID repetition.
+    # Scope meeting identity to its release split; filename IDs are not
+    # assumed globally unique across Train/Eval/Test.
     meeting_keys = {
-        (str(row.get("room_id")), str(row.get("meeting_id")))
+        (str(row.get("split")), str(row.get("room_id")), str(row.get("meeting_id")))
         for row in rows
-        if row.get("room_id") is not None and row.get("meeting_id") is not None
+        if row.get("split") in {"Train", "Eval", "Test"}
+        and row.get("room_id") is not None and row.get("meeting_id") is not None
     }
     parent = {key: key for key in meeting_keys}
 
-    def find(key: tuple[str, str]) -> tuple[str, str]:
+    def find(key: tuple[str, str, str]) -> tuple[str, str, str]:
         while parent[key] != key:
             parent[key] = parent[parent[key]]
             key = parent[key]
         return key
 
-    def union(left: tuple[str, str], right: tuple[str, str]) -> None:
+    def union(left: tuple[str, str, str], right: tuple[str, str, str]) -> None:
         root_left, root_right = find(left), find(right)
         if root_left != root_right:
             parent[root_right] = root_left
 
-    speaker_meetings: dict[str, set[tuple[str, str]]] = {}
-    meeting_splits: dict[tuple[str, str], set[str]] = {}
+    speaker_meetings: dict[str, set[tuple[str, str, str]]] = {}
+    meeting_splits: dict[tuple[str, str, str], set[str]] = {}
     for row in rows:
-        if row.get("room_id") is None or row.get("meeting_id") is None:
+        if (row.get("split") not in {"Train", "Eval", "Test"}
+                or row.get("room_id") is None or row.get("meeting_id") is None):
             continue
-        key = (str(row["room_id"]), str(row["meeting_id"]))
-        if row.get("split") in {"Train", "Eval", "Test"}:
-            meeting_splits.setdefault(key, set()).add(row["split"])
+        key = (str(row["split"]), str(row["room_id"]), str(row["meeting_id"]))
+        meeting_splits.setdefault(key, set()).add(row["split"])
         for speaker_id in row.get("tier_speaker_ids", []):
             speaker_meetings.setdefault(speaker_id, set()).add(key)
     for linked_meetings in speaker_meetings.values():
@@ -288,7 +308,7 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         for other in ordered[1:]:
             union(ordered[0], other)
 
-    components: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    components: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
     for key in meeting_keys:
         components.setdefault(find(key), set()).add(key)
     component_rows = []
@@ -331,6 +351,7 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         },
         "cross_split_speaker_ids": cross_split_speakers,
         "cross_split_speaker_count": len(cross_split_speakers),
+        "meeting_key_scope": "split+filename_room_id+filename_meeting_id",
         "meeting_speaker_component_count": len(component_rows),
         "cross_split_component_count": len(cross_split_components),
         "cross_split_components": cross_split_components,
