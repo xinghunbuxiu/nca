@@ -254,3 +254,63 @@ This review changes the practical acquisition lead: LDC95T13 is now the best doc
 - P2 status: **BLOCKED**
 
 The next high-value action is a narrow custodian clarification on LDC95T13 and Mozilla Common Voice, not another round of generic intake/ledger engineering. The questions must explicitly cover external blind-reviewer eligibility, controlled access, retention/deletion, excerpt display, and whether candidate spans/derived annotations may leave the licensed environment. Until those answers are documented, no natural-source P2 experiment should be claimed.
+
+
+
+## 15. Natural Mandarin conversation sources: CALLHOME and MagicData-RAMC (2026-12-21)
+
+This pass prioritized actual unscripted Mandarin conversations rather than written/news sentences.
+
+### 15.1 CALLHOME Mandarin Chinese Transcripts (LDC96T16) / Second Edition (LDC2026S11)
+
+The LDC catalog describes LDC96T16 as text transcripts of 120 unscripted Mandarin telephone conversations. Each released transcript covers a contiguous five- or ten-minute segment, is timestamped by speaker turn, and is provided in standard orthography. The companion speech catalog says the 120 calls involved native Mandarin speakers, mostly family members or close friends, with calls originating in North America. The current 2026 Second Edition re-release is described as approximately 38 hours from the same 120 conversations, with additional transcription and updated formats/documentation.
+
+The publicly linked LDC96T16 documentation exposes a particularly useful lineage structure:
+- call-level identifiers and call metadata are documented in `callinfo.tbl` / `callinfo.txt`;
+- speaker metadata is documented separately in `spkrinfo.tbl`;
+- `ch_man_trans_spans.tab` records the time offsets of the transcribed region within each call;
+- the release documentation distinguishes training, development, and evaluation call IDs.
+
+This supports a potential split by original call ID rather than by sentence or speaker-turn rows. However, do not assume the 120 calls equal 120 independent speakers or social networks: recipient overlap and participant identity relationships need to be handled conservatively. A source-family key should be the original call ID, and any known shared participant should cause connected calls to be grouped into the same split family.
+
+**Critical segmentation contamination finding:** the corpus documentation explicitly says the Mandarin transcripts were automatically segmented with the Dragon Mandarin segmenter, using LDC segmentation principles. The historical segmenter prefers likely lexicon sequences and uses a frequency/cost-based dynamic-programming method. Therefore the released transcript's spaces/token boundaries are pre-existing segmentation output, not raw unsegmented surface text. They must never be supplied to either SEG-11 candidate generator as gold. A viable experiment would need a documented character-stream reconstruction that removes only the inserted token-boundary whitespace while preserving the character sequence, speaker-turn boundary, punctuation, hesitation markers, unintelligible spans, and other source annotations under a separately versioned transformation. Before doing that, inspect the exact released file format and confirm that whitespace is indeed used as the segmenter boundary marker rather than meaningful orthographic content. Keep original licensed files sealed and never compare the candidate outputs against Dragon/LDC segmentation as if it were independent truth.
+
+The LDC catalog lists the LDC non-member user agreement and member/non-member licensing routes. The agreement PDF/catalog is temporarily unavailable during this review, so no conclusion is made that an external independent blind panel is allowed. The previous LDC95T13 organizational-access concern applies: obtain written confirmation of eligibility, authorized reviewer status, retention/deletion, and excerpt/derived-candidate handling before acquisition or reviewer exposure.
+
+**Decision: BEST CURRENT NATURAL-CONVERSATION CANDIDATE FOR A CONTROLLED P2 PILOT, BUT CONDITIONAL/HOLD.** It has genuine unscripted calls, call-level lineage and speaker-turn structure. The pre-segmented transcript layer is a serious methodological contamination risk, but one that may be removable through a separately audited character-stream reconstruction. Rights and external reviewer access remain unresolved. Do not acquire or ingest yet.
+
+### 15.2 MAGICDATA-RAMC (OpenSLR SLR123 / MagicHub)
+
+The OpenSLR listing describes 180 hours of Mandarin spontaneous conversational speech from 663 speakers, with speaker/topic metadata, a 15:1:2 train/dev/test split, and CC BY-NC-ND 4.0. MagicHub's dataset page gives more detail: 351 multi-turn dialogues, 15 topic areas, 663 speakers, manual/AI-assisted transcription with hesitations, repetitions, punctuation, non-speech events and voice-activity timestamps. It labels the corpus spontaneous conversations and says the dialogue units are coherent topic-centered conversations.
+
+This is linguistically attractive: its 351 dialogue units and speaker metadata could support conversation-level sampling and speaker-connected grouping. But the published license is Attribution-NonCommercial-NoDerivatives 4.0. SEG-11's span candidates and reviewer judgments are derived annotations over the source text. Whether the planned transformation and external circulation of candidate packets constitutes sharing an adaptation/derivative must not be guessed. The dataset's “free for academic use” description does not override the stated CC BY-NC-ND license or grant a separate right to distribute transformed candidate packets.
+
+**Decision: NOT CLEARED; seek explicit written permission from Magic Data for the exact workflow before use.** Specifically ask whether (a) extracting unsegmented character streams from the transcript, (b) generating candidate spans, (c) showing limited text/candidate excerpts to independent external reviewers, and (d) publishing aggregate statistics without source text are permitted. If permission is not granted, exclude it from P2. Do not treat the existing train/dev/test split as independent source-family evidence without checking dialogue and speaker overlap.
+
+### 15.3 Corpus of Spoken Mandarin (2005–2025), Mendeley Data
+
+The Mendeley record published 2026-11-09 describes approximately 700,000 characters across four time-based subcorpora, each around 170,000–180,000 characters. It says the first three subcorpora mainly use publicly available interview and talk-show transcripts, while the fourth uses online audiovisual broadcasts transcribed with speech-to-text and spot-checked. The record displays CC BY 4.0.
+
+The public description only establishes four chronological subcorpora, not stable source-program, episode, broadcast, or transcript IDs suitable for source-family-held-out splitting. The underlying broadcast transcripts may contain third-party copyrighted content; the dataset's CC BY label alone does not demonstrate that the uploader had authority to relicense all underlying transcripts or authorize reviewer redistribution. Its “unscripted spoken Mandarin” label also covers broadcast interviews/talk shows, not necessarily spontaneous peer conversation.
+
+**Decision: HOLD / NOT READY FOR P2.** Request source-level episode/program lineage and rights-holder authority; do not treat four time bins as four independent source families.
+
+### 15.4 Comparative decision
+
+| Source | Naturalness | Source-level split potential | Methodological contamination | Rights/reviewer status | Decision |
+|---|---|---|---|---|---|
+| CALLHOME LDC96T16 / 2026S11 | High: unscripted family/friend telephone calls | High: 120 call IDs, speaker turns, time spans; shared speakers must be grouped | High: released transcript was automatically segmented by Dragon | LDC agreement and external panel permission unresolved | **Best conditional P2 pilot candidate** |
+| MagicData-RAMC | High: 351 spontaneous multi-turn dialogues | Potentially high: dialogue IDs and 663 speakers | Need inspect transcript's exact whitespace/tokenization and prior annotations | CC BY-NC-ND; derivative reviewer workflow unclear | **Seek explicit permission; otherwise exclude** |
+| Spoken Mandarin 2005–2025 | Medium: broadcast interviews/talk shows | Low based on current public description; four time bins only | ASR/edited broadcast transcript lineage varies | Underlying broadcast rights unclear despite dataset CC BY 4.0 label | **Hold** |
+
+### 15.5 Next technical gate (before any data acquisition)
+
+For CALLHOME, the next task is a metadata-only specification review, not corpus download:
+1. Obtain LDC's written answer on the intended organizational license and external blind-reviewer access.
+2. Confirm whether the current Second Edition has the same 120 call IDs and whether its transcript layer preserves call/turn/time IDs.
+3. Confirm the exact transcript whitespace convention and whether Dragon segmentation boundaries are represented by spaces.
+4. Specify a deterministic, reversible-to-source transformation that removes only segmentation whitespace while preserving turn IDs and all non-lexical annotations.
+5. Define a call-connected component split: calls with any shared participant go into the same source family; never split turns from one call across train/test.
+6. Keep original segmentation, lexicon, Dragon outputs, and LDC principles sealed from both generators and the blind review panel.
+
+No transcript/audio was downloaded. No source was acquired or rights-cleared. No candidate generator was run on CALLHOME or MagicData. The P2 gate remains BLOCKED.
