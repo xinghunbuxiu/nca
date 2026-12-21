@@ -52,6 +52,8 @@ def _validate_diagnostic(diagnostic: dict) -> tuple[dict, dict]:
         outputs = method.get("outputs")
         if method_id not in METHOD_IDS or method_id in by_id or not isinstance(outputs, dict):
             raise MultiHypothesisPanelError("method IDs must be exactly A and B")
+        if set(outputs) != set(targets):
+            raise MultiHypothesisPanelError("each method must emit exactly one inventory per target")
         if method.get("input_manifest_sha256") != diagnostic.get("input_manifest_sha256"):
             raise MultiHypothesisPanelError("methods do not share the frozen input manifest")
         if method.get("output_sha256") != _digest(outputs):
