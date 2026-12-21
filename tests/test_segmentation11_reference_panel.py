@@ -109,7 +109,7 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = directory + "/panel-ledger.json"
             first = DurableReferencePanelLedger(path)
-            event = {"type": "REVIEW_SUBMITTED",
+            event = {"type": "AUDIT_NOTE",
                      "submission_sha256": self.a["submission_sha256"]}
             stored = first.append(event_id="event-001", event=event)
             restarted = DurableReferencePanelLedger(path)
@@ -214,10 +214,20 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
             with self.assertRaisesRegex(ReferencePanelError, "does not match"):
                 ledger.record_submission(self.a)
 
+    def test_public_append_cannot_bypass_protected_panel_lifecycle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            for event_type in ("PANEL_PREPARED", "REVIEW_SUBMITTED",
+                               "THIRD_PARTY_REVIEW_SUBMITTED", "PANEL_EVALUATED"):
+                with self.subTest(event_type=event_type):
+                    with self.assertRaisesRegex(ReferencePanelError, "gated recording methods"):
+                        ledger.append(event_id="bypass-" + event_type,
+                                      event={"type": event_type})
+
     def test_durable_ledger_rejects_event_id_payload_reuse(self):
         with tempfile.TemporaryDirectory() as directory:
             ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
-            ledger.append(event_id="event-001", event={"type": "REVIEW_SUBMITTED"})
+            ledger.append(event_id="event-001", event={"type": "AUDIT_NOTE"})
             with self.assertRaisesRegex(ReferencePanelError, "different payload"):
                 ledger.append(event_id="event-001", event={"type": "REVIEW_RETRACTED"})
 
