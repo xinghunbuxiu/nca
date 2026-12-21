@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from collections import Counter, defaultdict
 from typing import Mapping
 
@@ -38,6 +39,25 @@ def _validate_split(name: str, observations: Mapping[str, str]) -> list[dict]:
     return sorted(rows, key=lambda row: row["observation_id"])
 
 
+def _is_lexical_surface(surface: str) -> bool:
+    """Reject whitespace and punctuation from token hypotheses.
+
+    A candidate must start with a Unicode letter or number; subsequent code
+    points may be letters, numbers, or combining marks. This prevents sentence
+    delimiters from becoming learned vocabulary items (for example 国。).
+    """
+    if not surface:
+        return False
+    for index, char in enumerate(surface):
+        category = unicodedata.category(char)
+        if category[0] in {"L", "N"}:
+            continue
+        if index > 0 and category[0] == "M":
+            continue
+        return False
+    return unicodedata.category(surface[0])[0] in {"L", "N"}
+
+
 def _all_occurrences(text: str, surface: str):
     start = 0
     while True:
@@ -66,6 +86,8 @@ def _method_a_longest_match(
         for start in range(len(text)):
             for end in range(start + 1, min(len(text), start + max_length) + 1):
                 surface = text[start:end]
+                if not _is_lexical_surface(surface):
+                    continue
                 counts[surface] += 1
                 observers[surface].add(oid)
 
@@ -97,6 +119,7 @@ def _method_a_longest_match(
         "min_distinct_observations": min_distinct_observations,
         "max_length": max_length,
         "projection": "greedy_longest_non_overlapping",
+        "candidate_character_policy": "UNICODE_LETTER_NUMBER_WITH_COMBINING_MARKS; NO_WHITESPACE_OR_PUNCTUATION",
     }
     return projected, config
 
@@ -123,7 +146,10 @@ def _method_b_segmentation03(
         learner_id="segmentation03-common-input-adapter-v1",
         run_id="deterministic",
     )
-    surfaces = [row["surface"] for row in proposal["candidates"]]
+    surfaces = [
+        row["surface"] for row in proposal["candidates"]
+        if _is_lexical_surface(row["surface"])
+    ]
     projected = {}
     for oid, text in sorted(targets.items()):
         spans = {
@@ -144,6 +170,7 @@ def _method_b_segmentation03(
         "max_length": max_length,
         "max_candidates": max_candidates,
         "projection": "all_overlapping_candidate_occurrences",
+        "candidate_character_policy": "UNICODE_LETTER_NUMBER_WITH_COMBINING_MARKS; NO_WHITESPACE_OR_PUNCTUATION",
         "proposal_input_digest": proposal["input_digest"],
     }
     return projected, config
