@@ -76,7 +76,9 @@ def validate_candidate_intake(bundle: dict) -> dict:
         artifact_id = _required_text(row["artifact_id"], "artifact_id", 200)
         if artifact_id in artifacts:
             raise CandidateIntakeError("duplicate source artifact")
-        source_text = _required_text(row["source_text"], "source_text", 1_000_000)
+        source_text = row["source_text"]
+        if not isinstance(source_text, str) or not source_text or len(source_text) > 1_000_000:
+            raise CandidateIntakeError("source_text must be non-empty bounded text; exact whitespace is preserved")
         if row["source_sha256"] != _sha_text(source_text):
             raise CandidateIntakeError("source artifact digest mismatch")
         _required_text(row["origin"], "origin", 2000)
@@ -88,6 +90,8 @@ def validate_candidate_intake(bundle: dict) -> dict:
         _required_text(row["source_family_id"], "source_family_id", 200)
         if row["lineage_status"] not in LINEAGE_STATES:
             raise CandidateIntakeError("invalid source lineage status")
+        if row["lineage_status"] == "UNKNOWN" and row["source_family_id"] != "UNKNOWN":
+            raise CandidateIntakeError("unknown lineage must use the shared UNKNOWN family marker")
         artifacts[artifact_id] = row
 
     if not artifacts:
@@ -210,7 +214,7 @@ def validate_candidate_intake(bundle: dict) -> dict:
         "input_manifest_sha256": input_manifest_sha256,
         "source_artifact_count": len(artifacts),
         "source_item_count": len(normalized_items),
-        "source_family_count": len({row["source_family_id"] for row in normalized_items}),
+        "source_family_count": len({row["source_family_id"] for row in normalized_items if row["lineage_status"] == "KNOWN"}),
         "unknown_lineage_item_count": sum(
             row["lineage_status"] == "UNKNOWN" for row in normalized_items
         ),
