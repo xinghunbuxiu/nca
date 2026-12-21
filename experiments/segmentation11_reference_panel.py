@@ -408,7 +408,7 @@ class DurableReferencePanelLedger:
             packet_digests[reviewer] = packet["packet_sha256"]
         if packet_digests != manifest["packet_sha256_by_reviewer"]:
             raise ReferencePanelError("reviewer packet manifest mismatch")
-        return self.append(
+        return self._append_event(
             event_id="panel-prepared:" + manifest["manifest_sha256"],
             event={"type": "PANEL_PREPARED", "manifest": manifest,
                    "reviewer_packets": packets,
@@ -444,7 +444,7 @@ class DurableReferencePanelLedger:
                     and row["event"].get("reviewer_id") == reviewer]
         if existing and existing[0].get("submission_sha256") != digest:
             raise ReferencePanelError("primary reviewer submission is already sealed")
-        return self.append(
+        return self._append_event(
             event_id="submission:" + digest,
             event={"type": "REVIEW_SUBMITTED", "manifest_sha256": manifest["manifest_sha256"],
                    "reviewer_id": reviewer, "packet_sha256": submission.get("packet_sha256"),
@@ -484,7 +484,7 @@ class DurableReferencePanelLedger:
         digest = resolution_submission["submission_sha256"]
         if existing_resolution and existing_resolution[0].get("submission_sha256") != digest:
             raise ReferencePanelError("third-party resolution submission is already sealed")
-        return self.append(
+        return self._append_event(
             event_id="resolution:" + digest,
             event={"type": "THIRD_PARTY_REVIEW_SUBMITTED",
                    "manifest_sha256": manifest["manifest_sha256"],
@@ -545,13 +545,20 @@ class DurableReferencePanelLedger:
         if expected_result != result:
             raise ReferencePanelError("evaluation result does not match sealed reviewer evidence")
         result_digest = _digest(result)
-        return self.append(
+        return self._append_event(
             event_id="evaluation:" + result_digest,
             event={"type": "PANEL_EVALUATED", "manifest_sha256": manifest_digest,
                    "result_sha256": result_digest, "result": result},
         )
 
     def append(self, *, event_id: str, event: dict) -> dict:
+        if isinstance(event, dict) and event.get("type") in {
+                "PANEL_PREPARED", "REVIEW_SUBMITTED",
+                "THIRD_PARTY_REVIEW_SUBMITTED", "PANEL_EVALUATED"}:
+            raise ReferencePanelError("protected lifecycle events require their gated recording methods")
+        return self._append_event(event_id=event_id, event=event)
+
+    def _append_event(self, *, event_id: str, event: dict) -> dict:
         event_id = _text(event_id, "event_id", 200)
         if not isinstance(event, dict) or not event:
             raise ReferencePanelError("event must be a non-empty object")
