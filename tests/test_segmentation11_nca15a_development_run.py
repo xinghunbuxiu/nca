@@ -40,6 +40,15 @@ class Segmentation11Nca15aDevelopmentRunTests(unittest.TestCase):
         self.assertEqual(result["corpus"]["target_observation_count"], 2)
         self.assertTrue(result["diagnostic"]["comparison"]["same_exact_input_manifest"])
         self.assertFalse(result["study_scope"]["p2_eligible"])
+        summary = result["console_summary"]
+        self.assertEqual(summary["target_count"], 2)
+        self.assertEqual(sum(summary["inventory_status_counts"].values()), 2)
+        self.assertEqual(set(summary["method_totals"]), {"A", "B"})
+        self.assertEqual(len(summary["per_target"]), 2)
+        self.assertEqual(
+            summary["total_symmetric_difference_spans"],
+            sum(row["symmetric_difference_span_count"] for row in result["diagnostic"]["comparison"]["per_target_span_diagnostics"].values()),
+        )
 
     def test_gold_annotations_are_not_exposed_in_output(self):
         rows = [
