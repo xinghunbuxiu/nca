@@ -94,6 +94,29 @@ class Segmentation11MultiHypothesisPanelTests(unittest.TestCase):
                 self.assertTrue(hypothesis["primary_agreement"])
                 self.assertEqual(hypothesis["reference_status"], "NOT_PROMOTED")
 
+    def test_no_disagreement_produces_empty_third_party_packet(self):
+        submissions = [
+            self._submission("reviewer-1", "UNIT"),
+            self._submission("reviewer-2", "UNIT"),
+        ]
+        resolution_packet = prepare_inventory_resolution_packet(
+            prepared=self.prepared, primary_submissions=submissions
+        )
+        self.assertEqual(resolution_packet["targets"], [])
+        third = make_inventory_submission(packet=resolution_packet, responses={})
+        result = evaluate_inventory_panel(
+            prepared=self.prepared,
+            primary_submissions=submissions,
+            resolution_submission=third,
+        )
+        self.assertEqual(result["disputed_hypothesis_count"], 0)
+        for target in result["targets"].values():
+            for hypothesis in target["hypotheses"].values():
+                self.assertEqual(
+                    hypothesis["status"], "PANEL_AGREEMENT_NOT_REFERENCE"
+                )
+                self.assertIsNone(hypothesis["third_party_disposition"])
+
     def test_third_reviewer_sees_only_disputed_hypotheses(self):
         submissions = [
             self._submission("reviewer-1", "UNIT"),
