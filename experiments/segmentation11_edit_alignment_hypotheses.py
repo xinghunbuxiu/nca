@@ -32,6 +32,8 @@ def _lcs_alignments(left: str, right: str) -> tuple[int, list[list[list[int]]]]:
         found: set[tuple[tuple[int, int], ...]] = set()
         if left[i] == right[j] and 1 + dp[i + 1][j + 1] == best:
             found.update(((i, j),) + tail for tail in walk(i + 1, j + 1))
+        # Equal symbols do not make the alignment unique. Keep optimal skip
+        # paths too; repeated characters can map to different source indices.
         if dp[i + 1][j] == best:
             found.update(walk(i + 1, j))
         if dp[i][j + 1] == best:
