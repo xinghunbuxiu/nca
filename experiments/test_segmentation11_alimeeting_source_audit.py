@@ -205,5 +205,54 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertFalse(report["privacy"]["source_files_modified"])
 
 
+    def test_interval_tier_temporal_anomalies_are_counted(self):
+        content = TEXTGRID.replace(
+            '            xmin = 1.0\n            xmax = 2.0\n            text = "啊 是"',
+            '            xmin = 0.5\n            xmax = 1.5\n            text = "啊 是"',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "overlap.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+            folder = Path(temp) / "Train_Ali_near"
+            folder.mkdir()
+            audited = folder / "R0003_M0046_F_SPK0093.TextGrid"
+            audited.write_text(content, encoding="utf-8")
+            row = audit_file(audited)
+        self.assertEqual(parsed["interval_tier_count"], 1)
+        self.assertEqual(parsed["text_tier_count"], 0)
+        self.assertEqual(parsed["overlapping_interval_pair_count"], 1)
+        self.assertIn("OVERLAPPING_INTERVALS", row["findings"])
+
+    def test_text_tier_points_are_not_counted_as_intervals(self):
+        content = TEXTGRID.replace(
+            '"IntervalTier"', '"TextTier"'
+        ).replace(
+            '        intervals: size = 2\n        intervals [1]:\n            xmin = 0\n            xmax = 1.0\n            text = "你好<$>世界"\n        intervals [2]:\n            xmin = 1.0\n            xmax = 2.0\n            text = "啊 是"',
+            '        points: size = 1\n        points [1]:\n            number = 1.0\n            mark = "speaker event"',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "text-tier.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["interval_tier_count"], 0)
+        self.assertEqual(parsed["text_tier_count"], 1)
+        self.assertEqual(parsed["point_record_count"], 1)
+        self.assertEqual(parsed["interval_count"], 0)
+        self.assertEqual(parsed["interval_record_count"], 0)
+
+    def test_interval_gaps_and_invalid_duration_are_distinguished(self):
+        content = TEXTGRID.replace(
+            '            xmin = 1.0\n            xmax = 2.0\n            text = "啊 是"',
+            '            xmin = 1.25\n            xmax = 1.0\n            text = "啊 是"',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "gap-invalid.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["invalid_interval_duration_count"], 1)
+        self.assertEqual(parsed["gap_between_interval_pair_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
