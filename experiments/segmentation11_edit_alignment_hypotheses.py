@@ -1,0 +1,122 @@
+"""Independent edit-alignment hypothesis enumerator for SEG-11.
+
+This module is an analysis-only probe. It does not alter the candidate generator
+or choose a segmentation path. It emits all qualifying contiguous target spans
+and all optimal LCS alignments for each span.
+"""
+from __future__ import annotations
+
+from typing import Iterable
+
+
+def _lcs_alignments(left: str, right: str) -> tuple[int, list[list[list[int]]]]:
+    """Return LCS length and all distinct optimal index-pair alignments."""
+    rows, cols = len(left), len(right)
+    dp = [[0] * (cols + 1) for _ in range(rows + 1)]
+    for i in range(rows - 1, -1, -1):
+        for j in range(cols - 1, -1, -1):
+            if left[i] == right[j]:
+                dp[i][j] = 1 + dp[i + 1][j + 1]
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j + 1])
+
+    memo: dict[tuple[int, int], set[tuple[tuple[int, int], ...]]] = {}
+
+    def walk(i: int, j: int) -> set[tuple[tuple[int, int], ...]]:
+        key = (i, j)
+        if key in memo:
+            return memo[key]
+        if i == rows or j == cols:
+            return {()}
+        best = dp[i][j]
+        found: set[tuple[tuple[int, int], ...]] = set()
+        if left[i] == right[j] and 1 + dp[i + 1][j + 1] == best:
+            found.update(((i, j),) + tail for tail in walk(i + 1, j + 1))
+        if dp[i + 1][j] == best:
+            found.update(walk(i + 1, j))
+        if dp[i][j + 1] == best:
+            found.update(walk(i, j + 1))
+        memo[key] = found
+        return found
+
+    alignments = sorted(walk(0, 0))
+    return dp[0][0], [
+        [[left_index, right_index] for left_index, right_index in alignment]
+        for alignment in alignments
+    ]
+
+
+def enumerate_edit_hypotheses(
+    candidates: Iterable[str],
+    targets: dict[str, str],
+    *,
+    min_candidate_coverage: float = 2 / 3,
+    min_target_coverage: float = 2 / 3,
+    max_length_delta: int = 1,
+) -> dict:
+    """Enumerate competing approximate spans without selecting a winner."""
+    if not 0 < min_candidate_coverage <= 1:
+        raise ValueError("min_candidate_coverage must be in (0, 1]")
+    if not 0 < min_target_coverage <= 1:
+        raise ValueError("min_target_coverage must be in (0, 1]")
+    if type(max_length_delta) is not int or max_length_delta < 0:
+        raise ValueError("max_length_delta must be a non-negative integer")
+
+    unique_candidates = sorted(set(candidates))
+    if not unique_candidates or any(not isinstance(x, str) or not x for x in unique_candidates):
+        raise ValueError("candidates must contain non-empty strings")
+    if not targets or any(not isinstance(k, str) or not k or not isinstance(v, str) or not v
+                          for k, v in targets.items()):
+        raise ValueError("targets must map non-empty IDs to non-empty strings")
+
+    result = {}
+    for observation_id, text in sorted(targets.items()):
+        hypotheses = []
+        for candidate in unique_candidates:
+            min_span = max(1, len(candidate) - max_length_delta)
+            max_span = min(len(text), len(candidate) + max_length_delta)
+            for start in range(len(text)):
+                for end in range(start + min_span, min(len(text), start + max_span) + 1):
+                    surface = text[start:end]
+                    lcs_length, alignments = _lcs_alignments(candidate, surface)
+                    candidate_coverage = lcs_length / len(candidate)
+                    target_coverage = lcs_length / len(surface)
+                    if (candidate_coverage >= min_candidate_coverage
+                            and target_coverage >= min_target_coverage):
+                        hypotheses.append({
+                            "candidate": candidate,
+                            "target_surface": surface,
+                            "start": start,
+                            "end": end,
+                            "lcs_length": lcs_length,
+                            "candidate_coverage": candidate_coverage,
+                            "target_coverage": target_coverage,
+                            "edit_budget_lower_bound": len(candidate) + len(surface) - 2 * lcs_length,
+                            "optimal_alignment_count": len(alignments),
+                            "optimal_alignments": alignments,
+                        })
+        hypotheses.sort(key=lambda row: (
+            row["start"], row["end"], row["candidate"],
+            -row["candidate_coverage"], -row["target_coverage"],
+        ))
+        result[observation_id] = {
+            "text": text,
+            "hypotheses": hypotheses,
+            "hypothesis_count": len(hypotheses),
+            "ambiguous_span_count": sum(
+                sum(1 for row in hypotheses if row["start"] == span["start"] and row["end"] == span["end"]) > 1
+                for span in { (row["start"], row["end"]) for row in hypotheses }
+            ),
+        }
+    return {
+        "schema": "NCA-SEG11-EDIT-ALIGNMENT-HYPOTHESES-01",
+        "configuration": {
+            "min_candidate_coverage": min_candidate_coverage,
+            "min_target_coverage": min_target_coverage,
+            "max_length_delta": max_length_delta,
+            "selection": "NONE_ALL_QUALIFYING_HYPOTHESES_RETAINED",
+        },
+        "candidate_surfaces": unique_candidates,
+        "targets": result,
+        "claim_boundary": "EDIT_ALIGNMENT_HYPOTHESES_ONLY_NOT_MORPHOLOGY_OR_SEMANTICS",
+    }
