@@ -10,16 +10,16 @@ class Segmentation11AlignmentSpanAuditTests(unittest.TestCase):
                 "a": {
                     "text": "新云舟旧",
                     "hypotheses": [
-                        {"start": 0, "end": 3, "candidate": "云舟"},
-                        {"start": 1, "end": 3, "candidate": "云舟"},
-                        {"start": 1, "end": 4, "candidate": "云舟"},
+                        {"start": 0, "end": 3, "candidate": "云舟", "inspection_rank": 2},
+                        {"start": 1, "end": 3, "candidate": "云舟", "inspection_rank": 1},
+                        {"start": 1, "end": 4, "candidate": "云舟", "inspection_rank": 3},
                     ],
                 },
                 "b": {
                     "text": "青石新桥",
                     "hypotheses": [
-                        {"start": 0, "end": 4, "candidate": "青石桥"},
-                        {"start": 0, "end": 2, "candidate": "青石桥"},
+                        {"start": 0, "end": 4, "candidate": "青石桥", "inspection_rank": 1},
+                        {"start": 0, "end": 2, "candidate": "青石桥", "inspection_rank": 2},
                     ],
                 },
             }
