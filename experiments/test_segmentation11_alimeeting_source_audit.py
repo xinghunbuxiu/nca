@@ -68,6 +68,18 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
             row = audit_file(path)
         self.assertIn("FILENAME_TIER_SPEAKER_MISMATCH", row["findings"])
 
+    def test_speaker_reuse_across_splits_is_reported(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for split in ("Train", "Eval"):
+                folder = root / f"{split}_Ali_near"
+                folder.mkdir()
+                path = folder / f"R0003_M0046_F_SPK0093.TextGrid"
+                path.write_text(TEXTGRID, encoding="utf-8")
+            report = audit_tree(root)
+        self.assertEqual(report["cross_split_speaker_count"], 1)
+        self.assertEqual(report["cross_split_speaker_ids"], {"SPK0093": ["Eval", "Train"]})
+
     def test_far_near_views_are_reported_as_same_session_views(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
