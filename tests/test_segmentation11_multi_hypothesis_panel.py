@@ -154,6 +154,19 @@ class Segmentation11MultiHypothesisPanelTests(unittest.TestCase):
                 randomization_seed=1,
             )
 
+    def test_packet_mutation_is_rejected_before_submission(self):
+        packet = copy.deepcopy(self.prepared["reviewer_packets"]["reviewer-1"])
+        packet["targets"][0]["text"] += "篡改"
+        responses = {
+            row["target_id"]: {
+                hyp["hypothesis_id"]: {
+                    "decision": "UNIT", "rationale": "可判断。"
+                } for hyp in row["hypotheses"]
+            } for row in packet["targets"]
+        }
+        with self.assertRaisesRegex(MultiHypothesisPanelError, "packet digest"):
+            make_inventory_submission(packet=packet, responses=responses)
+
     def test_method_missing_target_inventory_is_rejected(self):
         diagnostic = copy.deepcopy(self.diagnostic)
         diagnostic["methods"][0]["outputs"].pop("target-empty")
