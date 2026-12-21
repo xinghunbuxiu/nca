@@ -1,0 +1,277 @@
+"""Sequence-dependence diagnostic for SEGMENTATION-11 candidate discovery.
+
+This is a development control, not a tokenizer or linguistic-validity test.
+It compares the raw training order with frequency-preserving within-run shuffles.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import unicodedata
+from collections import Counter
+from typing import Mapping, Sequence
+
+from nca.segmentation03_candidate_proposer import propose_candidates
+
+SCHEMA = "NCA-SEG11-SEQUENCE-DEPENDENCE-01"
+
+
+def _canonical(value: object) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def _digest(value: object) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _lexical(char: str, *, has_run: bool) -> bool:
+    category = unicodedata.category(char)[0]
+    return category in {"L", "N"} or (has_run and category == "M")
+
+
+def shuffle_lexical_runs(text: str, seed: int) -> str:
+    """Shuffle code points inside lexical runs; preserve every other position."""
+    if not isinstance(text, str) or not text:
+        raise ValueError("text must be a non-empty string")
+    if type(seed) is not int or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+
+    rng = random.Random(seed)
+    chars = list(text)
+    index = 0
+    while index < len(chars):
+        if not _lexical(chars[index], has_run=False):
+            index += 1
+            continue
+        end = index + 1
+        while end < len(chars) and _lexical(chars[end], has_run=True):
+            end += 1
+        run = chars[index:end]
+        rng.shuffle(run)
+        chars[index:end] = run
+        index = end
+    return "".join(chars)
+
+
+def _validate_observations(name: str, observations: Mapping[str, str]) -> dict[str, str]:
+    if not isinstance(observations, Mapping) or not observations:
+        raise ValueError(f"{name} must be a non-empty mapping")
+    result = {}
+    for oid, text in observations.items():
+        if not isinstance(oid, str) or not oid.strip():
+            raise ValueError(f"{name} IDs must be non-empty strings")
+        if not isinstance(text, str) or not text:
+            raise ValueError(f"{name} texts must be non-empty strings")
+        result[oid] = text
+    return dict(sorted(result.items()))
+
+
+def _occurrences(text: str, surface: str) -> list[dict]:
+    rows = []
+    start = 0
+    while True:
+        found = text.find(surface, start)
+        if found < 0:
+            return rows
+        rows.append({"start": found, "end": found + len(surface), "surface": surface})
+        start = found + 1
+
+
+def _run_once(
+    training: Mapping[str, str],
+    targets: Mapping[str, str],
+    *,
+    min_length: int,
+    max_length: int,
+    min_occurrences: int,
+    min_distinct_observations: int,
+    min_left_context_diversity: int,
+    min_right_context_diversity: int,
+    max_candidates: int,
+) -> dict:
+    proposal = propose_candidates(
+        training,
+        min_length=min_length,
+        max_length=max_length,
+        min_occurrences=min_occurrences,
+        min_distinct_observations=min_distinct_observations,
+        min_left_context_diversity=min_left_context_diversity,
+        min_right_context_diversity=min_right_context_diversity,
+        max_candidates=max_candidates,
+        learner_id="seg11-sequence-dependence-v1",
+        run_id="deterministic",
+    )
+    candidates = [row["surface"] for row in proposal["candidates"]]
+    target_outputs = {
+        oid: [
+            span
+            for surface in candidates
+            for span in _occurrences(text, surface)
+        ]
+        for oid, text in sorted(targets.items())
+    }
+    for oid, spans in target_outputs.items():
+        spans.sort(key=lambda row: (row["start"], row["end"], row["surface"]))
+        for span in spans:
+            if text_slice := targets[oid][span["start"]:span["end"]] != span["surface"]:
+                raise AssertionError("candidate projection is not source-aligned")
+
+    candidate_lengths = Counter(str(len(surface)) for surface in candidates)
+    recurrence = Counter(
+        str(len({row["observation_id"] for row in candidate["occurrences"]}))
+        for candidate in proposal["candidates"]
+    )
+    left_diversity = Counter()
+    right_diversity = Counter()
+    training_contexts = {}
+    for candidate in proposal["candidates"]:
+        surface = candidate["surface"]
+        contexts = set()
+        for row in candidate["occurrences"]:
+            text = training[row["observation_id"]]
+            start, end = row["start"], row["end"]
+            contexts.add((text[start - 1] if start else "^",
+                          text[end] if end < len(text) else "$"))
+        training_contexts[surface] = contexts
+        left_diversity[str(len({pair[0] for pair in contexts}))] += 1
+        right_diversity[str(len({pair[1] for pair in contexts}))] += 1
+
+    target_hit_surfaces = set()
+    target_occurrence_count = 0
+    new_context_occurrence_count = 0
+    for oid, spans in target_outputs.items():
+        for span in spans:
+            surface = span["surface"]
+            target_hit_surfaces.add(surface)
+            target_occurrence_count += 1
+            text = targets[oid]
+            context = (
+                text[span["start"] - 1] if span["start"] else "^",
+                text[span["end"]] if span["end"] < len(text) else "$",
+            )
+            if context not in training_contexts[surface]:
+                new_context_occurrence_count += 1
+
+    return {
+        "proposal_input_digest": proposal["input_digest"],
+        "candidate_count": len(candidates),
+        "candidate_lengths": dict(sorted(candidate_lengths.items(), key=lambda x: int(x[0]))),
+        "distinct_training_observation_recurrence": dict(sorted(recurrence.items(), key=lambda x: int(x[0]))),
+        "left_context_diversity": dict(sorted(left_diversity.items(), key=lambda x: int(x[0]))),
+        "right_context_diversity": dict(sorted(right_diversity.items(), key=lambda x: int(x[0]))),
+        "target_candidate_surface_count": len(target_hit_surfaces),
+        "target_occurrence_count": target_occurrence_count,
+        "new_target_context_occurrence_count": new_context_occurrence_count,
+        "target_count": len(targets),
+        "no_proposal_target_count": sum(not rows for rows in target_outputs.values()),
+        "target_outputs": target_outputs,
+    }
+
+
+def _distribution(values: Sequence[int]) -> dict:
+    ordered = sorted(values)
+    if not ordered:
+        return {"count": 0, "min": None, "median": None, "max": None}
+    middle = len(ordered) // 2
+    median = (
+        ordered[middle] if len(ordered) % 2
+        else (ordered[middle - 1] + ordered[middle]) / 2
+    )
+    return {
+        "count": len(ordered),
+        "min": ordered[0],
+        "median": median,
+        "max": ordered[-1],
+    }
+
+
+def run_sequence_dependence_diagnostic(
+    training: Mapping[str, str],
+    targets: Mapping[str, str],
+    *,
+    seeds: Sequence[int] = tuple(range(32)),
+    min_length: int = 1,
+    max_length: int = 5,
+    min_occurrences: int = 3,
+    min_distinct_observations: int = 2,
+    min_left_context_diversity: int = 2,
+    min_right_context_diversity: int = 2,
+    max_candidates: int = 64,
+) -> dict:
+    """Compare observed candidate discovery with deterministic shuffled controls."""
+    train = _validate_observations("training", training)
+    test = _validate_observations("targets", targets)
+    if set(train) & set(test):
+        raise ValueError("training and target IDs must be disjoint")
+    seed_list = list(seeds)
+    if (not seed_list or any(type(seed) is not int or seed < 0 for seed in seed_list)
+            or len(seed_list) != len(set(seed_list))):
+        raise ValueError("seeds must be unique non-negative integers")
+
+    options = {
+        "min_length": min_length,
+        "max_length": max_length,
+        "min_occurrences": min_occurrences,
+        "min_distinct_observations": min_distinct_observations,
+        "min_left_context_diversity": min_left_context_diversity,
+        "min_right_context_diversity": min_right_context_diversity,
+        "max_candidates": max_candidates,
+    }
+    observed = _run_once(train, test, **options)
+    null_runs = []
+    for seed in seed_list:
+        shuffled = {
+            oid: shuffle_lexical_runs(text, seed)
+            for oid, text in train.items()
+        }
+        result = _run_once(shuffled, test, **options)
+        null_runs.append({
+            "seed": seed,
+            "training_input_digest": _digest(shuffled),
+            "summary": {key: value for key, value in result.items() if key != "target_outputs"},
+        })
+
+    scalar_fields = (
+        "candidate_count", "target_candidate_surface_count",
+        "target_occurrence_count", "new_target_context_occurrence_count",
+        "no_proposal_target_count",
+    )
+    null_distributions = {
+        field: _distribution([row["summary"][field] for row in null_runs])
+        for field in scalar_fields
+    }
+    return {
+        "schema": SCHEMA,
+        "input_manifest_sha256": _digest({
+            "training": train,
+            "targets": test,
+            "options": options,
+            "seeds": seed_list,
+        }),
+        "training_observation_count": len(train),
+        "target_observation_count": len(test),
+        "configuration": options,
+        "configuration_sha256": _digest(options),
+        "null_control": {
+            "kind": "WITHIN_OBSERVATION_LEXICAL_RUN_CODEPOINT_SHUFFLE",
+            "seed_count": len(seed_list),
+            "seeds": seed_list,
+            "preserves": [
+                "per-observation code-point length",
+                "per-observation lexical-run character multiset",
+                "punctuation and whitespace positions",
+                "observation boundaries",
+            ],
+            "breaks": "local code-point order inside lexical runs",
+            "runs": null_runs,
+            "scalar_distributions": null_distributions,
+        },
+        "observed": observed,
+        "interpretation": "SEQUENCE_DEPENDENCE_DEVELOPMENT_DIAGNOSTIC_ONLY_NOT_LINGUISTIC_VALIDITY",
+        "gold_labels_used": False,
+        "linguistic_correctness_established": False,
+        "natural_source_eligibility_established": False,
+    }
