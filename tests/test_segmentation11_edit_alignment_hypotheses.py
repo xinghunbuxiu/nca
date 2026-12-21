@@ -42,6 +42,25 @@ class Segmentation11EditAlignmentTests(unittest.TestCase):
         rows = result["targets"]["exact"]["hypotheses"]
         self.assertTrue(any(row["target_surface"] == "云舟" and row["start"] == 1 for row in rows))
 
+    def test_retains_tied_alignments_for_repeated_symbols(self):
+        result = enumerate_edit_hypotheses(
+            ["aa"],
+            {"single": "a"},
+            min_candidate_coverage=0.5,
+            min_target_coverage=1.0,
+            max_length_delta=1,
+        )
+        rows = [
+            row for row in result["targets"]["single"]["hypotheses"]
+            if row["target_surface"] == "a"
+        ]
+        self.assertTrue(rows)
+        self.assertEqual(rows[0]["optimal_alignment_count"], 2)
+        self.assertEqual(
+            rows[0]["optimal_alignments"],
+            [[[0, 0]], [[1, 0]]],
+        )
+
     def test_rejects_invalid_thresholds(self):
         with self.assertRaises(ValueError):
             enumerate_edit_hypotheses(["甲"], {"x": "甲"}, min_candidate_coverage=0)
