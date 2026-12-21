@@ -164,5 +164,26 @@ class Segmentation11CandidateComparisonTests(unittest.TestCase):
             evaluate_candidate_comparison(prepared=prepared, sealed_submissions=self.submissions(prepared))
 
 
+    def test_rehashed_private_map_cannot_relabel_candidate_items(self):
+        prepared = self.prepare()
+        pairs = prepared["candidate_manifest"]["pairs"]
+        pairs[0]["candidate_a_item_id"], pairs[0]["candidate_b_item_id"] = (
+            pairs[0]["candidate_b_item_id"], pairs[0]["candidate_a_item_id"]
+        )
+        core = {
+            key: value for key, value in prepared["candidate_manifest"].items()
+            if key != "manifest_sha256"
+        }
+        import hashlib
+        import json
+        prepared["candidate_manifest"]["manifest_sha256"] = hashlib.sha256(
+            json.dumps(core, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        with self.assertRaisesRegex(CandidateComparisonError, "does not match blinded item contents"):
+            evaluate_candidate_comparison(
+                prepared=prepared, sealed_submissions=self.submissions(prepared)
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
