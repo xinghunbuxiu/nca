@@ -430,3 +430,72 @@ MagicHub lists MH-NLP-013 “Chinese Conversational Text Corpus - Daily Life” 
 - MagicHub MH-NLP-013 Daily Life: https://magichub.com/datasets/chinese-conversational-text-corpus-daily-life/
 
 No corpus or transcript was downloaded. No raw text, audio, speaker metadata, or annotation was committed. No candidate generation or human review was run on these sources. The P2 gate remains BLOCKED.
+
+
+
+## 18. CC BY-SA Mandarin meeting corpora: AISHELL-4 and AliMeeting (2026-12-21)
+
+This pass searched for naturally recorded multi-party Mandarin meetings with a more permissive license than LDC's Research Group restriction or MagicData's NoDerivatives clause.
+
+### 18.1 AISHELL-4 (OpenSLR SLR111)
+
+The official AISHELL-4 data specification describes approximately 120 hours across 211 real meeting sessions: 191 training sessions and 20 evaluation sessions. Each session is a roughly 30-minute group discussion with 4–8 native Mandarin speakers. The meetings were recorded in ten venues, with multiple microphones/devices; the released corpus uses the eight-channel circular microphone array. The specification explicitly describes natural conversation, pauses, overlapping speech, rapid speaker turns, and environmental noise.
+
+The transcript format is Praat TextGrid, with per-session speaker information, speaker IDs, segment timestamps and transcriptions, plus non-speech events (pause, laughter, cough, breathing) and overlap/non-overlap labels. Transcriptions were manually produced with ASR assistance and checked by inspectors; each session received secondary inspection by an average of three professional annotators. The dataset specification says there is no room overlap and only one speaker overlap between training and evaluation partitions.
+
+The published data license is CC BY-SA 4.0. This is materially more compatible with a reproducible research pipeline and derivative annotations than LDC's restricted Research Group access or MagicData's CC BY-NC-ND. However, the license is not a substitute for checking whether the provider has authority for every recording/participant release and whether the exact derivative reviewer packet complies with attribution and ShareAlike obligations. Confirm current license terms and source attribution requirements before acquisition.
+
+**SEG-11 value:** high. It contains genuine multi-party spontaneous Mandarin meeting speech, speaker turns, timestamps, and non-speech events. The 211 session IDs are natural document-level units. But session count is not automatically independent-family count: the specification reports participant IDs and notes one speaker overlap between train and evaluation. Build a participant-session graph; group all sessions connected by a shared speaker into the same split component. Also verify whether the released training/evaluation split has any further speaker overlap and whether speaker IDs are stable across all files.
+
+**Text-purity gate:** the TextGrid transcription tiers are segment-level transcriptions, not documented raw unsegmented character streams. The specification does not say that Chinese word boundaries were inserted, but this must be verified from a licensed sample. The transformation should concatenate each speaker's lexical transcription segments in temporal order while preserving segment boundaries, turn identity, punctuation and non-speech markers in separate metadata. Do not concatenate overlapping speakers into one string. Do not feed timestamps, speaker IDs, diarization labels, or overlap labels to candidate generators. A separate source-preserving view may retain turn boundaries for review. Existing segment boundaries are speech/annotation segmentation, not gold Chinese word segmentation; nevertheless they can bias span boundaries if candidate windows are constrained to TextGrid segments. Candidate generation must operate on a continuous character stream within each utterance/turn or an explicitly declared larger context window, not treat the annotation segment as a lexical token boundary.
+
+**Decision: TOP CONDITIONAL CANDIDATE FOR NATURAL SPOKEN P2.** Its scale, session metadata, real conversational style, and CC BY-SA 4.0 make it more promising than CALLHOME/MagicData for this study. Still HOLD until provider attribution/license scope, participant-session lineage, and transcript text-purity are verified. No data acquired.
+
+### 18.2 AliMeeting (OpenSLR SLR119)
+
+OpenSLR lists AliMeeting under CC BY-SA 4.0. It contains 118.75 hours of real Mandarin meetings: 212 training sessions, 8 evaluation sessions, and 20 test sessions, each 15–30 minutes with 2–4 participants. It provides far-field 8-channel microphone-array and near-field headset recordings and high-quality transcripts. The original challenge split is not sufficient evidence of independence; use session IDs and participant IDs, and group sessions connected by shared speakers.
+
+The public OpenSLR record does not fully specify the transcript file schema, punctuation/word-spacing conventions, or participant overlap across the 240 sessions. The exact text source and whether transcripts are utterance- or word-segmented must be checked in the official data documentation/sample before intake. The recordings have multiple microphone views; these are alternate observations of the same meeting and must not be counted as separate samples or source families.
+
+**Decision: SECOND CONDITIONAL CANDIDATE.** The scale and CC BY-SA 4.0 license are attractive, but the current public metadata is less detailed than AISHELL-4's data specification. Prefer AISHELL-4 for the first format audit; keep AliMeeting as a cross-corpus replication candidate, not as an independent split within the same source family if any source/session overlap is found.
+
+### 18.3 Why AISHELL-4 is not yet “raw text”
+
+A TextGrid file may have many timed transcript segments per session. Those segments encode speech activity/utterance annotation and are not necessarily Chinese word boundaries. We must distinguish:
+- **speech segmentation:** boundaries around timed utterances/speaker turns;
+- **lexical segmentation:** boundaries between Chinese words;
+- **candidate span segmentation:** the SEG-11 output under study.
+
+For P2, the source transform must reconstruct the continuous lexical character stream from transcription text while retaining turn and event structure as sidecar metadata. It must not use existing word segmentation or use the TextGrid interval boundaries as an upper bound on candidate span length. If a single TextGrid segment already contains word-spaced text, the whitespace convention must be audited and normalized without using the existing lexical boundaries as truth.
+
+### 18.4 Revised candidate ranking
+
+1. **AISHELL-4** — best current conditional source for natural multi-party spoken Mandarin: 211 meetings, 4–8 speakers/session, detailed TextGrid/speaker metadata, CC BY-SA 4.0. Must resolve speaker-connected split, TextGrid-to-character transform, and provider/participant rights.
+2. **AliMeeting** — similarly promising CC BY-SA 4.0 natural meeting corpus, 240 sessions, 2–4 speakers/session; documentation needs deeper schema and overlap audit.
+3. **CALLHOME LDC2026S11** — 120 unscripted calls, but LDC license/reviewer restrictions and revised whitespace status unresolved.
+4. **MagicData-RAMC** — 180h / 663 speakers but CC BY-NC-ND 4.0 and derivative reviewer permission unresolved.
+5. **Common Voice Spontaneous 6.0 zh-CN** — CC0 but only a handful of validated transcripts.
+6. **LDC2026T04 / BOLT forum** — best informal written Chinese candidate, but LDC Research Group restrictions and existing annotation/text-layer audit remain.
+7. **Other small MagicData dialogue sets** — useful only as permission-dependent format pilots.
+
+### 18.5 AISHELL-4 intake design (specification only; no acquisition)
+
+If AISHELL-4 rights and text purity pass, the first P2 design should be:
+- **Source unit:** meeting session ID.
+- **Independence unit:** connected component of the session–speaker bipartite graph; all sessions sharing any speaker remain in one split.
+- **Primary split:** components, not individual sessions. If the graph leaves too few components for a defensible held-out test, mark P2 underpowered rather than splitting speakers across sets.
+- **Generator input:** normalized Chinese character stream per speaker turn, with only the punctuation and lexical characters specified by the source convention; no audio, speaker ID, demographic metadata, timestamps, TextGrid tier labels, existing speech segment boundaries, or overlap labels.
+- **Context policy:** keep each speaker turn as a context unit for initial evaluation; separately report a secondary within-turn sliding-window analysis. Never join overlapping speakers into one sequence.
+- **Sealed information:** source audio, original TextGrid timing, speaker/diarization annotations, existing ASR output, and any prior word-boundary annotations remain evaluator-only.
+- **Review packet:** if CC BY-SA terms permit, attribute the source and license, keep the packet under compatible ShareAlike terms, and expose only the minimum necessary excerpts. Obtain provider clarification on participant privacy and external reviewer access before distribution.
+- **No raw dataset in NCA repo or CI artifacts.** Only source hashes, IDs, license evidence, transformation code, and aggregate evaluation outputs may be retained, subject to the provider's terms.
+
+### 18.6 Current gate status
+
+No AISHELL-4 or AliMeeting data was downloaded. No transcript, audio, TextGrid, speaker metadata, or annotation was committed. No segmentation candidates or reviewer judgments were produced. Rights and text-purity remain unverified; eligible artifacts remain 0; P2 remains BLOCKED.
+
+Primary references:
+- AISHELL-4 official data specification: https://aishell-4.oss-cn-hangzhou.aliyuncs.com/AISHELL-4%20Data-Specification.pdf
+- AISHELL-4 provider page: https://www.aishelltech.com/aishell_4
+- OpenSLR AliMeeting SLR119: https://www.openslr.org/119/
+- OpenSLR AISHELL-4 SLR111: https://www.openslr.org/93/
