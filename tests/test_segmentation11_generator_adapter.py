@@ -91,6 +91,18 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
             self.assertGreaterEqual(row["exact_span_jaccard"], 0.0)
             self.assertLessEqual(row["exact_span_jaccard"], 1.0)
             self.assertGreaterEqual(row["method_b_overlapping_span_pair_count"], 0)
+            for method_key in ("method_a_span_relations", "method_b_span_relations"):
+                relations = row[method_key]
+                self.assertEqual(
+                    relations["overlapping_pairs"],
+                    relations["nested_pairs"] + relations["crossing_pairs"],
+                )
+                self.assertGreaterEqual(relations["nested_pairs"], 0)
+                self.assertGreaterEqual(relations["crossing_pairs"], 0)
+            self.assertEqual(
+                row["method_b_overlapping_span_pair_count"],
+                row["method_b_span_relations"]["overlapping_pairs"],
+            )
 
     def test_no_proposal_is_an_explicit_empty_inventory(self):
         result = run_common_input_diagnostic(
