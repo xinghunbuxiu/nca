@@ -176,7 +176,96 @@ def assert_intake_open(run_dir: Path, package_sha256: str) -> None:
         raise ValueError("run is frozen; intake is closed")
 
 
-def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
+
+def _verify_reference_panel_snapshot(raw: bytes, expected_manifest_sha256: str) -> dict:
+    """Verify a durable panel-ledger snapshot and its completed evaluation binding."""
+    try:
+        state = json.loads(raw.decode("utf-8", errors="strict"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("reference panel ledger is unreadable") from exc
+    if (not isinstance(state, dict)
+            or set(state) != {"schema", "events"}
+            or state.get("schema") != "NCA-SEG11-REFERENCE-PANEL-LEDGER-01"
+            or not isinstance(state.get("events"), list)):
+        raise ValueError("reference panel ledger schema mismatch")
+    previous = "0" * 64
+    prepared, evaluated = [], []
+    for index, row in enumerate(state["events"], 1):
+        if (not isinstance(row, dict)
+                or set(row) != {"sequence", "previous_sha256", "event", "event_sha256"}
+                or row.get("sequence") != index
+                or row.get("previous_sha256") != previous
+                or not isinstance(row.get("event"), dict)):
+            raise ValueError("reference panel ledger chain structure is invalid")
+        core = {"sequence": row["sequence"],
+                "previous_sha256": row["previous_sha256"],
+                "event": row["event"]}
+        actual = sha256(canonical_bytes(core))
+        if row.get("event_sha256") != actual:
+            raise ValueError("reference panel ledger event digest mismatch")
+        previous = actual
+        event = row["event"]
+        if (event.get("type") == "PANEL_PREPARED"
+                and event.get("manifest", {}).get("manifest_sha256") == expected_manifest_sha256):
+            prepared.append(event)
+        if (event.get("type") == "PANEL_EVALUATED"
+                and event.get("manifest_sha256") == expected_manifest_sha256):
+            evaluated.append(event)
+    if len(prepared) != 1 or len(evaluated) != 1:
+        raise ValueError("reference panel must have one prepared and one evaluated record")
+    evaluation = evaluated[0].get("result")
+    if (not isinstance(evaluation, dict)
+            or evaluation.get("manifest_sha256") != expected_manifest_sha256
+            or evaluation.get("adjudicated_reference_count") != 0
+            or any(row.get("reference_status") != "NOT_PROMOTED"
+                   for row in evaluation.get("items", {}).values())):
+        raise ValueError("reference panel evaluation is not eligible for run binding")
+    result_digest = sha256(canonical_bytes(evaluation))
+    if evaluated[0].get("result_sha256") != result_digest:
+        raise ValueError("reference panel evaluation digest mismatch")
+    return {
+        "manifest_sha256": expected_manifest_sha256,
+        "evaluation_sha256": result_digest,
+        "prepared_event_sha256": prepared[0].get("manifest", {}).get("manifest_sha256"),
+        "evaluation_event_sha256": evaluated[0].get("result_sha256"),
+        "ledger_event_count": len(state["events"]),
+    }
+
+
+def _reference_panel_manifest_entry(run_dir: Path, reference_panel_ledger_path: Path,
+                                    reference_panel_manifest_sha256: str) -> dict:
+    if not re.fullmatch(r"[0-9a-f]{64}", reference_panel_manifest_sha256 or ""):
+        raise ValueError("reference panel manifest digest must be lowercase SHA-256")
+    source = Path(reference_panel_ledger_path)
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("reference panel ledger must be a regular non-symlink file")
+    raw = source.read_bytes()
+    details = _verify_reference_panel_snapshot(raw, reference_panel_manifest_sha256)
+    evidence_path = run_dir / "reference-panel-ledger.json"
+    if evidence_path.exists() or evidence_path.is_symlink():
+        raise ValueError("reference panel evidence already exists; preserve the run and open a new run")
+    with evidence_path.open("xb") as handle:
+        handle.write(raw)
+        handle.flush()
+        _fsync_file(handle.fileno(), "reference panel evidence")
+    _fsync_directory(run_dir)
+    return {**details, "ledger_file_sha256": sha256(raw)}
+
+
+def _verify_frozen_reference_panel(run_dir: Path, entry: dict) -> None:
+    evidence_path = run_dir / "reference-panel-ledger.json"
+    if evidence_path.is_symlink() or not evidence_path.is_file():
+        raise ValueError("frozen reference panel evidence is missing or not a regular file")
+    raw = evidence_path.read_bytes()
+    if sha256(raw) != entry.get("ledger_file_sha256"):
+        raise ValueError("frozen reference panel ledger changed after freeze")
+    details = _verify_reference_panel_snapshot(raw, entry.get("manifest_sha256"))
+    for key, value in details.items():
+        if entry.get(key) != value:
+            raise ValueError("frozen reference panel evidence binding mismatch")
+
+
+def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, root: Path, *, reference_panel_ledger_path: Path | None = None, reference_panel_manifest_sha256: str | None = None) -> dict:
     _safe_run_id(run_id)
     run_dir = root / run_id
     events, frozen, _ = _state(run_dir)
@@ -223,6 +312,12 @@ def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, roo
     ids = [s["submission_id"] for s in submissions]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate submission IDs in frozen intake")
+    reference_panel_entry = None
+    if reference_panel_ledger_path is not None or reference_panel_manifest_sha256 is not None:
+        if reference_panel_ledger_path is None or reference_panel_manifest_sha256 is None:
+            raise ValueError("reference panel ledger path and manifest digest must be supplied together")
+        reference_panel_entry = _reference_panel_manifest_entry(
+            run_dir, reference_panel_ledger_path, reference_panel_manifest_sha256)
     manifest_core = {
         "schema": "NCA-SEG11-P1-FROZEN-MANIFEST-01",
         "run_id": run_id,
@@ -231,6 +326,8 @@ def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, roo
         "submissions": submissions,
         "intake_close_event_sequence": len(events) + 1,
     }
+    if reference_panel_entry is not None:
+        manifest_core["reference_panel"] = reference_panel_entry
     manifest = {**manifest_core, "manifest_sha256": sha256(canonical_bytes(manifest_core))}
     manifest_path = run_dir / "frozen-manifest.json"
     with manifest_path.open("xb") as handle:
@@ -246,10 +343,15 @@ def _freeze_run_locked(run_id: str, package_sha256: str, intake_store: Path, roo
     return {"manifest": manifest, "freeze_event": event}
 
 
-def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path) -> dict:
+def freeze_run(run_id: str, package_sha256: str, intake_store: Path, root: Path, *,
+              reference_panel_ledger_path: Path | None = None,
+              reference_panel_manifest_sha256: str | None = None) -> dict:
     _safe_run_id(run_id)
     with lifecycle_lock(root / run_id):
-        return _freeze_run_locked(run_id, package_sha256, intake_store, root)
+        return _freeze_run_locked(
+            run_id, package_sha256, intake_store, root,
+            reference_panel_ledger_path=reference_panel_ledger_path,
+            reference_panel_manifest_sha256=reference_panel_manifest_sha256)
 
 
 def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root: Path, intake_store: Path, evaluator_identity: str, *, release_decision_callback=None) -> dict:
@@ -283,6 +385,11 @@ def _unseal_after_freeze_locked(run_id: str, expected_manifest_sha256: str, root
     manifest_submissions = manifest.get("submissions")
     if not isinstance(manifest_submissions, list) or manifest.get("submission_count") != len(manifest_submissions):
         raise ValueError("frozen manifest submission count mismatch")
+    reference_panel_entry = manifest.get("reference_panel")
+    if reference_panel_entry is not None:
+        if not isinstance(reference_panel_entry, dict):
+            raise ValueError("frozen reference panel entry is malformed")
+        _verify_frozen_reference_panel(run_dir, reference_panel_entry)
     if not intake_store.is_dir() or intake_store.is_symlink():
         raise ValueError("run intake store must be an existing non-symlink directory")
     for item in manifest_submissions:
