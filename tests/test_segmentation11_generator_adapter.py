@@ -1,0 +1,84 @@
+import unittest
+
+from experiments.segmentation11_generator_adapter import (
+    run_common_input_diagnostic,
+)
+
+
+class Segmentation11GeneratorAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.training = {
+            "tr-1": "我看山海风来到海边",
+            "tr-2": "听说山海风吹过山谷",
+            "tr-3": "远处山海风记录远方",
+            "tr-4": "山海与海风形成山海风景",
+        }
+        self.targets = {
+            "te-1": "山海风铃来到远方",
+            "te-2": "海风吹过山海风",
+        }
+
+    def test_methods_share_exact_input_manifest(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        self.assertTrue(result["comparison"]["same_exact_input_manifest"])
+        self.assertEqual(
+            result["methods"][0]["input_manifest_sha256"],
+            result["methods"][1]["input_manifest_sha256"],
+        )
+
+    def test_methods_are_distinct_and_outputs_are_reproducible(self):
+        first = run_common_input_diagnostic(self.training, self.targets)
+        second = run_common_input_diagnostic(self.training, self.targets)
+        self.assertNotEqual(
+            first["methods"][0]["method_name"],
+            first["methods"][1]["method_name"],
+        )
+        self.assertEqual(
+            [row["output_sha256"] for row in first["methods"]],
+            [row["output_sha256"] for row in second["methods"]],
+        )
+
+    def test_every_candidate_is_an_exact_target_substring(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        for method in result["methods"]:
+            for oid, spans in method["outputs"].items():
+                for row in spans:
+                    self.assertEqual(
+                        self.targets[oid][row["start"]:row["end"]],
+                        row["surface"],
+                    )
+
+    def test_method_b_preserves_overlapping_hypotheses(self):
+        result = run_common_input_diagnostic(
+            self.training, {"te-overlap": "山海风铃"},
+            b_min_occurrences=2,
+            b_min_distinct_observations=2,
+            b_min_left_context_diversity=1,
+            b_min_right_context_diversity=1,
+        )
+        spans = {
+            (row["start"], row["end"])
+            for row in result["methods"][1]["outputs"]["te-overlap"]
+        }
+        self.assertTrue(
+            any(
+                a[0] <= b[0] < b[1] <= a[1] or
+                b[0] <= a[0] < a[1] <= b[1]
+                for a in spans for b in spans if a != b
+            )
+        )
+
+    def test_training_and_target_ids_must_be_disjoint(self):
+        with self.assertRaisesRegex(ValueError, "disjoint"):
+            run_common_input_diagnostic(
+                {"same": "山海风"}, {"same": "山海风铃"}
+            )
+
+    def test_gold_data_is_not_an_input(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        self.assertFalse(result["gold_labels_used"])
+        self.assertFalse(result["panel_ready"])
+
+
+if __name__ == "__main__":
+    unittest.main()
