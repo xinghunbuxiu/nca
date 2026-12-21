@@ -36,7 +36,10 @@ passed to either method and are not copied into the result.
 
 The runner writes a deterministic JSON result with the exact corpus SHA-256,
 input-manifest digest, generator configurations and outputs, and descriptive
-strata summary.
+strata summary. It also emits a compact console summary for CI inspection:
+per-method proposal/span totals, inventory-status counts, total symmetric
+difference, and per-target span counts/Jaccard values. These are descriptive
+inventory diagnostics, not quality scores.
 
 ## Interpretation limits
 
