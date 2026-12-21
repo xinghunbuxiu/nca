@@ -35,6 +35,8 @@ This is a deliberately simple, interpretable baseline. It is not a learned segme
 
 This produces a candidate inventory, not a single segmentation path.
 
+Both methods apply the same candidate-surface eligibility rule before target projection: a surface must begin with a Unicode letter or number and may then contain letters, numbers, or combining marks. Whitespace and punctuation are excluded, including punctuation-attached strings such as 国。. This prevents sentence delimiters from entering the candidate inventory as if they were lexical units. The policy is recorded in each method configuration and covered by regression tests.
+
 ## Output contract
 
 Each method record includes:
