@@ -152,6 +152,52 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
             self.assertEqual(snapshot["events"][1]["event"]["submission"]["submission_sha256"],
                              self.a["submission_sha256"])
 
+    def test_durable_ledger_rejects_replacement_after_primary_seal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            ledger.record_panel_prepared(self.prepared)
+            ledger.record_submission(self.a)
+            replacement = make_submission(
+                packet=self.prepared["reviewer_packets"]["reviewer-a"],
+                responses=responses({"i1": "NOT_UNIT", "i2": "AMBIGUOUS", "i3": "UNKNOWN"}),
+            )
+            with self.assertRaisesRegex(ReferencePanelError, "already sealed"):
+                ledger.record_submission(replacement)
+
+    def test_durable_evaluation_must_match_sealed_review_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            ledger.record_panel_prepared(self.prepared)
+            ledger.record_submission(self.a)
+            ledger.record_submission(self.b)
+            packet = prepare_resolution_packet(prepared=self.prepared,
+                                               sealed_submissions=[self.a, self.b])
+            resolution = make_submission(packet=packet, responses={
+                "i2": {"decision": "AMBIGUOUS", "rationale": "保留多种解释"}
+            })
+            ledger.record_resolution_submission(
+                prepared=self.prepared, primary_submissions=[self.a, self.b],
+                resolution_submission=resolution)
+            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, self.b],
+                                    resolution_submission=resolution)
+            result["items"]["i2"]["panel_status"] = "FALSELY_RESOLVED"
+            with self.assertRaisesRegex(ReferencePanelError, "does not match"):
+                ledger.record_evaluation(result)
+
+    def test_agreement_only_panel_can_be_evaluated_without_third_reviewer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            ledger.record_panel_prepared(self.prepared)
+            same = make_submission(
+                packet=self.prepared["reviewer_packets"]["reviewer-b"],
+                responses=responses({"i1": "UNIT", "i2": "AMBIGUOUS", "i3": "UNKNOWN"}),
+            )
+            ledger.record_submission(self.a)
+            ledger.record_submission(same)
+            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, same])
+            event = ledger.record_evaluation(result)
+            self.assertEqual(event["event"]["type"], "PANEL_EVALUATED")
+
     def test_durable_evaluation_rejects_missing_third_party_disposition(self):
         with tempfile.TemporaryDirectory() as directory:
             ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
