@@ -69,6 +69,19 @@ def _validate_observations(name: str, observations: Mapping[str, str]) -> dict[s
     return dict(sorted(result.items()))
 
 
+def _is_lexical_surface(surface: str) -> bool:
+    if not surface:
+        return False
+    for index, char in enumerate(surface):
+        category = unicodedata.category(char)
+        if category[0] in {"L", "N"}:
+            continue
+        if index > 0 and category[0] == "M":
+            continue
+        return False
+    return unicodedata.category(surface[0])[0] in {"L", "N"}
+
+
 def _occurrences(text: str, surface: str) -> list[dict]:
     rows = []
     start = 0
@@ -104,7 +117,10 @@ def _run_once(
         learner_id="seg11-sequence-dependence-v1",
         run_id="deterministic",
     )
-    candidates = [row["surface"] for row in proposal["candidates"]]
+    candidates = [
+        row["surface"] for row in proposal["candidates"]
+        if _is_lexical_surface(row["surface"])
+    ]
     target_outputs = {
         oid: [
             span
