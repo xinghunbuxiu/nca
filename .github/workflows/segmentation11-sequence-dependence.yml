@@ -15,6 +15,9 @@ on:
       - "data/seg11_internal_variation_fixture_v1.jsonl"
       - "experiments/run_segmentation11_internal_variation.py"
       - "tests/test_segmentation11_internal_variation.py"
+      - "experiments/segmentation11_edit_alignment_hypotheses.py"
+      - "experiments/run_segmentation11_edit_alignment_hypotheses.py"
+      - "tests/test_segmentation11_edit_alignment_hypotheses.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
       - "tests/test_segmentation11_composition_transfer.py"
       - "experiments/run_segmentation11_composition_transfer.py"
@@ -46,6 +49,8 @@ jobs:
           python -m experiments.run_segmentation11_variable_length_overlap
           python -m unittest tests.test_segmentation11_internal_variation -v
           python -m experiments.run_segmentation11_internal_variation
+          python -m unittest tests.test_segmentation11_edit_alignment_hypotheses -v
+          python -m experiments.run_segmentation11_edit_alignment_hypotheses
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -61,4 +66,6 @@ jobs:
             experiments/results/seg11_variable_length_overlap_01.md
             experiments/results/seg11_internal_variation_01.json
             experiments/results/seg11_internal_variation_01.md
+            experiments/results/seg11_edit_alignment_hypotheses_01.json
+            experiments/results/seg11_edit_alignment_hypotheses_01.md
           if-no-files-found: error
