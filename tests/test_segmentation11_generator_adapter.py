@@ -140,6 +140,60 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
                 {"Q1", "Q2", "Q3", "Q4"},
             )
 
+
+    def test_per_target_profile_marks_empty_empty_as_undefined_jaccard(self):
+        result = run_common_input_diagnostic(
+            self.training, {"te-empty": "龘龘龘"}
+        )
+        row = result["comparison"]["per_target_span_diagnostics"]["te-empty"]
+        self.assertEqual(row["inventory_comparison_status"], "BOTH_NO_PROPOSAL")
+        self.assertIsNone(row["exact_span_jaccard"])
+        self.assertEqual(row["symmetric_difference_span_count"], 0)
+        self.assertEqual(row["method_a_spans_per_100_code_points"], 0.0)
+        self.assertEqual(row["method_b_spans_per_100_code_points"], 0.0)
+
+    def test_per_target_profiles_report_density_and_geometry_deltas(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        diagnostics = result["comparison"]["per_target_span_diagnostics"]
+        for target_id, row in diagnostics.items():
+            length = len(self.targets[target_id])
+            self.assertEqual(row["target_length_code_points"], length)
+            self.assertAlmostEqual(
+                row["method_a_spans_per_100_code_points"],
+                row["method_a_span_count"] * 100 / length,
+            )
+            self.assertAlmostEqual(
+                row["method_b_spans_per_100_code_points"],
+                row["method_b_span_count"] * 100 / length,
+            )
+            self.assertEqual(
+                row["overlapping_pair_delta_b_minus_a"],
+                row["method_b_span_relations"]["overlapping_pairs"]
+                - row["method_a_span_relations"]["overlapping_pairs"],
+            )
+            self.assertEqual(
+                row["nested_pair_delta_b_minus_a"],
+                row["method_b_span_relations"]["nested_pairs"]
+                - row["method_a_span_relations"]["nested_pairs"],
+            )
+            self.assertEqual(
+                row["crossing_pair_delta_b_minus_a"],
+                row["method_b_span_relations"]["crossing_pairs"]
+                - row["method_a_span_relations"]["crossing_pairs"],
+            )
+
+    def test_structural_difference_targets_are_deterministically_ordered(self):
+        first = run_common_input_diagnostic(self.training, self.targets)
+        second = run_common_input_diagnostic(self.training, self.targets)
+        rows = first["comparison"]["structural_difference_targets"]
+        self.assertEqual(rows, second["comparison"]["structural_difference_targets"])
+        expected = sorted(
+            rows,
+            key=lambda row: (-row["symmetric_difference_span_count"], row["target_id"]),
+        )
+        self.assertEqual(rows, expected)
+        self.assertEqual({row["target_id"] for row in rows}, set(self.targets))
+
     def test_no_proposal_is_an_explicit_empty_inventory(self):
         result = run_common_input_diagnostic(
             self.training, {"te-unmatched": "龘龘龘"}
