@@ -131,6 +131,37 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(parsed["unknown_marker_counts"], {"<unknown>": 1})
         self.assertEqual(parsed["marker_counts"]["<unknown>"], 1)
 
+    def test_multiline_text_and_escaped_quotes_are_counted_without_emission(self):
+        content = TEXTGRID.replace(
+            '            text = "你好<$>世界"',
+            '            text = "你好<$>\\n世界"',
+        ).replace('            text = "啊 是"', '            text = "啊 ""是"""')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "multiline.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        rendered = json.dumps(parsed, ensure_ascii=False)
+        self.assertEqual(parsed["interval_count"], 2)
+        self.assertEqual(parsed["multiline_text_interval_count"], 1)
+        self.assertEqual(parsed["malformed_text_value_count"], 0)
+        self.assertEqual(parsed["marker_counts"], {"<$>": 1})
+        self.assertNotIn("你好", rendered)
+        self.assertNotIn("啊", rendered)
+
+    def test_unterminated_multiline_text_is_flagged_without_swallowing_next_interval(self):
+        content = TEXTGRID.replace(
+            '            text = "你好<$>世界"',
+            '            text = "unterminated value',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "unterminated.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["interval_record_count"], 2)
+        self.assertEqual(parsed["interval_count"], 1)
+        self.assertEqual(parsed["malformed_text_value_count"], 1)
+        self.assertEqual(parsed["malformed_interval_count"], 1)
+
     def test_interval_without_text_is_counted_as_malformed(self):
         malformed = TEXTGRID.replace('            text = "啊 是"\n', "")
         with tempfile.TemporaryDirectory() as temp:
