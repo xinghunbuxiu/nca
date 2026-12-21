@@ -80,16 +80,17 @@ def main() -> None:
         f"- Expected target spans recovered: {span_audit['target_count'] - span_audit['targets_missing_expected_span']}/{span_audit['target_count']}",
         f"- Hypotheses on expected spans: {span_audit['expected_span_hypothesis_count']}",
         f"- Off-target span hypotheses: {span_audit['off_target_hypothesis_count']}",
+        f"- Expected spans ranked first: {span_audit['targets_expected_span_top_rank']}/{span_audit['target_count']}",
         "",
-        "| Target | Expected span | On-span hypotheses | Off-target hypotheses | Total hypotheses |",
-        "|---|---|---:|---:|---:|",
+        "| Target | Expected span | Best inspection rank | Top-rank ties | On-span hypotheses | Off-target hypotheses |",
+        "|---|---|---:|---:|---:|---:|",
     ])
     for oid, row in span_audit["per_target"].items():
         expected = row["expected_span"]
         lines.append(
             f"| {oid} | [{expected['start']}, {expected['end']}) = {expected['surface']} | "
-            f"{row['expected_span_hypothesis_count']} | {row['off_target_hypothesis_count']} | "
-            f"{row['total_hypothesis_count']} |"
+            f"{row['best_inspection_rank']} | {row['top_rank_tie_count']} | "
+            f"{row['expected_span_hypothesis_count']} | {row['off_target_hypothesis_count']} |"
         )
     lines.extend([
         "",
@@ -107,6 +108,8 @@ def main() -> None:
         "candidate_surfaces": candidates,
         "target_hypothesis_counts": {oid: row["hypothesis_count"] for oid, row in result["targets"].items()},
         "total_hypotheses": sum(row["hypothesis_count"] for row in result["targets"].values()),
+        "expected_spans_top_rank": span_audit["targets_expected_span_top_rank"],
+        "off_target_hypothesis_count": span_audit["off_target_hypothesis_count"],
     }, ensure_ascii=False, sort_keys=True))
 
 
