@@ -159,9 +159,38 @@ class CandidateIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(CandidateIntakeError, "unique"):
             validate_candidate_intake(bundle)
 
+
+    def test_exact_source_whitespace_is_preserved(self):
+        bundle = _bundle()
+        source = " 甲乙丙丁。\\n"
+        artifact = bundle["source_artifacts"][0]
+        artifact["source_text"] = source
+        artifact["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        bundle["items"][0]["context_start"] = 0
+        bundle["items"][0]["context_end"] = len(source)
+        normalized = [{
+            "item_id": "item-01",
+            "artifact_id": "source-01",
+            "source_sha256": artifact["source_sha256"],
+            "source_family_id": "family-authored-01",
+            "lineage_status": "KNOWN",
+            "raw_text": "乙丙",
+            "context": source,
+            "start": 1,
+            "end": 3,
+            "context_start": 0,
+            "context_end": len(source),
+        }]
+        input_digest = _digest(normalized)
+        for generator in bundle["candidate_generators"]:
+            generator["input_manifest_sha256"] = input_digest
+        result = validate_candidate_intake(bundle)
+        self.assertEqual(result["candidate_pairs"][0]["context"], source)
+
     def test_unknown_lineage_is_reported_not_silently_counted_as_independent(self):
         bundle = _bundle()
         bundle["source_artifacts"][0]["lineage_status"] = "UNKNOWN"
+        bundle["source_artifacts"][0]["source_family_id"] = "UNKNOWN"
         result = validate_candidate_intake(bundle)
         self.assertEqual(result["unknown_lineage_item_count"], 1)
 
