@@ -135,3 +135,59 @@ Implications for SEG-11:
 5. The source may have prior overlap with NLP-TEA 2016 materials. Before intake, custodian confirmation must identify the underlying dataset/version and whether the proposed sample overlaps any material already used in the project's training, diagnostics, or prior evaluation. If overlap cannot be resolved, exclude those source families from held-out evaluation.
 
 Primary paper: https://aclanthology.org/W17-0408/ and https://universaldependencies.org/udw17/pdf/UDW08.pdf. The paper is cited here as provenance/annotation-history evidence only; it does not establish the rights or consent scope for this project's proposed use.
+
+
+## 10. Mozilla Common Voice Chinese source review (2026-12-21)
+
+Two current Mozilla Data Collective records were reviewed alongside the official Common Voice terms and stewardship FAQ.
+
+### 10.1 Spontaneous Speech 6.0 — Chinese (China)
+
+Dataset ID: `cmxnwd82o00f106mnmn82dc0w`; release datasheet `sps-corpus-6.0-2026-12-04`; published 2026-12-14.
+
+The current datasheet reports:
+- 52 clips from 4 speakers, approximately 0.19 hours.
+- 3 transcribed-and-validated clips (5.8%).
+- 6 transcribed-but-pending clips (11.5%).
+- 43 clips without transcription (82.7%).
+- TSV fields include `prompt`, `transcription`, `votes`, `split`, `quality_tags`, and speaker-related metadata.
+
+This is genuinely spontaneous response material and therefore conceptually relevant to natural-language segmentation. However, the released Chinese sample is far too small for SEG-11 P2: only three transcripts are validated, with at most nine transcribed rows in total. The four-speaker count also does not support a defensible multi-family held-out design. Do not inflate its sample size by treating clips from one speaker or answers to one prompt as independent source families.
+
+**Decision: NOT SUITABLE FOR P2; retain only as a possible tiny format/pipeline pilot if the access terms are clarified.** No audio, transcript, speaker ID, or demographic data was downloaded or committed.
+
+### 10.2 Scripted Speech 28.0 — Chinese (China)
+
+Dataset ID: `cmxnx0q7i00hx06mn4bfo0uk9`; release datasheet `cv-corpus-28.0-2026-12-04`; published 2026-12-14.
+
+The datasheet reports 60,201 source sentences and 7,636 speakers represented in the audio collection. It exposes a sentence `source` field and sentence-domain metadata. This is much larger and offers a potential source-lineage path, but it is read/scripted speech rather than spontaneous conversation. Its value for SEG-11 would be a written-sentence source collection with speech-linked usage metadata, not a substitute for spontaneous text.
+
+The text sentences are described under CC0, but the current Mozilla Data Collective stewardship rules state that Common Voice datasets must not be re-hosted, distributed, or mirrored, in whole or in part, and that access by others should take place only through MDC. Mozilla's FAQ explicitly distinguishes CC0 computational use from the separate no-mirroring platform term. Consequently, sending sentence excerpts or candidate packets to independent reviewers outside the permitted MDC access path cannot be assumed allowed.
+
+**Decision: CONDITIONAL/HOLD — promising source size and source metadata, but independent reviewer access and derived-excerpt handling require written Mozilla clarification.** If permission is granted, retain only the minimum sentence text and source/document lineage needed for intake; exclude audio, `client_id`, age, gender, accent, and any speaker-identification work.
+
+### 10.3 Rights and access interpretation
+
+The CC0 dedication applies to contributor text and recordings, but it does not erase the separate Common Voice stewardship rule governing dataset redistribution and access channels. The project must not mirror the downloaded dataset in NCA, public artifacts, CI artifacts, or reviewer packets. A candidate-review workflow must either:
+- obtain written permission for the specific reviewer workflow and derived excerpts; or
+- arrange a reviewer access model that keeps all dataset access within the authorized Mozilla Data Collective channel and is compatible with the panel's blind protocol.
+
+No assumption is made that a private research repository, a small excerpt, a hash, or a generated candidate list automatically falls outside the platform's "in whole or in part" restriction.
+
+### 10.4 Source references
+
+- Mozilla Data Collective, Common Voice Spontaneous Speech 6.0 — Chinese (China): https://mozilladatacollective.com/datasets/cmxnwd82o00f106mnmn82dc0w
+- Mozilla Data Collective, Common Voice Scripted Speech 28.0 — Chinese (China): https://mozilladatacollective.com/datasets/cmxnx0q7i00hx06mn4bfo0uk9
+- Common Voice terms: https://commonvoice.mozilla.org/en/terms
+- Mozilla Data Collective FAQ on re-hosting/sharing: https://community.mozilladatacollective.com/faq-why-cant-i-re-host-or-share-common-voice-datasets-that-i-download-from-mdc/
+- Common Voice dataset documentation: https://common-voice.github.io/common-voice-docs/en/datasets/
+- Common Voice data rights and CC0 text contribution rules: https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/
+
+### 10.5 Updated candidate ranking
+
+1. **Common Voice Scripted Speech 28.0 zh-CN** — strongest scale and source metadata among candidates reviewed in this pass, but HOLD pending Mozilla's written interpretation/permission for independent reviewer access and derived candidate excerpts. Treat it as read-speech sentence text, not spontaneous dialogue.
+2. **Chinese-CFL** — 22 provisional document groups, but learner consent, reviewer exposure, historical annotation leakage, and NLP-TEA overlap remain unresolved.
+3. **Common Voice Spontaneous Speech 6.0 zh-CN** — conceptually valuable but only 3 validated transcripts across 4 speakers; unsuitable for P2 scale or family independence.
+4. **Chinese-HK** — source ranges are identifiable, but film and LegCo underlying rights remain unresolved.
+
+No corpus was acquired. Rights-cleared artifacts remain 0; frozen natural-source P2 items remain 0; independent reviewer outcomes remain 0.
