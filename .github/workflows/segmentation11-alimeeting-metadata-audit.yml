@@ -1,0 +1,31 @@
+name: SEGMENTATION-11 AliMeeting Metadata Audit
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+    paths:
+      - "experiments/segmentation11_alimeeting_source_audit.py"
+      - "experiments/test_segmentation11_alimeeting_source_audit.py"
+      - ".github/workflows/segmentation11-alimeeting-metadata-audit.yml"
+  pull_request:
+    branches:
+      - research/nca-3-0-learning-to-solution-model
+    paths:
+      - "experiments/segmentation11_alimeeting_source_audit.py"
+      - "experiments/test_segmentation11_alimeeting_source_audit.py"
+      - ".github/workflows/segmentation11-alimeeting-metadata-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-fixture-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run synthetic TextGrid metadata audit tests
+        run: python -m unittest discover -s experiments -p "test_segmentation11_alimeeting_source_audit.py" -v
