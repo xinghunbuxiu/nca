@@ -134,7 +134,7 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
     def test_multiline_text_and_escaped_quotes_are_counted_without_emission(self):
         content = TEXTGRID.replace(
             '            text = "你好<$>世界"',
-            '            text = "你好<$>\\n世界"',
+            '            text = "你好<$>\n世界"',
         ).replace('            text = "啊 是"', '            text = "啊 ""是"""')
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "multiline.TextGrid"
