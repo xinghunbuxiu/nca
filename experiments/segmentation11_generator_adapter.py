@@ -268,6 +268,7 @@ def run_common_input_diagnostic(
         "training_observation_count": len(train_rows),
         "target_observation_count": len(target_rows),
         "methods": methods,
+        "target_texts": dict(sorted(targets.items())),
         "comparison": {
             "same_exact_input_manifest": (
                 methods[0]["input_manifest_sha256"]
