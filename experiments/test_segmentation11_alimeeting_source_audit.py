@@ -80,6 +80,23 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(report["cross_split_speaker_count"], 1)
         self.assertEqual(report["cross_split_speaker_ids"], {"SPK0093": ["Eval", "Train"]})
 
+    def test_transitive_meeting_speaker_component_crosses_splits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fixtures = [
+                ("Train_Ali_near", "R0003_M0001_F_SPK0001.TextGrid", TEXTGRID.replace("SPK0093", "SPK0001")),
+                ("Train_Ali_near", "R0003_M0002_F_SPK0002.TextGrid", TEXTGRID.replace("SPK0093", "SPK0001").replace("SPK0001", "SPK0002", 1)),
+                ("Eval_Ali_near", "R0003_M0003_F_SPK0002.TextGrid", TEXTGRID.replace("SPK0093", "SPK0002")),
+            ]
+            for folder_name, filename, content in fixtures:
+                folder = root / folder_name
+                folder.mkdir(exist_ok=True)
+                (folder / filename).write_text(content, encoding="utf-8")
+            report = audit_tree(root)
+        self.assertEqual(report["meeting_speaker_component_count"], 1)
+        self.assertEqual(report["cross_split_component_count"], 1)
+        self.assertTrue(report["cross_split_components"][0]["cross_split"])
+
     def test_far_near_views_are_reported_as_same_session_views(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
