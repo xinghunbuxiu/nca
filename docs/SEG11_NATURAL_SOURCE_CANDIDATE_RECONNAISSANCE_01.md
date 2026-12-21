@@ -602,3 +602,55 @@ Primary references:
 - OpenSLR SLR119: https://www.openslr.org/119/
 - Lhotse AliMeeting recipe: https://lhotse.readthedocs.io/en/v1.29.0/_modules/lhotse/recipes/ali_meeting.html
 - M2MeT baseline normalizer: https://github.com/yufan-aslp/AliMeeting/blob/main/asr/local/text_normalize.pl
+
+
+## 21. AliMeeting ASR text example versus raw TextGrid — 2026-12-21
+
+This follow-up separates two text layers that must not be conflated.
+
+### 21.1 Public ASR example contains whitespace-delimited Chinese units
+
+A publicly indexed AliMeeting format example shows an ASR text line resembling:
+
+    啊 是 src 其 实 这 种 的 话 完 全 可 以 取 决 于 他 结 婚 的 那 个 场 地 …
+
+This is evidence that at least one prepared ASR transcript representation contains whitespace between Chinese character/word units, alongside a visible src marker. It is not a raw TextGrid excerpt and does not establish that the underlying TextGrid interval.mark strings use the same spacing convention. The example's provenance and exact preparation stage are not sufficiently documented to treat it as raw-source evidence.
+
+### 21.2 What the Lhotse parser does and does not establish
+
+The public Lhotse recipe:
+- locates the corpus textgrid_dir separately for Train/Eval/Test and near/far views;
+- reads each non-empty TextGrid interval.mark;
+- strips only leading/trailing whitespace before passing the text to the normalizer;
+- defaults to normalize_text="none", so it does not intentionally apply the M2MeT text normalization routine in that default path;
+- obtains near-field speaker IDs from filenames and far-field speaker IDs from TextGrid tier names.
+
+This establishes a reproducible parser path to the raw interval-mark field. It does not establish the contents' lexical whitespace convention. The prepared ASR text example and the raw TextGrid interval marks are distinct data layers until a licensed raw TextGrid file and its transcript guide are inspected.
+
+### 21.3 Consequence for SEG-11 text purity
+
+Do not:
+- use the prepared ASR text file as generator input;
+- infer that deleting all spaces from that representation recovers unbiased raw text;
+- use the M2MeT normalizer, which splits on spaces and removes event markers/punctuation;
+- claim that raw TextGrid is already unsegmented or already word-segmented based on the ASR example alone.
+
+Required next evidence:
+1. A provider-authorized, minimal raw TextGrid sample or explicit transcript-format specification.
+2. A field-level comparison between the raw interval.mark values and the prepared ASR text representation, with the transformation provenance documented.
+3. A count of raw interval marks containing internal whitespace, distinguishing formatting spaces, lexical spaces, and annotation markers.
+4. A source-preserving transform that records any whitespace removal as an explicit operation and never uses existing lexical boundaries as candidate truth.
+
+Until then, AliMeeting's raw text purity remains UNKNOWN / HOLD. The ASR example raises the risk level; it does not resolve it.
+
+### 21.4 Speaker-ID evidence boundary
+
+The Lhotse parser documents the ID extraction convention (SPKxxxx) for near-field filenames and far-field TextGrid tiers. The M2MeT paper reports no speaker overlap between Train and Eval. Together these provide a credible structural basis for a future metadata-only verification, but no release-wide raw ID inventory has yet been performed. Do not claim an independently reproduced Train/Eval disjointness result until the actual release metadata has been inventoried under authorized access.
+
+### References
+- AliMeeting format example showing the prepared ASR text representation: https://www.cyzone.cn/agi/data/model/81
+- Lhotse AliMeeting parser source: https://lhotse.readthedocs.io/en/v1.30.3/_modules/lhotse/recipes/ali_meeting.html
+- OpenSLR SLR119 corpus record: https://openslr.org/119/
+- M2MeT challenge paper: https://arxiv.org/abs/2110.07393
+
+No raw TextGrid, transcript, audio, speaker metadata, or corpus artifact was downloaded or committed during this audit. P2 remains BLOCKED.
