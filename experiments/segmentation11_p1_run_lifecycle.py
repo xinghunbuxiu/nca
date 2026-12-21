@@ -189,7 +189,7 @@ def _verify_reference_panel_snapshot(raw: bytes, expected_manifest_sha256: str) 
             or not isinstance(state.get("events"), list)):
         raise ValueError("reference panel ledger schema mismatch")
     previous = "0" * 64
-    prepared, evaluated = [], []
+    prepared, evaluated, candidate_maps = [], [], []
     for index, row in enumerate(state["events"], 1):
         if (not isinstance(row, dict)
                 or set(row) != {"sequence", "previous_sha256", "event", "event_sha256"}
@@ -211,6 +211,9 @@ def _verify_reference_panel_snapshot(raw: bytes, expected_manifest_sha256: str) 
         if (event.get("type") == "PANEL_EVALUATED"
                 and event.get("manifest_sha256") == expected_manifest_sha256):
             evaluated.append(event)
+        if (event.get("type") == "CANDIDATE_COMPARISON_PRIVATE_MAP"
+                and event.get("panel_manifest_sha256") == expected_manifest_sha256):
+            candidate_maps.append(event)
     if len(prepared) != 1 or len(evaluated) != 1:
         raise ValueError("reference panel must have one prepared and one evaluated record")
     evaluation = evaluated[0].get("result")
@@ -223,13 +226,50 @@ def _verify_reference_panel_snapshot(raw: bytes, expected_manifest_sha256: str) 
     result_digest = sha256(canonical_bytes(evaluation))
     if evaluated[0].get("result_sha256") != result_digest:
         raise ValueError("reference panel evaluation digest mismatch")
-    return {
+    result = {
         "manifest_sha256": expected_manifest_sha256,
         "evaluation_sha256": result_digest,
         "prepared_event_sha256": prepared[0].get("manifest", {}).get("manifest_sha256"),
         "evaluation_event_sha256": evaluated[0].get("result_sha256"),
         "ledger_event_count": len(state["events"]),
     }
+    if len(candidate_maps) > 1:
+        raise ValueError("candidate comparison private map must be sealed exactly once")
+    if candidate_maps:
+        private = candidate_maps[0].get("candidate_manifest")
+        if (not isinstance(private, dict)
+                or private.get("schema") != "NCA-SEG11-CANDIDATE-COMPARISON-01"
+                or private.get("panel_manifest_sha256") != expected_manifest_sha256):
+            raise ValueError("candidate comparison private map schema or panel binding mismatch")
+        private_core = {key: value for key, value in private.items() if key != "manifest_sha256"}
+        private_digest = sha256(canonical_bytes(private_core))
+        if private.get("manifest_sha256") != private_digest:
+            raise ValueError("candidate comparison private map digest mismatch")
+        pairs = private.get("pairs")
+        if not isinstance(pairs, list) or not pairs:
+            raise ValueError("candidate comparison private map has no pairs")
+        mapped_ids, pair_ids = [], set()
+        for pair in pairs:
+            required = {
+                "pair_id", "candidate_a_item_id", "candidate_b_item_id",
+                "candidate_a_sha256", "candidate_b_sha256", "context_sha256",
+            }
+            if not isinstance(pair, dict) or set(pair) != required:
+                raise ValueError("candidate comparison private pair schema mismatch")
+            if (not isinstance(pair["pair_id"], str) or not pair["pair_id"]
+                    or pair["pair_id"] in pair_ids
+                    or pair["candidate_a_item_id"] == pair["candidate_b_item_id"]):
+                raise ValueError("candidate comparison private pair identity mismatch")
+            pair_ids.add(pair["pair_id"])
+            mapped_ids.extend([pair["candidate_a_item_id"], pair["candidate_b_item_id"]])
+            for field in ("candidate_a_sha256", "candidate_b_sha256", "context_sha256"):
+                if not isinstance(pair[field], str) or not re.fullmatch(r"[0-9a-f]{64}", pair[field]):
+                    raise ValueError("candidate comparison evidence digest is malformed")
+        panel_item_ids = set(prepared[0]["manifest"].get("item_ids", []))
+        if set(mapped_ids) != panel_item_ids or len(mapped_ids) != len(panel_item_ids):
+            raise ValueError("candidate comparison map does not cover the frozen panel items exactly")
+        result["candidate_manifest_sha256"] = private_digest
+    return result
 
 
 def _reference_panel_manifest_entry(run_dir: Path, reference_panel_ledger_path: Path,
