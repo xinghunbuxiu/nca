@@ -251,6 +251,18 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
             parsed = parse_textgrid(path)
         self.assertEqual(parsed["invalid_interval_duration_count"], 1)
+        self.assertEqual(parsed["gap_between_interval_pair_count"], 0)
+
+    def test_gap_between_valid_intervals_is_counted(self):
+        content = TEXTGRID.replace(
+            '            xmin = 1.0\n            xmax = 2.0\n            text = "啊 是"',
+            '            xmin = 1.25\n            xmax = 2.0\n            text = "啊 是"',
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "gap.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["invalid_interval_duration_count"], 0)
         self.assertEqual(parsed["gap_between_interval_pair_count"], 1)
 
 
