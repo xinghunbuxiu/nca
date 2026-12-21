@@ -539,6 +539,9 @@ class DurableReferencePanelLedger:
             sealed_submissions=[submissions[reviewers[0]], submissions[reviewers[1]]],
             resolution_submission=resolution_submission,
         )
+        if any(row.get("panel_status") == "DISAGREEMENT_REQUIRES_THIRD_REVIEW"
+               for row in expected_result["items"].values()):
+            raise ReferencePanelError("evaluation blocked until third-party review covers every disputed item")
         if expected_result != result:
             raise ReferencePanelError("evaluation result does not match sealed reviewer evidence")
         result_digest = _digest(result)
