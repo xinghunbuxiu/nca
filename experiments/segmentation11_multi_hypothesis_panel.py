@@ -252,6 +252,13 @@ def make_inventory_submission(*, packet: dict, responses: dict) -> dict:
 
 def _validate_inventory_submission(submission: dict, *, reviewer_id: str,
                                    packet: dict, packet_type: str) -> dict:
+    if not isinstance(packet, dict) or packet.get("schema") != SCHEMA:
+        raise MultiHypothesisPanelError("unsupported reviewer packet")
+    packet_core = {key: value for key, value in packet.items() if key != "packet_sha256"}
+    if packet.get("packet_sha256") != _digest(packet_core):
+        raise MultiHypothesisPanelError("reviewer packet digest mismatch")
+    if packet.get("reviewer_id") != reviewer_id or packet.get("packet_type") != packet_type:
+        raise MultiHypothesisPanelError("reviewer packet identity or type mismatch")
     if not isinstance(submission, dict) or submission.get("schema") != SCHEMA:
         raise MultiHypothesisPanelError("unsupported submission")
     core = {key: value for key, value in submission.items() if key != "submission_sha256"}
