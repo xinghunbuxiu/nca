@@ -11,6 +11,8 @@ on:
       - "data/nca_1_5a_corpus.jsonl"
       - "data/seg11_composition_transfer_fixture_v1.jsonl"
       - "data/seg11_adversarial_composition_fixture_v1.jsonl"
+      - "data/seg11_variable_length_overlap_fixture_v1.jsonl"
+      - "experiments/run_segmentation11_variable_length_overlap.py"
       - "tests/test_segmentation11_composition_transfer.py"
       - "experiments/run_segmentation11_composition_transfer.py"
       - ".github/workflows/segmentation11-sequence-dependence.yml"
@@ -38,6 +40,7 @@ jobs:
           python -m unittest tests.test_segmentation11_composition_transfer -v
           python -m experiments.run_segmentation11_composition_transfer
           python -m experiments.run_segmentation11_composition_transfer --input data/seg11_adversarial_composition_fixture_v1.jsonl --output experiments/results/seg11_adversarial_composition_01.json --report experiments/results/seg11_adversarial_composition_01.md
+          python -m experiments.run_segmentation11_variable_length_overlap
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -49,4 +52,6 @@ jobs:
             experiments/results/seg11_composition_transfer_01.md
             experiments/results/seg11_adversarial_composition_01.json
             experiments/results/seg11_adversarial_composition_01.md
+            experiments/results/seg11_variable_length_overlap_01.json
+            experiments/results/seg11_variable_length_overlap_01.md
           if-no-files-found: error
