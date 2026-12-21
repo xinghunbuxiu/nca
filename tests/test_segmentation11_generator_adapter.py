@@ -68,6 +68,23 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
             )
         )
 
+    def test_candidate_spans_exclude_punctuation_and_whitespace(self):
+        training = {
+            "tr-1": "巴黎位于法国。",
+            "tr-2": "柏林位于德国。",
+            "tr-3": "爱因斯坦出生于德国。",
+            "tr-4": "巴黎位于法国。",
+        }
+        targets = {"te-1": "巴黎不是德国。", "te-2": "有人说巴黎位于法国。"}
+        result = run_common_input_diagnostic(training, targets)
+        for method in result["methods"]:
+            self.assertIn("candidate_character_policy", method["config"])
+            for spans in method["outputs"].values():
+                for span in spans:
+                    self.assertTrue(span["surface"])
+                    self.assertFalse(any(char.isspace() for char in span["surface"]))
+                    self.assertFalse(any(char in "，。！？；：、,.!?;:" for char in span["surface"]))
+
     def test_training_and_target_ids_must_be_disjoint(self):
         with self.assertRaisesRegex(ValueError, "disjoint"):
             run_common_input_diagnostic(
