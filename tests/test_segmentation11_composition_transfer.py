@@ -53,7 +53,7 @@ class Segmentation11CompositionTransferTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "leaky.jsonl"
             path.write_text(
-                "\\n".join(__import__("json").dumps(row, ensure_ascii=False) for row in rows),
+                "\n".join(__import__("json").dumps(row, ensure_ascii=False) for row in rows),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "duplicate source family"):
