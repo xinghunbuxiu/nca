@@ -25,7 +25,7 @@ No source corpus, sentence, token annotation, or gold segmentation was added to 
 
 1. GSD and GSDSimp are one lineage, not two independent source families.
 2. PUD mixes news and Wikipedia and is derived from a multilingual parallel-treebank project. Its two broad genres do not automatically establish independent document families.
-3. Chinese-HK has four named source records (three student films and one legislative proceeding). Treat each underlying work/record as a provisional source unit, but do not assume the film rights are covered merely because the treebank annotation repository says CC BY-SA 4.0.
+3. Chinese-HK has four named source records (three student films and one legislative proceeding). Treat each underlying work/record as a provisional source unit. The LegCo website copyright notice separately limits its protected material to personal/internal organisational reproduction, excludes commercial purposes, and requires third-party permission where applicable; the treebank repository's CC BY-SA 4.0 notice must not be treated as overriding or clarifying those underlying source rights.
 4. Chinese-CFL has learner-authored material. The public treebank license does not, by itself, answer whether original learner consent covers this new processing, reviewer exposure, retention, or redistribution.
 5. PatentChar's README metadata and repository LICENSE.txt conflict. This is a hard stop until the maintainer clarifies which license applies to which layer.
 
@@ -35,7 +35,7 @@ Source-family IDs must represent underlying work/collection lineage, not reposit
 
 For a small exploratory source-acquisition effort, the preferred order is:
 
-1. **Chinese-HK legislative-proceedings subset only**, after verifying the official transcript's reuse terms and recording its exact origin URL/version. Keep film subtitle items out until their rights are independently resolved.
+1. **Chinese-HK legislative-proceedings subset only**, but still HOLD: LegCo's current website notice permits reproduction of its protected material for personal or internal organisational use only, prohibits commercial purposes, and requires separate permission for third-party material. That is not a blanket permission for external reviewer distribution or public release. Obtain written scope confirmation/permission for the planned reviewer workflow before intake. Keep film subtitle items out until their rights are independently resolved.
 2. **Chinese-CFL**, only after a responsible custodian confirms learner-consent and permitted processing/retention scope in writing.
 3. **Chinese-PUD news subset**, only after confirming the rights basis for the original news texts and retaining source-level IDs/URLs. Do not treat PUD's CC BY-SA notice as a substitute for underlying-text review.
 4. **Chinese-GSD**, only after underlying wiki-document provenance and reuse basis are captured. GSDSimp remains a derivative view, not a new family.
@@ -69,7 +69,7 @@ Primary metadata pages:
 - https://universaldependencies.org/treebanks/zh_pud/
 - https://universaldependencies.org/treebanks/zh_patentchar/
 
-Repository README and LICENSE files were inspected at the refs above. This memo records public metadata, not legal advice or independent verification of rights-holder authority.
+Repository README and LICENSE files were inspected at the refs above. The LegCo website disclaimer/copyright notice was also inspected: https://www.legco.gov.hk/en/general/disclaimer.html. It permits accurate reproduction of LegCo-owned website material for personal or internal organisational use, not commercial use, and says third-party rights require permission. This memo records public metadata, not legal advice or independent verification of rights-holder authority.
 
 ## 7. Current gate outcome
 
