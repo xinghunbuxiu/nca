@@ -66,8 +66,45 @@ def run_development_diagnostic(corpus_path: str | Path) -> dict[str, Any]:
 
     diagnostic = run_common_input_diagnostic(training, targets)
     strata = summarize_structural_strata(diagnostic)
+    profiles = diagnostic["comparison"]["per_target_span_diagnostics"]
+    statuses = {}
+    for profile in profiles.values():
+        status = profile["inventory_comparison_status"]
+        statuses[status] = statuses.get(status, 0) + 1
+    method_totals = {}
+    for method, output_key in (("A", "outputs"), ("B", "outputs")):
+        outputs = next(row["outputs"] for row in diagnostic["methods"] if row["method_id"] == method)
+        method_totals[method] = {
+            "candidate_span_count": sum(len(spans) for spans in outputs.values()),
+            "targets_with_proposals": sum(bool(spans) for spans in outputs.values()),
+            "no_proposal_targets": sum(not spans for spans in outputs.values()),
+        }
+    console_summary = {
+        "target_count": len(targets),
+        "inventory_status_counts": dict(sorted(statuses.items())),
+        "method_totals": method_totals,
+        "total_symmetric_difference_spans": sum(
+            row["symmetric_difference_span_count"] for row in profiles.values()
+        ),
+        "per_target": [
+            {
+                "target_id": target_id,
+                "target_length_code_points": row["target_length_code_points"],
+                "method_a_span_count": row["method_a_span_count"],
+                "method_b_span_count": row["method_b_span_count"],
+                "symmetric_difference_span_count": row["symmetric_difference_span_count"],
+                "inventory_comparison_status": row["inventory_comparison_status"],
+                "exact_span_jaccard": row["exact_span_jaccard"],
+            }
+            for target_id, row in sorted(
+                profiles.items(),
+                key=lambda item: (-item[1]["symmetric_difference_span_count"], item[0]),
+            )
+        ],
+    }
     result = {
         "schema": "NCA-SEG11-NCA15A-DEVELOPMENT-RUN-01",
+        "console_summary": console_summary,
         "corpus": {
             "path": path.as_posix(),
             "sha256_exact_bytes": hashlib.sha256(raw).hexdigest(),
@@ -108,6 +145,8 @@ def main() -> None:
         f"corpus_sha256={result['corpus']['sha256_exact_bytes']}; "
         f"output={args.output}"
     )
+    print("SEG-11 diagnostic summary (descriptive only):")
+    print(json.dumps(result["console_summary"], ensure_ascii=False, sort_keys=True))
 
 
 if __name__ == "__main__":
