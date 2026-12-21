@@ -172,6 +172,8 @@ class CandidateIntakeTests(unittest.TestCase):
         artifact = bundle["source_artifacts"][0]
         artifact["source_text"] = source
         artifact["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        bundle["items"][0]["start"] = 2
+        bundle["items"][0]["end"] = 4
         bundle["items"][0]["context_start"] = 0
         bundle["items"][0]["context_end"] = len(source)
         normalized = [{
@@ -182,8 +184,8 @@ class CandidateIntakeTests(unittest.TestCase):
             "lineage_status": "KNOWN",
             "raw_text": "乙丙",
             "context": source,
-            "start": 1,
-            "end": 3,
+            "start": 2,
+            "end": 4,
             "context_start": 0,
             "context_end": len(source),
         }]
