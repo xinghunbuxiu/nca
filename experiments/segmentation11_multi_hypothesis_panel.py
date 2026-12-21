@@ -228,7 +228,7 @@ def make_inventory_submission(*, packet: dict, responses: dict) -> dict:
             response = decisions[hypothesis_id]
             if not isinstance(response, dict) or set(response) != {"decision", "rationale"}:
                 raise MultiHypothesisPanelError("each hypothesis requires decision and rationale")
-            if response["decision"] not in DECISIONS:
+            if not isinstance(response["decision"], str) or response["decision"] not in DECISIONS:
                 raise MultiHypothesisPanelError("unsupported hypothesis decision")
             rationale = response["rationale"]
             if not isinstance(rationale, str) or not rationale.strip() or len(rationale) > 2000:
@@ -291,7 +291,9 @@ def _validate_inventory_submission(submission: dict, *, reviewer_id: str,
                     or set(decision) != {"hypothesis_id", "decision", "rationale"}):
                 raise MultiHypothesisPanelError("malformed hypothesis decision")
             hid = decision["hypothesis_id"]
-            if hid in decisions or hid not in expected[target_id] or decision["decision"] not in DECISIONS:
+            if (hid in decisions or hid not in expected[target_id]
+                    or not isinstance(decision["decision"], str)
+                    or decision["decision"] not in DECISIONS):
                 raise MultiHypothesisPanelError("duplicate, unknown, or invalid hypothesis decision")
             if not isinstance(decision["rationale"], str) or not decision["rationale"].strip():
                 raise MultiHypothesisPanelError("decision rationale is required")
@@ -332,8 +334,8 @@ def prepare_inventory_resolution_packet(*, prepared: dict,
         left, right = validated[reviewers[0]][target_id], validated[reviewers[1]][target_id]
         disputed = [
             hyp for hyp in public[target_id]["hypotheses"]
-            if left[target_id][hyp["hypothesis_id"]]["decision"]
-            != right[target_id][hyp["hypothesis_id"]]["decision"]
+            if left[hyp["hypothesis_id"]]["decision"]
+            != right[hyp["hypothesis_id"]]["decision"]
         ]
         if disputed:
             disputed_targets.append({
