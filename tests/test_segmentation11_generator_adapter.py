@@ -80,5 +80,17 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
         self.assertFalse(result["panel_ready"])
 
 
+    def test_comparison_reports_span_overlap_and_abstentions(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        diagnostics = result["comparison"]["per_target_span_diagnostics"]
+        self.assertEqual(set(diagnostics), set(self.targets))
+        for row in diagnostics.values():
+            self.assertGreaterEqual(row["exact_shared_span_count"], 0)
+            self.assertGreaterEqual(row["method_a_only_span_count"], 0)
+            self.assertGreaterEqual(row["method_b_only_span_count"], 0)
+            self.assertGreaterEqual(row["exact_span_jaccard"], 0.0)
+            self.assertLessEqual(row["exact_span_jaccard"], 1.0)
+            self.assertGreaterEqual(row["method_b_overlapping_span_pair_count"], 0)
+
 if __name__ == "__main__":
     unittest.main()
