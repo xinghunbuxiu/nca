@@ -58,6 +58,32 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
                     span["surface"],
                 )
 
+    def test_candidate_inventory_is_lexical_and_reports_unseen_adjacent_pairs(self):
+        result = run_sequence_dependence_diagnostic(
+            self.training, self.targets, seeds=[5, 9],
+            min_occurrences=2, min_distinct_observations=2,
+            min_left_context_diversity=1, min_right_context_diversity=1,
+        )
+        observed = result["observed"]
+        for candidate in observed["candidate_inventory"]:
+            self.assertTrue(candidate["surface"])
+            self.assertTrue(all(
+                __import__("unicodedata").category(char)[0] in {"L", "N"}
+                or (
+                    index > 0
+                    and __import__("unicodedata").category(char)[0] == "M"
+                )
+                for index, char in enumerate(candidate["surface"])
+            ))
+        pairs = observed["target_adjacencies"]
+        self.assertEqual(observed["target_adjacent_candidate_pair_count"], len(pairs))
+        self.assertEqual(
+            observed["target_unseen_adjacent_candidate_pair_count"],
+            sum(not row["seen_adjacent_in_training"] for row in pairs),
+        )
+        for row in pairs:
+            self.assertEqual(row["left"]["end"], row["right"]["start"])
+
     def test_training_and_target_ids_must_be_disjoint(self):
         with self.assertRaisesRegex(ValueError, "disjoint"):
             run_sequence_dependence_diagnostic(
