@@ -309,6 +309,11 @@ def prepare_inventory_resolution_packet(*, prepared: dict,
     reviewers = manifest.get("primary_reviewer_ids", [])
     if len(reviewers) != 2 or len(primary_submissions) != 2:
         raise MultiHypothesisPanelError("two primary reviewers and submissions are required")
+    for reviewer in reviewers:
+        if (reviewer not in packets
+                or manifest.get("packet_sha256_by_reviewer", {}).get(reviewer)
+                != packets[reviewer].get("packet_sha256")):
+            raise MultiHypothesisPanelError("reviewer packet is not bound to evaluator manifest")
     by_reviewer = {row.get("reviewer_id"): row for row in primary_submissions}
     if set(by_reviewer) != set(reviewers):
         raise MultiHypothesisPanelError("primary reviewer assignment mismatch")
@@ -361,6 +366,11 @@ def evaluate_inventory_panel(*, prepared: dict, primary_submissions: list[dict],
     reviewers = manifest["primary_reviewer_ids"]
     if len(primary_submissions) != 2:
         raise MultiHypothesisPanelError("exactly two primary submissions are required")
+    for reviewer in reviewers:
+        if (reviewer not in packets
+                or manifest.get("packet_sha256_by_reviewer", {}).get(reviewer)
+                != packets[reviewer].get("packet_sha256")):
+            raise MultiHypothesisPanelError("reviewer packet is not bound to evaluator manifest")
     by_reviewer = {row.get("reviewer_id"): row for row in primary_submissions}
     if set(by_reviewer) != set(reviewers):
         raise MultiHypothesisPanelError("primary reviewer assignment mismatch")
@@ -387,6 +397,7 @@ def evaluate_inventory_panel(*, prepared: dict, primary_submissions: list[dict],
     results = {}
     method_summary = {
         method_id: {"UNIT": 0, "NOT_UNIT": 0, "AMBIGUOUS": 0, "UNKNOWN": 0,
+                    "PRIMARY_DISAGREEMENT": 0,
                     "NO_PROPOSAL_TARGETS": 0, "PROPOSED_SPANS": 0}
         for method_id in ("A", "B")
     }
@@ -419,6 +430,8 @@ def evaluate_inventory_panel(*, prepared: dict, primary_submissions: list[dict],
                     method_summary[method_id][third_row["decision"]] += 1
                 elif agreement:
                     method_summary[method_id][lrow["decision"]] += 1
+                else:
+                    method_summary[method_id]["PRIMARY_DISAGREEMENT"] += 1
         for method_id, no_proposal in private_target["method_no_proposal"].items():
             if no_proposal:
                 method_summary[method_id]["NO_PROPOSAL_TARGETS"] += 1
