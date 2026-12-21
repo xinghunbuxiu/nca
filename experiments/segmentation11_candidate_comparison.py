@@ -42,6 +42,93 @@ def _text(value: Any, field: str, limit: int = 5000) -> str:
     return value
 
 
+
+def _validate_candidate_manifest(panel: dict, private: dict) -> dict:
+    if not isinstance(panel, dict) or not isinstance(private, dict):
+        raise CandidateComparisonError("panel and private candidate manifest are required")
+    manifest = panel.get("evaluator_manifest")
+    packets = panel.get("reviewer_packets")
+    if not isinstance(manifest, dict) or not isinstance(packets, dict) or not packets:
+        raise CandidateComparisonError("panel is missing evaluator manifest or reviewer packets")
+    manifest_core = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    if manifest.get("manifest_sha256") != _digest(manifest_core):
+        raise CandidateComparisonError("panel evaluator manifest digest mismatch")
+    required_private = {
+        "schema", "protocol_version", "panel_manifest_sha256",
+        "randomization_seed", "pairs", "identity_disclosure", "manifest_sha256",
+    }
+    if set(private) != required_private or private.get("schema") != SCHEMA:
+        raise CandidateComparisonError("private candidate manifest schema mismatch")
+    private_core = {key: value for key, value in private.items() if key != "manifest_sha256"}
+    if private.get("manifest_sha256") != _digest(private_core):
+        raise CandidateComparisonError("candidate manifest digest mismatch")
+    if (private.get("panel_manifest_sha256") != manifest.get("manifest_sha256")
+            or private.get("protocol_version") != manifest.get("protocol_version")
+            or private.get("identity_disclosure") != "EVALUATOR_ONLY"
+            or type(private.get("randomization_seed")) is not int
+            or private["randomization_seed"] < 0):
+        raise CandidateComparisonError("candidate manifest/panel binding mismatch")
+
+    reviewer_ids = set(manifest.get("primary_reviewer_ids", []))
+    if set(packets) != reviewer_ids:
+        raise CandidateComparisonError("panel reviewer packet assignments mismatch")
+    packet_items_by_reviewer = {}
+    for reviewer, packet in packets.items():
+        if not isinstance(packet, dict) or packet.get("reviewer_id") != reviewer:
+            raise CandidateComparisonError("reviewer packet identity mismatch")
+        packet_core = {key: value for key, value in packet.items() if key != "packet_sha256"}
+        if packet.get("packet_sha256") != _digest(packet_core):
+            raise CandidateComparisonError("reviewer packet digest mismatch")
+        by_id = {}
+        for item in packet.get("items", []):
+            if not isinstance(item, dict) or set(item) != {"item_id", "context_family_id", "raw_text", "context"}:
+                raise CandidateComparisonError("reviewer packet contains malformed or identity-bearing item fields")
+            if item["item_id"] in by_id:
+                raise CandidateComparisonError("duplicate item in reviewer packet")
+            by_id[item["item_id"]] = item
+        if set(by_id) != set(manifest.get("item_ids", [])):
+            raise CandidateComparisonError("reviewer packet item coverage mismatch")
+        packet_items_by_reviewer[reviewer] = by_id
+    first_items = packet_items_by_reviewer[next(iter(packet_items_by_reviewer))]
+    for reviewer_items in packet_items_by_reviewer.values():
+        if reviewer_items != first_items:
+            raise CandidateComparisonError("reviewer packets do not contain the same blinded candidate items")
+
+    pairs = private.get("pairs")
+    if not isinstance(pairs, list) or not pairs:
+        raise CandidateComparisonError("candidate manifest must contain pairs")
+    pair_ids, mapped_ids = set(), []
+    for pair in pairs:
+        required_pair = {
+            "pair_id", "candidate_a_item_id", "candidate_b_item_id",
+            "candidate_a_sha256", "candidate_b_sha256", "context_sha256",
+        }
+        if not isinstance(pair, dict) or set(pair) != required_pair:
+            raise CandidateComparisonError("malformed private candidate pair map")
+        pair_id = _text(pair["pair_id"], "pair_id", 200)
+        a_id, b_id = pair["candidate_a_item_id"], pair["candidate_b_item_id"]
+        if pair_id in pair_ids or not isinstance(a_id, str) or not isinstance(b_id, str) or a_id == b_id:
+            raise CandidateComparisonError("duplicate pair or invalid candidate item IDs")
+        pair_ids.add(pair_id)
+        mapped_ids.extend([a_id, b_id])
+        for field in ("candidate_a_sha256", "candidate_b_sha256", "context_sha256"):
+            if not isinstance(pair[field], str) or len(pair[field]) != 64 or any(c not in "0123456789abcdef" for c in pair[field]):
+                raise CandidateComparisonError("invalid candidate evidence digest")
+        if a_id not in first_items or b_id not in first_items:
+            raise CandidateComparisonError("private candidate map references an unknown panel item")
+        a_item, b_item = first_items[a_id], first_items[b_id]
+        if (hashlib.sha256(a_item["raw_text"].encode("utf-8")).hexdigest() != pair["candidate_a_sha256"]
+                or hashlib.sha256(b_item["raw_text"].encode("utf-8")).hexdigest() != pair["candidate_b_sha256"]
+                or hashlib.sha256(a_item["context"].encode("utf-8")).hexdigest() != pair["context_sha256"]
+                or hashlib.sha256(b_item["context"].encode("utf-8")).hexdigest() != pair["context_sha256"]
+                or a_item["context"] != b_item["context"]):
+            raise CandidateComparisonError("private candidate identity map does not match blinded item contents")
+    panel_item_ids = set(manifest.get("item_ids", []))
+    if set(mapped_ids) != panel_item_ids or len(mapped_ids) != len(panel_item_ids):
+        raise CandidateComparisonError("private A/B map must cover every panel item exactly once")
+    return first_items
+
+
 def prepare_candidate_comparison(
     *,
     pairs: list[dict],
@@ -138,32 +225,8 @@ def record_candidate_comparison_prepared(
         raise CandidateComparisonError("invalid candidate comparison preparation")
     panel = prepared["panel"]
     private = prepared.get("candidate_manifest")
-    if not isinstance(private, dict) or private.get("schema") != SCHEMA:
-        raise CandidateComparisonError("missing private candidate manifest")
-    core = {key: value for key, value in private.items() if key != "manifest_sha256"}
-    if private.get("manifest_sha256") != _digest(core):
-        raise CandidateComparisonError("candidate manifest digest mismatch")
+    _validate_candidate_manifest(panel, private)
     panel_digest = panel["evaluator_manifest"]["manifest_sha256"]
-    if private.get("panel_manifest_sha256") != panel_digest:
-        raise CandidateComparisonError("candidate manifest is bound to a different blind panel")
-    panel_item_ids = set(panel["evaluator_manifest"]["item_ids"])
-    mapped = []
-    pair_ids = set()
-    for row in private.get("pairs", []):
-        if not isinstance(row, dict) or set(row) != {
-            "pair_id", "candidate_a_item_id", "candidate_b_item_id",
-            "candidate_a_sha256", "candidate_b_sha256", "context_sha256"
-        }:
-            raise CandidateComparisonError("malformed private candidate pair map")
-        if row["pair_id"] in pair_ids or row["candidate_a_item_id"] == row["candidate_b_item_id"]:
-            raise CandidateComparisonError("duplicate pair or identical candidate item IDs")
-        pair_ids.add(row["pair_id"])
-        mapped.extend([row["candidate_a_item_id"], row["candidate_b_item_id"]])
-        for field in ("candidate_a_sha256", "candidate_b_sha256", "context_sha256"):
-            if not isinstance(row[field], str) or len(row[field]) != 64:
-                raise CandidateComparisonError("invalid candidate evidence digest")
-    if set(mapped) != panel_item_ids or len(mapped) != len(panel_item_ids):
-        raise CandidateComparisonError("private A/B map must cover every panel item exactly once")
 
     panel_event = ledger.record_panel_prepared(panel)
     private_event = ledger.append(
@@ -194,11 +257,7 @@ def evaluate_candidate_comparison(
     private = prepared.get("candidate_manifest")
     if not isinstance(panel, dict) or not isinstance(private, dict):
         raise CandidateComparisonError("missing panel or private candidate manifest")
-    core = {key: value for key, value in private.items() if key != "manifest_sha256"}
-    if private.get("manifest_sha256") != _digest(core):
-        raise CandidateComparisonError("candidate manifest digest mismatch")
-    if private.get("panel_manifest_sha256") != panel["evaluator_manifest"].get("manifest_sha256"):
-        raise CandidateComparisonError("candidate manifest/panel binding mismatch")
+    _validate_candidate_manifest(panel, private)
 
     panel_result = evaluate_panel(
         prepared=panel,
