@@ -111,8 +111,8 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
                 folder = root / f"{split}_Ali_near"
                 folder.mkdir()
                 content = TEXTGRID.replace("SPK0093", speaker)
-                path = folder / "R0003_M0046_F_" + Path(f"{speaker}.TextGrid")
-                (folder / path).write_text(content, encoding="utf-8")
+                path = folder / f"R0003_M0046_F_{speaker}.TextGrid"
+                path.write_text(content, encoding="utf-8")
             report = audit_tree(root)
         self.assertEqual(report["meeting_speaker_component_count"], 2)
         self.assertEqual(report["cross_split_component_count"], 0)
