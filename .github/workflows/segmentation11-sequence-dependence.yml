@@ -18,6 +18,8 @@ on:
       - "experiments/segmentation11_edit_alignment_hypotheses.py"
       - "experiments/run_segmentation11_edit_alignment_hypotheses.py"
       - "tests/test_segmentation11_edit_alignment_hypotheses.py"
+      - "experiments/segmentation11_alignment_span_audit.py"
+      - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
       - "tests/test_segmentation11_composition_transfer.py"
       - "experiments/run_segmentation11_composition_transfer.py"
@@ -50,6 +52,7 @@ jobs:
           python -m unittest tests.test_segmentation11_internal_variation -v
           python -m experiments.run_segmentation11_internal_variation
           python -m unittest tests.test_segmentation11_edit_alignment_hypotheses -v
+          python -m unittest tests.test_segmentation11_alignment_span_audit -v
           python -m experiments.run_segmentation11_edit_alignment_hypotheses
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
