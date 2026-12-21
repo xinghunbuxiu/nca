@@ -105,6 +105,14 @@ def _run_once(
     min_right_context_diversity: int,
     max_candidates: int,
 ) -> dict:
+    # Ask the underlying proposer for the full possible occurrence bound, then
+    # apply the experiment's cap only after lexical eligibility filtering.
+    # Otherwise punctuation/whitespace hypotheses could consume its cap.
+    raw_substring_upper_bound = sum(
+        sum(max(0, len(text) - start - min_length + 1)
+            for start in range(len(text)))
+        for text in training.values()
+    )
     proposal = propose_candidates(
         training,
         min_length=min_length,
@@ -113,14 +121,16 @@ def _run_once(
         min_distinct_observations=min_distinct_observations,
         min_left_context_diversity=min_left_context_diversity,
         min_right_context_diversity=min_right_context_diversity,
-        max_candidates=max_candidates,
+        max_candidates=raw_substring_upper_bound,
         learner_id="seg11-sequence-dependence-v1",
         run_id="deterministic",
     )
-    eligible_candidates = [
+    eligible_candidates_before_cap = [
         row for row in proposal["candidates"]
         if _is_lexical_surface(row["surface"])
     ]
+    eligible_candidate_count_before_cap = len(eligible_candidates_before_cap)
+    eligible_candidates = eligible_candidates_before_cap[:max_candidates]
     candidates = [row["surface"] for row in eligible_candidates]
     target_outputs = {
         oid: [
@@ -222,6 +232,7 @@ def _run_once(
 
     return {
         "proposal_input_digest": proposal["input_digest"],
+        "eligible_candidate_count_before_cap": eligible_candidate_count_before_cap,
         "candidate_count": len(candidates),
         "candidate_inventory": candidate_inventory,
         "candidate_lengths": dict(sorted(candidate_lengths.items(), key=lambda x: int(x[0]))),
@@ -309,7 +320,8 @@ def run_sequence_dependence_diagnostic(
         })
 
     scalar_fields = (
-        "candidate_count", "target_candidate_surface_count",
+        "eligible_candidate_count_before_cap", "candidate_count",
+        "target_candidate_surface_count",
         "target_occurrence_count", "new_target_context_occurrence_count",
         "target_adjacent_candidate_pair_count",
         "target_unseen_adjacent_candidate_pair_count",
