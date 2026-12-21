@@ -116,7 +116,7 @@ def _run_once(
     for oid, spans in target_outputs.items():
         spans.sort(key=lambda row: (row["start"], row["end"], row["surface"]))
         for span in spans:
-            if text_slice := targets[oid][span["start"]:span["end"]] != span["surface"]:
+            if targets[oid][span["start"]:span["end"]] != span["surface"]:
                 raise AssertionError("candidate projection is not source-aligned")
 
     candidate_lengths = Counter(str(len(surface)) for surface in candidates)
@@ -224,7 +224,10 @@ def run_sequence_dependence_diagnostic(
     null_runs = []
     for seed in seed_list:
         shuffled = {
-            oid: shuffle_lexical_runs(text, seed)
+            oid: shuffle_lexical_runs(
+                text,
+                int(hashlib.sha256(f"{seed}\\0{oid}".encode("utf-8")).hexdigest()[:16], 16),
+            )
             for oid, text in train.items()
         }
         result = _run_once(shuffled, test, **options)
