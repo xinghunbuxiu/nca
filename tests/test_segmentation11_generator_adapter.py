@@ -92,5 +92,18 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
             self.assertLessEqual(row["exact_span_jaccard"], 1.0)
             self.assertGreaterEqual(row["method_b_overlapping_span_pair_count"], 0)
 
+    def test_no_proposal_is_an_explicit_empty_inventory(self):
+        result = run_common_input_diagnostic(
+            self.training, {"te-unmatched": "龘龘龘"}
+        )
+        for method in result["methods"]:
+            self.assertIn("te-unmatched", method["outputs"])
+            self.assertEqual(method["outputs"]["te-unmatched"], [])
+        diagnostic = result["comparison"]["per_target_span_diagnostics"]["te-unmatched"]
+        self.assertTrue(diagnostic["method_a_no_proposal"])
+        self.assertTrue(diagnostic["method_b_no_proposal"])
+        self.assertEqual(diagnostic["method_a_span_count"], 0)
+        self.assertEqual(diagnostic["method_b_span_count"], 0)
+
 if __name__ == "__main__":
     unittest.main()
