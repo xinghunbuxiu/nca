@@ -79,6 +79,28 @@ class Segmentation11EditAlignmentTests(unittest.TestCase):
         self.assertEqual({row["inspection_rank"] for row in rows}, {1})
         self.assertTrue(all(row["normalized_lcs_similarity"] == 1.0 for row in rows))
 
+    def test_short_exact_subspan_can_outrank_full_substitution_span(self):
+        result = enumerate_edit_hypotheses(
+            ["青石桥"],
+            {"substitute": "青石梁"},
+        )
+        rows = result["targets"]["substitute"]["hypotheses"]
+        full_span = next(
+            row for row in rows
+            if row["start"] == 0 and row["end"] == 3
+        )
+        exact_shared_subspan = next(
+            row for row in rows
+            if row["start"] == 0 and row["end"] == 2
+        )
+        self.assertEqual(full_span["target_surface"], "青石梁")
+        self.assertEqual(exact_shared_subspan["target_surface"], "青石")
+        self.assertEqual(exact_shared_subspan["inspection_rank"], 1)
+        self.assertEqual(full_span["inspection_rank"], 2)
+        # This is a known ranking limitation, not a desired boundary decision.
+        self.assertEqual(full_span["normalized_lcs_similarity"], 2 / 3)
+        self.assertEqual(exact_shared_subspan["normalized_lcs_similarity"], 0.8)
+
     def test_rejects_invalid_thresholds(self):
         with self.assertRaises(ValueError):
             enumerate_edit_hypotheses(["甲"], {"x": "甲"}, min_candidate_coverage=0)
