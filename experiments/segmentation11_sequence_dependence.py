@@ -143,6 +143,7 @@ def _run_once(
     left_diversity = Counter()
     right_diversity = Counter()
     training_contexts = {}
+    candidate_inventory = []
     for candidate in proposal["candidates"]:
         surface = candidate["surface"]
         contexts = set()
@@ -152,8 +153,22 @@ def _run_once(
             contexts.add((text[start - 1] if start else "^",
                           text[end] if end < len(text) else "$"))
         training_contexts[surface] = contexts
-        left_diversity[str(len({pair[0] for pair in contexts}))] += 1
-        right_diversity[str(len({pair[1] for pair in contexts}))] += 1
+        left_count = len({pair[0] for pair in contexts})
+        right_count = len({pair[1] for pair in contexts})
+        left_diversity[str(left_count)] += 1
+        right_diversity[str(right_count)] += 1
+        candidate_inventory.append({
+            "candidate_id": candidate["candidate_id"],
+            "surface": surface,
+            "codepoint_length": len(surface),
+            "training_occurrence_count": len(candidate["occurrences"]),
+            "distinct_training_observation_count": len({
+                row["observation_id"] for row in candidate["occurrences"]
+            }),
+            "left_context_diversity": left_count,
+            "right_context_diversity": right_count,
+            "training_occurrences": candidate["occurrences"],
+        })
 
     target_hit_surfaces = set()
     target_occurrence_count = 0
@@ -174,6 +189,7 @@ def _run_once(
     return {
         "proposal_input_digest": proposal["input_digest"],
         "candidate_count": len(candidates),
+        "candidate_inventory": candidate_inventory,
         "candidate_lengths": dict(sorted(candidate_lengths.items(), key=lambda x: int(x[0]))),
         "distinct_training_observation_recurrence": dict(sorted(recurrence.items(), key=lambda x: int(x[0]))),
         "left_context_diversity": dict(sorted(left_diversity.items(), key=lambda x: int(x[0]))),
