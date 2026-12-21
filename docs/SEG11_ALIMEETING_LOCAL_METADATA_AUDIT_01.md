@@ -18,7 +18,8 @@ Files:
 - Recognizes near-field names of the form `R####_M####_[MF]_SPK####` and far-field names of the form `R####_M####`.
 - Extracts speaker IDs from TextGrid tier names and flags filename/tier mismatches.
 - Reports split/view counts and detects far/near views associated with the same meeting key. These are views of one session, not independent samples.
-- Builds speaker-to-split presence from TextGrid tier IDs and reports speaker IDs appearing in more than one of Train/Eval/Test. This is a direct leakage screen, not a complete source-family independence proof.
+- Builds speaker-to-split presence from TextGrid tier IDs and reports speaker IDs appearing in more than one of Train/Eval/Test.
+- Builds a meeting–speaker bipartite graph, computes transitive meeting connected components, and reports components spanning multiple splits. This is a leakage screen only when speaker IDs are stable and complete.
 - Counts interval records, empty intervals, intervals containing internal whitespace, inline markers and unrecognized marker strings.
 - Checks global TextGrid bounds and interval bounds for structural anomalies.
 - Optionally reads WAV headers using Python's standard-library `wave` module to compare duration metadata. It does not decode audio samples.
@@ -51,6 +52,7 @@ This is a screening utility, not proof that:
 - transcript content is an untouched character stream;
 - timestamps are semantically aligned or corrected;
 - all split leakage is absent (missing or unstable speaker IDs can hide leakage);
+- connected components represent true independent source families (the graph only captures relationships exposed by the released speaker IDs).
 - a corpus split is independent by speaker/source-family connected component.
 
 In particular, the parser intentionally does not normalize text, strip inline markers, tokenize Chinese, or emit sample text. The internal-whitespace count is a flag for inspection, not a decision that whitespace is erroneous. Unknown marker counts are preserved as categories, not interpreted.
