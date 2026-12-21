@@ -1,6 +1,6 @@
 # SEGMENTATION-11 Multi-Hypothesis Inventory Review Protocol 01
 
-Status: PROTOCOL DESIGN — NOT YET IMPLEMENTED
+Status: PROTOCOL + INITIAL REFERENCE IMPLEMENTATION — CI VALIDATION PENDING
 Scope: bridge the common-input generator adapter's span-set output to blinded human review without collapsing inventories to one selected span.
 
 ## 1. Problem statement
@@ -103,6 +103,22 @@ This protocol does not alter:
 
 Do not pass span-inventory outputs to either single-candidate contract. A future implementation must use a distinct schema/version and dedicated tests, or explicitly version the reference-panel response model. It must not weaken the existing validators to accept mixed single-span and inventory payloads.
 
-## 9. Current limitations and gate
+## 9. Initial implementation mapping
+
+The initial executable implementation is:
+- `experiments/segmentation11_multi_hypothesis_panel.py`
+- `tests/test_segmentation11_multi_hypothesis_panel.py`
+
+It exposes:
+- `prepare_inventory_panel()`: validates the two method inventories and creates blind primary packets plus a separate evaluator-private provenance map;
+- `make_inventory_submission()`: validates exact target and hypothesis coverage, including empty decision maps for targets with no hypotheses;
+- `prepare_inventory_resolution_packet()`: exposes only hypotheses with differing primary decisions to the distinct third reviewer;
+- `evaluate_inventory_panel()`: reports primary agreement and optional third-party dispositions without promoting any result to reference truth.
+
+The generator adapter now returns `target_texts` so the panel can verify every span against the exact frozen target string. The SEGMENTATION-11 JCS workflow invokes the dedicated panel test module.
+
+This is an initial reference implementation, not a production reviewer service. Packet delivery, reviewer authentication, independent custody, OS-level isolation, durable submission sealing and immutable lifecycle ledger integration are not provided by this module. A caller must protect the evaluator-private manifest and sealed submissions.
+
+## 10. Current limitations and gate
 
 This document is a protocol design, not an implemented or validated workflow. The repository still lacks a frozen, rights-reviewed natural-source P2 corpus. Controlled/synthetic inputs may validate software behavior only. No human review, natural-language correctness, reference truth, or P2 readiness is claimed.
