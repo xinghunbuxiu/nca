@@ -1,0 +1,16 @@
+{"id":"ct-tr-01","split":"train","source_family_id":"family-tr-01","sentence":"甲青禾白石寅"}
+{"id":"ct-tr-02","split":"train","source_family_id":"family-tr-02","sentence":"乙青禾白石卯"}
+{"id":"ct-tr-03","split":"train","source_family_id":"family-tr-03","sentence":"丙青禾白石辰"}
+{"id":"ct-tr-04","split":"train","source_family_id":"family-tr-04","sentence":"丁白石星桥巳"}
+{"id":"ct-tr-05","split":"train","source_family_id":"family-tr-05","sentence":"戊白石星桥午"}
+{"id":"ct-tr-06","split":"train","source_family_id":"family-tr-06","sentence":"己白石星桥未"}
+{"id":"ct-tr-07","split":"train","source_family_id":"family-tr-07","sentence":"庚星桥云港申"}
+{"id":"ct-tr-08","split":"train","source_family_id":"family-tr-08","sentence":"辛星桥云港酉"}
+{"id":"ct-tr-09","split":"train","source_family_id":"family-tr-09","sentence":"壬星桥云港戌"}
+{"id":"ct-tr-10","split":"train","source_family_id":"family-tr-10","sentence":"癸云港青禾亥"}
+{"id":"ct-tr-11","split":"train","source_family_id":"family-tr-11","sentence":"子云港青禾天"}
+{"id":"ct-tr-12","split":"train","source_family_id":"family-tr-12","sentence":"丑云港青禾地"}
+{"id":"ct-te-01","split":"test","source_family_id":"family-te-01","sentence":"宇青禾星桥春"}
+{"id":"ct-te-02","split":"test","source_family_id":"family-te-02","sentence":"宙白石云港夏"}
+{"id":"ct-te-03","split":"test","source_family_id":"family-te-03","sentence":"洪星桥青禾秋"}
+{"id":"ct-te-04","split":"test","source_family_id":"family-te-04","sentence":"荒云港白石冬"}
