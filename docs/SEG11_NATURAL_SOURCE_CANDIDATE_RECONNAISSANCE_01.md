@@ -81,3 +81,42 @@ Repository README and LICENSE files were inspected at the refs above. The LegCo 
 - Human review performed: **no**
 
 The SEGMENTATION-11 P2 gate therefore remains **BLOCKED**. This reconnaissance narrows the acquisition queue and prevents false independence/rights assumptions; it does not authorize candidate generation or panel preparation.
+
+
+## 8. File-level structure verification (2026-12-21 follow-up)
+
+The public repository files were inspected directly at the immutable reconnaissance refs. This is metadata/structure inspection only; no corpus file was copied into this project.
+
+### Chinese-HK sentence/source partition
+
+The published `zh_hk-ud-test.conllu` contains 1,004 sentence records. The README's source ranges match the actual `sent_id` values exactly:
+
+| Underlying source record | Sentence IDs | Count | Intake status |
+|---|---:|---:|---|
+| Student film 1 — *Missing days / 小時光* | 1–410 | 410 | HOLD — underlying film/subtitle rights unresolved |
+| Student film 2 — *Tempo in Temple / 廟眾樂樂* | 411–547 | 137 | HOLD — underlying film/subtitle rights unresolved |
+| Student film 3 — *What day is today / 今日星期幾* | 548–650 | 103 | HOLD — underlying film/subtitle rights unresolved |
+| LegCo proceedings | 651–1004 | 354 | HOLD — LegCo reuse scope does not establish external reviewer distribution permission |
+
+The sentence ranges provide clean source-record boundaries, but do not establish that the four records are four independent rights-cleared sources. The film sources are still subject to separate underlying-work rights review; the LegCo subset remains separately isolated.
+
+### Chinese-CFL document grouping
+
+The published `zh_cfl-ud-test.conllu` contains 451 sentence records. Parsing the source IDs yields 22 provisional document groups, with IDs such as `CFL_A_1`, `CFL_A_2`, `CFL_B_1` and so on. Each group contains multiple sentence records. All 451 released records inspected have the `_ori` suffix; no `_crr` corrected-sentence records were found in this released `.conllu` file.
+
+The repository also contains a `not-to-release/` directory with `zh_cfl-ud-test.conllux`. This is an additional annotation/alignment extension described by the README, not the released raw-text `.conllu` file. It must not be ingested or exposed to generators/reviewers. Its presence is an explicit warning to keep the not-to-release extension out of the experiment; it does not, by itself, prove that the released `.conllu` text is cleared for this project's particular reviewer, retention, or redistribution workflow.
+
+The 22 ID-derived groups are **provisional document clusters**, not verified independent learner authors or rights-holder units. The README describes learner essays and original/corrected alignment semantics, but the released file alone does not establish learner consent, anonymization status, or permission for external blind review. Therefore Chinese-CFL remains CONDITIONAL/HOLD.
+
+### Reproducible inspection facts
+
+- Chinese-HK file: `zh_hk-ud-test.conllu`; 824,090 UTF-8 characters returned by repository fetch; 1,004 `# sent_id` records.
+- Chinese-CFL file: `zh_cfl-ud-test.conllu`; 565,415 UTF-8 characters returned by repository fetch; 451 `# sent_id` records; 22 provisional ID-prefix groups.
+- No sentence text, token annotations, or corpus artifacts were committed to NCA.
+- UD tokenization/annotation remains sealed and must not be passed to either candidate generator.
+
+### Updated acquisition decision
+
+Chinese-CFL is now the most structurally tractable candidate for document-level sampling: it has 22 provisional document groups and a released original-text file. It is **not** the most rights-ready candidate. The next legitimate action is to obtain written custodian confirmation covering the intended research processing, blind external reviewer access, storage/retention, and any publication or redistribution of derived examples. Until that evidence exists, do not create a candidate-intake bundle from it.
+
+Chinese-HK can be partitioned deterministically into three film source ranges and one LegCo range, but every range remains on hold for its own rights review. No corpus acquisition or P2 sampling is authorized by this structural inspection.
