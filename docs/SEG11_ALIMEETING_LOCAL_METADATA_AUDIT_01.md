@@ -15,7 +15,7 @@ Files:
 ## What it checks
 
 - Parses Praat long-format TextGrid metadata and distinguishes `IntervalTier` from `TextTier`; point records are counted separately and are not treated as intervals.
-- Audits interval chronology within each IntervalTier: negative-duration records, source-order reversals, overlapping consecutive records, gaps, and exact duplicate intervals are counted separately. Checks are scoped to individual tier instances (not tier names), so repeated tier labels cannot create false cross-tier overlap/gap findings. These are structural findings for review, not automatic proof of bad alignment; gaps may be intentional and the audit does not infer linguistic boundaries.
+- Audits interval chronology within each IntervalTier: negative-duration records, source-order reversals, overlapping interval pairs (including non-adjacent and nested pairs), uncovered time gaps, and exact duplicate intervals are counted separately. Source order is checked as written; overlap and gap geometry is evaluated after sorting a separate copy by time, without changing source data. Checks are scoped to individual tier instances (not tier names), so repeated tier labels cannot create false cross-tier findings. These are structural findings for review, not automatic proof of bad alignment; gaps may be intentional and the audit does not infer linguistic boundaries.
 - Recognizes near-field names of the form `R####_M####_[MF]_SPK####` and far-field names of the form `R####_M####`.
 - Extracts speaker IDs from TextGrid tier names and flags filename/tier mismatches.
 - Reports split/view counts and detects far/near views associated with the same meeting key. These are views of one session, not independent samples.
