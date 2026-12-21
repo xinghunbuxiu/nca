@@ -162,6 +162,16 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(parsed["malformed_text_value_count"], 1)
         self.assertEqual(parsed["malformed_interval_count"], 1)
 
+    def test_unquoted_interval_text_is_malformed(self):
+        content = TEXTGRID.replace('text = "你好<$>世界"', 'text = 你好')
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "unquoted.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["malformed_text_value_count"], 1)
+        self.assertEqual(parsed["malformed_interval_count"], 1)
+        self.assertEqual(parsed["interval_count"], 1)
+
     def test_interval_without_text_is_counted_as_malformed(self):
         malformed = TEXTGRID.replace('            text = "啊 是"\n', "")
         with tempfile.TemporaryDirectory() as temp:
