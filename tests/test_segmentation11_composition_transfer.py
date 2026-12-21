@@ -71,6 +71,32 @@ class Segmentation11CompositionTransferTests(unittest.TestCase):
         self.assertEqual(manifest["source_family_overlap_count"], 0)
         self.assertFalse(result["gold_labels_used"])
 
+    def test_variable_length_candidates_and_overlapping_target_hypotheses_are_preserved(self):
+        fixture = Path("data/seg11_variable_length_overlap_fixture_v1.jsonl")
+        training, targets, manifest = load_fixture(fixture)
+        result = run_sequence_dependence_diagnostic(
+            training, targets, seeds=tuple(range(32)),
+            min_length=2, max_length=3,
+            min_occurrences=4, min_distinct_observations=4,
+            min_left_context_diversity=2, min_right_context_diversity=2,
+            max_candidates=64,
+        )
+        observed = result["observed"]
+        by_surface = {row["surface"]: row for row in observed["candidate_inventory"]}
+        self.assertTrue({"云舟", "舟港", "青石桥"}.issubset(by_surface))
+        self.assertNotIn("雨云", by_surface)
+        self.assertEqual({by_surface[s]["codepoint_length"] for s in ("云舟", "舟港")}, {2})
+        self.assertEqual(by_surface["青石桥"]["codepoint_length"], 3)
+        overlap_spans = observed["target_outputs"]["vl-te-overlap"]
+        self.assertEqual(
+            {(row["surface"], row["start"], row["end"]) for row in overlap_spans},
+            {("云舟", 0, 2), ("舟港", 1, 3)},
+        )
+        self.assertEqual(observed["target_adjacent_candidate_pair_count"], 2)
+        self.assertEqual(observed["target_unseen_adjacent_candidate_pair_count"], 2)
+        self.assertEqual(manifest["source_family_overlap_count"], 0)
+        self.assertFalse(result["gold_labels_used"])
+
     def test_fixture_rejects_source_family_leakage(self):
         raw = FIXTURE.read_text(encoding="utf-8").splitlines()
         rows = [__import__("json").loads(line) for line in raw]
