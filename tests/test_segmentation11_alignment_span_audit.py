@@ -30,6 +30,8 @@ class Segmentation11AlignmentSpanAuditTests(unittest.TestCase):
         self.assertEqual(audit["off_target_hypothesis_count"], 3)
         self.assertEqual(audit["targets_missing_expected_span"], 0)
         self.assertFalse(audit["expected_spans_passed_to_generator"])
+        self.assertEqual(audit["targets_expected_span_top_rank"], 2)
+        self.assertEqual(audit["per_target"]["a"]["best_inspection_rank"], 1)
 
     def test_rejects_missing_or_invalid_span_metadata(self):
         with self.assertRaises(ValueError):
