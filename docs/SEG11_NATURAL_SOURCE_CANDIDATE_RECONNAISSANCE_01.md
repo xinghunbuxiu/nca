@@ -499,3 +499,48 @@ Primary references:
 - AISHELL-4 provider page: https://www.aishelltech.com/aishell_4
 - OpenSLR AliMeeting SLR119: https://www.openslr.org/119/
 - OpenSLR AISHELL-4 SLR111: https://www.openslr.org/93/
+
+
+## 19. AISHELL-4 transcript and license audit — 2026-12-21
+
+This section records a targeted public-metadata audit. It does not acquire or redistribute corpus data.
+
+### 19.1 Transcript whitespace: one public TextGrid inspected
+
+A publicly rendered AISHELL-4 `train_L/TextGrid/20200706_L_R001S01C01.TextGrid` was inspected in its raw text view. The visible Chinese transcription intervals contain continuous character strings such as `零零二我是指导老师`, `行，好的，今天<sil>是这样的`, and `现在由咱们这个<$>呃部长这边儿主持一下儿会议`; ordinary Chinese word-separating spaces are not visible in these inspected examples. The file has speaker-named IntervalTiers (for example `001-M`) and many timed intervals, including empty intervals. Some interval text contains inline event/annotation markers such as `<sil>`, `<$>`, and `<#>`, and some serialized interval strings contain line breaks.
+
+**Implication:** This is positive preliminary evidence that at least this sample is not conventionally word-spaced Chinese. It is not a corpus-wide text-purity certification. The transform must explicitly parse TextGrid quoting/escaping, preserve source text, classify inline markers, and separately test all tiers/room subsets. Do not blindly strip angle-bracket markers or concatenate all tiers. Keep speaker/interval boundaries as sidecar metadata and never constrain lexical candidate spans to interval boundaries.
+
+### 19.2 License metadata conflict — new blocking issue
+
+The AISHELL-4 OpenSLR SLR111 record states **CC BY-SA 4.0**. However:
+- The AISHELL organization dataset page on Hugging Face labels the repository **Apache-2.0**; its 28-byte README metadata also says `license: apache-2.0`.
+- AISHELL's own open-data portal says the database is for academic research only, prohibits commercial use without permission, and requires applicants to comply with **Apache License 2.0**.
+- A third-party Hugging Face mirror's embedded README reproduces the OpenSLR SLR111 description and CC BY-SA 4.0, while its Hugging Face metadata labels the mirror Apache-2.0.
+
+These statements are not safely interchangeable. The provider's academic-only / no-commercial-use notice is especially material. A project repository's metadata field alone cannot settle the license for every underlying recording, transcript, participant contribution, and derived reviewer packet.
+
+**Decision: AISHELL-4 is moved from TOP CONDITIONAL to HOLD — LICENSE CONFLICT / USE-SCOPE UNRESOLVED.** Do not acquire it for SEG-11 P2, redistribute excerpts, create reviewer packets, or treat it as commercially usable until the provider confirms in writing: (1) the controlling license for AISHELL-4 specifically; (2) whether commercial research/development is permitted; (3) whether modified transcript excerpts and derived candidate-span annotations may be shared with external independent reviewers; and (4) required attribution/ShareAlike or Apache notices.
+
+### 19.3 Speaker identity and split independence remain unproven
+
+The inspected TextGrid exposes tier labels such as `001-M`, which are speaker-like labels within a session file, but this sample alone does not establish globally stable participant identifiers across sessions. The paper/specification's aggregate participant counts and statement about speaker overlap between training/evaluation are not a substitute for a release-wide participant-to-session mapping.
+
+**Required evidence before a split audit:** provider-authorized mapping of stable participant IDs to session IDs, or an authoritative explanation of the ID namespace and cross-session identity rules. If no such mapping exists, do not claim participant-disjoint train/test partitions. The existing train/evaluation split can be reported as provider-defined only, not as an independently verified source-family split.
+
+### 19.4 Updated gate
+
+- Text purity: **PRELIMINARY POSITIVE SAMPLE ONLY**; full tier/room audit not done.
+- License: **HOLD**; OpenSLR CC BY-SA 4.0 conflicts with AISHELL provider/Hugging Face Apache-2.0 and provider academic-only notice.
+- Commercial-use permission: **NOT ESTABLISHED**.
+- External reviewer excerpt/derivative permission: **NOT ESTABLISHED**.
+- Stable cross-session speaker mapping: **NOT ESTABLISHED**.
+- Data acquisition or corpus files committed: **NONE**.
+- P2 status: **BLOCKED**.
+
+Primary references reviewed:
+- OpenSLR AISHELL-4 SLR111: https://www.openslr.org/111/
+- AISHELL provider open-data terms: https://opendata.aishelltech.com/
+- AISHELL organization Hugging Face dataset metadata: https://huggingface.co/datasets/AISHELL/AISHELL-4
+- Raw rendered sample TextGrid: https://huggingface.co/datasets/AISHELL/AISHELL-4/raw/main/train_L/TextGrid/20200706_L_R001S01C01.TextGrid
+- AISHELL-4 dataset paper: https://sprateam-ustc.github.io/Publications/fu21b_interspeech.pdf
