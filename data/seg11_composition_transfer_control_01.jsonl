@@ -1,0 +1,10 @@
+{"id":"ctl-tr-01","split":"train","sentence":"晨光青岚升起","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-02","split":"train","sentence":"晚风青岚飘来","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-03","split":"train","sentence":"薄雾青岚环绕","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-04","split":"train","sentence":"云层青岚显现","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-05","split":"train","sentence":"溪水白石发声","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-06","split":"train","sentence":"山间白石静立","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-07","split":"train","sentence":"月光白石微凉","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-tr-08","split":"train","sentence":"雨后白石闪亮","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-te-01","split":"test","sentence":"青岚白石","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
+{"id":"ctl-te-02","split":"test","sentence":"白石青岚","fixture_class":"AUTHORED_COMPOSITION_CONTROL_NOT_NATURAL_CORPUS"}
