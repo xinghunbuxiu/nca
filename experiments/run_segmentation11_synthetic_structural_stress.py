@@ -4,8 +4,10 @@ The fixture is intentionally synthetic and is not a linguistic benchmark or P2 c
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 from experiments.segmentation11_generator_adapter import run_common_input_diagnostic
@@ -133,13 +135,25 @@ def run_synthetic_stress_diagnostic() -> dict[str, Any]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--output", type=Path,
+        default=Path("experiments/results/segmentation11_synthetic_structural_stress.json"),
+    )
+    args = parser.parse_args()
     result = run_synthetic_stress_diagnostic()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(
+        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n",
+        encoding="utf-8", newline="\\n",
+    )
     print("SEG-11 synthetic structural stress diagnostic:")
     print(json.dumps({
         "fixture": result["fixture"],
         "structural_summary": result["structural_summary"],
         "predeclared_checks": result["predeclared_checks"],
         "all_predeclared_checks_pass": result["all_predeclared_checks_pass"],
+        "output": args.output.as_posix(),
         "study_scope": result["study_scope"],
     }, ensure_ascii=False, sort_keys=True))
     if not result["all_predeclared_checks_pass"]:
