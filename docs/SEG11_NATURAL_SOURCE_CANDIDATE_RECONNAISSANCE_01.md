@@ -368,3 +368,65 @@ For SEG-11, the parent may offer more document volume than the 179-document ERE 
 - P2 status: **BLOCKED**
 
 The highest-value next action is to ask LDC one consolidated, written set of questions covering (a) whether the user/project's organization qualifies for the relevant non-member or membership license, (b) whether named independent reviewers may be added to the licensed Research Group or authorized under a written exception, (c) whether derived span candidates and limited excerpts may be disclosed to those reviewers, (d) whether source-text and annotation artifacts may be transformed and retained locally, and (e) whether the 179 LDC2026T04 documents can be traced to parent thread IDs in LDC2017T05. No request has been sent and no data has been acquired.
+
+
+
+## 17. Re-check: CALLHOME Second Edition transcript whitespace and smaller MagicData dialogue sets (2026-12-21)
+
+### 17.1 CALLHOME Second Edition: do not equate “whitespace cleanup” with raw character text
+
+The current LDC catalog description for CALLHOME Mandarin Chinese Second Edition (LDC2026S11) states that it includes two transcript versions:
+1. the transcripts previously published as LDC96T16; and
+2. revised transcripts conforming to updated LDC transcription guidelines.
+
+The revised version includes normalization of annotation formats, standardization of speaker-produced/background noises, foreign-language marking, **whitespace cleanup**, corrections, and consistency fixes. The release also provides call-level and speaker metadata, and removes the original training/development/test partition so all files appear in one unified directory.
+
+This is a material update to the earlier CALLHOME assessment. The Second Edition is not simply a copy of the old transcript; it has a revised transcript layer. However, the catalog's phrase “whitespace cleanup” does not define whether word-boundary spaces inserted by the Dragon Mandarin Segmenter are removed, normalized, or preserved. It would be methodologically unsafe to infer that the revised transcript is an unsegmented character stream. The historical LDC96T16 metadata explicitly identifies Dragon Mandarin Segmenter as the segmentation tool and documents special symbols for unknown words, hesitations, interruptions, and proper names.
+
+Therefore:
+- Treat the legacy LDC96T16 transcript as **known pre-segmented**.
+- Treat the LDC2026S11 revised transcript as **tokenization status UNKNOWN**, not as clean raw text.
+- A licensed sample and the exact transcription-format specification must be inspected before any transform is designed.
+- Compare legacy and revised versions only inside a licensed, sealed audit environment; do not expose either version or Dragon-derived boundaries to generators/reviewers.
+- Preserve speaker-turn IDs and all markup while separately versioning any whitespace normalization.
+
+The catalog currently exposes the Second Edition metadata, but its documentation/sample endpoints returned the LDC maintenance page during this review. No exact revised transcript sample could be inspected. This is an unresolved file-format question, not a pass.
+
+**Updated decision: CALLHOME remains the best natural-dialogue candidate by source structure, but its raw-character-text eligibility is still unproven.** The Second Edition makes the audit more promising, not complete.
+
+### 17.2 MagicData-RAMC: the effective split unit is not the dialogue row
+
+The OpenSLR SLR123 description reports 180 hours, 663 speakers, speaker/topic metadata, manual transcription and professional proofreading, and CC BY-NC-ND 4.0. MagicHub describes the same resource as spontaneous multi-turn Mandarin conversation. These are useful scale and metadata properties, but the ND clause remains a hard issue for any transformed text/candidate packet distributed to reviewers.
+
+A related MagicData corpus, ASR-MultiDeviCCSC, contains 10 hours and 360 conversations contributed by 30 speaker pairs, recorded with multiple devices. This makes the independence issue explicit: **360 conversations are not 360 independent source families**. If each pair participates in multiple conversations, the split must group all conversations by speaker-pair connected component. Device-specific recordings of the same conversation are repeated views, not additional source items. The corpus is also CC BY-NC-ND 4.0, so it is not cleared for candidate-span derivatives or external review.
+
+Another related resource, ASR-CCSC, contains 4.21 hours across 33 conversations, also under CC BY-NC-ND 4.0. It is too small to be the main P2 source and has the same derivative-workflow rights question.
+
+**Decision: retain these as permission-request candidates only; do not count their conversation or channel counts as independent source families.** Any permission request must explicitly ask about text normalization, derived span annotation, external blind review, and aggregate publication.
+
+### 17.3 MagicData pure-text daily-life dialogue set
+
+MagicHub lists MH-NLP-013 “Chinese Conversational Text Corpus - Daily Life” as 50 sets of spontaneous two-person conversations, each with 5–10 dialogue rounds, in UTF-8 TXT. The example appears to be ordinary short-turn chat. This is closer to the intended textual object than ASR transcripts, but 50 conversations are still a small pilot set. Public metadata does not identify the number of unique speaker pairs, source provenance/collection procedure, or whether any conversations are scripted/elicited rather than naturally occurring. Its license is also CC BY-NC-ND 4.0.
+
+**Decision: not suitable as the primary P2 corpus; possible small format pilot only after explicit rights and provenance clarification.** Do not infer 50 independent source families from 50 conversation records.
+
+### 17.4 Updated conversation-source matrix
+
+| Source | Publicly documented structure | Correct independence unit | Text purity | License / reviewer issue | Decision |
+|---|---|---|---|---|---|
+| CALLHOME LDC2026S11 revised transcript | 120 unscripted calls; call and speaker metadata; revised transcript version | Connected call groups by shared participants | UNKNOWN: revised “whitespace cleanup” not defined; legacy version Dragon-segmented | LDC Research Group restriction | **Best conditional candidate; audit sample first** |
+| MagicData-RAMC | 180h; 663 speakers; multi-turn dialogue metadata | Speaker-connected dialogue groups | Must inspect TXT spacing and annotation convention | CC BY-NC-ND 4.0 | **Permission required** |
+| MultiDeviCCSC | 10h; 360 conversations; 30 speaker pairs; 6-channel/device recordings | Speaker-pair connected component; device views collapse to one conversation | Must inspect TXT | CC BY-NC-ND 4.0 | **Permission required; not 360 independent families** |
+| ASR-CCSC | 4.21h; 33 conversations | Conversation/speaker-connected component | Must inspect TXT | CC BY-NC-ND 4.0 | **Too small for P2** |
+| MH-NLP-013 Daily Life | 50 two-person chat sets; 5–10 rounds each | Verified unique speaker pair/source, not conversation row | UTF-8 text; no tokenization audit | CC BY-NC-ND 4.0; provenance unclear | **Tiny pilot only after permission** |
+
+### 17.5 Source references
+
+- CALLHOME Mandarin Chinese Second Edition: https://catalog.ldc.upenn.edu/LDC2026S11
+- CALLHOME Mandarin Chinese Transcripts LDC96T16: https://catalog.ldc.upenn.edu/LDC96T16
+- OpenSLR MagicData-RAMC: https://www.openslr.org/123/
+- MagicHub MultiDeviCCSC: https://magichub.com/datasets/mandarin-chinese-conversational-speech-corpus-mutiple-devices/
+- MagicHub ASR-CCSC: https://magichub.com/datasets/mandarin-chinese-conversational-speech-corpus/
+- MagicHub MH-NLP-013 Daily Life: https://magichub.com/datasets/chinese-conversational-text-corpus-daily-life/
+
+No corpus or transcript was downloaded. No raw text, audio, speaker metadata, or annotation was committed. No candidate generation or human review was run on these sources. The P2 gate remains BLOCKED.
