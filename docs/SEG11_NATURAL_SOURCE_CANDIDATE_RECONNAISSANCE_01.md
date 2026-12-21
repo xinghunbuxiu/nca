@@ -544,3 +544,61 @@ Primary references reviewed:
 - AISHELL organization Hugging Face dataset metadata: https://huggingface.co/datasets/AISHELL/AISHELL-4
 - Raw rendered sample TextGrid: https://huggingface.co/datasets/AISHELL/AISHELL-4/raw/main/train_L/TextGrid/20200706_L_R001S01C01.TextGrid
 - AISHELL-4 dataset paper: https://sprateam-ustc.github.io/Publications/fu21b_interspeech.pdf
+
+
+## 20. AliMeeting deeper format and independence audit — 2026-12-21
+
+### 20.1 Stronger participant-disjoint evidence than AISHELL-4
+
+The M2MeT challenge paper explicitly reports:
+- Train: 212 sessions, 456 participants, 104.75 hours.
+- Eval: 8 sessions, 25 participants, 4 hours.
+- **No speaker overlap between Train and Eval.**
+- Sessions contain 2–4 participants; the corpus includes natural meeting discussion and substantial overlap speech.
+- TextGrid is provided per session, with session duration, speaker information/IDs, speaker-specific segment counts, timestamps, and transcription. The paper also says unprocessed raw text is provided, including non-speech event transcription.
+
+This is unusually useful evidence for a speaker-disjoint Train/Eval comparison. It does not establish that all 240 meetings have a complete public speaker-session map, nor that Test has transcript access. The 20-session Test split should not be treated as usable lexical held-out data unless transcript availability and rights are independently established.
+
+### 20.2 TextGrid and speaker ID structure confirmed from independent parser implementation
+
+The Lhotse AliMeeting recipe reads:
+- `Train_Ali_far/textgrid_dir` and `Train_Ali_near/textgrid_dir` (analogous Eval/Test paths);
+- near-field speaker ID from filenames such as `R0003_M0046_F_SPK0093.TextGrid`;
+- far-field speaker ID from TextGrid tier names, extracting the `SPKxxxx` component;
+- per-interval transcript from `interval.mark`, with the option `normalize_text="none"` (the recipe default) preserving source interval text rather than applying M2MeT normalization.
+
+This confirms that a machine-readable session/speaker mapping is present in the released annotation structure, at least for the parser-supported files. It still requires a metadata-only inventory of actual release IDs to prove global uniqueness and verify the paper's Train/Eval disjointness at the raw ID level. The far and near recordings are two views of the same meeting/speaker, not independent samples.
+
+### 20.3 Important lexical-segmentation warning
+
+The M2MeT baseline's `asr/local/text_normalize.pl` first executes `split(" ", $_)` on each transcript line, retaining the first field as an utterance ID and normalizing the remaining whitespace-separated fields individually. It also removes markers including `<sil>`, `<%>`, `<->`, `<$>`, `<#>`, `<_>`, and `<space>`, as well as punctuation.
+
+This is a strong warning that at least the baseline text representation uses whitespace-delimited units and that its normalizer intentionally destroys marker and punctuation information. It does **not**, by itself, prove that every TextGrid `interval.mark` is pre-tokenized: the script may operate on a separately prepared ASR transcript format. The Lhotse recipe's default `normalize_text="none"` preserves the interval mark, but the actual raw TextGrid mark whitespace convention still needs inspection.
+
+**SEG-11 rule:** never feed M2MeT-normalized text to the candidate generator. A licensed TextGrid sample must be inspected directly. If interval marks contain spaces between lexical units, reconstructing a continuous character stream by deleting those spaces would erase the source's lexical boundary evidence but could still leave leakage traces in punctuation/marker handling; the transform must document this explicitly and conduct a boundary-leakage audit. If spaces are merely formatting or utterance separators, establish that with the source transcription guide rather than assumption.
+
+### 20.4 License and use scope
+
+OpenSLR SLR119 lists AliMeeting as CC BY-SA 4.0. This is a promising published dataset license, but the corpus paper's statement that the data was made available for research in academia and industry is not a substitute for checking the current provider download terms, attribution requirements, and whether external blind-review excerpts/derivative annotations can be distributed under the license. The baseline repository's Apache-2.0 code license is **not** the corpus license.
+
+No evidence reviewed here establishes a conflicting provider-only academic restriction comparable to the AISHELL-4 portal conflict. Nonetheless, written confirmation is still required before creating external reviewer packets or making commercial-use assumptions.
+
+### 20.5 Updated candidate decision
+
+**AliMeeting becomes the leading conditional P2 candidate over AISHELL-4**, for two reasons:
+1. The paper explicitly documents Train/Eval speaker disjointness.
+2. TextGrid structure and speaker IDs are handled by a public parser, and the baseline normalization script exposes a concrete whitespace/marker risk that can be audited without downloading audio.
+
+It remains **HOLD** pending:
+- direct inspection of a licensed raw TextGrid sample and its transcript guide;
+- metadata-only verification that speaker IDs are globally stable and Train/Eval disjoint in the actual release;
+- provider terms and external reviewer derivative-packet permission;
+- a source transform that preserves raw interval text and never uses TextGrid boundaries as lexical candidate boundaries.
+
+No AliMeeting audio, TextGrid, transcript, or speaker metadata has been downloaded or committed.
+
+Primary references:
+- M2MeT paper: https://arxiv.org/abs/2110.07393
+- OpenSLR SLR119: https://www.openslr.org/119/
+- Lhotse AliMeeting recipe: https://lhotse.readthedocs.io/en/v1.29.0/_modules/lhotse/recipes/ali_meeting.html
+- M2MeT baseline normalizer: https://github.com/yufan-aslp/AliMeeting/blob/main/asr/local/text_normalize.pl
