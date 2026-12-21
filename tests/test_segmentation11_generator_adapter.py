@@ -104,6 +104,42 @@ class Segmentation11GeneratorAdapterTests(unittest.TestCase):
                 row["method_b_span_relations"]["overlapping_pairs"],
             )
 
+
+    def test_span_stratification_conserves_targets_and_candidates(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        stratification = result["comparison"]["span_stratification"]
+        for method_key, method in (("method_a", result["methods"][0]), ("method_b", result["methods"][1])):
+            summary = stratification[method_key]
+            expected_spans = sum(len(rows) for rows in method["outputs"].values())
+            self.assertEqual(summary["target_count"], len(self.targets))
+            self.assertEqual(summary["span_count"], expected_spans)
+            self.assertEqual(summary["no_proposal_target_count"], sum(not rows for rows in method["outputs"].values()))
+            self.assertEqual(sum(row["target_count"] for row in summary["target_length"].values()), len(self.targets))
+            for dimension in ("span_length", "relative_start_position", "relative_end_position"):
+                self.assertEqual(
+                    sum(row["span_count"] for row in summary[dimension].values()),
+                    expected_spans,
+                )
+            self.assertEqual(
+                sum(row["span_count"] for row in summary["target_length"].values()),
+                expected_spans,
+            )
+
+    def test_relative_position_quartiles_are_bounded_and_deterministic(self):
+        result = run_common_input_diagnostic(self.training, self.targets)
+        first = result["comparison"]["span_stratification"]
+        second = run_common_input_diagnostic(self.training, self.targets)["comparison"]["span_stratification"]
+        self.assertEqual(first, second)
+        for method in first.values():
+            self.assertEqual(
+                set(method["relative_start_position"]),
+                {"Q1", "Q2", "Q3", "Q4"},
+            )
+            self.assertEqual(
+                set(method["relative_end_position"]),
+                {"Q1", "Q2", "Q3", "Q4"},
+            )
+
     def test_no_proposal_is_an_explicit_empty_inventory(self):
         result = run_common_input_diagnostic(
             self.training, {"te-unmatched": "龘龘龘"}
