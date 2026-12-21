@@ -120,3 +120,18 @@ The 22 ID-derived groups are **provisional document clusters**, not verified ind
 Chinese-CFL is now the most structurally tractable candidate for document-level sampling: it has 22 provisional document groups and a released original-text file. It is **not** the most rights-ready candidate. The next legitimate action is to obtain written custodian confirmation covering the intended research processing, blind external reviewer access, storage/retention, and any publication or redistribution of derived examples. Until that evidence exists, do not create a candidate-intake bundle from it.
 
 Chinese-HK can be partitioned deterministically into three film source ranges and one LegCo range, but every range remains on hold for its own rights review. No corpus acquisition or P2 sampling is authorized by this structural inspection.
+
+
+## 9. Learner-corpus research lineage and annotation leakage risk
+
+A further primary-literature check found the 2017 paper *Towards Universal Dependencies for Learner Chinese* (Lee, Leung & Li, UDW 2017; DOI-free proceedings record at ACL Anthology W17-0408). The paper reports that its initial evaluation dataset contained 100 sentences harvested from the training data of the NLP-TEA 2016 Chinese grammatical diagnosis shared task. It describes two annotators, one of whom had access to target hypotheses, and reports word-segmentation precision/recall with one annotator treated as gold after reconciliation. It also reports lower agreement on learner-error spans and notes multiple plausible interpretations of ungrammatical sentences.
+
+Implications for SEG-11:
+
+1. Existing UD segmentation/lemma/POS/dependency fields are prior human annotation and must remain evaluator-sealed. They are not generator inputs and cannot be presented as independent panel ground truth.
+2. The original learner text and any corrected/target-hypothesis text are distinct source layers. Never silently substitute a corrected sentence for the original surface string.
+3. The publication's 100-sentence evaluation sample is not evidence that all 451 released CFL sentences share the same provenance or consent basis. Do not generalize the paper's sample description to the full current treebank.
+4. The paper's reported segmentation agreement is a historical annotation result, not an accuracy result for the SEG-11 candidate methods.
+5. The source may have prior overlap with NLP-TEA 2016 materials. Before intake, custodian confirmation must identify the underlying dataset/version and whether the proposed sample overlaps any material already used in the project's training, diagnostics, or prior evaluation. If overlap cannot be resolved, exclude those source families from held-out evaluation.
+
+Primary paper: https://aclanthology.org/W17-0408/ and https://universaldependencies.org/udw17/pdf/UDW08.pdf. The paper is cited here as provenance/annotation-history evidence only; it does not establish the rights or consent scope for this project's proposed use.
