@@ -14,14 +14,15 @@ Files:
 
 ## What it checks
 
-- Parses Praat long-format TextGrid metadata and interval structure.
+- Parses Praat long-format TextGrid metadata and distinguishes `IntervalTier` from `TextTier`; point records are counted separately and are not treated as intervals.
+- Audits interval chronology within each IntervalTier: negative-duration records, source-order reversals, overlapping adjacent records, gaps, and exact duplicate intervals are counted separately. These are structural findings for review, not automatic proof of bad alignment; gaps may be intentional and the audit does not infer linguistic boundaries.
 - Recognizes near-field names of the form `R####_M####_[MF]_SPK####` and far-field names of the form `R####_M####`.
 - Extracts speaker IDs from TextGrid tier names and flags filename/tier mismatches.
 - Reports split/view counts and detects far/near views associated with the same meeting key. These are views of one session, not independent samples.
 - Builds speaker-to-split presence from TextGrid tier IDs and reports speaker IDs appearing in more than one of Train/Eval/Test.
 - Builds a meeting–speaker bipartite graph, computes transitive meeting connected components, and reports components spanning multiple splits. Meeting node identity is scoped to `(split, room_id, meeting_id)` because filename-derived room/meeting numbers are not assumed globally unique across splits; speaker IDs provide the cross-split edges.
 - Counts declared interval records, text-bearing intervals, malformed records (missing text or time bounds), malformed quoted text values, multiline text values, empty intervals, intervals containing internal whitespace, and inline markers. Praat-style doubled quotes are handled; multiline quoted values are read with a 256-line bound. Unquoted values and trailing non-whitespace after a closing quote are rejected as malformed. Unknown marker payloads are aggregated under `<unknown>` and are never copied into the report.
-- Checks global TextGrid bounds and interval bounds for structural anomalies.
+- Checks global TextGrid bounds and interval bounds for structural anomalies, including per-tier chronology. Temporal comparisons are scoped to each IntervalTier and preserve source order; the utility does not sort or repair intervals.
 - Optionally reads WAV headers using Python's standard-library `wave` module to compare duration metadata. It does not decode audio samples.
 
 ## Privacy and non-interference
