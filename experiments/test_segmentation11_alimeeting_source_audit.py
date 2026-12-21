@@ -85,7 +85,14 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
             root = Path(temp)
             fixtures = [
                 ("Train_Ali_near", "R0003_M0001_F_SPK0001.TextGrid", TEXTGRID.replace("SPK0093", "SPK0001")),
-                ("Train_Ali_near", "R0003_M0002_F_SPK0002.TextGrid", TEXTGRID.replace("SPK0093", "SPK0001").replace("SPK0001", "SPK0002", 1)),
+                ("Train_Ali_near", "R0003_M0002_F_SPK0001.TextGrid", TEXTGRID.replace("SPK0093", "SPK0001") + '''
+    item [2]:
+        class = "IntervalTier"
+        name = "SPK0002"
+        xmin = 0
+        xmax = 2.0
+        intervals: size = 0
+'''),
                 ("Eval_Ali_near", "R0003_M0003_F_SPK0002.TextGrid", TEXTGRID.replace("SPK0093", "SPK0002")),
             ]
             for folder_name, filename, content in fixtures:
