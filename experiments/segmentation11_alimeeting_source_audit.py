@@ -238,6 +238,20 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         for key, views in sorted(session_views.items())
         if "far" in views and "near" in views
     ]
+    # Speaker leakage is evaluated across dataset splits, not merely within
+    # individual meetings. UNKNOWN split rows are excluded from this check.
+    speaker_split_presence: dict[str, set[str]] = {}
+    for row in rows:
+        split = row.get("split", "UNKNOWN")
+        if split not in {"Train", "Eval", "Test"}:
+            continue
+        for speaker_id in row.get("tier_speaker_ids", []):
+            speaker_split_presence.setdefault(speaker_id, set()).add(split)
+    cross_split_speakers = {
+        speaker_id: sorted(splits)
+        for speaker_id, splits in sorted(speaker_split_presence.items())
+        if len(splits) > 1
+    }
     finding_counts = Counter(
         finding for row in rows for finding in row.get("findings", [])
     )
@@ -251,6 +265,12 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         "far_near_same_session_view_count": len(duplicate_view_sessions),
         "finding_counts": dict(sorted(finding_counts.items())),
         "far_near_same_session_views": duplicate_view_sessions,
+        "speaker_split_presence": {
+            speaker_id: sorted(splits)
+            for speaker_id, splits in sorted(speaker_split_presence.items())
+        },
+        "cross_split_speaker_ids": cross_split_speakers,
+        "cross_split_speaker_count": len(cross_split_speakers),
         "files": rows,
         "privacy": {
             "transcript_text_emitted": False,
