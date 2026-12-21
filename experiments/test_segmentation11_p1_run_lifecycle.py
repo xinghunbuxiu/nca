@@ -17,6 +17,10 @@ from segmentation11_p1_run_lifecycle import (
 from experiments.segmentation11_reference_panel import (
     prepare_panel, make_submission, evaluate_panel, DurableReferencePanelLedger,
 )
+from experiments.segmentation11_candidate_comparison import (
+    prepare_candidate_comparison, record_candidate_comparison_prepared,
+    evaluate_candidate_comparison,
+)
 
 
 class P1RunLifecycleTests(unittest.TestCase):
@@ -396,6 +400,54 @@ class P1RunLifecycleTests(unittest.TestCase):
                     "pilot-01", self.package["package_sha256"], intake, run_root,
                     reference_panel_ledger_path=panel_path,
                     reference_panel_manifest_sha256=prepared["evaluator_manifest"]["manifest_sha256"])
+
+
+    def test_freeze_binds_candidate_ab_identity_map_digest(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            ledger_path = root / "candidate-panel-ledger.json"
+            prepared = prepare_candidate_comparison(
+                pairs=[
+                    {"pair_id": "pair-01", "context": "原始上下文一",
+                     "candidate_a": "候选甲一", "candidate_b": "候选乙一"},
+                    {"pair_id": "pair-02", "context": "原始上下文二",
+                     "candidate_a": "候选甲二", "candidate_b": "候选乙二"},
+                ],
+                reviewer_ids=["reviewer-a", "reviewer-b"],
+                third_reviewer_id="reviewer-c",
+                protocol_version="SEG11-FROZEN-AB-01",
+                randomization_seed=20261221,
+            )
+            ledger = DurableReferencePanelLedger(ledger_path)
+            record_candidate_comparison_prepared(ledger=ledger, prepared=prepared)
+            submissions = []
+            for reviewer in ("reviewer-a", "reviewer-b"):
+                packet = prepared["reviewer_packets"][reviewer]
+                responses = {
+                    item["item_id"]: {"decision": "UNIT", "rationale": "依据上下文判断"}
+                    for item in packet["items"]
+                }
+                submission = make_submission(packet=packet, responses=responses)
+                ledger.record_submission(submission)
+                submissions.append(submission)
+            comparison = evaluate_candidate_comparison(
+                prepared=prepared, sealed_submissions=submissions)
+            ledger.record_evaluation(comparison["panel_evaluation"])
+            frozen = freeze_run(
+                "pilot-01", self.package["package_sha256"], intake, run_root,
+                reference_panel_ledger_path=ledger_path,
+                reference_panel_manifest_sha256=prepared["evaluator_manifest"]["manifest_sha256"],
+            )
+            entry = frozen["manifest"]["reference_panel"]
+            self.assertEqual(
+                entry["candidate_manifest_sha256"],
+                prepared["candidate_manifest"]["manifest_sha256"],
+            )
+            self.assertEqual(
+                entry["manifest_sha256"],
+                prepared["candidate_manifest"]["panel_manifest_sha256"],
+            )
 
 
 if __name__ == "__main__":
