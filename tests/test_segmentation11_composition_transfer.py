@@ -46,6 +46,31 @@ class Segmentation11CompositionTransferTests(unittest.TestCase):
             self.assertFalse(row["seen_adjacent_in_training"])
             self.assertEqual(row["left"]["end"], row["right"]["start"])
 
+    def test_adversarial_fixture_rejects_context_fixed_decoy_and_transfers_motifs(self):
+        training, targets, manifest = load_fixture(
+            Path("data/seg11_adversarial_composition_fixture_v1.jsonl")
+        )
+        result = run_sequence_dependence_diagnostic(
+            training,
+            targets,
+            seeds=tuple(range(32)),
+            min_length=2,
+            max_length=2,
+            min_occurrences=4,
+            min_distinct_observations=4,
+            min_left_context_diversity=2,
+            min_right_context_diversity=2,
+            max_candidates=64,
+        )
+        observed = result["observed"]
+        surfaces = {row["surface"] for row in observed["candidate_inventory"]}
+        self.assertTrue({"岚川", "星港", "木桥"}.issubset(surfaces))
+        self.assertNotIn("雨云", surfaces)
+        self.assertEqual(observed["target_adjacent_candidate_pair_count"], 4)
+        self.assertEqual(observed["target_unseen_adjacent_candidate_pair_count"], 4)
+        self.assertEqual(manifest["source_family_overlap_count"], 0)
+        self.assertFalse(result["gold_labels_used"])
+
     def test_fixture_rejects_source_family_leakage(self):
         raw = FIXTURE.read_text(encoding="utf-8").splitlines()
         rows = [__import__("json").loads(line) for line in raw]
