@@ -252,6 +252,66 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         for speaker_id, splits in sorted(speaker_split_presence.items())
         if len(splits) > 1
     }
+    # Build meeting-speaker connected components. Meetings are connected
+    # transitively when they share any speaker; split boundaries are checked
+    # at component level, not only by direct speaker-ID repetition.
+    meeting_keys = {
+        (str(row.get("room_id")), str(row.get("meeting_id")))
+        for row in rows
+        if row.get("room_id") is not None and row.get("meeting_id") is not None
+    }
+    parent = {key: key for key in meeting_keys}
+
+    def find(key: tuple[str, str]) -> tuple[str, str]:
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    def union(left: tuple[str, str], right: tuple[str, str]) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[root_right] = root_left
+
+    speaker_meetings: dict[str, set[tuple[str, str]]] = {}
+    meeting_splits: dict[tuple[str, str], set[str]] = {}
+    for row in rows:
+        if row.get("room_id") is None or row.get("meeting_id") is None:
+            continue
+        key = (str(row["room_id"]), str(row["meeting_id"]))
+        if row.get("split") in {"Train", "Eval", "Test"}:
+            meeting_splits.setdefault(key, set()).add(row["split"])
+        for speaker_id in row.get("tier_speaker_ids", []):
+            speaker_meetings.setdefault(speaker_id, set()).add(key)
+    for linked_meetings in speaker_meetings.values():
+        ordered = sorted(linked_meetings)
+        for other in ordered[1:]:
+            union(ordered[0], other)
+
+    components: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    for key in meeting_keys:
+        components.setdefault(find(key), set()).add(key)
+    component_rows = []
+    cross_split_components = []
+    for component_id, members in enumerate(
+        sorted(components.values(), key=lambda group: sorted(group)), start=1
+    ):
+        splits = sorted({split for meeting in members for split in meeting_splits.get(meeting, set())})
+        speakers = sorted({
+            speaker for speaker, meetings in speaker_meetings.items()
+            if meetings.intersection(members)
+        })
+        component = {
+            "component_id": component_id,
+            "meeting_count": len(members),
+            "speaker_count": len(speakers),
+            "split_presence": splits,
+            "cross_split": len(splits) > 1,
+        }
+        component_rows.append(component)
+        if component["cross_split"]:
+            cross_split_components.append(component)
+
     finding_counts = Counter(
         finding for row in rows for finding in row.get("findings", [])
     )
@@ -271,6 +331,10 @@ def audit_tree(root: Path, audio_root: Path | None = None,
         },
         "cross_split_speaker_ids": cross_split_speakers,
         "cross_split_speaker_count": len(cross_split_speakers),
+        "meeting_speaker_component_count": len(component_rows),
+        "cross_split_component_count": len(cross_split_components),
+        "cross_split_components": cross_split_components,
+        "meeting_speaker_components": component_rows,
         "files": rows,
         "privacy": {
             "transcript_text_emitted": False,
