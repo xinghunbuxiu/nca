@@ -654,3 +654,44 @@ The Lhotse parser documents the ID extraction convention (SPKxxxx) for near-fiel
 - M2MeT challenge paper: https://arxiv.org/abs/2110.07393
 
 No raw TextGrid, transcript, audio, speaker metadata, or corpus artifact was downloaded or committed during this audit. P2 remains BLOCKED.
+
+
+## 22. AliMeeting alignment-integrity risk and parser boundary — 2026-12-21
+
+### 22.1 Raw TextGrid preservation path is clearer, but text purity is still unverified
+
+The Lhotse recipe exposes an explicit `normalize_text="none"` mode. In that mode it reads each non-empty `interval.mark`, applies `text.strip()` (outer whitespace only), and passes the remaining string through the normalizer configured as `none`. Thus the documented parser path does not intentionally split internal Chinese whitespace or remove inline event markers in this mode. This is materially different from the M2MeT ASR normalizer and prepared ASR text representation.
+
+This is evidence about parser behavior, not the actual raw TextGrid contents. We still need an authorized raw sample or transcript-format guide to determine whether internal whitespace already exists in the source intervals.
+
+### 22.2 A concrete recording/TextGrid alignment report exists
+
+The public AliMeeting baseline repository has an open issue (#10, opened 2024-05-12) reporting that `R1021_M1947_MS116.wav` in `Train_Ali_far` is 26 minutes while its corresponding TextGrid is 30 minutes, with speech-segment time intervals reportedly not matching.
+
+This is one user report, not a verified corpus-wide defect and not proof that the released package remains incorrect. However, it is directly relevant to any source transformation that uses TextGrid timestamps or links far-field audio to transcript intervals. It means we must not assume that a filename match guarantees audio/transcript temporal alignment.
+
+### 22.3 New source-integrity gate
+
+Before any AliMeeting interval is used in a study:
+1. Verify every selected TextGrid's session key against the intended recording/session manifest; do not use broad filename-prefix matching as the sole join rule.
+2. Compare TextGrid `xmin`/`xmax` and tier interval bounds against the corresponding recording duration; flag impossible or suspicious offsets and duration discrepancies.
+3. For near-field files, verify the filename-derived speaker ID and session key; for far-field files, verify every tier's speaker ID and session key.
+4. Do not merge far/near views as separate source samples. Use one transcript view per speaker/session for lexical text, and retain the other only as a consistency check if permitted.
+5. Exclude any session with unresolved recording/TextGrid alignment from timestamp-based analysis. For text-only analysis, document whether the transcript itself remains usable without audio alignment; do not silently repair timestamps.
+
+### 22.4 Updated AliMeeting assessment
+
+- TextGrid parser preservation behavior: **DOCUMENTED (`none` mode; outer trim only)**.
+- Actual raw interval internal whitespace convention: **UNKNOWN**.
+- Prepared ASR text: **NOT ACCEPTABLE as generator input**.
+- Recording/TextGrid alignment: **KNOWN RISK; one unresolved public report**.
+- Train/Eval speaker disjointness: **reported by challenge paper/provider, not independently re-inventoried from release metadata**.
+- Rights and external reviewer packet scope: **HOLD**.
+- P2: **BLOCKED**.
+
+Primary references:
+- Lhotse AliMeeting parser source, including `normalize_text="none"` and interval-mark handling: https://lhotse.readthedocs.io/en/v1.30.3/_modules/lhotse/recipes/ali_meeting.html
+- AliMeeting baseline issue #10, reported audio/TextGrid duration and interval mismatch: https://github.com/yufan-aslp/AliMeeting/issues/10
+- AliMeeting baseline repository: https://github.com/yufan-aslp/AliMeeting
+
+No audio, TextGrid, transcript, speaker metadata, or corpus files were downloaded or committed in this audit.
