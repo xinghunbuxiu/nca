@@ -356,6 +356,22 @@ def run_common_input_diagnostic(
             "method_b_no_proposal": not b_spans,
         }
 
+
+    span_stratification = {
+        "method_a": _build_span_stratification(targets, a_outputs),
+        "method_b": _build_span_stratification(targets, b_outputs),
+    }
+    for method_key, outputs in (("method_a", a_outputs), ("method_b", b_outputs)):
+        diagnostic = span_stratification[method_key]
+        expected_spans = sum(len(rows) for rows in outputs.values())
+        if diagnostic["span_count"] != expected_spans:
+            raise AssertionError("span stratification does not conserve candidate count")
+        if diagnostic["target_count"] != len(targets):
+            raise AssertionError("target-length stratification does not conserve target count")
+        for dimension in ("span_length", "relative_start_position", "relative_end_position", "target_length"):
+            if sum(row["span_count"] for row in diagnostic[dimension].values()) != expected_spans:
+                raise AssertionError(f"{dimension} strata do not conserve candidate count")
+
     return {
         "schema": SCHEMA,
         "input_manifest_sha256": input_digest,
@@ -371,7 +387,8 @@ def run_common_input_diagnostic(
             "different_method_names": methods[0]["method_name"] != methods[1]["method_name"],
             "overlap_preserved_by_method_b": True,
             "candidate_sets_are_not_single_segmentation_claims": True,
-            "per_target_span_diagnostics": per_target,\n            "span_stratification": span_stratification,
+            "per_target_span_diagnostics": per_target,
+            "span_stratification": span_stratification,
         },
         "interpretation": "DEVELOPMENT_DIAGNOSTIC_ONLY_NO_P2_REVIEW_NO_WINNER",
         "gold_labels_used": False,
