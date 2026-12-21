@@ -1,0 +1,64 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from experiments.run_segmentation11_composition_transfer import load_fixture
+from experiments.segmentation11_sequence_dependence import (
+    run_sequence_dependence_diagnostic,
+)
+
+
+FIXTURE = Path("data/seg11_composition_transfer_fixture_v1.jsonl")
+
+
+class Segmentation11CompositionTransferTests(unittest.TestCase):
+    def test_fixture_has_disjoint_source_families_and_raw_text_only_inputs(self):
+        training, targets, manifest = load_fixture(FIXTURE)
+        self.assertEqual(len(training), 12)
+        self.assertEqual(len(targets), 4)
+        self.assertEqual(manifest["source_family_overlap_count"], 0)
+        self.assertEqual(
+            manifest["generator_fields"], ["observation_id", "raw_sentence"]
+        )
+        self.assertFalse(manifest["source_family_ids_passed_to_generator"])
+        self.assertFalse(manifest["gold_boundaries_or_labels_passed_to_generator"])
+
+    def test_frozen_candidate_inventory_transfers_to_unseen_adjacent_pairs(self):
+        training, targets, _ = load_fixture(FIXTURE)
+        result = run_sequence_dependence_diagnostic(
+            training,
+            targets,
+            seeds=tuple(range(32)),
+            min_length=2,
+            max_length=2,
+            min_occurrences=3,
+            min_distinct_observations=3,
+            min_left_context_diversity=2,
+            min_right_context_diversity=2,
+            max_candidates=64,
+        )
+        observed = result["observed"]
+        self.assertGreater(observed["multi_codepoint_candidate_count"], 0)
+        self.assertEqual(observed["target_adjacent_candidate_pair_count"], 4)
+        self.assertEqual(observed["target_unseen_adjacent_candidate_pair_count"], 4)
+        self.assertEqual(observed["no_proposal_target_count"], 0)
+        for row in observed["target_adjacencies"]:
+            self.assertFalse(row["seen_adjacent_in_training"])
+            self.assertEqual(row["left"]["end"], row["right"]["start"])
+
+    def test_fixture_rejects_source_family_leakage(self):
+        raw = FIXTURE.read_text(encoding="utf-8").splitlines()
+        rows = [__import__("json").loads(line) for line in raw]
+        rows[-1]["source_family_id"] = rows[0]["source_family_id"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "leaky.jsonl"
+            path.write_text(
+                "\\n".join(__import__("json").dumps(row, ensure_ascii=False) for row in rows),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate source family"):
+                load_fixture(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
