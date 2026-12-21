@@ -69,3 +69,35 @@ infrastructure. It is to obtain a rights-reviewed, source-diverse natural corpus
 freeze source-family-aware train/target sampling, and then use the multi-hypothesis
 blind-review protocol with independent reviewers. Until that material exists,
 this stress fixture remains a software/experimental-method diagnostic only.
+
+## Recorded execution 01
+
+The first frozen run completed on the research branch at commit
+`def0e36f1e073392296c30d2898671e13e1f85b7`.
+
+- JCS workflow run: `50748928695` — SUCCESS.
+- Synthetic fixture SHA-256:
+  `ce6aaf98f9a6a7eb67bd757957789beb21fcceaef3ac8b941fe5edcb8432dc0e`.
+- Artifact: `seg11-synthetic-structural-stress-diagnostic`
+  (workflow artifact ID `17415097498`).
+
+Observed inventory:
+
+| Target | Method A | Method B |
+|---|---|---|
+| `stress-te-01` | `山海风中` | `山海`, `山海风`, `山海风中`, `海`, `海风`, `海风中` |
+| `stress-te-02` | `山海风` | `山海`, `山海风`, `海`, `海风` |
+| `stress-te-03` | no proposal | no proposal |
+
+Aggregate structural observations:
+
+- A: 2 spans; 0 overlapping pairs.
+- B: 10 spans; 17 nested pairs and 4 crossing pairs.
+- B: 8 multi-code-point spans.
+- Both methods preserve the explicit no-proposal target.
+- Punctuation/whitespace exclusion and all eight predeclared checks passed.
+
+This is the intended discrimination of projection behavior: A emits a greedy
+non-overlapping path, while B preserves a broader hypothesis inventory. The
+result does not support a quality comparison or method ranking.
+
