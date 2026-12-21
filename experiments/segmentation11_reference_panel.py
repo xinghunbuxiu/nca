@@ -411,6 +411,7 @@ class DurableReferencePanelLedger:
         return self.append(
             event_id="panel-prepared:" + manifest["manifest_sha256"],
             event={"type": "PANEL_PREPARED", "manifest": manifest,
+                   "reviewer_packets": packets,
                    "packet_sha256_by_reviewer": packet_digests},
         )
 
@@ -437,6 +438,12 @@ class DurableReferencePanelLedger:
         if len(matches) != 1:
             raise ReferencePanelError("submission does not match one prepared primary reviewer packet")
         manifest = matches[0]["event"]["manifest"]
+        existing = [row["event"] for row in self.snapshot()["events"]
+                    if row["event"].get("type") == "REVIEW_SUBMITTED"
+                    and row["event"].get("manifest_sha256") == manifest["manifest_sha256"]
+                    and row["event"].get("reviewer_id") == reviewer]
+        if existing and existing[0].get("submission_sha256") != digest:
+            raise ReferencePanelError("primary reviewer submission is already sealed")
         return self.append(
             event_id="submission:" + digest,
             event={"type": "REVIEW_SUBMITTED", "manifest_sha256": manifest["manifest_sha256"],
@@ -471,7 +478,12 @@ class DurableReferencePanelLedger:
                             for submission in primary_submissions}
         if durable_primary != supplied_primary:
             raise ReferencePanelError("both primary submissions must be durably sealed before resolution")
+        existing_resolution = [event for event in ledger_events
+                               if event.get("type") == "THIRD_PARTY_REVIEW_SUBMITTED"
+                               and event.get("manifest_sha256") == manifest["manifest_sha256"]]
         digest = resolution_submission["submission_sha256"]
+        if existing_resolution and existing_resolution[0].get("submission_sha256") != digest:
+            raise ReferencePanelError("third-party resolution submission is already sealed")
         return self.append(
             event_id="resolution:" + digest,
             event={"type": "THIRD_PARTY_REVIEW_SUBMITTED",
@@ -500,27 +512,35 @@ class DurableReferencePanelLedger:
         if len(prepared) != 1:
             raise ReferencePanelError("evaluation requires one durable PANEL_PREPARED event")
         manifest = prepared[0]["manifest"]
+        prepared_bundle = {"evaluator_manifest": manifest,
+                           "reviewer_packets": prepared[0].get("reviewer_packets")}
+        if not isinstance(prepared_bundle["reviewer_packets"], dict):
+            raise ReferencePanelError("durable prepared panel is missing reviewer packets")
         reviewers = manifest["primary_reviewer_ids"]
-        submissions = {row["event"].get("reviewer_id"): row["event"].get("submission")
-                       for row in events
-                       if row["event"].get("type") == "REVIEW_SUBMITTED"
-                       and row["event"].get("manifest_sha256") == manifest_digest}
-        if set(submissions) != set(reviewers):
-            raise ReferencePanelError("evaluation blocked until both primary reviews are durably submitted")
+        submission_events = [row["event"] for row in events
+                             if row["event"].get("type") == "REVIEW_SUBMITTED"
+                             and row["event"].get("manifest_sha256") == manifest_digest]
+        submissions = {event.get("reviewer_id"): event.get("submission")
+                       for event in submission_events}
+        if len(submission_events) != 2 or set(submissions) != set(reviewers):
+            raise ReferencePanelError("evaluation blocked until both primary reviews are durably submitted exactly once")
         for reviewer in reviewers:
             submission = submissions[reviewer]
             if result.get("primary_submission_sha256", {}).get(reviewer) != submission.get("submission_sha256"):
                 raise ReferencePanelError("evaluation primary submission digest mismatch")
-        left = {row["item_id"]: row["decision"] for row in submissions[reviewers[0]]["responses"]}
-        right = {row["item_id"]: row["decision"] for row in submissions[reviewers[1]]["responses"]}
-        disputed = {item_id for item_id in manifest["item_ids"] if left[item_id] != right[item_id]}
-        if disputed:
-            resolutions = [row["event"] for row in events
-                           if row["event"].get("type") == "THIRD_PARTY_REVIEW_SUBMITTED"
-                           and row["event"].get("manifest_sha256") == manifest_digest]
-            resolved = set().union(*(set(row.get("resolved_item_ids", [])) for row in resolutions)) if resolutions else set()
-            if not disputed.issubset(resolved):
-                raise ReferencePanelError("evaluation blocked until third-party review covers every disputed item")
+        resolution_events = [row["event"] for row in events
+                             if row["event"].get("type") == "THIRD_PARTY_REVIEW_SUBMITTED"
+                             and row["event"].get("manifest_sha256") == manifest_digest]
+        if len(resolution_events) > 1:
+            raise ReferencePanelError("third-party review may be sealed only once")
+        resolution_submission = resolution_events[0]["submission"] if resolution_events else None
+        expected_result = evaluate_panel(
+            prepared=prepared_bundle,
+            sealed_submissions=[submissions[reviewers[0]], submissions[reviewers[1]]],
+            resolution_submission=resolution_submission,
+        )
+        if expected_result != result:
+            raise ReferencePanelError("evaluation result does not match sealed reviewer evidence")
         result_digest = _digest(result)
         return self.append(
             event_id="evaluation:" + result_digest,
