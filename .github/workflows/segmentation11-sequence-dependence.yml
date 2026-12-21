@@ -12,6 +12,9 @@ on:
       - "data/seg11_composition_transfer_fixture_v1.jsonl"
       - "data/seg11_adversarial_composition_fixture_v1.jsonl"
       - "data/seg11_variable_length_overlap_fixture_v1.jsonl"
+      - "data/seg11_internal_variation_fixture_v1.jsonl"
+      - "experiments/run_segmentation11_internal_variation.py"
+      - "tests/test_segmentation11_internal_variation.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
       - "tests/test_segmentation11_composition_transfer.py"
       - "experiments/run_segmentation11_composition_transfer.py"
@@ -41,6 +44,8 @@ jobs:
           python -m experiments.run_segmentation11_composition_transfer
           python -m experiments.run_segmentation11_composition_transfer --input data/seg11_adversarial_composition_fixture_v1.jsonl --output experiments/results/seg11_adversarial_composition_01.json --report experiments/results/seg11_adversarial_composition_01.md
           python -m experiments.run_segmentation11_variable_length_overlap
+          python -m unittest tests.test_segmentation11_internal_variation -v
+          python -m experiments.run_segmentation11_internal_variation
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -54,4 +59,6 @@ jobs:
             experiments/results/seg11_adversarial_composition_01.md
             experiments/results/seg11_variable_length_overlap_01.json
             experiments/results/seg11_variable_length_overlap_01.md
+            experiments/results/seg11_internal_variation_01.json
+            experiments/results/seg11_internal_variation_01.md
           if-no-files-found: error
