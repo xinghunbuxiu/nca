@@ -14,6 +14,9 @@ from segmentation11_p1_run_lifecycle import (
     initialize_run, freeze_run, unseal_for_evaluator_legacy, assert_intake_open,
     _load_events, lifecycle_lock,
 )
+from experiments.segmentation11_reference_panel import (
+    prepare_panel, make_submission, evaluate_panel, DurableReferencePanelLedger,
+)
 
 
 class P1RunLifecycleTests(unittest.TestCase):
@@ -309,6 +312,91 @@ class P1RunLifecycleTests(unittest.TestCase):
                              ["RUN_OPENED", "RUN_FROZEN"])
             with self.assertRaisesRegex(ValueError, "lock is held or stale"):
                 freeze_run("event-fsync-fail", self.package["package_sha256"], intake, run_root)
+
+    def _completed_panel_ledger(self, path):
+        items = [
+            {"item_id": "seg-1", "context_family_id": "family-1",
+             "raw_text": "边界样本甲", "context": "包含前后文的原始片段甲"},
+            {"item_id": "seg-2", "context_family_id": "family-2",
+             "raw_text": "边界样本乙", "context": "包含前后文的原始片段乙"},
+        ]
+        prepared = prepare_panel(items=items, reviewer_ids=["reviewer-a", "reviewer-b"],
+                                 third_reviewer_id="reviewer-c",
+                                 protocol_version="SEG11-PANEL-BIND-01",
+                                 randomization_seed=20261221)
+        ledger = DurableReferencePanelLedger(path)
+        ledger.record_panel_prepared(prepared)
+        submissions = []
+        for reviewer in ("reviewer-a", "reviewer-b"):
+            packet = prepared["reviewer_packets"][reviewer]
+            responses = {
+                "seg-1": {"decision": "UNIT", "rationale": "上下文支持该边界"},
+                "seg-2": {"decision": "UNKNOWN", "rationale": "证据不足，暂不判定"},
+            }
+            submission = make_submission(packet=packet, responses=responses)
+            ledger.record_submission(submission)
+            submissions.append(submission)
+        result = evaluate_panel(prepared=prepared, sealed_submissions=submissions)
+        ledger.record_evaluation(result)
+        return prepared
+
+    def test_freeze_binds_completed_reference_panel_ledger_and_unseal_verifies_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            panel_path = root / "panel-ledger.json"
+            prepared = self._completed_panel_ledger(panel_path)
+            frozen = freeze_run(
+                "pilot-01", self.package["package_sha256"], intake, run_root,
+                reference_panel_ledger_path=panel_path,
+                reference_panel_manifest_sha256=prepared["evaluator_manifest"]["manifest_sha256"],
+            )
+            entry = frozen["manifest"]["reference_panel"]
+            self.assertEqual(entry["manifest_sha256"],
+                             prepared["evaluator_manifest"]["manifest_sha256"])
+            self.assertTrue((run / "reference-panel-ledger.json").is_file())
+            unsealed = unseal_for_evaluator_legacy(
+                "pilot-01", frozen["manifest"]["manifest_sha256"],
+                run_root, intake, "evaluator-A")
+            self.assertEqual(unsealed["event_type"], "EVALUATOR_UNSEALED")
+
+    def test_reference_panel_evidence_mutation_blocks_unseal(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, run = self.setup_run(root)
+            panel_path = root / "panel-ledger.json"
+            prepared = self._completed_panel_ledger(panel_path)
+            frozen = freeze_run(
+                "pilot-01", self.package["package_sha256"], intake, run_root,
+                reference_panel_ledger_path=panel_path,
+                reference_panel_manifest_sha256=prepared["evaluator_manifest"]["manifest_sha256"],
+            )
+            evidence = run / "reference-panel-ledger.json"
+            evidence.write_bytes(evidence.read_bytes() + b" ")
+            with self.assertRaisesRegex(ValueError, "changed after freeze"):
+                unseal_for_evaluator_legacy(
+                    "pilot-01", frozen["manifest"]["manifest_sha256"],
+                    run_root, intake, "evaluator-A")
+
+    def test_reference_panel_must_be_completed_before_freeze(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            run_root, intake, _ = self.setup_run(root)
+            panel_path = root / "panel-ledger.json"
+            panel = DurableReferencePanelLedger(panel_path)
+            prepared = prepare_panel(
+                items=[{"item_id": "i1", "context_family_id": "f1",
+                        "raw_text": "待评估文本", "context": "完整上下文"}],
+                reviewer_ids=["reviewer-a", "reviewer-b"],
+                third_reviewer_id="reviewer-c", protocol_version="SEG11-INCOMPLETE",
+                randomization_seed=1)
+            panel.record_panel_prepared(prepared)
+            with self.assertRaisesRegex(ValueError, "one prepared and one evaluated"):
+                freeze_run(
+                    "pilot-01", self.package["package_sha256"], intake, run_root,
+                    reference_panel_ledger_path=panel_path,
+                    reference_panel_manifest_sha256=prepared["evaluator_manifest"]["manifest_sha256"])
+
 
 if __name__ == "__main__":
     unittest.main()
