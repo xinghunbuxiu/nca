@@ -178,6 +178,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_segmentation11_candidate_intake.py" -v
       - name: Run SEG-11 common-input generator adapter tests
         run: python -m unittest discover -s tests -p "test_segmentation11_generator_adapter.py" -v
+      - name: Run SEG-11 multi-hypothesis inventory blind panel tests
+        run: python -m unittest discover -s tests -p "test_segmentation11_multi_hypothesis_panel.py" -v
 
   node-reference:
     runs-on: ubuntu-latest
