@@ -1,0 +1,13 @@
+{"id":"rv-tr-yz-1","split":"train","source_family_id":"rv-family-yz-1","sentence":"甲云舟戊"}
+{"id":"rv-tr-yz-2","split":"train","source_family_id":"rv-family-yz-2","sentence":"乙云舟己"}
+{"id":"rv-tr-yz-3","split":"train","source_family_id":"rv-family-yz-3","sentence":"丙云舟庚"}
+{"id":"rv-tr-yz-4","split":"train","source_family_id":"rv-family-yz-4","sentence":"丁云舟辛"}
+{"id":"rv-tr-qsh-1","split":"train","source_family_id":"rv-family-qsh-1","sentence":"午青石桥戌"}
+{"id":"rv-tr-qsh-2","split":"train","source_family_id":"rv-family-qsh-2","sentence":"未青石桥亥"}
+{"id":"rv-tr-qsh-3","split":"train","source_family_id":"rv-family-qsh-3","sentence":"申青石桥天"}
+{"id":"rv-tr-qsh-4","split":"train","source_family_id":"rv-family-qsh-4","sentence":"酉青石桥地"}
+{"id":"rv-te-context","split":"test","source_family_id":"rv-family-context","sentence":"新云舟旧"}
+{"id":"rv-te-context-long","split":"test","source_family_id":"rv-family-context-long","sentence":"前缀青石桥后缀"}
+{"id":"rv-te-insert","split":"test","source_family_id":"rv-family-insert","sentence":"青石新桥"}
+{"id":"rv-te-substitute","split":"test","source_family_id":"rv-family-substitute","sentence":"青石梁"}
+{"id":"rv-te-delete","split":"test","source_family_id":"rv-family-delete","sentence":"青桥"}
