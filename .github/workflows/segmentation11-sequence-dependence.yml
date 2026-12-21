@@ -1,0 +1,39 @@
+name: SEGMENTATION-11 Sequence Dependence
+
+on:
+  push:
+    branches:
+      - research/nca-3-0-segmentation11-adjudicator-qualification
+    paths:
+      - "experiments/segmentation11_sequence_dependence.py"
+      - "experiments/run_segmentation11_sequence_dependence.py"
+      - "tests/test_segmentation11_sequence_dependence.py"
+      - "data/nca_1_5a_corpus.jsonl"
+      - ".github/workflows/segmentation11-sequence-dependence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sequence-dependence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run SEG-11 sequence-dependence tests
+        run: python -m unittest tests.test_segmentation11_sequence_dependence -v
+      - name: Run frozen authored P1 diagnostic
+        run: python -m experiments.run_segmentation11_sequence_dependence
+      - name: Upload machine-readable result and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg11-sequence-dependence-p1
+          path: |
+            experiments/results/seg11_sequence_dependence_p1.json
+            experiments/results/seg11_sequence_dependence_p1.md
+          if-no-files-found: error
