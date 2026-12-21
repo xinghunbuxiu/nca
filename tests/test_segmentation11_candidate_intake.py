@@ -47,7 +47,7 @@ def _bundle():
         "context_end": len(source),
     }]
     input_digest = _digest(normalized)
-    outputs_a = _digest([{"item_id": "item-01", "candidate": "乙|丙"}])
+    outputs_a = _digest([{"item_id": "item-01", "candidate": "乙"}])
     outputs_b = _digest([{"item_id": "item-01", "candidate": "乙丙"}])
     return {
         "schema": SCHEMA,
@@ -86,7 +86,7 @@ def _bundle():
         "pairs": [{
             "pair_id": "pair-01",
             "item_id": "item-01",
-            "candidate_a": "乙|丙",
+            "candidate_a": "乙",
             "candidate_b": "乙丙",
             "generator_a_id": "gen-a",
             "generator_b_id": "gen-b",
@@ -138,6 +138,12 @@ class CandidateIntakeTests(unittest.TestCase):
         bundle = _bundle()
         bundle["pairs"][0]["candidate_a"] = "乙丙"
         with self.assertRaisesRegex(CandidateIntakeError, "output digest mismatch"):
+            validate_candidate_intake(bundle)
+
+    def test_candidate_not_present_in_source_item_is_rejected(self):
+        bundle = _bundle()
+        bundle["pairs"][0]["candidate_a"] = "不存在"
+        with self.assertRaisesRegex(CandidateIntakeError, "exact substring"):
             validate_candidate_intake(bundle)
 
     def test_same_generator_cannot_fill_both_sides(self):
