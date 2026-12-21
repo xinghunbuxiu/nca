@@ -60,6 +60,19 @@ The adapter additionally emits deterministic stratified counts for each method:
 
 These are marginal distributions, not quality scores. The implementation enforces count conservation: every target and every emitted span must appear in exactly one bucket for each applicable dimension. Empty inventories contribute to target-length/no-proposal counts but not to span-length or position counts. The buckets are descriptive and must not be interpreted as optimal length ranges or preferred boundary locations.
 
+
+## Per-target structural difference profile
+
+For every target observation, the comparison reports:
+
+- inventory status: `BOTH_NO_PROPOSAL`, `EXACT_INVENTORY_MATCH`, `PARTIAL_INVENTORY_OVERLAP`, or `DISJOINT_INVENTORIES`;
+- A/B candidate counts, signed count delta, shared/A-only/B-only counts, and symmetric-difference count;
+- exact-span Jaccard when the union is non-empty;
+- candidate density per 100 target code points;
+- A/B overlap, nested, and crossing pair counts and their signed B-minus-A deltas.
+
+When both methods emit no spans, Jaccard is `null` rather than 1.0: an empty/empty pair is recorded as `BOTH_NO_PROPOSAL`, not presented as a measured inventory match. The `structural_difference_targets` list is sorted by descending symmetric-difference count, then target ID, solely to make the largest absolute discrepancies easy to inspect. It is not a ranking of method quality. Density is a length-normalized count, not a correctness rate.
+
 ## Interpretation limits
 
 This adapter is a common-input development diagnostic. It does not:
