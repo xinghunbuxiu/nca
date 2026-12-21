@@ -342,20 +342,63 @@ def run_common_input_diagnostic(
 
         a_relations = relation_counts(a_spans)
         b_relations = relation_counts(b_spans)
+        symmetric_difference = a_spans ^ b_spans
+        if not union:
+            comparison_status = "BOTH_NO_PROPOSAL"
+            jaccard = None
+        elif not shared:
+            comparison_status = "DISJOINT_INVENTORIES"
+            jaccard = 0.0
+        elif a_spans == b_spans:
+            comparison_status = "EXACT_INVENTORY_MATCH"
+            jaccard = 1.0
+        else:
+            comparison_status = "PARTIAL_INVENTORY_OVERLAP"
+            jaccard = len(shared) / len(union)
+        target_length = len(targets[oid])
         per_target[oid] = {
+            "target_length_code_points": target_length,
             "method_a_span_count": len(a_spans),
             "method_b_span_count": len(b_spans),
+            "span_count_delta_b_minus_a": len(b_spans) - len(a_spans),
             "exact_shared_span_count": len(shared),
             "method_a_only_span_count": len(a_spans - b_spans),
             "method_b_only_span_count": len(b_spans - a_spans),
-            "exact_span_jaccard": len(shared) / len(union) if union else 1.0,
+            "symmetric_difference_span_count": len(symmetric_difference),
+            "exact_span_jaccard": jaccard,
+            "inventory_comparison_status": comparison_status,
+            "method_a_spans_per_100_code_points": len(a_spans) * 100 / target_length,
+            "method_b_spans_per_100_code_points": len(b_spans) * 100 / target_length,
             "method_a_span_relations": a_relations,
             "method_b_span_relations": b_relations,
+            "overlapping_pair_delta_b_minus_a": b_relations["overlapping_pairs"] - a_relations["overlapping_pairs"],
+            "nested_pair_delta_b_minus_a": b_relations["nested_pairs"] - a_relations["nested_pairs"],
+            "crossing_pair_delta_b_minus_a": b_relations["crossing_pairs"] - a_relations["crossing_pairs"],
             "method_b_overlapping_span_pair_count": b_relations["overlapping_pairs"],
             "method_a_no_proposal": not a_spans,
             "method_b_no_proposal": not b_spans,
         }
 
+
+    structural_difference_targets = [
+        {
+            "target_id": target_id,
+            "inventory_comparison_status": row["inventory_comparison_status"],
+            "symmetric_difference_span_count": row["symmetric_difference_span_count"],
+            "exact_span_jaccard": row["exact_span_jaccard"],
+            "span_count_delta_b_minus_a": row["span_count_delta_b_minus_a"],
+            "overlapping_pair_delta_b_minus_a": row["overlapping_pair_delta_b_minus_a"],
+            "nested_pair_delta_b_minus_a": row["nested_pair_delta_b_minus_a"],
+            "crossing_pair_delta_b_minus_a": row["crossing_pair_delta_b_minus_a"],
+        }
+        for target_id, row in sorted(
+            per_target.items(),
+            key=lambda item: (
+                -item[1]["symmetric_difference_span_count"],
+                item[0],
+            ),
+        )
+    ]
 
     span_stratification = {
         "method_a": _build_span_stratification(targets, a_outputs),
@@ -388,6 +431,7 @@ def run_common_input_diagnostic(
             "overlap_preserved_by_method_b": True,
             "candidate_sets_are_not_single_segmentation_claims": True,
             "per_target_span_diagnostics": per_target,
+            "structural_difference_targets": structural_difference_targets,
             "span_stratification": span_stratification,
         },
         "interpretation": "DEVELOPMENT_DIAGNOSTIC_ONLY_NO_P2_REVIEW_NO_WINNER",
