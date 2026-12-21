@@ -117,10 +117,11 @@ def _run_once(
         learner_id="seg11-sequence-dependence-v1",
         run_id="deterministic",
     )
-    candidates = [
-        row["surface"] for row in proposal["candidates"]
+    eligible_candidates = [
+        row for row in proposal["candidates"]
         if _is_lexical_surface(row["surface"])
     ]
+    candidates = [row["surface"] for row in eligible_candidates]
     target_outputs = {
         oid: [
             span
@@ -138,13 +139,13 @@ def _run_once(
     candidate_lengths = Counter(str(len(surface)) for surface in candidates)
     recurrence = Counter(
         str(len({row["observation_id"] for row in candidate["occurrences"]}))
-        for candidate in proposal["candidates"]
+        for candidate in eligible_candidates
     )
     left_diversity = Counter()
     right_diversity = Counter()
     training_contexts = {}
     candidate_inventory = []
-    for candidate in proposal["candidates"]:
+    for candidate in eligible_candidates:
         surface = candidate["surface"]
         contexts = set()
         for row in candidate["occurrences"]:
@@ -170,10 +171,43 @@ def _run_once(
             "training_occurrences": candidate["occurrences"],
         })
 
+    # A combination is adjacent only when two candidate spans touch exactly.
+    # Overlapping hypotheses remain in the inventory but are not coerced into
+    # a non-overlapping segmentation for this diagnostic.
+    training_adjacencies = set()
+    training_spans_by_observation = {}
+    for candidate in eligible_candidates:
+        for row in candidate["occurrences"]:
+            training_spans_by_observation.setdefault(row["observation_id"], []).append(
+                (row["start"], row["end"], candidate["surface"])
+            )
+    for spans in training_spans_by_observation.values():
+        by_start = {}
+        for start, end, surface in spans:
+            by_start.setdefault(start, []).append((end, surface))
+        for start, end, left_surface in spans:
+            for right_surface in {
+                surface for next_end, surface in by_start.get(end, [])
+            }:
+                training_adjacencies.add((left_surface, right_surface))
+
+    target_adjacencies = []
     target_hit_surfaces = set()
     target_occurrence_count = 0
     new_context_occurrence_count = 0
     for oid, spans in target_outputs.items():
+        by_start = {}
+        for span in spans:
+            by_start.setdefault(span["start"], []).append(span)
+        for left in spans:
+            for right in by_start.get(left["end"], []):
+                pair = (left["surface"], right["surface"])
+                target_adjacencies.append({
+                    "observation_id": oid,
+                    "left": {"surface": pair[0], "start": left["start"], "end": left["end"]},
+                    "right": {"surface": pair[1], "start": right["start"], "end": right["end"]},
+                    "seen_adjacent_in_training": pair in training_adjacencies,
+                })
         for span in spans:
             surface = span["surface"]
             target_hit_surfaces.add(surface)
@@ -197,6 +231,11 @@ def _run_once(
         "target_candidate_surface_count": len(target_hit_surfaces),
         "target_occurrence_count": target_occurrence_count,
         "new_target_context_occurrence_count": new_context_occurrence_count,
+        "target_adjacent_candidate_pair_count": len(target_adjacencies),
+        "target_unseen_adjacent_candidate_pair_count": sum(
+            not row["seen_adjacent_in_training"] for row in target_adjacencies
+        ),
+        "target_adjacencies": target_adjacencies,
         "target_count": len(targets),
         "no_proposal_target_count": sum(not rows for rows in target_outputs.values()),
         "target_outputs": target_outputs,
@@ -272,6 +311,8 @@ def run_sequence_dependence_diagnostic(
     scalar_fields = (
         "candidate_count", "target_candidate_surface_count",
         "target_occurrence_count", "new_target_context_occurrence_count",
+        "target_adjacent_candidate_pair_count",
+        "target_unseen_adjacent_candidate_pair_count",
         "no_proposal_target_count",
     )
     null_distributions = {
