@@ -6,6 +6,7 @@ No agreement or third-party disposition is promoted to reference truth.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import random
@@ -160,7 +161,7 @@ def prepare_inventory_panel(*, diagnostic: dict, reviewer_ids: list[str],
     private_manifest["private_manifest_sha256"] = _digest(private_core)
 
     for reviewer in reviewer_ids:
-        rows = [dict(value["public_payload"]) for value in private_targets.values()]
+        rows = [copy.deepcopy(value["public_payload"]) for value in private_targets.values()]
         seed = int.from_bytes(hashlib.sha256(
             f"{randomization_seed}:{protocol_version}:{reviewer}".encode()
         ).digest()[:8], "big")
