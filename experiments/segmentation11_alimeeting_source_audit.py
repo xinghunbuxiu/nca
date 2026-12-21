@@ -11,6 +11,7 @@ import json
 import re
 import wave
 from collections import Counter
+from heapq import heappop, heappush
 from pathlib import Path
 from typing import Any
 
@@ -134,23 +135,34 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     gap_between_interval_pair_count = 0
     duplicate_interval_count = 0
     for bounds in tier_interval_bounds.values():
-        previous: tuple[float, float] | None = None
+        previous_start: float | None = None
         seen: set[tuple[float, float]] = set()
+        valid_bounds: list[tuple[float, float]] = []
         for start, end in bounds:
             if end < start:
                 invalid_duration_count += 1
+                continue
             if (start, end) in seen:
                 duplicate_interval_count += 1
             seen.add((start, end))
-            if previous is not None:
-                previous_start, previous_end = previous
-                if start < previous_start - 1e-9:
-                    out_of_order_interval_count += 1
-                if start < previous_end - 1e-9 and end > previous_start + 1e-9:
-                    overlapping_interval_pair_count += 1
-                elif start > previous_end + 1e-9:
-                    gap_between_interval_pair_count += 1
-            previous = (start, end)
+            if previous_start is not None and start < previous_start - 1e-9:
+                out_of_order_interval_count += 1
+            previous_start = start
+            valid_bounds.append((start, end))
+
+        # Geometry is evaluated in chronological order, independently of
+        # source-record order. A min-heap counts every intersecting prior
+        # interval, including non-adjacent overlaps and nested intervals.
+        active_ends: list[float] = []
+        coverage_end: float | None = None
+        for start, end in sorted(valid_bounds):
+            while active_ends and active_ends[0] <= start + 1e-9:
+                heappop(active_ends)
+            overlapping_interval_pair_count += len(active_ends)
+            heappush(active_ends, end)
+            if coverage_end is not None and start > coverage_end + 1e-9:
+                gap_between_interval_pair_count += 1
+            coverage_end = end if coverage_end is None else max(coverage_end, end)
 
     interval_tier_count = sum(tier.get("class") == "IntervalTier" for tier in tiers)
     text_tier_count = sum(tier.get("class") == "TextTier" for tier in tiers)
