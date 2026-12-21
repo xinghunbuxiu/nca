@@ -57,7 +57,7 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
             value = _unquote(interval_text)
             if not value:
                 empty_count += 1
-            if value != value.strip() or re.search(r"\\S\\s+\\S", value):
+            if value != value.strip() or re.search(r"\S\s+\S", value):
                 internal_whitespace += 1
             for marker in MARKER.findall(value):
                 if marker in KNOWN_MARKERS:
