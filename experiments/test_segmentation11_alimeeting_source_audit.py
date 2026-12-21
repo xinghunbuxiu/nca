@@ -1,0 +1,89 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from experiments.segmentation11_alimeeting_source_audit import (
+    audit_file, audit_tree, parse_textgrid,
+)
+
+
+TEXTGRID = '''File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2.0
+tiers? <exists>
+size = 1
+item []:
+    item [1]:
+        class = "IntervalTier"
+        name = "SPK0093"
+        xmin = 0
+        xmax = 2.0
+        intervals: size = 2
+        intervals [1]:
+            xmin = 0
+            xmax = 1.0
+            text = "你好<$>世界"
+        intervals [2]:
+            xmin = 1.0
+            xmax = 2.0
+            text = "啊 是"
+'''
+
+
+class AliMeetingSourceAuditTests(unittest.TestCase):
+    def test_parser_counts_without_returning_transcript(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "sample.TextGrid"
+            path.write_text(TEXTGRID, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["interval_count"], 2)
+        self.assertEqual(parsed["speaker_ids"], ["SPK0093"])
+        self.assertEqual(parsed["internal_whitespace_interval_count"], 1)
+        self.assertEqual(parsed["marker_counts"], {"<$>": 1})
+        self.assertNotIn("你好", json.dumps(parsed, ensure_ascii=False))
+        self.assertNotIn("啊 是", json.dumps(parsed, ensure_ascii=False))
+
+    def test_near_field_filename_and_tier_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "Train_Ali_near"
+            folder.mkdir()
+            path = folder / "R0003_M0046_F_SPK0093.TextGrid"
+            path.write_text(TEXTGRID, encoding="utf-8")
+            row = audit_file(path)
+        self.assertEqual(row["split"], "Train")
+        self.assertEqual(row["view"], "near")
+        self.assertEqual(row["meeting_id"], "0046")
+        self.assertEqual(row["tier_speaker_ids"], ["SPK0093"])
+        self.assertNotIn("FILENAME_TIER_SPEAKER_MISMATCH", row["findings"])
+
+    def test_mismatched_speaker_is_flagged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "Train_Ali_near"
+            folder.mkdir()
+            path = folder / "R0003_M0046_F_SPK0001.TextGrid"
+            path.write_text(TEXTGRID, encoding="utf-8")
+            row = audit_file(path)
+        self.assertIn("FILENAME_TIER_SPEAKER_MISMATCH", row["findings"])
+
+    def test_far_near_views_are_reported_as_same_session_views(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for view, filename in (
+                ("Train_Ali_far", "R0003_M0046.TextGrid"),
+                ("Train_Ali_near", "R0003_M0046_F_SPK0093.TextGrid"),
+            ):
+                folder = root / view
+                folder.mkdir()
+                (folder / filename).write_text(TEXTGRID, encoding="utf-8")
+            report = audit_tree(root)
+        self.assertEqual(report["file_count"], 2)
+        self.assertEqual(report["far_near_same_session_view_count"], 1)
+        self.assertFalse(report["privacy"]["transcript_text_emitted"])
+        self.assertFalse(report["privacy"]["source_files_modified"])
+
+
+if __name__ == "__main__":
+    unittest.main()
