@@ -149,6 +149,82 @@ def _method_b_segmentation03(
     return projected, config
 
 
+
+def _target_length_bucket(length: int) -> str:
+    if length <= 8:
+        return "1-8"
+    if length <= 16:
+        return "9-16"
+    if length <= 32:
+        return "17-32"
+    return "33+"
+
+
+def _span_length_bucket(length: int) -> str:
+    if length == 1:
+        return "1"
+    if length == 2:
+        return "2"
+    if length <= 4:
+        return "3-4"
+    return "5+"
+
+
+def _position_quartile(position: float) -> str:
+    # Clamp end-exclusive boundaries at 1.0 into the final quartile.
+    quartile = min(3, max(0, int(position * 4)))
+    return ("Q1", "Q2", "Q3", "Q4")[quartile]
+
+
+def _build_span_stratification(targets: Mapping[str, str], outputs: Mapping[str, list]) -> dict:
+    target_lengths = {
+        "1-8": {"target_count": 0, "span_count": 0},
+        "9-16": {"target_count": 0, "span_count": 0},
+        "17-32": {"target_count": 0, "span_count": 0},
+        "33+": {"target_count": 0, "span_count": 0},
+    }
+    span_lengths = {
+        key: {"span_count": 0}
+        for key in ("1", "2", "3-4", "5+")
+    }
+    start_positions = {
+        key: {"span_count": 0}
+        for key in ("Q1", "Q2", "Q3", "Q4")
+    }
+    end_positions = {
+        key: {"span_count": 0}
+        for key in ("Q1", "Q2", "Q3", "Q4")
+    }
+    total_spans = 0
+    no_proposal_targets = 0
+
+    for target_id, text in sorted(targets.items()):
+        target_bucket = _target_length_bucket(len(text))
+        target_lengths[target_bucket]["target_count"] += 1
+        spans = outputs[target_id]
+        target_lengths[target_bucket]["span_count"] += len(spans)
+        if not spans:
+            no_proposal_targets += 1
+        denominator = max(1, len(text))
+        for span in spans:
+            span_length = span["end"] - span["start"]
+            span_lengths[_span_length_bucket(span_length)]["span_count"] += 1
+            start_positions[_position_quartile(span["start"] / denominator)]["span_count"] += 1
+            end_positions[_position_quartile(span["end"] / denominator)]["span_count"] += 1
+            total_spans += 1
+
+    return {
+        "target_length": target_lengths,
+        "span_length": span_lengths,
+        "relative_start_position": start_positions,
+        "relative_end_position": end_positions,
+        "target_count": len(targets),
+        "span_count": total_spans,
+        "no_proposal_target_count": no_proposal_targets,
+        "position_definition": "zero_based_boundary_divided_by_target_code_point_length; quartiles Q1-Q4",
+    }
+
+
 def run_common_input_diagnostic(
     training: Mapping[str, str],
     targets: Mapping[str, str],
@@ -295,7 +371,7 @@ def run_common_input_diagnostic(
             "different_method_names": methods[0]["method_name"] != methods[1]["method_name"],
             "overlap_preserved_by_method_b": True,
             "candidate_sets_are_not_single_segmentation_claims": True,
-            "per_target_span_diagnostics": per_target,
+            "per_target_span_diagnostics": per_target,\n            "span_stratification": span_stratification,
         },
         "interpretation": "DEVELOPMENT_DIAGNOSTIC_ONLY_NO_P2_REVIEW_NO_WINNER",
         "gold_labels_used": False,
