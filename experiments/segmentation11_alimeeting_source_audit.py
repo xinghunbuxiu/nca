@@ -33,6 +33,8 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     interval_count = 0
     interval_record_count = 0
     malformed_interval_count = 0
+    malformed_text_value_count = 0
+    multiline_text_interval_count = 0
     empty_count = 0
     internal_whitespace = 0
     marker_counts: Counter[str] = Counter()
@@ -72,7 +74,9 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         interval_text = None
         in_interval = False
 
-    for line in lines:
+    index = 0
+    while index < len(lines):
+        line = lines[index]
         stripped = line.strip()
         if re.match(r"^item\s*\[\d+\]\s*:", stripped):
             finish_interval()
@@ -91,7 +95,28 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         elif in_interval and stripped.startswith("xmax ="):
             interval_xmax = _float_value(stripped)
         elif in_interval and stripped.startswith("text ="):
-            interval_text = stripped.split("=", 1)[1].strip()
+            value = stripped.split("=", 1)[1].strip()
+            pieces = [value]
+            complete = _quoted_string_closed(value)
+            consumed = 0
+            while not complete and index + 1 < len(lines) and consumed < 256:
+                following = lines[index + 1]
+                following_stripped = following.strip()
+                if (re.match(r"^(?:item|intervals)\s*\[\d+\]\s*:", following_stripped)
+                        or re.match(r"^(?:xmin|xmax|text)\s*=", following_stripped)):
+                    break
+                index += 1
+                consumed += 1
+                pieces.append(following)
+                complete = _quoted_string_closed("\n".join(pieces))
+            if complete:
+                interval_text = "\n".join(pieces)
+                if consumed:
+                    multiline_text_interval_count += 1
+            else:
+                interval_text = None
+                malformed_text_value_count += 1
+        index += 1
     finish_interval()
 
     speaker_ids = sorted({
@@ -105,6 +130,8 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         "interval_count": interval_count,
         "interval_record_count": interval_record_count,
         "malformed_interval_count": malformed_interval_count,
+        "malformed_text_value_count": malformed_text_value_count,
+        "multiline_text_interval_count": multiline_text_interval_count,
         "empty_interval_count": empty_count,
         "internal_whitespace_interval_count": internal_whitespace,
         "marker_counts": dict(sorted(marker_counts.items())),
@@ -113,6 +140,22 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         "interval_min": min((x[0] for x in interval_bounds), default=None),
         "interval_max": max((x[1] for x in interval_bounds), default=None),
     }
+
+
+
+def _quoted_string_closed(value: str) -> bool:
+    """Return whether a Praat-style quoted string has a closing quote."""
+    if not value.startswith('"'):
+        return True
+    index = 1
+    while index < len(value):
+        if value[index] == '"':
+            if index + 1 < len(value) and value[index + 1] == '"':
+                index += 2
+                continue
+            return True
+        index += 1
+    return False
 
 
 def _unquote(value: str) -> str:
