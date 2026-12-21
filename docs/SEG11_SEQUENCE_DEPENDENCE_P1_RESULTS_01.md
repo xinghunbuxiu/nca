@@ -71,14 +71,22 @@ This is a useful negative development result. It identifies a concrete limitatio
 
 The zero adjacent-pair count is also inconclusive: with only single-codepoint candidates and six held-out sentences, the current target set did not provide an adjacent-candidate composition event to evaluate.
 
+## Exploratory multi-codepoint sensitivity
+
+A separately labeled sensitivity condition was run on the same frozen split and same 32 null seeds. It required a minimum candidate length of two code points and lowered minimum recurrence from three to two. This was added after inspecting the primary result, so it is exploratory and cannot replace the primary endpoint.
+
+| Measure | Observed | Null min | Null median | Null max |
+|---|---:|---:|---:|---:|
+| Multi-codepoint candidates | 7 | 0 | 1.5 | 4 |
+| Held-out candidate occurrences | 4 | 0 | 0 | 2 |
+| Unseen adjacent target pairs | 0 | 0 | 0 | 0 |
+
+The seven training candidates were `天下雨`, `物需要`, `猫属于`, `位于`, `动物`, `巴黎`, and `法国`. The target set contained four occurrences across three candidate surfaces. All 32 null replicates produced at most four candidates and at most two target occurrences. The observed data therefore showed more sequence-dependent recurrence than this particular null in this exploratory condition.
+
+However, this does not establish wordhood or linguistic validity. The sample is small and project-authored; the recurrence threshold was lowered after the primary result; and all observed adjacent target pairs had already appeared in training. The experiment has not demonstrated novel recombination.
+
+The updated runner is `experiments/run_segmentation11_sequence_dependence.py`. Its artifact was produced by GitHub Actions run `50823665934` (completed success) at commit `9dfef459bc8afe8b056b61b18ed5b4c023af2658`. Artifact SHA-256: `f11d5a3cd413617693f8b68699dddb8ad9768d312c5168a5d8384a3c741846b8`.
+
 ## Next controlled step
 
-Run a separately labeled **exploratory threshold-sensitivity analysis** on the same frozen split:
-
-1. Keep the same input observations, held-out split, candidate cap, and 32 null seeds.
-2. Lower the minimum recurrence threshold only in a separately reported sensitivity condition; do not replace the primary result.
-3. Compare candidate lengths, recurrence, context diversity, held-out projection, and null ranges.
-4. Preserve empty results and abstentions.
-5. Do not select the threshold based on held-out target behavior or call a threshold-sensitive candidate a word.
-
-A more decisive study still requires a larger, eligible natural-source corpus and independent blinded evaluation. P2 remains blocked pending source provenance, rights, derivative/reviewer permissions, and split identity verification.
+Do not tune further on this 20-example corpus. The next useful step is to freeze a larger, structurally diverse, project-authored development set with enough repeated multi-character sequences and held-out recombinations, then run the same primary and null protocol unchanged. In parallel, P2 remains blocked pending natural-source provenance, rights, derivative/reviewer permissions, and split identity verification.
