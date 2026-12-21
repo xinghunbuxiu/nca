@@ -45,7 +45,7 @@ For each frozen training observation, construct deterministic null replicates by
 Run the identical proposer, thresholds, candidate cap, and ranking policy on every null replicate. The null control preserves each observation's character multiset and length while disrupting local order. It is a sequence-dependence control only; it is not a model of all non-linguistic processes.
 
 Compare observed data with the null distribution on:
-- number of eligible candidates retained after the configured candidate cap (the current proposer does not expose a pre-cap count);
+- eligible candidate count before the experiment cap and retained count after the cap;
 - candidate length distribution;
 - distinct-observation recurrence distribution;
 - left/right context-diversity distribution;
