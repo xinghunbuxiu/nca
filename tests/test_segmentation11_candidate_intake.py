@@ -199,6 +199,25 @@ class CandidateIntakeTests(unittest.TestCase):
         bundle = _bundle()
         bundle["source_artifacts"][0]["lineage_status"] = "UNKNOWN"
         bundle["source_artifacts"][0]["source_family_id"] = "UNKNOWN"
+        artifact = bundle["source_artifacts"][0]
+        item = bundle["items"][0]
+        source = artifact["source_text"]
+        normalized = [{
+            "item_id": item["item_id"],
+            "artifact_id": item["artifact_id"],
+            "source_sha256": artifact["source_sha256"],
+            "source_family_id": "UNKNOWN",
+            "lineage_status": "UNKNOWN",
+            "raw_text": source[item["start"]:item["end"]],
+            "context": source[item["context_start"]:item["context_end"]],
+            "start": item["start"],
+            "end": item["end"],
+            "context_start": item["context_start"],
+            "context_end": item["context_end"],
+        }]
+        input_digest = _digest(normalized)
+        for generator in bundle["candidate_generators"]:
+            generator["input_manifest_sha256"] = input_digest
         result = validate_candidate_intake(bundle)
         self.assertEqual(result["unknown_lineage_item_count"], 1)
         self.assertEqual(result["source_family_count"], 0)
