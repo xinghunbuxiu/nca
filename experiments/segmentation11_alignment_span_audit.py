@@ -37,6 +37,13 @@ def audit_expected_spans(
             row for row in hypotheses
             if row["start"] == start and row["end"] == end
         ]
+        expected_rank = min(
+            (row.get("inspection_rank", 0) for row in expected_rows),
+            default=None,
+        )
+        top_rank_tie_count = sum(
+            row.get("inspection_rank") == 1 for row in hypotheses
+        )
         off_rows = [
             row for row in hypotheses
             if (row["start"], row["end"]) != expected
@@ -54,6 +61,9 @@ def audit_expected_spans(
             "off_target_hypothesis_count": len(off_rows),
             "total_hypothesis_count": len(hypotheses),
             "expected_span_found": bool(expected_rows),
+            "best_inspection_rank": expected_rank,
+            "top_rank_tie_count": top_rank_tie_count,
+            "expected_span_in_top_rank": expected_rank == 1,
         }
 
     return {
@@ -65,6 +75,9 @@ def audit_expected_spans(
         "expected_span_hypothesis_count": exact_expected_span_hypotheses,
         "off_target_hypothesis_count": off_target_hypotheses,
         "targets_missing_expected_span": missed_expected_spans,
+        "targets_expected_span_top_rank": sum(
+            row["expected_span_in_top_rank"] for row in per_target.values()
+        ),
         "mean_candidates_on_expected_span": (
             sum(expected_span_candidate_counts) / len(expected_span_candidate_counts)
             if expected_span_candidate_counts else 0.0
