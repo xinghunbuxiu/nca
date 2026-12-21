@@ -84,6 +84,24 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
         for row in pairs:
             self.assertEqual(row["left"]["end"], row["right"]["start"])
 
+    def test_candidate_cap_is_applied_after_lexical_filtering(self):
+        result = run_sequence_dependence_diagnostic(
+            {"a": "abcXabcY", "b": "abcZabcW"},
+            {"t": "abcQabc"},
+            seeds=[1, 2],
+            min_length=1,
+            max_length=3,
+            min_occurrences=2,
+            min_distinct_observations=2,
+            min_left_context_diversity=1,
+            min_right_context_diversity=1,
+            max_candidates=1,
+        )
+        observed = result["observed"]
+        self.assertEqual(observed["candidate_count"], 1)
+        self.assertGreater(observed["eligible_candidate_count_before_cap"], 1)
+        self.assertEqual(len(observed["candidate_inventory"]), 1)
+
     def test_training_and_target_ids_must_be_disjoint(self):
         with self.assertRaisesRegex(ValueError, "disjoint"):
             run_sequence_dependence_diagnostic(
