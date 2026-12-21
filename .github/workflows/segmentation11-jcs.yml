@@ -197,6 +197,12 @@ jobs:
         run: python -m unittest discover -s tests -p "test_segmentation11_synthetic_structural_stress.py" -v
       - name: Execute SEG-11 synthetic structural stress diagnostic
         run: python -m experiments.run_segmentation11_synthetic_structural_stress
+      - name: Upload SEG-11 synthetic structural stress diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg11-synthetic-structural-stress-diagnostic
+          path: experiments/results/segmentation11_synthetic_structural_stress.json
+          if-no-files-found: error
 
   node-reference:
     runs-on: ubuntu-latest
