@@ -104,6 +104,49 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(report["cross_split_component_count"], 1)
         self.assertTrue(report["cross_split_components"][0]["cross_split"])
 
+    def test_same_filename_meeting_numbers_in_different_splits_do_not_merge(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for split, speaker in (("Train", "SPK0001"), ("Eval", "SPK0002")):
+                folder = root / f"{split}_Ali_near"
+                folder.mkdir()
+                content = TEXTGRID.replace("SPK0093", speaker)
+                path = folder / "R0003_M0046_F_" + Path(f"{speaker}.TextGrid")
+                (folder / path).write_text(content, encoding="utf-8")
+            report = audit_tree(root)
+        self.assertEqual(report["meeting_speaker_component_count"], 2)
+        self.assertEqual(report["cross_split_component_count"], 0)
+        self.assertEqual(
+            report["meeting_key_scope"],
+            "split+filename_room_id+filename_meeting_id",
+        )
+
+    def test_unknown_marker_payload_is_not_emitted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "unknown.TextGrid"
+            path.write_text(TEXTGRID.replace("<$>", "<PRIVATE_FRAGMENT_123>"), encoding="utf-8")
+            parsed = parse_textgrid(path)
+        rendered = json.dumps(parsed, ensure_ascii=False)
+        self.assertNotIn("PRIVATE_FRAGMENT", rendered)
+        self.assertEqual(parsed["unknown_marker_counts"], {"<unknown>": 1})
+        self.assertEqual(parsed["marker_counts"]["<unknown>"], 1)
+
+    def test_interval_without_text_is_counted_as_malformed(self):
+        malformed = TEXTGRID.replace('            text = "啊 是"\n', "")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "malformed.TextGrid"
+            path.write_text(malformed, encoding="utf-8")
+            parsed = parse_textgrid(path)
+            folder = Path(temp) / "Train_Ali_near"
+            folder.mkdir()
+            audited = folder / "R0003_M0046_F_SPK0093.TextGrid"
+            audited.write_text(malformed, encoding="utf-8")
+            row = audit_file(audited)
+        self.assertEqual(parsed["interval_record_count"], 2)
+        self.assertEqual(parsed["interval_count"], 1)
+        self.assertEqual(parsed["malformed_interval_count"], 1)
+        self.assertIn("MALFORMED_INTERVAL_RECORDS", row["findings"])
+
     def test_far_near_views_are_reported_as_same_session_views(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
