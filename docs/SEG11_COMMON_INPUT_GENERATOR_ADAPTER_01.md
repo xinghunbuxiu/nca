@@ -48,6 +48,8 @@ Every candidate record contains its exact surface and zero-based, half-open Pyth
 
 An empty span list is an explicit no-proposal outcome. It must not be replaced by a fabricated candidate.
 
+The comparison section also reports per-target exact-span intersection, A-only/B-only counts, exact-span Jaccard, B-side overlapping-span-pair counts, and whether either method abstained. These are descriptive set diagnostics only; Jaccard is not accuracy and does not account for gold segmentation or linguistic validity.
+
 ## Interpretation limits
 
 This adapter is a common-input development diagnostic. It does not:
