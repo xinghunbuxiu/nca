@@ -123,18 +123,50 @@ class Segmentation11ReferencePanelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
             prepared_event = ledger.record_panel_prepared(self.prepared)
+            with self.assertRaisesRegex(ReferencePanelError, "both primary reviews"):
+                ledger.record_evaluation(evaluate_panel(
+                    prepared=self.prepared, sealed_submissions=[self.a, self.b]))
             a_event = ledger.record_submission(self.a)
+            with self.assertRaisesRegex(ReferencePanelError, "both primary reviews"):
+                ledger.record_evaluation(evaluate_panel(
+                    prepared=self.prepared, sealed_submissions=[self.a, self.b]))
             b_event = ledger.record_submission(self.b)
-            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, self.b])
+            resolution_packet = prepare_resolution_packet(
+                prepared=self.prepared, sealed_submissions=[self.a, self.b])
+            resolution = make_submission(packet=resolution_packet, responses={
+                "i2": {"decision": "AMBIGUOUS", "rationale": "保留多种解释"}
+            })
+            resolution_event = ledger.record_resolution_submission(
+                prepared=self.prepared, primary_submissions=[self.a, self.b],
+                resolution_submission=resolution)
+            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, self.b],
+                                    resolution_submission=resolution)
             evaluation_event = ledger.record_evaluation(result)
             snapshot = ledger.snapshot()
             self.assertEqual(prepared_event["event"]["type"], "PANEL_PREPARED")
             self.assertEqual(a_event["event"]["type"], "REVIEW_SUBMITTED")
             self.assertEqual(b_event["event"]["type"], "REVIEW_SUBMITTED")
+            self.assertEqual(resolution_event["event"]["type"], "THIRD_PARTY_REVIEW_SUBMITTED")
             self.assertEqual(evaluation_event["event"]["type"], "PANEL_EVALUATED")
-            self.assertEqual([row["sequence"] for row in snapshot["events"]], [1, 2, 3, 4])
+            self.assertEqual([row["sequence"] for row in snapshot["events"]], [1, 2, 3, 4, 5])
             self.assertEqual(snapshot["events"][1]["event"]["submission"]["submission_sha256"],
                              self.a["submission_sha256"])
+
+    def test_durable_evaluation_rejects_missing_third_party_disposition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            ledger.record_panel_prepared(self.prepared)
+            ledger.record_submission(self.a)
+            ledger.record_submission(self.b)
+            result = evaluate_panel(prepared=self.prepared, sealed_submissions=[self.a, self.b])
+            with self.assertRaisesRegex(ReferencePanelError, "third-party review"):
+                ledger.record_evaluation(result)
+
+    def test_durable_ledger_requires_prepared_panel_before_primary_submission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = DurableReferencePanelLedger(directory + "/panel-ledger.json")
+            with self.assertRaisesRegex(ReferencePanelError, "does not match"):
+                ledger.record_submission(self.a)
 
     def test_durable_ledger_rejects_event_id_payload_reuse(self):
         with tempfile.TemporaryDirectory() as directory:
