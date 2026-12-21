@@ -366,7 +366,7 @@ class DurableReferencePanelLedger:
         return state
 
     def _write_unlocked(self, state: dict) -> None:
-        payload = _bytes(state) + b"\n"
+        payload = _bytes(state) + bytes([10])
         fd, temp_name = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp",
                                          dir=str(self.path.parent))
         try:
