@@ -244,12 +244,28 @@ def run_common_input_diagnostic(
         b_spans = {(row["start"], row["end"]) for row in b_outputs[oid]}
         union = a_spans | b_spans
         shared = a_spans & b_spans
-        b_rows = sorted(b_spans)
-        b_overlap_pairs = sum(
-            1 for i, left in enumerate(b_rows)
-            for right in b_rows[i + 1:]
-            if left[0] < right[1] and right[0] < left[1]
-        )
+        def relation_counts(spans: set[tuple[int, int]]) -> dict:
+            ordered = sorted(spans)
+            overlapping = nested = crossing = 0
+            for index, left in enumerate(ordered):
+                for right in ordered[index + 1:]:
+                    if left[0] >= right[1] or right[0] >= left[1]:
+                        continue
+                    overlapping += 1
+                    left_contains = left[0] <= right[0] and right[1] <= left[1]
+                    right_contains = right[0] <= left[0] and left[1] <= right[1]
+                    if left_contains or right_contains:
+                        nested += 1
+                    else:
+                        crossing += 1
+            return {
+                "overlapping_pairs": overlapping,
+                "nested_pairs": nested,
+                "crossing_pairs": crossing,
+            }
+
+        a_relations = relation_counts(a_spans)
+        b_relations = relation_counts(b_spans)
         per_target[oid] = {
             "method_a_span_count": len(a_spans),
             "method_b_span_count": len(b_spans),
@@ -257,7 +273,9 @@ def run_common_input_diagnostic(
             "method_a_only_span_count": len(a_spans - b_spans),
             "method_b_only_span_count": len(b_spans - a_spans),
             "exact_span_jaccard": len(shared) / len(union) if union else 1.0,
-            "method_b_overlapping_span_pair_count": b_overlap_pairs,
+            "method_a_span_relations": a_relations,
+            "method_b_span_relations": b_relations,
+            "method_b_overlapping_span_pair_count": b_relations["overlapping_pairs"],
             "method_a_no_proposal": not a_spans,
             "method_b_no_proposal": not b_spans,
         }
