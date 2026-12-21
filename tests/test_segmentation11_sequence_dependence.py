@@ -69,6 +69,14 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
             min_left_context_diversity=1, min_right_context_diversity=1,
         )
         observed = result["observed"]
+        self.assertEqual(
+            observed["multi_codepoint_candidate_count"],
+            sum(len(row["surface"]) > 1 for row in observed["candidate_inventory"]),
+        )
+        self.assertEqual(
+            result["null_control"]["scalar_distributions"]["multi_codepoint_candidate_count"]["count"],
+            2,
+        )
         for candidate in observed["candidate_inventory"]:
             self.assertTrue(candidate["surface"])
             self.assertTrue(all(
