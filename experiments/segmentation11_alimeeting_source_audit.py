@@ -40,7 +40,7 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     marker_counts: Counter[str] = Counter()
     unknown_marker_counts: Counter[str] = Counter()
     interval_bounds: list[tuple[float, float]] = []
-    tier_interval_bounds: dict[str, list[tuple[float, float]]] = {}
+    tier_interval_bounds: dict[int, list[tuple[float, float]]] = {}
     point_record_count = 0
     in_interval = False
     interval_xmin: float | None = None
@@ -73,7 +73,7 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         if interval_xmin is not None and interval_xmax is not None:
             interval_bounds.append((interval_xmin, interval_xmax))
             if current is not None and current.get("class") == "IntervalTier":
-                tier_interval_bounds.setdefault(current.get("name", ""), []).append(
+                tier_interval_bounds.setdefault(current["_audit_index"], []).append(
                     (interval_xmin, interval_xmax)
                 )
         interval_xmin = interval_xmax = None
@@ -86,7 +86,7 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         stripped = line.strip()
         if re.match(r"^item\s*\[\d+\]\s*:", stripped):
             finish_interval()
-            current = {"name": "", "class": ""}
+            current = {"name": "", "class": "", "_audit_index": len(tiers)}
             tiers.append(current)
             in_interval = False
         elif current is not None and stripped.startswith("class ="):
