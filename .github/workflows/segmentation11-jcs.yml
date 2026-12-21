@@ -182,6 +182,16 @@ jobs:
         run: python -m unittest discover -s tests -p "test_segmentation11_multi_hypothesis_panel.py" -v
       - name: Run SEG-11 structural strata summary tests
         run: python -m unittest discover -s tests -p "test_segmentation11_structural_analysis.py" -v
+      - name: Run SEG-11 NCA-1.5a controlled development runner tests
+        run: python -m unittest discover -s tests -p "test_segmentation11_nca15a_development_run.py" -v
+      - name: Execute SEG-11 NCA-1.5a controlled development diagnostic
+        run: python -m experiments.run_segmentation11_nca15a_development_diagnostic
+      - name: Upload SEG-11 NCA-1.5a development diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg11-nca15a-controlled-development-diagnostic
+          path: experiments/results/segmentation11_nca15a_development_diagnostic.json
+          if-no-files-found: error
 
   node-reference:
     runs-on: ubuntu-latest
