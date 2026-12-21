@@ -1,0 +1,259 @@
+"""Common-input SEGMENTATION-11 diagnostic adapters for two candidate methods.
+
+This module does not create P2 reviewer pairs. It preserves each method's
+candidate span set so that overlapping hypotheses and abstentions are visible.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter, defaultdict
+from typing import Mapping
+
+from nca.segmentation03_candidate_proposer import propose_candidates
+
+SCHEMA = "NCA-SEG11-GENERATOR-ADAPTER-01"
+
+
+def _canonical(value: object) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def _sha(value: object) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _validate_split(name: str, observations: Mapping[str, str]) -> list[dict]:
+    if not isinstance(observations, Mapping) or not observations:
+        raise ValueError(f"{name} observations must be a non-empty mapping")
+    rows = []
+    for oid, text in observations.items():
+        if not isinstance(oid, str) or not oid.strip():
+            raise ValueError(f"{name} observation IDs must be non-empty strings")
+        if not isinstance(text, str) or not text:
+            raise ValueError(f"{name} observation text must be non-empty strings")
+        rows.append({"observation_id": oid, "text": text})
+    return sorted(rows, key=lambda row: row["observation_id"])
+
+
+def _all_occurrences(text: str, surface: str):
+    start = 0
+    while True:
+        found = text.find(surface, start)
+        if found < 0:
+            return
+        yield found, found + len(surface)
+        start = found + 1
+
+
+def _candidate_record(text: str, start: int, end: int) -> dict:
+    return {"start": start, "end": end, "surface": text[start:end]}
+
+
+def _method_a_longest_match(
+    training: Mapping[str, str],
+    targets: Mapping[str, str],
+    *,
+    min_occurrences: int,
+    min_distinct_observations: int,
+    max_length: int,
+) -> tuple[dict, dict]:
+    counts: Counter[str] = Counter()
+    observers: dict[str, set[str]] = defaultdict(set)
+    for oid, text in sorted(training.items()):
+        for start in range(len(text)):
+            for end in range(start + 1, min(len(text), start + max_length) + 1):
+                surface = text[start:end]
+                counts[surface] += 1
+                observers[surface].add(oid)
+
+    lexicon = [
+        surface for surface, count in counts.items()
+        if count >= min_occurrences
+        and len(observers[surface]) >= min_distinct_observations
+    ]
+    lexicon.sort(key=lambda surface: (-len(surface), surface))
+
+    projected = {}
+    for oid, text in sorted(targets.items()):
+        spans = []
+        cursor = 0
+        while cursor < len(text):
+            match = next(
+                (surface for surface in lexicon if text.startswith(surface, cursor)),
+                None,
+            )
+            if match is None:
+                cursor += 1
+                continue
+            spans.append(_candidate_record(text, cursor, cursor + len(match)))
+            cursor += len(match)
+        projected[oid] = spans
+
+    config = {
+        "min_occurrences": min_occurrences,
+        "min_distinct_observations": min_distinct_observations,
+        "max_length": max_length,
+        "projection": "greedy_longest_non_overlapping",
+    }
+    return projected, config
+
+
+def _method_b_segmentation03(
+    training: Mapping[str, str],
+    targets: Mapping[str, str],
+    *,
+    min_occurrences: int,
+    min_distinct_observations: int,
+    min_left_context_diversity: int,
+    min_right_context_diversity: int,
+    max_length: int,
+    max_candidates: int,
+) -> tuple[dict, dict]:
+    proposal = propose_candidates(
+        training,
+        min_occurrences=min_occurrences,
+        min_distinct_observations=min_distinct_observations,
+        min_left_context_diversity=min_left_context_diversity,
+        min_right_context_diversity=min_right_context_diversity,
+        max_length=max_length,
+        max_candidates=max_candidates,
+        learner_id="segmentation03-common-input-adapter-v1",
+        run_id="deterministic",
+    )
+    surfaces = [row["surface"] for row in proposal["candidates"]]
+    projected = {}
+    for oid, text in sorted(targets.items()):
+        spans = {
+            (start, end)
+            for surface in surfaces
+            for start, end in _all_occurrences(text, surface)
+        }
+        projected[oid] = [
+            _candidate_record(text, start, end)
+            for start, end in sorted(spans)
+        ]
+
+    config = {
+        "min_occurrences": min_occurrences,
+        "min_distinct_observations": min_distinct_observations,
+        "min_left_context_diversity": min_left_context_diversity,
+        "min_right_context_diversity": min_right_context_diversity,
+        "max_length": max_length,
+        "max_candidates": max_candidates,
+        "projection": "all_overlapping_candidate_occurrences",
+        "proposal_input_digest": proposal["input_digest"],
+    }
+    return projected, config
+
+
+def run_common_input_diagnostic(
+    training: Mapping[str, str],
+    targets: Mapping[str, str],
+    *,
+    a_min_occurrences: int = 3,
+    a_min_distinct_observations: int = 2,
+    a_max_length: int = 5,
+    b_min_occurrences: int = 3,
+    b_min_distinct_observations: int = 2,
+    b_min_left_context_diversity: int = 2,
+    b_min_right_context_diversity: int = 2,
+    b_max_length: int = 5,
+    b_max_candidates: int = 64,
+) -> dict:
+    """Run two distinct methods against one frozen train/target input manifest.
+
+    Training and target IDs must be disjoint. Gold labels are neither accepted
+    nor read. This is a development diagnostic, not a blind-panel submission.
+    """
+    train_rows = _validate_split("training", training)
+    target_rows = _validate_split("targets", targets)
+    train_ids = {row["observation_id"] for row in train_rows}
+    target_ids = {row["observation_id"] for row in target_rows}
+    if train_ids & target_ids:
+        raise ValueError("training and target observation IDs must be disjoint")
+
+    input_manifest = {
+        "schema": SCHEMA,
+        "training": train_rows,
+        "targets": target_rows,
+    }
+    input_digest = _sha(input_manifest)
+
+    output_a, config_a = _method_a_longest_match(
+        training, targets,
+        min_occurrences=a_min_occurrences,
+        min_distinct_observations=a_min_distinct_observations,
+        max_length=a_max_length,
+    )
+    output_b, config_b = _method_b_segmentation03(
+        training, targets,
+        min_occurrences=b_min_occurrences,
+        min_distinct_observations=b_min_distinct_observations,
+        min_left_context_diversity=b_min_left_context_diversity,
+        min_right_context_diversity=b_min_right_context_diversity,
+        max_length=b_max_length,
+        max_candidates=b_max_candidates,
+    )
+
+    def method_record(method_id: str, method_name: str, config: dict, outputs: dict) -> dict:
+        return {
+            "method_id": method_id,
+            "method_name": method_name,
+            "input_manifest_sha256": input_digest,
+            "config": config,
+            "config_sha256": _sha(config),
+            "outputs": outputs,
+            "output_sha256": _sha(outputs),
+        }
+
+    methods = [
+        method_record(
+            "A", "frequency_trained_greedy_longest_match_v1",
+            config_a, output_a,
+        ),
+        method_record(
+            "B", "segmentation03_evidence_proposer_all_overlapping_v1",
+            config_b, output_b,
+        ),
+    ]
+
+    for method in methods:
+        if method["input_manifest_sha256"] != input_digest:
+            raise AssertionError("method input manifest mismatch")
+        for oid, spans in method["outputs"].items():
+            source = targets[oid]
+            seen = set()
+            for row in spans:
+                start, end = row["start"], row["end"]
+                if (type(start) is not int or type(end) is not int
+                        or start < 0 or end <= start or end > len(source)
+                        or source[start:end] != row["surface"]):
+                    raise AssertionError("candidate span is not source-aligned")
+                if (start, end) in seen:
+                    raise AssertionError("duplicate candidate span")
+                seen.add((start, end))
+
+    return {
+        "schema": SCHEMA,
+        "input_manifest_sha256": input_digest,
+        "training_observation_count": len(train_rows),
+        "target_observation_count": len(target_rows),
+        "methods": methods,
+        "comparison": {
+            "same_exact_input_manifest": (
+                methods[0]["input_manifest_sha256"]
+                == methods[1]["input_manifest_sha256"]
+            ),
+            "different_method_names": methods[0]["method_name"] != methods[1]["method_name"],
+            "overlap_preserved_by_method_b": True,
+            "candidate_sets_are_not_single_segmentation_claims": True,
+        },
+        "interpretation": "DEVELOPMENT_DIAGNOSTIC_ONLY_NO_P2_REVIEW_NO_WINNER",
+        "gold_labels_used": False,
+        "linguistic_correctness_established": False,
+        "natural_source_eligibility_established": False,
+        "panel_ready": False,
+    }
