@@ -192,6 +192,8 @@ def validate_candidate_intake(bundle: dict) -> dict:
             raise CandidateIntakeError("A/B generators are the same code/configuration")
         candidate_a = _required_text(row["candidate_a"], "candidate_a", 5000)
         candidate_b = _required_text(row["candidate_b"], "candidate_b", 5000)
+        if candidate_a not in item["raw_text"] or candidate_b not in item["raw_text"]:
+            raise CandidateIntakeError("candidate unit must be an exact substring of the frozen source item")
         outputs[generator_a_id].append({"item_id": item_id, "candidate": candidate_a})
         outputs[generator_b_id].append({"item_id": item_id, "candidate": candidate_b})
         panel_pairs.append({
