@@ -100,7 +100,36 @@ def render_report(result: dict) -> str:
             f"{candidate['left_context_diversity']} | "
             f"{candidate['right_context_diversity']} |"
         )
+    sensitivity = result["exploratory_threshold_sensitivity"]
+    sensitivity_observed = sensitivity["observed"]
     lines.extend([
+        "",
+        "## Exploratory multi-codepoint sensitivity (not the primary endpoint)",
+        "",
+        f"- Minimum candidate length: {sensitivity['configuration']['min_length']} code points",
+        f"- Minimum occurrences: {sensitivity['configuration']['min_occurrences']}",
+        f"- Candidates retained: {sensitivity_observed['candidate_count']}",
+        f"- Multi-codepoint candidates: {sensitivity_observed['multi_codepoint_candidate_count']}",
+        f"- Held-out occurrences: {sensitivity_observed['target_occurrence_count']}",
+        f"- Unseen adjacent candidate pairs: {sensitivity_observed['target_unseen_adjacent_candidate_pair_count']}",
+        "",
+        "| Measure | Observed | Null min | Null median | Null max |",
+        "|---|---:|---:|---:|---:|",
+    ])
+    for field, label in (
+        ("candidate_count", "Candidates retained"),
+        ("multi_codepoint_candidate_count", "Multi-codepoint candidates"),
+        ("target_occurrence_count", "Target occurrences"),
+        ("target_unseen_adjacent_candidate_pair_count", "Unseen adjacent target pairs"),
+    ):
+        distribution = sensitivity["null_control"]["scalar_distributions"][field]
+        lines.append(
+            f"| {label} | {sensitivity_observed[field]} | "
+            f"{distribution['min']} | {distribution['median']} | {distribution['max']} |"
+        )
+    lines.extend([
+        "",
+        "This sensitivity condition was added after inspecting the primary development run. It is exploratory, does not replace the primary endpoint, and must not be interpreted as confirmatory evidence.",
         "",
         "## Interpretation",
         "",
@@ -129,6 +158,18 @@ def main() -> None:
 
     training, targets = load_text_splits(args.input)
     result = run_sequence_dependence_diagnostic(training, targets)
+    # Explicit post-primary sensitivity: minimum two-codepoint candidates and
+    # recurrence >=2. This is exploratory and cannot replace the frozen primary.
+    sensitivity = run_sequence_dependence_diagnostic(
+        training,
+        targets,
+        min_length=2,
+        min_occurrences=2,
+    )
+    result["exploratory_threshold_sensitivity"] = sensitivity
+    result["exploratory_threshold_sensitivity_label"] = (
+        "POST_PRIMARY_EXPLORATORY_NOT_CONFIRMATORY"
+    )
     result["source"] = {
         "dataset_id": "NCA-1.5A-PROJECT-AUTHORED",
         "evidence_class": "PROJECT_AUTHORED_DEVELOPMENT_ONLY",
