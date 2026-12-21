@@ -254,5 +254,28 @@ class AliMeetingSourceAuditTests(unittest.TestCase):
         self.assertEqual(parsed["gap_between_interval_pair_count"], 1)
 
 
+    def test_temporal_checks_do_not_merge_distinct_tiers_with_same_name(self):
+        second_tier = '''
+    item [2]:
+        class = "IntervalTier"
+        name = "SPK0093"
+        xmin = 0
+        xmax = 2.0
+        intervals: size = 1
+        intervals [1]:
+            xmin = 1.5
+            xmax = 2.0
+            text = "second tier"
+'''
+        content = TEXTGRID + second_tier
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "duplicate-tier-name.TextGrid"
+            path.write_text(content, encoding="utf-8")
+            parsed = parse_textgrid(path)
+        self.assertEqual(parsed["interval_tier_count"], 2)
+        self.assertEqual(parsed["overlapping_interval_pair_count"], 0)
+        self.assertEqual(parsed["gap_between_interval_pair_count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
