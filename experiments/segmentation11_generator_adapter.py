@@ -236,6 +236,32 @@ def run_common_input_diagnostic(
                     raise AssertionError("duplicate candidate span")
                 seen.add((start, end))
 
+    a_outputs = methods[0]["outputs"]
+    b_outputs = methods[1]["outputs"]
+    per_target = {}
+    for oid in sorted(targets):
+        a_spans = {(row["start"], row["end"]) for row in a_outputs[oid]}
+        b_spans = {(row["start"], row["end"]) for row in b_outputs[oid]}
+        union = a_spans | b_spans
+        shared = a_spans & b_spans
+        b_rows = sorted(b_spans)
+        b_overlap_pairs = sum(
+            1 for i, left in enumerate(b_rows)
+            for right in b_rows[i + 1:]
+            if left[0] < right[1] and right[0] < left[1]
+        )
+        per_target[oid] = {
+            "method_a_span_count": len(a_spans),
+            "method_b_span_count": len(b_spans),
+            "exact_shared_span_count": len(shared),
+            "method_a_only_span_count": len(a_spans - b_spans),
+            "method_b_only_span_count": len(b_spans - a_spans),
+            "exact_span_jaccard": len(shared) / len(union) if union else 1.0,
+            "method_b_overlapping_span_pair_count": b_overlap_pairs,
+            "method_a_no_proposal": not a_spans,
+            "method_b_no_proposal": not b_spans,
+        }
+
     return {
         "schema": SCHEMA,
         "input_manifest_sha256": input_digest,
@@ -250,6 +276,7 @@ def run_common_input_diagnostic(
             "different_method_names": methods[0]["method_name"] != methods[1]["method_name"],
             "overlap_preserved_by_method_b": True,
             "candidate_sets_are_not_single_segmentation_claims": True,
+            "per_target_span_diagnostics": per_target,
         },
         "interpretation": "DEVELOPMENT_DIAGNOSTIC_ONLY_NO_P2_REVIEW_NO_WINNER",
         "gold_labels_used": False,
