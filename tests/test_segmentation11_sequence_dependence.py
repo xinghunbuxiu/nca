@@ -132,6 +132,33 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
         self.assertGreater(observed["eligible_candidate_count_before_cap"], 1)
         self.assertEqual(len(observed["candidate_inventory"]), 1)
 
+    def test_authored_composition_control_detects_unseen_adjacent_pair(self):
+        from experiments.run_segmentation11_sequence_dependence import load_text_splits
+
+        fixture = Path(__file__).resolve().parents[1] / "data" / "seg11_composition_transfer_control_01.jsonl"
+        training, targets = load_text_splits(fixture)
+        result = run_sequence_dependence_diagnostic(
+            training,
+            targets,
+            seeds=[2, 5, 11, 19],
+            min_length=2,
+            max_length=2,
+            min_occurrences=4,
+            min_distinct_observations=4,
+            min_left_context_diversity=2,
+            min_right_context_diversity=2,
+            max_candidates=16,
+        )
+        observed = result["observed"]
+        surfaces = {row["surface"] for row in observed["candidate_inventory"]}
+        self.assertEqual(surfaces, {"青岚", "白石"})
+        self.assertEqual(observed["target_adjacent_candidate_pair_count"], 2)
+        self.assertEqual(observed["target_unseen_adjacent_candidate_pair_count"], 2)
+        self.assertTrue(all(
+            not row["seen_adjacent_in_training"]
+            for row in observed["target_adjacencies"]
+        ))
+
     def test_training_and_target_ids_must_be_disjoint(self):
         with self.assertRaisesRegex(ValueError, "disjoint"):
             run_sequence_dependence_diagnostic(
