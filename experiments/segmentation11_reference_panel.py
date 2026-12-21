@@ -366,7 +366,7 @@ class DurableReferencePanelLedger:
         return state
 
     def _write_unlocked(self, state: dict) -> None:
-        payload = _bytes(state) + b"\\n"
+        payload = _bytes(state) + b"\n"
         fd, temp_name = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp",
                                          dir=str(self.path.parent))
         try:
@@ -457,11 +457,20 @@ class DurableReferencePanelLedger:
             submission_type="THIRD_PARTY_RESOLUTION",
         )
         manifest = prepared["evaluator_manifest"]
-        prepared_events = [event for event in self.snapshot()["events"]
-                           if event["event"].get("type") == "PANEL_PREPARED"
-                           and event["event"].get("manifest", {}).get("manifest_sha256") == manifest["manifest_sha256"]]
+        ledger_events = [row["event"] for row in self.snapshot()["events"]]
+        prepared_events = [event for event in ledger_events
+                           if event.get("type") == "PANEL_PREPARED"
+                           and event.get("manifest", {}).get("manifest_sha256") == manifest["manifest_sha256"]]
         if len(prepared_events) != 1:
             raise ReferencePanelError("panel must be durably prepared before resolution")
+        durable_primary = {event.get("reviewer_id"): event.get("submission_sha256")
+                           for event in ledger_events
+                           if event.get("type") == "REVIEW_SUBMITTED"
+                           and event.get("manifest_sha256") == manifest["manifest_sha256"]}
+        supplied_primary = {submission.get("reviewer_id"): submission.get("submission_sha256")
+                            for submission in primary_submissions}
+        if durable_primary != supplied_primary:
+            raise ReferencePanelError("both primary submissions must be durably sealed before resolution")
         digest = resolution_submission["submission_sha256"]
         return self.append(
             event_id="resolution:" + digest,
