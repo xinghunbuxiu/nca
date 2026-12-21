@@ -314,3 +314,57 @@ For CALLHOME, the next task is a metadata-only specification review, not corpus 
 6. Keep original segmentation, lexicon, Dragon outputs, and LDC principles sealed from both generators and the blind review panel.
 
 No transcript/audio was downloaded. No source was acquired or rights-cleared. No candidate generator was run on CALLHOME or MagicData. The P2 gate remains BLOCKED.
+
+
+
+## 16. LDC access agreement and BOLT forum text: a stronger written-text candidate (2026-12-21)
+
+### 16.1 Non-member agreement: reviewer access is a hard gate
+
+The current public LDC User Agreement for Non-Members was located and reviewed. It restricts licensed databases to non-commercial linguistic education, research, and technology development by the named User and the User's defined Research Group. It allows limited excerpts in research outputs, but otherwise prohibits publishing, retransmitting, disclosing, displaying, copying, reproducing, or redistributing the databases to people outside the User's Research Group.
+
+This means “external independent reviewers” are not automatically authorized merely because they are helping with a research study. If they are outside the named research group, the agreement's default language prohibits disclosure. A possible route is to have reviewers formally included in the licensed research group under LDC's accepted process, or obtain written LDC permission/amendment for the specific review workflow. Do not assume that a confidentiality agreement alone overrides LDC's license.
+
+The agreement also limits use to non-commercial linguistic research/education/technology development. The project must not use the corpus for commercial development under this agreement. If the NCA/SEG-11 work is undertaken by or for a for-profit entity, confirm the correct LDC membership/license path before acquisition; the non-member agreement cannot be treated as an unrestricted personal research license.
+
+**Operational consequence:** CALLHOME and the LDC forum source below remain blocked until the licensed legal entity, named User, Research Group membership, reviewer access, storage/retention, and derived candidate/annotation handling are accepted in writing by LDC.
+
+### 16.2 DEFT Chinese and English Light/Rich ERE Parallel Annotation (LDC2026T04)
+
+LDC2026T04 is a newly released 2026 dataset containing 179 Chinese discussion-forum documents and English translations. The catalog reports 135,075 Chinese characters / 90,050 Chinese words in the Light ERE subset; 171 document pairs also have Rich ERE annotation. The source documents are plain-text UTF-8, while annotation files are separate XML. This is potentially attractive for SEG-11 because it offers naturally occurring user-generated forum language and document-level units.
+
+The catalog explicitly states that the source text and translations are drawn from BOLT Chinese Discussion Forum Parallel Training Data (LDC2017T05). That parent release contains 1,541 Chinese discussion-forum files and approximately 1.876M Chinese tokens. It describes the underlying material as Internet-harvested forum threads, selected and split into sentence units for translation. The 179-document LDC2026T04 set is therefore a documented subset of a larger source family, not an independent corpus family. Do not count the 179 docs and their 1,541-document parent as separate independent datasets. Any held-out design should use original forum-thread/document IDs from the parent collection and keep all derived/annotated versions of a thread together.
+
+Important annotation leakage rule: LDC2026T04 provides ERE annotations for entities, relations, events and coreference. These XML annotation files must remain sealed and must not be provided to candidate generators or blind reviewers. Only the plain-text Chinese source files may be considered, subject to a check that they do not contain inserted word-segmentation spaces or other tokenization artifacts. The fact that the source is plain text does not prove that it is unsegmented; inspect a licensed sample and the file-format documentation before intake. Also exclude the English translations and all alignment/annotation layers from generator inputs.
+
+The parent BOLT release is not itself a raw-unrestricted forum dump: LDC collected forum threads from the Internet, selected data for translation, and segmented the material into sentence units. The 2026 ERE subset has only 179 documents and 135,075 Chinese characters, so it is suitable only for a modest exploratory study, not broad claims about Chinese segmentation across genres. It may also overlap prior LDC/BOLT treebank and word-alignment releases; source/thread lineage and project-overlap checks are required before it can be used as held-out material.
+
+**Decision: HIGH-PRIORITY CONDITIONAL CANDIDATE FOR WRITTEN USER-GENERATED CHINESE.** It is more directly aligned with informal online Chinese than LDC95T13 news or AMC. It is not spontaneous spoken dialogue. Its source-document lineage is unusually clear through LDC2017T05, but reviewer rights and raw-text/tokenization status remain unverified. No data was acquired.
+
+### 16.3 BOLT Chinese Discussion Forum Parallel Training Data (LDC2017T05) relationship
+
+The parent catalog says it contains 1,541 files and 1,876,779 Chinese source tokens, with corresponding English translations. It identifies the data as Internet-harvested discussion-forum threads, collected through manual and automatic processes. The parent release includes multiple derivative resources (word alignment, treebanking, PropBank, coreference). These derivative annotation releases must be treated as lineage-linked views, not independent source families.
+
+For SEG-11, the parent may offer more document volume than the 179-document ERE subset, but it still has existing sentence segmentation and translation/annotation history. Before using it, obtain the raw Chinese source text layer and determine whether its sentence-unit segmentation and any word-level segmentation are encoded in the text. If the text layer includes spaces inserted by a prior Chinese word segmenter, remove only those boundaries using a reproducible transform, and seal all existing alignment/treebank annotation. If it cannot be reconstructed without relying on prior segmentation, exclude it from the primary candidate comparison.
+
+### 16.4 Updated candidate ranking
+
+1. **LDC2026T04 / parent BOLT Chinese forum source** — best new candidate for informal written Chinese; 179 annotated documents in the 2026 subset, with a documented 1,541-file parent source. Conditional on LDC research-group/reviewer authorization, text-layer tokenization audit, and parent-source overlap review.
+2. **CALLHOME Mandarin LDC96T16 / LDC2026S11** — best natural spoken-dialogue candidate; 120 unscripted calls with call/turn/time metadata, but historical Dragon segmentation is embedded in the transcript layer and must be removed without leakage. Same LDC reviewer restriction.
+3. **LDC95T13 Mandarin Chinese News Text** — strongest written-news scale/metadata, but not conversation and same LDC access restrictions.
+4. **MagicData-RAMC** — strong spontaneous dialogue coverage, but CC BY-NC-ND and derivative/reviewer workflow need explicit permission.
+5. **Common Voice Scripted Speech 28.0 zh-CN** — large read-speech sentence collection, but MDC access-channel restrictions remain.
+6. **Corpus of Spoken Mandarin 2005–2025** — broadcast transcripts with insufficient source-level lineage in public metadata.
+7. **AMC** — sentence-shuffled release does not establish document-family keys.
+
+### 16.5 Current P2 gate
+
+- Eligible natural-source artifacts acquired: **0**
+- Rights-cleared source artifacts: **0**
+- Frozen P2 source items: **0**
+- Independent source families established: **0**
+- Blind panel prepared: **no**
+- Human review performed: **no**
+- P2 status: **BLOCKED**
+
+The highest-value next action is to ask LDC one consolidated, written set of questions covering (a) whether the user/project's organization qualifies for the relevant non-member or membership license, (b) whether named independent reviewers may be added to the licensed Research Group or authorized under a written exception, (c) whether derived span candidates and limited excerpts may be disclosed to those reviewers, (d) whether source-text and annotation artifacts may be transformed and retained locally, and (e) whether the 179 LDC2026T04 documents can be traced to parent thread IDs in LDC2017T05. No request has been sent and no data has been acquired.
