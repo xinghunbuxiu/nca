@@ -234,6 +234,7 @@ def _run_once(
         "proposal_input_digest": proposal["input_digest"],
         "eligible_candidate_count_before_cap": eligible_candidate_count_before_cap,
         "candidate_count": len(candidates),
+        "multi_codepoint_candidate_count": sum(len(surface) > 1 for surface in candidates),
         "candidate_inventory": candidate_inventory,
         "candidate_lengths": dict(sorted(candidate_lengths.items(), key=lambda x: int(x[0]))),
         "distinct_training_observation_recurrence": dict(sorted(recurrence.items(), key=lambda x: int(x[0]))),
@@ -321,7 +322,7 @@ def run_sequence_dependence_diagnostic(
 
     scalar_fields = (
         "eligible_candidate_count_before_cap", "candidate_count",
-        "target_candidate_surface_count",
+        "multi_codepoint_candidate_count", "target_candidate_surface_count",
         "target_occurrence_count", "new_target_context_occurrence_count",
         "target_adjacent_candidate_pair_count",
         "target_unseen_adjacent_candidate_pair_count",
