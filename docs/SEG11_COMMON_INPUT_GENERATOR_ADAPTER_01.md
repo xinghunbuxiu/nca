@@ -50,6 +50,16 @@ An empty span list is an explicit no-proposal outcome. It must not be replaced b
 
 The comparison section also reports per-target exact-span intersection, A-only/B-only counts, exact-span Jaccard, B-side overlapping-span-pair counts, and whether either method abstained. These are descriptive set diagnostics only; Jaccard is not accuracy and does not account for gold segmentation or linguistic validity.
 
+
+The adapter additionally emits deterministic stratified counts for each method:
+
+- target-text length buckets: 1–8, 9–16, 17–32, and 33+ Unicode code points;
+- candidate-span length buckets: 1, 2, 3–4, and 5+ code points;
+- relative start and end boundary quartiles (Q1–Q4), computed by dividing the zero-based boundary offset by target-text code-point length;
+- total targets, total spans, and no-proposal target count.
+
+These are marginal distributions, not quality scores. The implementation enforces count conservation: every target and every emitted span must appear in exactly one bucket for each applicable dimension. Empty inventories contribute to target-length/no-proposal counts but not to span-length or position counts. The buckets are descriptive and must not be interpreted as optimal length ranges or preferred boundary locations.
+
 ## Interpretation limits
 
 This adapter is a common-input development diagnostic. It does not:
