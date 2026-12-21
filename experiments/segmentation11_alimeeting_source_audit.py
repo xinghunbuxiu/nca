@@ -1,0 +1,280 @@
+"""Local-only structural audit for AliMeeting TextGrid metadata.
+
+The tool never prints transcript text, never modifies source files, and never
+requires corpus files in CI. It reports identifiers, timing, whitespace and
+marker counts only. It is a screening aid, not a rights or alignment verdict.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import wave
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+NEAR_NAME = re.compile(r"^R(?P<room>\d+)_M(?P<meeting>\d+)_[MF]_SPK(?P<speaker>\d+)$")
+MEETING_NAME = re.compile(r"^R(?P<room>\d+)_M(?P<meeting>\d+)$")
+SPEAKER_TIER = re.compile(r"SPK\d+", re.IGNORECASE)
+SPLIT_NAME = re.compile(r"^(Train|Eval|Test)_Ali_(far|near)$", re.IGNORECASE)
+MARKER = re.compile(r"<[^<>\r\n]{1,40}>")
+KNOWN_MARKERS = {"<sil>", "<%>", "<->", "<$>", "<#>", "<_>", "<space>"}
+
+
+def parse_textgrid(path: Path) -> dict[str, Any]:
+    """Parse Praat long TextGrid text without retaining or returning transcript text."""
+    raw = path.read_text(encoding="utf-8-sig", errors="strict")
+    lines = raw.splitlines()
+    global_xmin = _number_after(lines, "xmin =")
+    global_xmax = _number_after(lines, "xmax =")
+    tiers: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    interval_count = 0
+    empty_count = 0
+    internal_whitespace = 0
+    marker_counts: Counter[str] = Counter()
+    unknown_marker_counts: Counter[str] = Counter()
+    interval_bounds: list[tuple[float, float]] = []
+    in_interval = False
+    interval_xmin: float | None = None
+    interval_xmax: float | None = None
+    interval_text: str | None = None
+
+    def finish_interval() -> None:
+        nonlocal interval_count, empty_count, internal_whitespace
+        nonlocal interval_xmin, interval_xmax, interval_text
+        if interval_text is None:
+            return
+        interval_count += 1
+        value = _unquote(interval_text)
+        if not value:
+            empty_count += 1
+        if value != value.strip() or re.search(r"\S\s+\S", value):
+            internal_whitespace += 1
+        for marker in MARKER.findall(value):
+            marker_counts[marker] += 1
+            if marker not in KNOWN_MARKERS:
+                unknown_marker_counts[marker] += 1
+        if interval_xmin is not None and interval_xmax is not None:
+            interval_bounds.append((interval_xmin, interval_xmax))
+        interval_xmin = interval_xmax = None
+        interval_text = None
+
+    for line in lines:
+        stripped = line.strip()
+        if re.match(r"^item\s*\[\d+\]\s*:", stripped):
+            finish_interval()
+            current = {"name": "", "class": ""}
+            tiers.append(current)
+            in_interval = False
+        elif current is not None and stripped.startswith("class ="):
+            current["class"] = _unquote(stripped.split("=", 1)[1].strip())
+        elif current is not None and stripped.startswith("name ="):
+            current["name"] = _unquote(stripped.split("=", 1)[1].strip())
+        elif re.match(r"^intervals\s*\[\d+\]\s*:", stripped):
+            finish_interval()
+            in_interval = True
+        elif in_interval and stripped.startswith("xmin ="):
+            interval_xmin = _float_value(stripped)
+        elif in_interval and stripped.startswith("xmax ="):
+            interval_xmax = _float_value(stripped)
+        elif in_interval and stripped.startswith("text ="):
+            interval_text = stripped.split("=", 1)[1].strip()
+    finish_interval()
+
+    speaker_ids = sorted({
+        match.group(0).upper()
+        for tier in tiers for match in SPEAKER_TIER.finditer(tier["name"])
+    })
+    return {
+        "global_xmin": global_xmin,
+        "global_xmax": global_xmax,
+        "tier_count": len(tiers),
+        "interval_count": interval_count,
+        "empty_interval_count": empty_count,
+        "internal_whitespace_interval_count": internal_whitespace,
+        "marker_counts": dict(sorted(marker_counts.items())),
+        "unknown_marker_counts": dict(sorted(unknown_marker_counts.items())),
+        "speaker_ids": speaker_ids,
+        "interval_min": min((x[0] for x in interval_bounds), default=None),
+        "interval_max": max((x[1] for x in interval_bounds), default=None),
+    }
+
+
+def _unquote(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        return value[1:-1].replace('""', '"')
+    return value
+
+
+def _float_value(line: str) -> float | None:
+    try:
+        return float(line.split("=", 1)[1].strip())
+    except (ValueError, IndexError):
+        return None
+
+
+def _number_after(lines: list[str], prefix: str) -> float | None:
+    for line in lines:
+        if line.strip().startswith(prefix):
+            return _float_value(line)
+    return None
+
+
+def _wav_duration(path: Path) -> float | None:
+    try:
+        with wave.open(str(path), "rb") as handle:
+            rate = handle.getframerate()
+            return handle.getnframes() / rate if rate else None
+    except (OSError, wave.Error):
+        return None
+
+
+def _split_and_view(path: Path) -> tuple[str, str]:
+    for parent in path.parents:
+        match = SPLIT_NAME.match(parent.name)
+        if match:
+            return match.group(1).title(), match.group(2).lower()
+    return "UNKNOWN", "UNKNOWN"
+
+
+def audit_file(path: Path, audio_root: Path | None = None,
+               duration_tolerance: float = 0.25) -> dict[str, Any]:
+    stem = path.stem
+    near = NEAR_NAME.match(stem)
+    meeting = MEETING_NAME.match(stem)
+    split, view = _split_and_view(path)
+    findings: list[str] = []
+    if near:
+        room_id, meeting_id = near.group("room", "meeting")
+        filename_speaker = "SPK" + near.group("speaker")
+        expected_speakers = [filename_speaker]
+        if view == "far":
+            findings.append("FILENAME_VIEW_CONFLICT")
+    elif meeting:
+        room_id, meeting_id = meeting.group("room", "meeting")
+        expected_speakers = []
+        if view == "near":
+            findings.append("NEAR_FILENAME_MISSING_SPEAKER_ID")
+    else:
+        room_id = meeting_id = None
+        expected_speakers = []
+        findings.append("UNRECOGNIZED_FILENAME_SCHEMA")
+
+    try:
+        parsed = parse_textgrid(path)
+    except (OSError, UnicodeError, ValueError) as exc:
+        return {
+            "file": path.name, "split": split, "view": view,
+            "room_id": room_id, "meeting_id": meeting_id,
+            "filename_speaker_ids": expected_speakers,
+            "tier_speaker_ids": [], "findings": findings + ["TEXTGRID_PARSE_ERROR"],
+            "parse_error_type": type(exc).__name__,
+        }
+
+    tier_speakers = parsed["speaker_ids"]
+    if not tier_speakers:
+        findings.append("NO_SPEAKER_ID_IN_TIERS")
+    if expected_speakers and expected_speakers[0] not in tier_speakers:
+        findings.append("FILENAME_TIER_SPEAKER_MISMATCH")
+    if view == "near" and len(tier_speakers) > 1:
+        findings.append("MULTIPLE_SPEAKERS_IN_NEAR_VIEW")
+    if parsed["global_xmin"] is None or parsed["global_xmax"] is None:
+        findings.append("MISSING_GLOBAL_TIME_BOUNDS")
+    elif parsed["global_xmax"] < parsed["global_xmin"]:
+        findings.append("INVALID_GLOBAL_TIME_BOUNDS")
+    if parsed["interval_min"] is not None and parsed["global_xmin"] is not None:
+        if parsed["interval_min"] < parsed["global_xmin"] - 1e-6:
+            findings.append("INTERVAL_BEFORE_GLOBAL_START")
+    if parsed["interval_max"] is not None and parsed["global_xmax"] is not None:
+        if parsed["interval_max"] > parsed["global_xmax"] + 1e-6:
+            findings.append("INTERVAL_AFTER_GLOBAL_END")
+    if parsed["internal_whitespace_interval_count"]:
+        findings.append("INTERNAL_WHITESPACE_PRESENT")
+    if parsed["unknown_marker_counts"]:
+        findings.append("UNKNOWN_INLINE_MARKERS_PRESENT")
+
+    audio_path = (audio_root / split / view / f"{stem}.wav") if audio_root else None
+    audio_duration = _wav_duration(audio_path) if audio_path and audio_path.is_file() else None
+    if audio_root and audio_duration is None:
+        findings.append("MATCHING_WAV_NOT_FOUND_OR_UNREADABLE")
+    if audio_duration is not None and parsed["global_xmax"] is not None:
+        if abs(audio_duration - parsed["global_xmax"]) > duration_tolerance:
+            findings.append("AUDIO_TEXTGRID_DURATION_MISMATCH")
+
+    return {
+        "file": path.name, "split": split, "view": view,
+        "room_id": room_id, "meeting_id": meeting_id,
+        "filename_speaker_ids": expected_speakers,
+        "tier_speaker_ids": tier_speakers,
+        "textgrid_duration_seconds": (
+            parsed["global_xmax"] - parsed["global_xmin"]
+            if parsed["global_xmin"] is not None and parsed["global_xmax"] is not None else None
+        ),
+        "audio_duration_seconds": audio_duration,
+        "tier_count": parsed["tier_count"],
+        "interval_count": parsed["interval_count"],
+        "empty_interval_count": parsed["empty_interval_count"],
+        "internal_whitespace_interval_count": parsed["internal_whitespace_interval_count"],
+        "marker_counts": parsed["marker_counts"],
+        "unknown_marker_counts": parsed["unknown_marker_counts"],
+        "findings": sorted(set(findings)),
+    }
+
+
+def audit_tree(root: Path, audio_root: Path | None = None,
+               duration_tolerance: float = 0.25) -> dict[str, Any]:
+    files = sorted(root.rglob("*.TextGrid")) + sorted(root.rglob("*.textgrid"))
+    rows = [audit_file(path, audio_root, duration_tolerance) for path in files]
+    session_views: dict[tuple[str, str, str], set[str]] = {}
+    session_speakers: dict[tuple[str, str, str], set[str]] = {}
+    for row in rows:
+        key = (row["split"], str(row.get("room_id")), str(row.get("meeting_id")))
+        session_views.setdefault(key, set()).add(row["view"])
+        session_speakers.setdefault(key, set()).update(row.get("tier_speaker_ids", []))
+    duplicate_view_sessions = [
+        {"split": key[0], "room_id": key[1], "meeting_id": key[2], "views": sorted(views)}
+        for key, views in sorted(session_views.items())
+        if "far" in views and "near" in views
+    ]
+    finding_counts = Counter(
+        finding for row in rows for finding in row.get("findings", [])
+    )
+    return {
+        "schema": "NCA-SEG11-ALIMEETING-METADATA-AUDIT-01",
+        "root_name": root.name,
+        "file_count": len(rows),
+        "split_counts": dict(sorted(Counter(row["split"] for row in rows).items())),
+        "view_counts": dict(sorted(Counter(row["view"] for row in rows).items())),
+        "unique_meeting_keys": len(session_views),
+        "far_near_same_session_view_count": len(duplicate_view_sessions),
+        "finding_counts": dict(sorted(finding_counts.items())),
+        "far_near_same_session_views": duplicate_view_sessions,
+        "files": rows,
+        "privacy": {
+            "transcript_text_emitted": False,
+            "source_files_modified": False,
+            "audio_decoded": False,
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, help="Root containing Train_Ali_far/near, Eval and/or Test")
+    parser.add_argument("--audio-root", type=Path, help="Optional root with matching split/view WAV files")
+    parser.add_argument("--duration-tolerance", type=float, default=0.25)
+    parser.add_argument("--output", type=Path, help="Write JSON report here; stdout otherwise")
+    args = parser.parse_args()
+    report = audit_tree(args.root, args.audio_root, args.duration_tolerance)
+    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    if args.output:
+        args.output.write_text(rendered, encoding="utf-8")
+    else:
+        print(rendered, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
