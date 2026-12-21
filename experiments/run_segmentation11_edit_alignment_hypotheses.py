@@ -8,6 +8,7 @@ from pathlib import Path
 from experiments.run_segmentation11_composition_transfer import load_fixture
 from experiments.segmentation11_sequence_dependence import run_sequence_dependence_diagnostic
 from experiments.segmentation11_edit_alignment_hypotheses import enumerate_edit_hypotheses
+from experiments.segmentation11_alignment_span_audit import audit_expected_spans
 
 
 def main() -> None:
@@ -31,6 +32,17 @@ def main() -> None:
     result["baseline_candidate_surfaces"] = candidates
     result["generator_modified"] = False
     result["gold_labels_used"] = False
+
+    # Evaluation-only authored spans; never passed to candidate generation.
+    expected_spans = {
+        "rv-te-context": (1, 3),
+        "rv-te-context-long": (2, 5),
+        "rv-te-insert": (0, 4),
+        "rv-te-substitute": (0, 3),
+        "rv-te-delete": (0, 2),
+    }
+    span_audit = audit_expected_spans(result, expected_spans)
+    result["evaluation_only_span_audit"] = span_audit
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -62,6 +74,26 @@ def main() -> None:
                 f"{h['target_coverage']:.3f} | {h['optimal_alignment_count']} |"
             )
     lines.extend([
+        "",
+        "## Evaluation-only span recovery and boundary noise",
+        "",
+        f"- Expected target spans recovered: {span_audit['target_count'] - span_audit['targets_missing_expected_span']}/{span_audit['target_count']}",
+        f"- Hypotheses on expected spans: {span_audit['expected_span_hypothesis_count']}",
+        f"- Off-target span hypotheses: {span_audit['off_target_hypothesis_count']}",
+        "",
+        "| Target | Expected span | On-span hypotheses | Off-target hypotheses | Total hypotheses |",
+        "|---|---|---:|---:|---:|",
+    ])
+    for oid, row in span_audit["per_target"].items():
+        expected = row["expected_span"]
+        lines.append(
+            f"| {oid} | [{expected['start']}, {expected['end']}) = {expected['surface']} | "
+            f"{row['expected_span_hypothesis_count']} | {row['off_target_hypothesis_count']} | "
+            f"{row['total_hypothesis_count']} |"
+        )
+    lines.extend([
+        "",
+        "Expected spans are evaluator-only metadata. They are not passed to the candidate proposer or alignment enumerator.",
         "",
         "## Interpretation and limits",
         "",
