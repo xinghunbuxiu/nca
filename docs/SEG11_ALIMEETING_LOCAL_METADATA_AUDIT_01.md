@@ -20,7 +20,7 @@ Files:
 - Reports split/view counts and detects far/near views associated with the same meeting key. These are views of one session, not independent samples.
 - Builds speaker-to-split presence from TextGrid tier IDs and reports speaker IDs appearing in more than one of Train/Eval/Test.
 - Builds a meeting–speaker bipartite graph, computes transitive meeting connected components, and reports components spanning multiple splits. Meeting node identity is scoped to `(split, room_id, meeting_id)` because filename-derived room/meeting numbers are not assumed globally unique across splits; speaker IDs provide the cross-split edges.
-- Counts declared interval records, text-bearing intervals, malformed records (missing text or time bounds), empty intervals, intervals containing internal whitespace, and inline markers. Unknown marker payloads are aggregated under `<unknown>` and are never copied into the report.
+- Counts declared interval records, text-bearing intervals, malformed records (missing text or time bounds), malformed quoted text values, multiline text values, empty intervals, intervals containing internal whitespace, and inline markers. Praat-style doubled quotes are handled; multiline quoted values are read with a 256-line bound. Unknown marker payloads are aggregated under `<unknown>` and are never copied into the report.
 - Checks global TextGrid bounds and interval bounds for structural anomalies.
 - Optionally reads WAV headers using Python's standard-library `wave` module to compare duration metadata. It does not decode audio samples.
 
@@ -55,7 +55,7 @@ This is a screening utility, not proof that:
 - connected components represent true independent source families (the graph only captures relationships exposed by the released speaker IDs); meeting IDs are split-scoped filename keys, not provider-verified global identifiers.
 - a corpus split is independent by speaker/source-family connected component.
 
-In particular, the parser intentionally does not normalize text, strip inline markers, tokenize Chinese, or emit sample text. The internal-whitespace count is a flag for inspection, not a decision that whitespace is erroneous. Unknown marker payloads are suppressed and counted only as `<unknown>`. The parser is a conservative line-oriented reader for Praat long-format TextGrid; multiline quoted text and nonstandard encodings require separate validation and must not be assumed fully covered.
+In particular, the parser intentionally does not normalize text, strip inline markers, tokenize Chinese, or emit sample text. The internal-whitespace count is a flag for inspection, not a decision that whitespace is erroneous. Unknown marker payloads are suppressed and counted only as `<unknown>`. The parser is a conservative reader for Praat long-format TextGrid. It supports bounded multiline interval text values and doubled-quote escaping, but this is not a substitute for validation against the complete Praat format corpus; nonstandard encodings, unusually long text values, and unusual tier metadata remain outside the verified fixture coverage.
 
 ## Gate decision
 
