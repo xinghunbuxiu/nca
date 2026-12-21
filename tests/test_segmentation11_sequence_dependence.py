@@ -1,6 +1,10 @@
+import json
+import tempfile
 import unittest
 from collections import Counter
+from pathlib import Path
 
+from experiments.run_segmentation11_sequence_dependence import load_text_splits
 from experiments.segmentation11_sequence_dependence import (
     run_sequence_dependence_diagnostic,
     shuffle_lexical_runs,
@@ -83,6 +87,24 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
         )
         for row in pairs:
             self.assertEqual(row["left"]["end"], row["right"]["start"])
+
+    def test_p1_loader_passes_only_id_split_and_sentence(self):
+        rows = [
+            {"id": "a", "split": "train", "sentence": "连续文本甲",
+             "gold_fact": {"secret": "must not reach generator"},
+             "phenomenon": "not an input"},
+            {"id": "b", "split": "test", "sentence": "连续文本乙",
+             "gold_fact": {"secret": "must not reach generator"}},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.jsonl"
+            path.write_text(
+                "\\n".join(json.dumps(row, ensure_ascii=False) for row in rows),
+                encoding="utf-8",
+            )
+            training, targets = load_text_splits(path)
+        self.assertEqual(training, {"a": "连续文本甲"})
+        self.assertEqual(targets, {"b": "连续文本乙"})
 
     def test_candidate_cap_is_applied_after_lexical_filtering(self):
         result = run_sequence_dependence_diagnostic(
