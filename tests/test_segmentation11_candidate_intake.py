@@ -193,6 +193,7 @@ class CandidateIntakeTests(unittest.TestCase):
         bundle["source_artifacts"][0]["source_family_id"] = "UNKNOWN"
         result = validate_candidate_intake(bundle)
         self.assertEqual(result["unknown_lineage_item_count"], 1)
+        self.assertEqual(result["source_family_count"], 0)
 
 
 if __name__ == "__main__":
