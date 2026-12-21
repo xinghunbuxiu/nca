@@ -99,14 +99,24 @@ def enumerate_edit_hypotheses(
             row["start"], row["end"], row["candidate"],
             -row["candidate_coverage"], -row["target_coverage"],
         ))
+        hypotheses_by_span: dict[tuple[int, int], list[dict]] = {}
+        for hypothesis in hypotheses:
+            span_key = (hypothesis["start"], hypothesis["end"])
+            hypotheses_by_span.setdefault(span_key, []).append(hypothesis)
+        ambiguous_span_count = sum(
+            len(rows) > 1 for rows in hypotheses_by_span.values()
+        )
+        max_competing_candidates_per_span = max(
+            (len({row["candidate"] for row in rows}) for rows in hypotheses_by_span.values()),
+            default=0,
+        )
         result[observation_id] = {
             "text": text,
             "hypotheses": hypotheses,
             "hypothesis_count": len(hypotheses),
-            "ambiguous_span_count": sum(
-                sum(1 for row in hypotheses if row["start"] == span["start"] and row["end"] == span["end"]) > 1
-                for span in { (row["start"], row["end"]) for row in hypotheses }
-            ),
+            "distinct_span_count": len(hypotheses_by_span),
+            "ambiguous_span_count": ambiguous_span_count,
+            "max_competing_candidates_per_span": max_competing_candidates_per_span,
         }
     return {
         "schema": "NCA-SEG11-EDIT-ALIGNMENT-HYPOTHESES-01",
