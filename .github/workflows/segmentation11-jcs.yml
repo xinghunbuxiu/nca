@@ -193,6 +193,11 @@ jobs:
           path: experiments/results/segmentation11_nca15a_development_diagnostic.json
           if-no-files-found: error
 
+      - name: Run SEG-11 synthetic structural stress diagnostic tests
+        run: python -m unittest discover -s tests -p "test_segmentation11_synthetic_structural_stress.py" -v
+      - name: Execute SEG-11 synthetic structural stress diagnostic
+        run: python -m experiments.run_segmentation11_synthetic_structural_stress
+
   node-reference:
     runs-on: ubuntu-latest
     steps:
