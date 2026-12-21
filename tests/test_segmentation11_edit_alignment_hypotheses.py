@@ -61,6 +61,19 @@ class Segmentation11EditAlignmentTests(unittest.TestCase):
             [[[0, 0]], [[1, 0]]],
         )
 
+    def test_similarity_order_is_non_destructive_and_ties_share_rank(self):
+        result = enumerate_edit_hypotheses(
+            ["青石桥", "青松桥"],
+            {"target": "青石桥"},
+        )
+        rows = result["targets"]["target"]["hypotheses"]
+        self.assertGreater(len(rows), 1)
+        self.assertEqual(len(rows), result["targets"]["target"]["hypothesis_count"])
+        exact = [row for row in rows if row["target_surface"] == "青石桥"]
+        self.assertEqual(len(exact), 2)
+        self.assertEqual({row["inspection_rank"] for row in exact}, {1})
+        self.assertTrue(all("normalized_lcs_similarity" in row for row in rows))
+
     def test_rejects_invalid_thresholds(self):
         with self.assertRaises(ValueError):
             enumerate_edit_hypotheses(["甲"], {"x": "甲"}, min_candidate_coverage=0)
