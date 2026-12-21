@@ -191,3 +191,66 @@ No assumption is made that a private research repository, a small excerpt, a has
 4. **Chinese-HK** — source ranges are identifiable, but film and LegCo underlying rights remain unresolved.
 
 No corpus was acquired. Rights-cleared artifacts remain 0; frozen natural-source P2 items remain 0; independent reviewer outcomes remain 0.
+
+
+
+## 11. Alpha Modern Chinese Corpus (AMC) source-lineage review (2026-12-21)
+
+The AMC maintainers' README describes four genre collections and four corpus sizes: mini (400K sentences), base (1.7M), standard (3.5M), and full (6.8M). The full version is reported as 2M conversation, 2M fiction, 2M nonfiction, and 800K scientific-article sentences. The README also states that the source data are copyrighted public-online materials and that AMC distributes sentence fragments rather than full texts for research/education use only; commercial use is prohibited.
+
+The lineage notes identify upstream sources by genre:
+- Nonfiction: sampled from `chinese_clean_passages_80m`, itself sampled from CLUE Corpus 2020, whose listed source types include news, Wikipedia, Q&A, and e-commerce comments.
+- Fiction: a mixture of crawled online novels/translated works and a Chinese web-novel dataset.
+- Scientific articles: sampled from the Chinese Scientific Literature Dataset.
+- Conversations: sampled from LCCC, whose upstream material includes Weibo and other spontaneous conversations.
+
+The published README further says the data were deduplicated, sampled to target sizes, and randomly shuffled. It does not document a sentence-to-original-document identifier, a stable source URL field, or a recoverable source-family key for the released AMC sentence rows. Therefore genre labels and upstream corpus names are not sufficient to perform document-family-held-out sampling or to detect overlap with other candidate collections. The fact that only sentence fragments are distributed also does not, by itself, resolve the underlying source-rights or external blind-review scope.
+
+**Decision: NOT SUITABLE AS THE PRIMARY SEG-11 P2 SOURCE IN ITS DOCUMENTED RELEASE FORM.** AMC may be useful as a genre-level exploratory stress corpus only if the maintainers clarify source-level lineage, overlap, and reviewer/derived-excerpt permissions in writing. Do not download or ingest it merely because the README says research/education use is permitted. Do not count its four genre buckets as four independent source families.
+
+Primary source: https://github.com/corpustalk/Alpha_Modern_Chinese_Corpus (README inspected 2026-12-21).
+
+## 12. LDC Mandarin Chinese News Text (LDC95T13) licensing and provenance review (2026-12-21)
+
+The LDC catalog describes LDC95T13 as a Mandarin news-text collection of approximately 250 million GB-encoded text characters. It identifies three underlying news sources: China Radio International, People's Daily, and Xinhua News Agency. The catalog says source header fields such as topic, date, and article ID were retained. This is materially stronger document/source lineage than the sentence-shuffled AMC release and could support source/document-level splits if the distributed files preserve those headers as described.
+
+The published organizational user agreement is restrictive but unusually explicit:
+- Use is limited to linguistic research and development.
+- Non-reconstructive linguistic summaries/analyses may be published.
+- Small excerpts may be displayed in a scientific/technical context solely to describe the research.
+- General reproduction, transmission, distribution, or publication of corpus text is prohibited except as specifically allowed.
+- Individual access is controlled by the licensed organization and limited to its members, consultants, or service providers working under its control; individuals must be informed of the agreement.
+- No commercial use is permitted.
+
+This could potentially support a controlled internal/organizational review workflow, but it does **not** automatically authorize an independent external panel outside the licensed organization's control. The current agreement is framed as an organizational application; eligibility, fees, access terms, and the exact proposed panel arrangement need confirmation with LDC before acquisition. The historical news register is also not a substitute for contemporary dialogue or spontaneous conversation.
+
+**Decision: CONDITIONAL CANDIDATE — strongest newly reviewed option for traceable document-level written Chinese, but HOLD until LDC confirms applicant eligibility, acquisition terms, and whether the proposed blind reviewers can be treated as authorized consultants/service providers under the agreement.** If approved, keep text in the controlled licensed environment, split by original article/source family, and expose only the minimum permitted excerpts to authorized reviewers. No data was acquired.
+
+Primary references:
+- LDC catalog: https://catalog.ldc.upenn.edu/LDC95T13
+- Organizational user agreement: https://catalog.ldc.upenn.edu/license/mandarin-chinese-news-text-corpus-user-agreement.pdf
+
+## 13. Updated source decision matrix
+
+| Candidate | Lineage / scale finding | Main blocker | Current decision |
+|---|---|---|---|
+| LDC95T13 Mandarin Chinese News Text | ~250M characters; three named news sources; topic/date/article-ID headers retained | Organizational license; external reviewer access restricted; non-commercial only | **CONDITIONAL — request LDC clarification before acquisition** |
+| Common Voice Scripted Speech 28.0 zh-CN | 60,201 sentences; source/domain metadata; 7,636 speakers represented in audio collection | MDC no-mirroring/access-channel rules; external blind review and derived excerpts need written permission | **HOLD** |
+| Chinese-CFL | 451 sentences; 22 provisional document groups | Learner consent, reviewer exposure, NLP-TEA overlap and annotation leakage | **HOLD** |
+| Chinese-HK | 1,004 sentences; four source ranges can be separated | Film and LegCo underlying rights | **HOLD** |
+| AMC full | 6.8M sentences across four genres | Sentence rows are described as shuffled; published README does not establish document-level lineage; copyrighted upstream sources; research/education only | **NOT SUITABLE for primary P2 as documented** |
+| Common Voice Spontaneous Speech 6.0 zh-CN | 52 clips / 4 speakers; 3 validated transcripts | Too small for independent-family P2 | **NOT SUITABLE for P2 scale** |
+
+This review changes the practical acquisition lead: LDC95T13 is now the best documented candidate for a *controlled written-news P2 pilot* if an organization can license it and LDC approves the reviewer arrangement. It is not yet approved or acquired. Common Voice Scripted remains the better contemporary read-speech source by scale, but its access workflow needs separate Mozilla approval. AMC's large sentence count should not distract from its missing documented document-level split key.
+
+## 14. Gate status after this review
+
+- Eligible natural-source artifacts acquired: **0**
+- Rights-cleared source artifacts: **0**
+- Frozen P2 source items: **0**
+- Independent source families established: **0**
+- Blind panel prepared: **no**
+- Human review performed: **no**
+- P2 status: **BLOCKED**
+
+The next high-value action is a narrow custodian clarification on LDC95T13 and Mozilla Common Voice, not another round of generic intake/ledger engineering. The questions must explicitly cover external blind-reviewer eligibility, controlled access, retention/deletion, excerpt display, and whether candidate spans/derived annotations may leave the licensed environment. Until those answers are documented, no natural-source P2 experiment should be claimed.
