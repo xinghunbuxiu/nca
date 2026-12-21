@@ -144,16 +144,16 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
 
 
 def _quoted_string_closed(value: str) -> bool:
-    """Return whether a Praat-style quoted string has a closing quote."""
+    """Return whether a Praat-style quoted string is complete and well-formed."""
     if not value.startswith('"'):
-        return True
+        return False
     index = 1
     while index < len(value):
         if value[index] == '"':
             if index + 1 < len(value) and value[index + 1] == '"':
                 index += 2
                 continue
-            return True
+            return not value[index + 1:].strip()
         index += 1
     return False
 
