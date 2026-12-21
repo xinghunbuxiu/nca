@@ -1,0 +1,91 @@
+import unittest
+from collections import Counter
+
+from experiments.segmentation11_sequence_dependence import (
+    run_sequence_dependence_diagnostic,
+    shuffle_lexical_runs,
+)
+
+
+class Segmentation11SequenceDependenceTests(unittest.TestCase):
+    def setUp(self):
+        self.training = {
+            "tr-1": "山海风吹过山谷。",
+            "tr-2": "远处山海风记录远方。",
+            "tr-3": "听说山海风来到海边。",
+            "tr-4": "山海风穿过山海之间。",
+        }
+        self.targets = {
+            "te-1": "山海风铃来到远方。",
+            "te-2": "海风吹过山海。",
+            "te-3": "龘龘龘。",
+        }
+
+    def test_shuffle_is_deterministic_and_preserves_nonlexical_positions(self):
+        source = "山海风，吹过 山谷！"
+        first = shuffle_lexical_runs(source, 17)
+        second = shuffle_lexical_runs(source, 17)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), len(source))
+        for index, char in enumerate(source):
+            if char.isspace() or char in "，！":
+                self.assertEqual(first[index], char)
+        self.assertEqual(Counter(first.replace("，", "").replace("！", "").replace(" ", "")),
+                         Counter(source.replace("，", "").replace("！", "").replace(" ", "")))
+
+    def test_diagnostic_is_deterministic_and_keeps_all_targets(self):
+        kwargs = {"seeds": [3, 7, 11], "min_occurrences": 2,
+                  "min_distinct_observations": 2,
+                  "min_left_context_diversity": 1,
+                  "min_right_context_diversity": 1}
+        first = run_sequence_dependence_diagnostic(self.training, self.targets, **kwargs)
+        second = run_sequence_dependence_diagnostic(self.training, self.targets, **kwargs)
+        self.assertEqual(first, second)
+        self.assertEqual(first["null_control"]["seed_count"], 3)
+        self.assertEqual(set(first["observed"]["target_outputs"]), set(self.targets))
+        self.assertEqual(first["observed"]["no_proposal_target_count"], 1)
+
+    def test_all_projected_candidates_are_exact_target_substrings(self):
+        result = run_sequence_dependence_diagnostic(
+            self.training, self.targets, seeds=[1, 2],
+            min_occurrences=2, min_distinct_observations=2,
+            min_left_context_diversity=1, min_right_context_diversity=1,
+        )
+        for oid, spans in result["observed"]["target_outputs"].items():
+            for span in spans:
+                self.assertEqual(
+                    self.targets[oid][span["start"]:span["end"]],
+                    span["surface"],
+                )
+
+    def test_training_and_target_ids_must_be_disjoint(self):
+        with self.assertRaisesRegex(ValueError, "disjoint"):
+            run_sequence_dependence_diagnostic(
+                {"same": "山海风"}, {"same": "山海风铃"}, seeds=[1]
+            )
+
+    def test_seed_list_must_be_unique_and_nonempty(self):
+        with self.assertRaisesRegex(ValueError, "seeds"):
+            run_sequence_dependence_diagnostic(self.training, self.targets, seeds=[])
+        with self.assertRaisesRegex(ValueError, "seeds"):
+            run_sequence_dependence_diagnostic(self.training, self.targets, seeds=[1, 1])
+
+    def test_null_replicates_preserve_each_observations_length(self):
+        result = run_sequence_dependence_diagnostic(
+            self.training, self.targets, seeds=[13, 29],
+            min_occurrences=2, min_distinct_observations=2,
+            min_left_context_diversity=1, min_right_context_diversity=1,
+        )
+        self.assertEqual(len(result["null_control"]["runs"]), 2)
+        self.assertTrue(all(
+            row["training_input_digest"]
+            for row in result["null_control"]["runs"]
+        ))
+        self.assertEqual(
+            result["null_control"]["scalar_distributions"]["candidate_count"]["count"],
+            2,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
