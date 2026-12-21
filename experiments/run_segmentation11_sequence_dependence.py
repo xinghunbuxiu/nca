@@ -56,6 +56,7 @@ def render_report(result: dict) -> str:
         f"- Null replicates: {result['null_control']['seed_count']}",
         f"- Eligible candidates before cap: {observed['eligible_candidate_count_before_cap']}",
         f"- Candidates retained: {observed['candidate_count']}",
+        f"- Multi-codepoint candidates: {observed['multi_codepoint_candidate_count']}",
         f"- Held-out candidate occurrences: {observed['target_occurrence_count']}",
         f"- Targets with no proposal: {observed['no_proposal_target_count']}",
         f"- Held-out adjacent candidate pairs: {observed['target_adjacent_candidate_pair_count']}",
@@ -69,6 +70,7 @@ def render_report(result: dict) -> str:
     for field, label in (
         ("eligible_candidate_count_before_cap", "Eligible candidates before cap"),
         ("candidate_count", "Candidates retained"),
+        ("multi_codepoint_candidate_count", "Multi-codepoint candidates"),
         ("target_candidate_surface_count", "Target candidate surfaces"),
         ("target_occurrence_count", "Target occurrences"),
         ("new_target_context_occurrence_count", "Occurrences in unseen local contexts"),
