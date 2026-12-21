@@ -40,6 +40,8 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
     marker_counts: Counter[str] = Counter()
     unknown_marker_counts: Counter[str] = Counter()
     interval_bounds: list[tuple[float, float]] = []
+    tier_interval_bounds: dict[str, list[tuple[float, float]]] = {}
+    point_record_count = 0
     in_interval = False
     interval_xmin: float | None = None
     interval_xmax: float | None = None
@@ -70,6 +72,10 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
                     unknown_marker_counts["<unknown>"] += 1
         if interval_xmin is not None and interval_xmax is not None:
             interval_bounds.append((interval_xmin, interval_xmax))
+            if current is not None and current.get("class") == "IntervalTier":
+                tier_interval_bounds.setdefault(current.get("name", ""), []).append(
+                    (interval_xmin, interval_xmax)
+                )
         interval_xmin = interval_xmax = None
         interval_text = None
         in_interval = False
@@ -90,6 +96,9 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         elif re.match(r"^intervals\s*\[\d+\]\s*:", stripped):
             finish_interval()
             in_interval = True
+        elif re.match(r"^points\s*\[\d+\]\s*:", stripped):
+            finish_interval()
+            point_record_count += 1
         elif in_interval and stripped.startswith("xmin ="):
             interval_xmin = _float_value(stripped)
         elif in_interval and stripped.startswith("xmax ="):
@@ -119,6 +128,35 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         index += 1
     finish_interval()
 
+    invalid_duration_count = 0
+    out_of_order_interval_count = 0
+    overlapping_interval_pair_count = 0
+    gap_between_interval_pair_count = 0
+    duplicate_interval_count = 0
+    for bounds in tier_interval_bounds.values():
+        previous: tuple[float, float] | None = None
+        seen: set[tuple[float, float]] = set()
+        for start, end in bounds:
+            if end < start:
+                invalid_duration_count += 1
+            if (start, end) in seen:
+                duplicate_interval_count += 1
+            seen.add((start, end))
+            if previous is not None:
+                previous_start, previous_end = previous
+                if start < previous_start - 1e-9:
+                    out_of_order_interval_count += 1
+                if start < previous_end - 1e-9 and end > previous_start + 1e-9:
+                    overlapping_interval_pair_count += 1
+                elif start > previous_end + 1e-9:
+                    gap_between_interval_pair_count += 1
+            previous = (start, end)
+
+    interval_tier_count = sum(tier.get("class") == "IntervalTier" for tier in tiers)
+    text_tier_count = sum(tier.get("class") == "TextTier" for tier in tiers)
+    unknown_tier_class_count = sum(
+        tier.get("class") not in {"IntervalTier", "TextTier"} for tier in tiers
+    )
     speaker_ids = sorted({
         match.group(0).upper()
         for tier in tiers for match in SPEAKER_TIER.finditer(tier["name"])
@@ -127,6 +165,10 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         "global_xmin": global_xmin,
         "global_xmax": global_xmax,
         "tier_count": len(tiers),
+        "interval_tier_count": interval_tier_count,
+        "text_tier_count": text_tier_count,
+        "unknown_tier_class_count": unknown_tier_class_count,
+        "point_record_count": point_record_count,
         "interval_count": interval_count,
         "interval_record_count": interval_record_count,
         "malformed_interval_count": malformed_interval_count,
@@ -139,6 +181,11 @@ def parse_textgrid(path: Path) -> dict[str, Any]:
         "speaker_ids": speaker_ids,
         "interval_min": min((x[0] for x in interval_bounds), default=None),
         "interval_max": max((x[1] for x in interval_bounds), default=None),
+        "invalid_interval_duration_count": invalid_duration_count,
+        "out_of_order_interval_count": out_of_order_interval_count,
+        "overlapping_interval_pair_count": overlapping_interval_pair_count,
+        "gap_between_interval_pair_count": gap_between_interval_pair_count,
+        "duplicate_interval_count": duplicate_interval_count,
     }
 
 
@@ -248,6 +295,16 @@ def audit_file(path: Path, audio_root: Path | None = None,
             findings.append("INTERVAL_AFTER_GLOBAL_END")
     if parsed["malformed_interval_count"]:
         findings.append("MALFORMED_INTERVAL_RECORDS")
+    if parsed["invalid_interval_duration_count"]:
+        findings.append("INVALID_INTERVAL_DURATION")
+    if parsed["out_of_order_interval_count"]:
+        findings.append("OUT_OF_ORDER_INTERVALS")
+    if parsed["overlapping_interval_pair_count"]:
+        findings.append("OVERLAPPING_INTERVALS")
+    if parsed["gap_between_interval_pair_count"]:
+        findings.append("GAPS_BETWEEN_INTERVALS")
+    if parsed["duplicate_interval_count"]:
+        findings.append("DUPLICATE_INTERVALS")
     if parsed["internal_whitespace_interval_count"]:
         findings.append("INTERNAL_WHITESPACE_PRESENT")
     if parsed["unknown_marker_counts"]:
@@ -272,11 +329,20 @@ def audit_file(path: Path, audio_root: Path | None = None,
         ),
         "audio_duration_seconds": audio_duration,
         "tier_count": parsed["tier_count"],
+        "interval_tier_count": parsed["interval_tier_count"],
+        "text_tier_count": parsed["text_tier_count"],
+        "unknown_tier_class_count": parsed["unknown_tier_class_count"],
+        "point_record_count": parsed["point_record_count"],
         "interval_count": parsed["interval_count"],
         "interval_record_count": parsed["interval_record_count"],
         "malformed_interval_count": parsed["malformed_interval_count"],
         "malformed_text_value_count": parsed["malformed_text_value_count"],
         "multiline_text_interval_count": parsed["multiline_text_interval_count"],
+        "invalid_interval_duration_count": parsed["invalid_interval_duration_count"],
+        "out_of_order_interval_count": parsed["out_of_order_interval_count"],
+        "overlapping_interval_pair_count": parsed["overlapping_interval_pair_count"],
+        "gap_between_interval_pair_count": parsed["gap_between_interval_pair_count"],
+        "duplicate_interval_count": parsed["duplicate_interval_count"],
         "empty_interval_count": parsed["empty_interval_count"],
         "internal_whitespace_interval_count": parsed["internal_whitespace_interval_count"],
         "marker_counts": parsed["marker_counts"],
