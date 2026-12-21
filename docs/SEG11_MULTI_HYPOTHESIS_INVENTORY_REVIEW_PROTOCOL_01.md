@@ -71,7 +71,7 @@ After submissions are sealed and validated, the evaluator may report:
 - target count and source-family count;
 - method-specific proposal counts and no-proposal counts;
 - unique union-hypothesis count and shared-span count;
-- overlap/nesting counts within each method's output;
+- overlap/nesting/crossing counts within each method's output;
 - reviewer agreement and disagreement by hypothesis;
 - method-specific counts of hypotheses receiving each panel disposition;
 - method membership of hypotheses receiving each disposition;
@@ -80,6 +80,13 @@ After submissions are sealed and validated, the evaluator may report:
 These are descriptive outputs. Panel agreement is not truth. Third-party disposition is not automatically gold. No accuracy, recall, precision, F1, superiority, winner, or linguistic-correctness claim is permitted unless a separately frozen and independently established reference standard is later authorized.
 
 Candidate counts are not directly comparable as segmentation quality: A emits a greedy path while B emits an overlapping inventory. No-proposal rates must be shown separately and never hidden by denominator changes.
+
+The common-input adapter reports pairwise span geometry separately for each method:
+- `overlapping_pairs`: two distinct spans share at least one source position;
+- `nested_pairs`: one span strictly contains the other;
+- `crossing_pairs`: spans overlap but neither contains the other.
+
+These categories are mutually exclusive and must sum to `overlapping_pairs`. They describe inventory geometry only; they do not indicate which boundary is linguistically correct.
 
 ## 7. Integrity and reproducibility gates
 
