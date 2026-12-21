@@ -41,6 +41,10 @@ per-method proposal/span totals, inventory-status counts, total symmetric
 difference, and per-target span counts/Jaccard values. These are descriptive
 inventory diagnostics, not quality scores.
 
+## Candidate-surface hygiene correction
+
+Inspection of the first CI artifact found that Method A had admitted punctuation-bearing substrings such as 国。 and the sentence delimiter 。 as candidate spans. This was a generator-input/output hygiene defect, not a linguistic finding. Both A and B now apply the same Unicode lexical-surface gate: first code point must be a letter or number; remaining code points may be letters, numbers, or combining marks. Whitespace and punctuation are excluded, and the active policy is recorded in each method configuration. The next CI run is the corrected diagnostic; the earlier artifact is retained as the pre-correction result and must not be used as a clean candidate inventory.
+
 ## Interpretation limits
 
 The NCA-1.5a corpus is a small, project-authored controlled evaluation corpus.
