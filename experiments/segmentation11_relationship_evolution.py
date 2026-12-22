@@ -79,7 +79,7 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
             "observation_id": observation_id,
             "timestamp": times_by_observation[observation_id].isoformat(),
             "candidate_ids": sorted({row["candidate_id"] for row in rows}),
-            "surface_endpoints": sorted({list(_endpoint(row)) for row in rows}),
+            "surface_endpoints": sorted([list(endpoint) for endpoint in {_endpoint(row) for row in rows}]),
             "relation_signatures": [
                 {"relation": sig[0], "source_candidate_id": sig[1][0], "source_surface": sig[1][1],
                  "target_candidate_id": sig[2][0], "target_surface": sig[2][1],
