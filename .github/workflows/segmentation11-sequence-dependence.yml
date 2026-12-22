@@ -47,6 +47,7 @@ on:
       - "experiments/run_segmentation11_topology_perturbation_matrix.py"
       - "tests/test_segmentation11_topology_perturbation_matrix.py"
       - "docs/SEG11_TOPOLOGY_PERTURBATION_MATRIX_RESULTS_01.md"
+      - "docs/SEG11_TOPOLOGY_PERTURBATION_MATRIX_RESULTS_02.md"
       - "docs/SEG11_RELATIONSHIP_EVOLUTION_RESULTS_01.md"
       - "docs/SEG11_TEMPORAL_CANDIDATE_PERSISTENCE_RESULTS_01.md"
       - "experiments/segmentation11_alignment_span_audit.py"
@@ -138,4 +139,6 @@ jobs:
             experiments/results/seg11_inventory_coverage_01.md
             experiments/results/seg11_topology_perturbation_matrix_01.json
             experiments/results/seg11_topology_perturbation_matrix_01.md
+            experiments/results/seg11_topology_perturbation_matrix_02.json
+            experiments/results/seg11_topology_perturbation_matrix_02.md
           if-no-files-found: error
