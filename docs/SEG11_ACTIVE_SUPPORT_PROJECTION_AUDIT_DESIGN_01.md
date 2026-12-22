@@ -12,3 +12,5 @@ Independently recompute the active candidate-to-occurrence support projection fr
 
 ## Evidence boundary
 Project-authored controlled fixture only. This verifies projection consistency, not segmentation quality or linguistic validity.
+
+CI replay: this design and its adversarial projection-mutation tests are included in the SEG-11 Sequence Dependence workflow.
