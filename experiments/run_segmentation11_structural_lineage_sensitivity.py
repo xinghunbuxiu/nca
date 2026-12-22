@@ -15,7 +15,7 @@ def main():
     output = Path("experiments/results")
     output.mkdir(parents=True, exist_ok=True)
     (output / "seg11_structural_lineage_sensitivity_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# SEG-11 Structural Lineage Sensitivity — Results 01", "",
         "Evidence class: project-authored controlled fixture.", "",
@@ -36,7 +36,7 @@ def main():
     lines += ["", "Controlled structural sensitivity only. Candidate-overlap paths are not independent evidence. "
               "No natural-language segmentation validity is claimed; P2 remains blocked.", ""]
     (output / "seg11_structural_lineage_sensitivity_01.md").write_text(
-        "\\n".join(lines), encoding="utf-8")
+        "\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":
