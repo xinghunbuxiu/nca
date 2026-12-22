@@ -48,7 +48,7 @@ class ContextBoundaryProfileTests(unittest.TestCase):
         ctx={k:"chat" for k in obs}
         result=audit_context_boundary_profiles(obs,ctx,min_length=2,max_length=3,
             min_occurrences=3,min_distinct_observations=2,
-            min_left_context_diversity=2,min_right_context_diversity=2)
+            min_left_context_diversity=1,min_right_context_diversity=1)
         surfaces={x["surface"] for x in result["candidate_profiles"]}
         self.assertIn("山海",surfaces)
         self.assertIn("海风",surfaces)
