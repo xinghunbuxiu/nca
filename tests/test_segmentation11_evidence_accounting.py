@@ -105,15 +105,20 @@ class EvidenceAccountingTests(unittest.TestCase):
         self.assertEqual(support["independent_source_node_count"], 0)
         self.assertEqual(support["independent_source_identity_ambiguous_root_event_ids"], ["E1"])
 
-    def test_lineage_cycle_rejected(self):
+    def test_lineage_cycle_is_explicitly_unresolved_not_promoted_to_roots(self):
         rows = [row("a", "motif", "E1", "S1", parent="E2"), row("b", "motif", "E2", "S2", parent="E1")]
-        with self.assertRaises(ValueError):
-            account_independent_evidence(rows)
+        result = account_independent_evidence(rows)
+        self.assertEqual(result["totals"]["independent_root_event_count"], 0)
+        self.assertEqual(result["totals"]["cyclic_event_count"], 2)
+        self.assertEqual(result["event_lineage"]["E1"]["status"], "CYCLIC_LINEAGE")
+        self.assertEqual(result["event_lineage"]["E2"]["status"], "CYCLIC_LINEAGE")
 
-    def test_conflicting_parents_for_same_event_rejected(self):
+    def test_conflicting_parents_for_same_event_are_explicitly_unresolved(self):
         rows = [row("a", "motif", "E1", "S1"), row("b", "motif", "E1", "S1", parent="E0")]
-        with self.assertRaises(ValueError):
-            account_independent_evidence(rows)
+        result = account_independent_evidence(rows)
+        self.assertEqual(result["event_lineage"]["E1"]["status"], "CONFLICTING_PARENT_DECLARATIONS")
+        self.assertEqual(result["event_lineage"]["E1"]["root_event_ids"], [])
+        self.assertEqual(result["totals"]["conflicting_parent_declaration_event_count"], 1)
 
     def test_duplicate_occurrence_id_rejected(self):
         with self.assertRaises(ValueError):
