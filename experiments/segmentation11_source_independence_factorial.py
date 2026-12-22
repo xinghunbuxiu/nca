@@ -40,7 +40,7 @@ def build_source_independence_factorial() -> dict:
         "independent_events_same_source": (2, 1, 1, 0, 0),
         "same_root_multiple_sources": (1, 0, 2, 0, 1),
         "derived_event_new_source": (1, 1, 2, 1, 0),
-        "missing_root_source": (1, 0, 0, 0, 0),
+        "missing_root_source": (1, 0, 0, 0, 1),
     }
     scenarios = {}
     for name, rows in fixtures.items():
