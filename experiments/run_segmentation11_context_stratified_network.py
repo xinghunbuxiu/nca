@@ -21,7 +21,7 @@ def fixture():
 def main():
     result=audit_context_stratified_network(fixture())
     out=Path("experiments/results"); out.mkdir(parents=True,exist_ok=True)
-    (out/"seg11_context_stratified_network_01.json").write_text(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+"\\n",encoding="utf-8")
+    (out/"seg11_context_stratified_network_01.json").write_text(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8")
     c=result["comparison"]
     lines=["# SEG-11 Context-Stratified Network — Run 01","","Evidence: project-authored controlled fixture only.","",
         "Pooled occurrences: "+str(result["pooled_network"]["occurrence_count"]),
@@ -33,7 +33,7 @@ def main():
     for item in c["cross_context_only_relations"]:
         lines.append("- "+item["relation"]+": "+item["source_occurrence_id"]+" ("+item["source_context"]+") -> "+item["target_occurrence_id"]+" ("+item["target_context"]+").")
     lines += ["","## Interpretation boundary","","A pooled edge spanning contexts is absent from each single-context view by construction; this is not structural disappearance. Context is a projection key, not semantic truth. Occurrences and provenance are preserved. No winner, merge, or segmentation path is produced.","", "Synthetic fixture only; no natural-language validity claim. P2 remains blocked.",""]
-    (out/"seg11_context_stratified_network_01.md").write_text("\\n".join(lines),encoding="utf-8")
+    (out/"seg11_context_stratified_network_01.md").write_text("\n".join(lines),encoding="utf-8")
     print(json.dumps({"pooled_occurrences":result["pooled_network"]["occurrence_count"],"pooled_edges":result["pooled_network"]["edge_count"],"contexts":len(result["context_views"]),"within_context_union":c["within_context_union_signature_count"],"cross_context_only":c["cross_context_only_signature_count"]},sort_keys=True))
 
 if __name__=="__main__": main()
