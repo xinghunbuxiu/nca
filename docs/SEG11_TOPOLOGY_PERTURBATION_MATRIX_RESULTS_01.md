@@ -1,0 +1,27 @@
+# SEGMENTATION-11 Topology Perturbation Matrix — Development Run 01
+
+**Evidence class:** project-authored controlled factorial fixture.
+
+## Design
+
+A full 2×2×2×2 factorial matrix varies four factors independently: observation content (base/expanded), candidate inventory (full/restricted), event lineage (shared root/independent roots), and context (unchanged/changed). It contains 16 cases and 32 one-factor contrasts. Every contrast changes exactly one factor while holding the other three constant.
+
+## Measurement separation
+
+- **Topology:** relation signatures from the existing non-adjudicating occurrence graph.
+- **Evidence:** independent root event count for repeated candidate cand-cloud, resolved by the existing lineage-DAG accounting.
+- **Coverage:** raw occurrences excluded by a restricted inventory remain in raw provenance.
+- **Context:** context values remain attached to each occurrence but are not relation predicates.
+
+No aggregate score or winner is calculated.
+
+## Controlled effects
+
+- Content expansion introduces cand-bay. It can alter topology when inventory is full and is invisible to the restricted inventory view.
+- Inventory restriction suppresses relations involving excluded candidates but does not erase raw records.
+- Switching evt-cloud-2 from a child of evt-cloud-1 to an independent root changes independent evidence count from one to two without changing graph topology.
+- Changing context from scene-alpha to scene-beta changes provenance only under the current graph predicate.
+
+## Interpretation boundary
+
+This isolates engineering-level factor effects on authored fixtures. It does not demonstrate natural-language segmentation, word boundaries, morphology, semantics, or linguistic validity. Absence from a restricted view is not proof of structural disappearance. No external natural-language corpus was downloaded; P2 remains blocked.
