@@ -6,6 +6,10 @@ on:
     branches:
       - research/nca-3-0-segmentation11-adjudicator-qualification
     paths:
+      - "experiments/segmentation11_adjudication_lifecycle_bridge.py"
+      - "experiments/run_segmentation11_adjudication_lifecycle_bridge.py"
+      - "tests/test_segmentation11_adjudication_lifecycle_bridge.py"
+      - "docs/SEG11_ADJUDICATION_LIFECYCLE_BRIDGE_DESIGN_01.md"
       - "experiments/segmentation11_revision_chained_adjudication.py"
       - "experiments/run_segmentation11_revision_chained_adjudication.py"
       - "tests/test_segmentation11_revision_chained_adjudication.py"
@@ -273,6 +277,8 @@ jobs:
           python -m experiments.run_segmentation11_span_lineage_evidence_joint
           python -m unittest tests.test_segmentation11_candidate_support_link_lifecycle -v
           python -m experiments.run_segmentation11_candidate_support_link_lifecycle
+          python -m unittest tests.test_segmentation11_adjudication_lifecycle_bridge -v
+          python -m experiments.run_segmentation11_adjudication_lifecycle_bridge
           python -m unittest tests.test_segmentation11_revision_chained_adjudication -v
           python -m experiments.run_segmentation11_revision_chained_adjudication
           python -m unittest tests.test_segmentation11_multi_reviewer_adjudication -v
@@ -370,4 +376,6 @@ jobs:
             experiments/results/seg11_multi_reviewer_adjudication_01.md
             experiments/results/seg11_revision_chained_adjudication_01.json
             experiments/results/seg11_revision_chained_adjudication_01.md
+            experiments/results/seg11_adjudication_lifecycle_bridge_01.json
+            experiments/results/seg11_adjudication_lifecycle_bridge_01.md
           if-no-files-found: error
