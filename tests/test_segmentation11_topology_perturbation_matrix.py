@@ -37,6 +37,7 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
             independent=x["held_constant_factors"]["event_lineage"]=="INDEPENDENT_ROOTS"
             self.assertEqual(x["independent_source_count_changed"],independent)
             self.assertFalse(x["independent_root_count_changed"])
+            self.assertEqual(x["independent_source_count_changed"],independent)
 
     def test_context_is_provenance_only(self):
         xs=[x for x in self.contrasts if x["factor"]=="context"]
@@ -110,7 +111,7 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
             if x["factor_a"]=="event_lineage" and x["factor_b"]=="root_source_diversity"]
         self.assertEqual(len(xs),8)
         self.assertTrue(all(x["interaction_detected"] for x in xs))
-        self.assertTrue(all(x["interaction_dimensions"]["independent_root_delta_differs"] for x in xs))
+        self.assertTrue(all(x["interaction_dimensions"]["independent_source_count_delta_differs"] for x in xs))
 
     def test_all_other_factor_pairs_are_negative_controls(self):
         xs=[x for x in self.interactions if (x["factor_a"],x["factor_b"]) not in {
