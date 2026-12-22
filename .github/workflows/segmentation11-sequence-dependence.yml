@@ -17,7 +17,7 @@ on:
       - "tests/test_segmentation11_internal_variation.py"
       - "experiments/segmentation11_edit_alignment_hypotheses.py"
       - "experiments/run_segmentation11_edit_alignment_hypotheses.py"
-      - "tests/test_segmentation11_edit_alignment_hypotheses.py"
+      - "tests/test_segmentation11_edit_alignment_hypotheses.py"\n      - "experiments/segmentation11_alignment_robustness.py"\n      - "experiments/run_segmentation11_alignment_robustness.py"\n      - "tests/test_segmentation11_alignment_robustness.py"
       - "experiments/segmentation11_alignment_span_audit.py"
       - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
@@ -53,7 +53,7 @@ jobs:
           python -m experiments.run_segmentation11_internal_variation
           python -m unittest tests.test_segmentation11_edit_alignment_hypotheses -v
           python -m unittest tests.test_segmentation11_alignment_span_audit -v
-          python -m experiments.run_segmentation11_edit_alignment_hypotheses
+          python -m experiments.run_segmentation11_edit_alignment_hypotheses\n          python -m unittest tests.test_segmentation11_alignment_robustness -v\n          python -m experiments.run_segmentation11_alignment_robustness
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -70,5 +70,5 @@ jobs:
             experiments/results/seg11_internal_variation_01.json
             experiments/results/seg11_internal_variation_01.md
             experiments/results/seg11_edit_alignment_hypotheses_01.json
-            experiments/results/seg11_edit_alignment_hypotheses_01.md
+            experiments/results/seg11_edit_alignment_hypotheses_01.md\n            experiments/results/seg11_alignment_robustness_01.json\n            experiments/results/seg11_alignment_robustness_01.md
           if-no-files-found: error
