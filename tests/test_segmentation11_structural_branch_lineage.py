@@ -45,9 +45,20 @@ class StructuralBranchLineageTests(unittest.TestCase):
         self.assertTrue(all("SOURCE_PARTICIPATES_IN_SPLIT" in h["topology_hypotheses"]
                             for h in t["hypotheses"]))
 
+
+    def test_merge_is_multi_parent_hypothesis(self):
+        rows=triad("old1","2026-12-01T00:00:00Z",("A","B","D"))
+        rows+=triad("old2","2026-12-01T00:00:00Z",("A","C","E"))
+        rows+=triad("new","2026-12-02T00:00:00Z",("A","B","C"))
+        t=audit_structural_branch_lineage(rows)["transitions"][0]
+        self.assertEqual(t["pairwise_hypothesis_count"],2)
+        self.assertEqual(len(t["merge_target_motif_instance_ids"]),1)
+        self.assertTrue(all("TARGET_PARTICIPATES_IN_MERGE" in h["topology_hypotheses"]
+                            for h in t["hypotheses"]))
+
     def test_edge_and_geometry_dimensions_separate(self):
         rows=triad("o1","2026-12-01T00:00:00Z")+triad("o2","2026-12-02T00:00:00Z",
-                                                       spans=((0,4),(2,6),(8,12)))
+                                                       spans=((0,4),(2,6),(5,9)))
         h=audit_structural_branch_lineage(rows)["transitions"][0]["hypotheses"][0]
         self.assertFalse(h["geometry_unchanged"])
         self.assertIn("edge_topology_unchanged",h)
