@@ -42,6 +42,43 @@ class SpanLineageEvidenceJointTests(unittest.TestCase):
         self.assertEqual(result["independent_evidence"]["candidate_support"]["C"]["derived_event_source_node_count"], 1)
         self.assertTrue(all(result["invariants"].values()))
 
+    def test_one_occurrence_can_support_multiple_hypotheses_without_duplication(self):
+        rows = [row("o1", "A", "E1", "S1", 0, 3)]
+        transitions = [{
+            "transition_id": "split-1", "kind": "SPLIT",
+            "from_candidate_ids": ["A"], "to_candidate_ids": ["B", "C"],
+        }]
+        links = [
+            {"link_id": "l1", "candidate_id": "B", "occurrence_id": "o1",
+             "relation_type": "HYPOTHESIS_SUPPORT", "context": "fixture association"},
+            {"link_id": "l2", "candidate_id": "C", "occurrence_id": "o1",
+             "relation_type": "HYPOTHESIS_SUPPORT", "context": "fixture association"},
+        ]
+        result = audit_span_lineage_evidence(rows, transitions, links)
+        self.assertEqual(result["totals"]["occurrence_count"], 1)
+        self.assertEqual(result["totals"]["candidate_occurrence_link_count"], 3)
+        self.assertEqual(result["totals"]["independent_root_event_count"], 1)
+        for candidate_id in ("A", "B", "C"):
+            self.assertEqual(result["hypothesis_support"][candidate_id]["occurrence_ids"], ["o1"])
+            self.assertEqual(result["hypothesis_support"][candidate_id]["independent_root_event_count"], 1)
+        self.assertEqual(len(result["independent_evidence"]["occurrences"]), 1)
+        self.assertTrue(all(result["invariants"].values()))
+
+    def test_duplicate_or_unknown_candidate_occurrence_links_rejected(self):
+        rows = [row("o1", "A", "E1", "S1", 0, 3)]
+        transitions = [{
+            "transition_id": "split-1", "kind": "SPLIT",
+            "from_candidate_ids": ["A"], "to_candidate_ids": ["B", "C"],
+        }]
+        duplicate = [{"link_id": "l1", "candidate_id": "A", "occurrence_id": "o1",
+                      "relation_type": "HYPOTHESIS_SUPPORT"}]
+        with self.assertRaises(ValueError):
+            audit_span_lineage_evidence(rows, transitions, duplicate)
+        unknown = [{"link_id": "l2", "candidate_id": "B", "occurrence_id": "missing",
+                    "relation_type": "HYPOTHESIS_SUPPORT"}]
+        with self.assertRaises(ValueError):
+            audit_span_lineage_evidence(rows, transitions, unknown)
+
     def test_equal_spans_from_distinct_root_events_remain_distinct(self):
         rows = [row("a", "A", "E1", "S1", 0, 3),
                 row("b", "B", "E2", "S2", 0, 3)]
