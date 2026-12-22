@@ -25,6 +25,17 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
     resolutions_by_link={}
     for r in adjudication["resolutions"]:
         resolutions_by_link.setdefault(next(c["link_id"] for c in adjudication["conflicts"] if c["conflict_id"]==r["conflict_id"]),[]).append(r)
+    resolution_by_link_revision={}
+    for r in adjudication["resolutions"]:
+        conflict=next(c for c in adjudication["conflicts"] if c["conflict_id"]==r["conflict_id"])
+        resolution_by_link_revision[(conflict["link_id"],r["expected_revision"])]=r
+    initial_revision={x["link_id"]:x["revision"] for x in initial}
+    for s in adjudication["submissions"]:
+        base_rev=initial_revision[s["link_id"]]
+        if s["expected_revision"]>base_rev:
+            prior=resolution_by_link_revision.get((s["link_id"],s["expected_revision"]-1))
+            if prior is None or _utc(s["submitted_at"])<=_utc(prior["resolved_at"]):
+                raise ValueError("new-revision submission must follow prior explicit resolution")
     events=[]
     for lid, rows in sorted(resolutions_by_link.items()):
         rows.sort(key=lambda r:r["expected_revision"])
@@ -35,10 +46,6 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
             stamp=_utc(r["resolved_at"])
             if r["expected_revision"]!=revision: raise ValueError("resolution revision chain is not contiguous")
             if previous_time is not None and stamp<=previous_time: raise ValueError("resolution timestamps must increase by revision")
-            # A new revision cannot be reviewed before the previous revision was resolved.
-            for s in adjudication["submissions"]:
-                if s["link_id"]==lid and s["expected_revision"]==revision and s["status"]!="STALE_REVISION" and _utc(s["submitted_at"])<=previous_time if previous_time is not None else False:
-                    raise ValueError("new-revision submission predates previous resolution")
             events.append({
                 "lifecycle_event_id":"lifecycle:"+r["resolution_id"],
                 "decision_id":"decision:"+r["resolution_id"],
