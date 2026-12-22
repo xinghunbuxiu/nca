@@ -16,10 +16,10 @@ def main():
                 {"occurrence_id":"o1","target_candidate_id":"cand-A-right","start":2,"end":4}]
     result = audit_candidate_span_lineage(rows, transitions, mappings)
     out=Path("experiments/results");out.mkdir(parents=True,exist_ok=True)
-    (out/"seg11_candidate_span_lineage_01.json").write_text(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+"\\n",encoding="utf-8")
+    (out/"seg11_candidate_span_lineage_01.json").write_text(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8")
     report=["# SEGMENTATION-11 Candidate / Span Lineage — Results 01","","**Evidence class:** project-authored controlled fixture only.","","- Occurrences: "+str(result["totals"]["occurrence_count"]),"- Candidate transitions: "+str(result["totals"]["transition_count"]),"- Explicit subspan mappings: "+str(result["totals"]["span_mapping_count"]),"- Coordinate system: UNICODE_CODEPOINT (zero-based, half-open)","","| Occurrence | Candidate owner | Span | Surface |","|---|---|---|---|"]
     for r in result["occurrence_trace"]: report.append("| "+r["occurrence_id"]+" | "+r["original_candidate_id"]+" | "+str(r["span"]["start"])+":"+str(r["span"]["end"])+" | "+r["surface"]+" |")
     report += ["","The source snapshot, original span, event/source identity, timestamp and context remain attached to the historical occurrence. Split mappings are explicit subspans; they do not create copied occurrences. Merge retains separate source records and does not fabricate a combined span.","","Controlled fixture only. This validates provenance mechanics, not linguistic boundaries or segmentation quality. P2 remains blocked; no natural-language corpus was downloaded.",""]
-    (out/"seg11_candidate_span_lineage_01.md").write_text("\\n".join(report),encoding="utf-8")
+    (out/"seg11_candidate_span_lineage_01.md").write_text("\n".join(report),encoding="utf-8")
     print(json.dumps({"totals":result["totals"],"invariants":result["invariants"]},sort_keys=True))
 if __name__=="__main__": main()
