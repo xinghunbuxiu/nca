@@ -71,6 +71,11 @@ on:
       - "docs/SEG11_CONTEXT_BOUNDARY_PROFILES_DESIGN_01.md"
       - "experiments/segmentation11_cross_context_overlap_profiles.py"
       - "experiments/segmentation11_overlap_triads.py"
+      - "experiments/segmentation11_structural_lineage_generations.py"
+      - "experiments/run_segmentation11_structural_lineage_generations.py"
+      - "tests/test_segmentation11_structural_lineage_generations.py"
+      - "docs/SEG11_STRUCTURAL_LINEAGE_GENERATIONS_DESIGN_01.md"
+      - "docs/SEG11_STRUCTURAL_LINEAGE_GENERATIONS_RESULTS_01.md"
       - "experiments/segmentation11_structural_branch_lineage.py"
       - "experiments/run_segmentation11_structural_branch_lineage.py"
       - "tests/test_segmentation11_structural_branch_lineage.py"
@@ -190,6 +195,8 @@ jobs:
           python -m experiments.run_segmentation11_branch_context_temporal_evolution
           python -m unittest tests.test_segmentation11_structural_branch_lineage -v
           python -m experiments.run_segmentation11_structural_branch_lineage
+          python -m unittest tests.test_segmentation11_structural_lineage_generations -v
+          python -m experiments.run_segmentation11_structural_lineage_generations
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -253,4 +260,6 @@ jobs:
             experiments/results/seg11_branch_context_temporal_evolution_01.md
             experiments/results/seg11_structural_branch_lineage_01.json
             experiments/results/seg11_structural_branch_lineage_01.md
+            experiments/results/seg11_structural_lineage_generations_01.json
+            experiments/results/seg11_structural_lineage_generations_01.md
           if-no-files-found: error
