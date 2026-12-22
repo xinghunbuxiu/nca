@@ -73,7 +73,12 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
             relation_map[signature].append({
                 "source_occurrence_id": edge["source"],
                 "target_occurrence_id": edge["target"],
-                "evidence": edge["evidence"],\n                "provenance": edge["provenance"],\n                "source_timestamp": left["timestamp"],\n                "source_context": left["context"],\n                "target_timestamp": right["timestamp"],\n                "target_context": right["context"],
+                "evidence": edge["evidence"],
+                "provenance": edge["provenance"],
+                "source_timestamp": left["timestamp"],
+                "source_context": left["context"],
+                "target_timestamp": right["timestamp"],
+                "target_context": right["context"],
             })
         normalized_snapshots.append({
             "observation_id": observation_id,
