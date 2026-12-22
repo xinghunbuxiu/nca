@@ -20,6 +20,12 @@ def main():
         "|---|---:|---:|---:|"]
     for x in result["candidate_profiles"]:
         lines.append(f"| {x['surface']} | {x['pooled_occurrence_count']} | {x['active_context_count']} | {x['shared_pair_count']} |")
+    lines += ["","## Boundary-pair context support",""]
+    for item in result["candidate_profiles"]:
+        lines.append(f"### {item['surface']}")
+        for pair in item["boundary_pair_context_support"]:
+            contexts=", ".join(f"{x['context']} ({x['occurrence_count']})" for x in pair["contexts"])
+            lines.append(f"- ({pair['left']}, {pair['right']}) — {pair['context_count']} contexts: {contexts}")
     lines += ["","## Interpretation","","Exact immediate left/right character pairs are compared across contexts. Shared pairs indicate recurrence of the same local surface context; disjoint pairs indicate only that no exact pair is shared by all active contexts. Neither outcome establishes wordhood or semantic transfer. All occurrence positions and context provenance are retained. Overlapping candidates are not resolved.","",
         "Synthetic fixture only; no natural-language validity claim. P2 remains blocked.",""]
     (out/"seg11_context_boundary_profiles_01.md").write_text("\n".join(lines),encoding="utf-8")

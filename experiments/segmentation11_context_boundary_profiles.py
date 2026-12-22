@@ -47,6 +47,19 @@ def audit_context_boundary_profiles(observations, contexts, *, min_length=1, max
         active = [c for c in sorted(pair_sets) if pair_sets[c]]
         shared = set.intersection(*(pair_sets[c] for c in active)) if len(active) >= 2 else set()
         union = set.union(*(pair_sets[c] for c in active)) if active else set()
+        pair_context_counts = defaultdict(dict)
+        for context, rows in by_context.items():
+            for row in rows:
+                pair = (row["left"], row["right"])
+                pair_context_counts[pair][context] = pair_context_counts[pair].get(context, 0) + 1
+        pair_support = []
+        for pair, counts in sorted(pair_context_counts.items()):
+            pair_support.append({
+                "left": pair[0], "right": pair[1],
+                "context_count": len(counts),
+                "contexts": [{"context": c, "occurrence_count": counts[c]}
+                             for c in sorted(counts)],
+            })
         profiles.append({
             "candidate_id": candidate["candidate_id"], "surface": candidate["surface"],
             "pooled_occurrence_count": len(candidate["occurrences"]),
@@ -54,6 +67,7 @@ def audit_context_boundary_profiles(observations, contexts, *, min_length=1, max
             "shared_exact_boundary_pairs_across_all_active_contexts": [
                 {"left":a,"right":b} for a,b in sorted(shared)],
             "shared_pair_count": len(shared), "boundary_pair_union_count": len(union),
+            "boundary_pair_context_support": pair_support,
             "context_profiles": context_profiles,
             "interpretation": ("EXACT_BOUNDARY_PAIR_RECURSURRENCE_ACROSS_CONTEXTS"
                 if shared else "NO_EXACT_BOUNDARY_PAIR_SHARED_BY_ALL_ACTIVE_CONTEXTS"),

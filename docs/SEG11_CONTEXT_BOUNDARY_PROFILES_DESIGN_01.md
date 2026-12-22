@@ -14,3 +14,7 @@ Use the frozen raw-text proposer to generate a pooled candidate inventory. For e
 
 ## Evidence boundary
 Project-authored synthetic fixture only. No external corpus and no natural-language validity claim.
+
+## Partial support reporting
+
+In addition to the intersection shared by every active context, report each exact boundary pair's context support count and per-context occurrence count. This prevents a pair present in two of three contexts from being hidden by an all-context intersection. It remains descriptive surface evidence, not a label.
