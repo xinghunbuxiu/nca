@@ -16,7 +16,7 @@ class CandidateRelationshipNetworkTests(unittest.TestCase):
         rows = [
             occurrence("outer", "c1", "青石桥", 0, 3),
             occurrence("inner", "c2", "青石", 0, 2),
-            occurrence("cross", "c3", "石桥", 1, 3),
+            occurrence("cross", "c3", "桥新", 2, 4),
             occurrence("rival", "c4", "青石桥", 0, 3),
         ]
         result = build_candidate_relationship_network(rows)
