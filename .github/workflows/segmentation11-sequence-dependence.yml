@@ -1,3 +1,4 @@
+# Context-pooling sensitivity is validated with the same frozen proposer thresholds.
 name: SEGMENTATION-11 Sequence Dependence
 
 on:
