@@ -14,3 +14,6 @@ This layer extends multi-reviewer conflict preservation across successive link r
 
 ## Scope boundary
 Controlled fixtures validate revision chaining and stale-submission handling only. They do not establish segmentation quality, linguistic correctness, or natural-corpus performance.
+
+## Late-arrival semantics
+A submission timestamped strictly after the explicit resolution for its expected revision is retained as stale. A submission timestamped before that resolution belongs to the pre-resolution evidence set; if omitted from the resolution receipt, replay fails closed rather than silently accepting an incomplete receipt.
