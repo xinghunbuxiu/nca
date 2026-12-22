@@ -71,6 +71,11 @@ on:
       - "docs/SEG11_CONTEXT_BOUNDARY_PROFILES_DESIGN_01.md"
       - "experiments/segmentation11_cross_context_overlap_profiles.py"
       - "experiments/segmentation11_overlap_triads.py"
+      - "experiments/segmentation11_overlap_triad_evolution.py"
+      - "experiments/run_segmentation11_overlap_triad_evolution.py"
+      - "tests/test_segmentation11_overlap_triad_evolution.py"
+      - "docs/SEG11_OVERLAP_TRIAD_EVOLUTION_DESIGN_01.md"
+      - "docs/SEG11_OVERLAP_TRIAD_EVOLUTION_RESULTS_01.md"
       - "experiments/run_segmentation11_overlap_triads.py"
       - "tests/test_segmentation11_overlap_triads.py"
       - "docs/SEG11_OVERLAP_TRIADS_DESIGN_01.md"
@@ -148,6 +153,8 @@ jobs:
           python -m experiments.run_segmentation11_cross_context_overlap_profiles
           python -m unittest tests.test_segmentation11_overlap_triads -v
           python -m experiments.run_segmentation11_overlap_triads
+          python -m unittest tests.test_segmentation11_overlap_triad_evolution -v
+          python -m experiments.run_segmentation11_overlap_triad_evolution
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -199,4 +206,6 @@ jobs:
             experiments/results/seg11_cross_context_overlap_profiles_01.md
             experiments/results/seg11_overlap_triads_01.json
             experiments/results/seg11_overlap_triads_01.md
+            experiments/results/seg11_overlap_triad_evolution_01.json
+            experiments/results/seg11_overlap_triad_evolution_01.md
           if-no-files-found: error
