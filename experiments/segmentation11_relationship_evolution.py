@@ -149,7 +149,8 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
     return {
         "schema":"NCA-SEG11-RELATIONSHIP-EVOLUTION-01",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FIXTURE",
-        "occurrences":[{key:value for key,value in row.items() if key != "_parsed_time"} for _, group in ordered for row in sorted(group, key=lambda item:item["occurrence_id"])],\n        "snapshots":output_snapshots,
+        "occurrences":[{key:value for key,value in row.items() if key != "_parsed_time"} for _, group in ordered for row in sorted(group, key=lambda item:item["occurrence_id"])],
+        "snapshots":output_snapshots,
         "relation_transitions":transitions,
         "candidate_presence_transitions":candidate_presence,
         "totals":{"observation_snapshot_count":len(output_snapshots),
