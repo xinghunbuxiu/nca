@@ -30,7 +30,7 @@ def main():
     out = Path("experiments/results")
     out.mkdir(parents=True, exist_ok=True)
     (out / "seg11_cross_context_overlap_profiles_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# SEG-11 Cross-Context Overlap Profiles — Run 01", "",
         "Evidence: project-authored controlled fixture only.", "",
@@ -55,7 +55,7 @@ def main():
         "", "Synthetic fixture only; P2 remains blocked.", "",
     ]
     (out / "seg11_cross_context_overlap_profiles_01.md").write_text(
-        "\\n".join(lines), encoding="utf-8")
+        "\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":
