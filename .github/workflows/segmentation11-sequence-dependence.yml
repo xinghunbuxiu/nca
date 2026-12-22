@@ -60,6 +60,10 @@ on:
       - "experiments/run_segmentation11_context_evidence_distribution.py"
       - "tests/test_segmentation11_context_evidence_distribution.py"
       - "docs/SEG11_CONTEXT_EVIDENCE_DISTRIBUTION_DESIGN_01.md"
+      - "experiments/segmentation11_context_pooling_sensitivity.py"
+      - "experiments/run_segmentation11_context_pooling_sensitivity.py"
+      - "tests/test_segmentation11_context_pooling_sensitivity.py"
+      - "docs/SEG11_CONTEXT_POOLING_SENSITIVITY_DESIGN_01.md"
       - "docs/SEG11_RELATIONSHIP_EVOLUTION_RESULTS_01.md"
       - "docs/SEG11_TEMPORAL_CANDIDATE_PERSISTENCE_RESULTS_01.md"
       - "experiments/segmentation11_alignment_span_audit.py"
@@ -122,6 +126,8 @@ jobs:
           python -m experiments.run_segmentation11_context_temporal_lineage
           python -m unittest tests.test_segmentation11_context_evidence_distribution -v
           python -m experiments.run_segmentation11_context_evidence_distribution
+          python -m unittest tests.test_segmentation11_context_pooling_sensitivity -v
+          python -m experiments.run_segmentation11_context_pooling_sensitivity
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -165,4 +171,6 @@ jobs:
             experiments/results/seg11_context_temporal_lineage_01.md
             experiments/results/seg11_context_evidence_distribution_01.json
             experiments/results/seg11_context_evidence_distribution_01.md
+            experiments/results/seg11_context_pooling_sensitivity_01.json
+            experiments/results/seg11_context_pooling_sensitivity_01.md
           if-no-files-found: error
