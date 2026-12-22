@@ -26,7 +26,7 @@ class LineageScopedSupportTests(unittest.TestCase):
         self.assertTrue(all(result["invariants"].values()))
     def test_detects_accepted_child_without_own_review(self):
         lifecycle=audit_candidate_support_link_lifecycle(self.occ,self.links,[self.event("parent","e-parent","2026-12-22T10:00:00Z")])
-        lifecycle["links"][1]["lifecycle_state"]="ACCEPTED"
+        next(row for row in lifecycle["links"] if row["link_id"]=="child")["lifecycle_state"]="ACCEPTED"
         result=audit_lineage_scoped_support(self.lineage,lifecycle)
         self.assertFalse(result["invariants"]["no_accepted_link_without_own_explicit_acceptance"])
     def test_rejects_non_descendant_candidate(self):
