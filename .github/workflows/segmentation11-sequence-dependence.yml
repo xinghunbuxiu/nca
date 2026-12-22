@@ -43,6 +43,10 @@ on:
       - "experiments/run_segmentation11_inventory_coverage.py"
       - "tests/test_segmentation11_inventory_coverage.py"
       - "docs/SEG11_INVENTORY_COVERAGE_RESULTS_01.md"
+      - "experiments/segmentation11_topology_perturbation_matrix.py"
+      - "experiments/run_segmentation11_topology_perturbation_matrix.py"
+      - "tests/test_segmentation11_topology_perturbation_matrix.py"
+      - "docs/SEG11_TOPOLOGY_PERTURBATION_MATRIX_RESULTS_01.md"
       - "docs/SEG11_RELATIONSHIP_EVOLUTION_RESULTS_01.md"
       - "docs/SEG11_TEMPORAL_CANDIDATE_PERSISTENCE_RESULTS_01.md"
       - "experiments/segmentation11_alignment_span_audit.py"
@@ -97,6 +101,8 @@ jobs:
           python -m experiments.run_segmentation11_relationship_evolution
           python -m unittest tests.test_segmentation11_inventory_coverage -v
           python -m experiments.run_segmentation11_inventory_coverage
+          python -m unittest tests.test_segmentation11_topology_perturbation_matrix -v
+          python -m experiments.run_segmentation11_topology_perturbation_matrix
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -130,4 +136,6 @@ jobs:
             experiments/results/seg11_relationship_evolution_01.md
             experiments/results/seg11_inventory_coverage_01.json
             experiments/results/seg11_inventory_coverage_01.md
+            experiments/results/seg11_topology_perturbation_matrix_01.json
+            experiments/results/seg11_topology_perturbation_matrix_01.md
           if-no-files-found: error
