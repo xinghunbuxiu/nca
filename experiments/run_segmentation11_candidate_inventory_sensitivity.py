@@ -23,7 +23,7 @@ def main():
         candidates=", ".join(row["expected_span_candidates"]) or "—"
         lines.append(f"| {row['id']} | {row['target']} | {row['candidate_lengths']} | {candidates} | {ranks} | {row['top_rank_count']} | {row['hypothesis_count']} |")
     lines += ["","## Interpretation","",
-        "The partial-span length-imbalanced case tests the existing 2/3 candidate-coverage threshold: a four-codepoint candidate sharing only the two-codepoint target span is excluded. This is a consequence of the declared threshold, not evidence that the candidate is linguistically invalid. Matched-length candidates can remain simultaneous hypotheses. The inspection rank and normalized LCS similarity are diagnostics only; neither establishes correctness.","",
+        "The low-coverage length-imbalanced case tests the existing 2/3 candidate-coverage threshold: a four-codepoint candidate with only two aligned codepoints against a three-codepoint target is excluded by candidate coverage while staying within the maximum length delta. This is a consequence of the declared threshold, not evidence that the candidate is linguistically invalid. Matched-length candidates can remain simultaneous hypotheses. The inspection rank and normalized LCS similarity are diagnostics only; neither establishes correctness.","",
         "No core proposer change, no gold span passed to enumeration, and no natural corpus download. P2 remains BLOCKED.",""]
     md.write_text("\n".join(lines),encoding="utf-8")
     print(json.dumps({"cases":len(result["cases"]),"recovered":sum(x["expected_span_recovered"] for x in result["cases"])},ensure_ascii=False))
