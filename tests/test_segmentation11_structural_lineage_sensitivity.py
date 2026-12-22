@@ -48,9 +48,14 @@ class StructuralLineageSensitivityTests(unittest.TestCase):
         result = audit_structural_lineage_sensitivity(self.fixture())
         self.assertEqual(result["contrasts"]["context_stratification_root_delta"], 0)
 
-    def test_disjoint_candidate_motif_remains_unlinked(self):
+    def test_disjoint_candidate_motif_remains_unlinked_and_adds_one_root(self):
         result = audit_structural_lineage_sensitivity(self.fixture())
         self.assertTrue(result["invariants"]["unrelated_candidate_motif_is_retained_as_unlinked_seed"])
+        self.assertTrue(result["invariants"]["unrelated_candidate_motif_adds_exactly_one_new_event_root"])
+        self.assertEqual(
+            result["scenario_summaries"]["unrelated_candidate_motif"]["motif_node_count"], 3)
+        self.assertEqual(
+            result["scenario_summaries"]["unrelated_candidate_motif"]["independent_root_event_count"], 2)
 
     def test_occurrence_ablation_does_not_invent_replacement(self):
         result = audit_structural_lineage_sensitivity(self.fixture())

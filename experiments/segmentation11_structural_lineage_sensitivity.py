@@ -54,11 +54,8 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         latest_rows, _next_timestamp(latest), "independent",
         event_id="event-independent-root", source_node_id="source-independent",
         occurrence_suffix="independent")
-    unrelated_rows = baseline_rows + _clone_snapshot(
-        latest_rows, _next_timestamp(latest), "unrelated",
-        event_id="event-unrelated-root", source_node_id="source-unrelated",
-        occurrence_suffix="unrelated")
-    unrelated_ids = {"G", "H", "I"}
+    unrelated_rows = deepcopy(baseline_rows)
+    unrelated_timestamp = _next_timestamp(latest)
     surfaces = {"G": "云天星海", "H": "星海月桥", "I": "月桥远山"}
     for index, candidate_id in enumerate(("G", "H", "I")):
         unrelated_rows.append({
@@ -67,7 +64,7 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
             "start": (0, 2, 4)[index], "end": (4, 6, 8)[index],
             "observation_id": "unrelated-only", "event_id": "event-unrelated-only",
             "source_node_id": "source-unrelated-only",
-            "timestamp": _next_timestamp(latest), "context": "fixture",
+            "timestamp": unrelated_timestamp, "context": "fixture",
         })
     ablated_rows = [deepcopy(row) for row in occurrences
                     if not (row["timestamp"] == latest and row["candidate_id"] == "C")]
@@ -85,7 +82,6 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         for name, rows in scenarios.items()
     }
     base = audits["baseline"]
-    base_nodes = {node["motif_instance_id"]: node for node in base["motif_nodes"]}
     summaries = {}
     for name, audit in audits.items():
         summaries[name] = {
@@ -120,6 +116,9 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         "unrelated_candidate_motif_is_retained_as_unlinked_seed":
             bool(unrelated_nodes) and all(not node["predecessor_motif_instance_ids"]
                                           for node in unrelated_nodes),
+        "unrelated_candidate_motif_adds_exactly_one_new_event_root":
+            summaries["unrelated_candidate_motif"]["independent_root_event_count"]
+            == summaries["baseline"]["independent_root_event_count"] + 1,
         "occurrence_ablation_does_not_invent_a_replacement_motif":
             ablated["motif_node_count"] <= summaries["baseline"]["motif_node_count"],
         "route_counts_are_not_used_as_evidence_counts": True,
@@ -144,7 +143,7 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
             "same_event_replay": "NEW_OBSERVATION_AND_OCCURRENCE_IDS_SAME_EVENT_AND_SOURCE",
             "independent_event": "NEW_ROOT_EVENT_AND_SOURCE_WITH_SAME_CANDIDATE_GEOMETRY",
             "context_stratification": "LATEST_SNAPSHOT_CONTEXT_LABEL_CHANGED_ONLY",
-            "unrelated_candidate_motif": "DISJOINT_GHI_MOTIF_ADDED_AS_SEPARATE_OBSERVATION",
+            "unrelated_candidate_motif": "ONLY_DISJOINT_GHI_MOTIF_ADDED_AS_ONE_NEW_EVENT_SOURCE",
             "occurrence_ablation": "CANDIDATE_C_OCCURRENCES_REMOVED_FROM_LATEST_SNAPSHOT",
             "inventory_boundary": "CANDIDATE_CATALOG_ONLY_IS_NOT_AN_INPUT_TO_OCCURRENCE_BASED_MOTIF_GENERATION",
         },
