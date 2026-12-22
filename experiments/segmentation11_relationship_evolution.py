@@ -73,7 +73,7 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
             relation_map[signature].append({
                 "source_occurrence_id": edge["source"],
                 "target_occurrence_id": edge["target"],
-                "evidence": edge["evidence"],
+                "evidence": edge["evidence"],\n                "provenance": edge["provenance"],\n                "source_timestamp": left["timestamp"],\n                "source_context": left["context"],\n                "target_timestamp": right["timestamp"],\n                "target_context": right["context"],
             })
         normalized_snapshots.append({
             "observation_id": observation_id,
@@ -144,7 +144,7 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
     return {
         "schema":"NCA-SEG11-RELATIONSHIP-EVOLUTION-01",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FIXTURE",
-        "snapshots":output_snapshots,
+        "occurrences":[{key:value for key,value in row.items() if key != "_parsed_time"} for _, group in ordered for row in sorted(group, key=lambda item:item["occurrence_id"])],\n        "snapshots":output_snapshots,
         "relation_transitions":transitions,
         "candidate_presence_transitions":candidate_presence,
         "totals":{"observation_snapshot_count":len(output_snapshots),
