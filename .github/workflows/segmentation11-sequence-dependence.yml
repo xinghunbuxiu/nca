@@ -6,7 +6,7 @@ on:
     branches:
       - research/nca-3-0-segmentation11-adjudicator-qualification
     paths:
-      - "experiments/segmentation11_multi_reviewer_adjudication.py"
+      - "experiments/segmentation11_revision_chained_adjudication.py"\n      - "experiments/run_segmentation11_revision_chained_adjudication.py"\n      - "tests/test_segmentation11_revision_chained_adjudication.py"\n      - "docs/SEG11_REVISION_CHAINED_ADJUDICATION_DESIGN_01.md"\n      - "experiments/segmentation11_multi_reviewer_adjudication.py"
       - "experiments/run_segmentation11_multi_reviewer_adjudication.py"
       - "tests/test_segmentation11_multi_reviewer_adjudication.py"
       - "docs/SEG11_MULTI_REVIEWER_ADJUDICATION_DESIGN_01.md"
@@ -269,7 +269,7 @@ jobs:
           python -m experiments.run_segmentation11_span_lineage_evidence_joint
           python -m unittest tests.test_segmentation11_candidate_support_link_lifecycle -v
           python -m experiments.run_segmentation11_candidate_support_link_lifecycle
-          python -m unittest tests.test_segmentation11_multi_reviewer_adjudication -v
+          python -m unittest tests.test_segmentation11_revision_chained_adjudication -v\n          python -m experiments.run_segmentation11_revision_chained_adjudication\n          python -m unittest tests.test_segmentation11_multi_reviewer_adjudication -v
           python -m experiments.run_segmentation11_multi_reviewer_adjudication
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
@@ -361,5 +361,5 @@ jobs:
             experiments/results/seg11_candidate_support_link_lifecycle_02.json
             experiments/results/seg11_candidate_support_link_lifecycle_02.md
             experiments/results/seg11_multi_reviewer_adjudication_01.json
-            experiments/results/seg11_multi_reviewer_adjudication_01.md
+            experiments/results/seg11_multi_reviewer_adjudication_01.md\n            experiments/results/seg11_revision_chained_adjudication_01.json\n            experiments/results/seg11_revision_chained_adjudication_01.md
           if-no-files-found: error
