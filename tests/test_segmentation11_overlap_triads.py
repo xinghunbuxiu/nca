@@ -83,7 +83,17 @@ class OverlapTriadTests(unittest.TestCase):
         reverse = audit_overlap_triads(rows[::-1])
         self.assertEqual(forward, reverse)
         self.assertEqual(len(forward["triads"][0]["provenance"]), 3)
+        self.assertEqual(len(forward["occurrences"]), 3)
         self.assertTrue(forward["invariants"]["all_input_occurrences_preserved"])
+
+    def test_one_observation_cannot_cross_contexts(self):
+        rows = [
+            row("a", "A", "云舟海", 0, 3, "same", "chat"),
+            row("b", "B", "舟海港", 1, 4, "same", "document"),
+            row("c", "C", "海港湾", 2, 5, "same", "chat"),
+        ]
+        with self.assertRaises(ValueError):
+            audit_overlap_triads(rows)
 
     def test_triads_do_not_cross_observation_boundaries(self):
         rows = [

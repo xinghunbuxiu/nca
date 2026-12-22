@@ -17,6 +17,11 @@ def audit_overlap_triads(occurrences, min_shared_subsequence=2):
     if not isinstance(occurrences, list) or not occurrences:
         raise ValueError("occurrences must be a non-empty list")
     graph = build_candidate_relationship_network(occurrences, min_shared_subsequence)
+    context_by_observation = {}
+    for row in graph["occurrences"]:
+        previous = context_by_observation.setdefault(row["observation_id"], row["context"])
+        if previous != row["context"]:
+            raise ValueError("one observation_id cannot belong to multiple contexts")
     rows = {row["occurrence_id"]: row for row in graph["occurrences"]}
     structural = [
         edge for edge in graph["edges"]
@@ -147,6 +152,7 @@ def audit_overlap_triads(occurrences, min_shared_subsequence=2):
         "schema": "NCA-SEG11-OVERLAP-TRIADS-01",
         "evidence_class": graph["evidence_class"],
         "input_occurrence_count": len(graph["occurrences"]),
+        "occurrences": graph["occurrences"],
         "structural_edge_count": len(structural),
         "connected_triad_count": len(all_triads),
         "motif_profile_count": len(profiles),
