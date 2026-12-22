@@ -7,7 +7,8 @@ from experiments.segmentation11_overlap_triads import audit_overlap_triads
 def _shape(triad):
     return (
         tuple(triad["candidate_ids"]),
-        tuple(sorted((row[0], row[1], row[2]) for row in triad["normalized_spans"])),
+        tuple(sorted((cid, span[0], span[1] - span[0])
+                     for cid, span in zip(triad["candidate_ids"], triad["normalized_spans"]))),
         tuple(sorted((e["source_index"], e["target_index"], e["relation"], e["directed"])
                      for e in triad["edges"])),
     )
