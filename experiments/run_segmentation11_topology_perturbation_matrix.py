@@ -23,6 +23,12 @@ def main():
         xs=[x for x in result["pairwise_interactions"] if (x["factor_a"],x["factor_b"])==(a,b)]
         detected=sum(x["interaction_detected"] for x in xs)
         lines.append(f"| {a} × {b} | {len(xs)} | {detected} |")
+    lines += ["","## Independent evidence decomposition","","| Event-lineage mode | Cases | Independent root events | Independent source nodes |","|---|---:|---:|---:|"]
+    for mode in ("SHARED_ROOT","INDEPENDENT_ROOTS"):
+        cases=[x for x in result["cases"] if x["factors"]["event_lineage"]==mode]
+        roots=sorted({x["evidence"]["cloud_independent_root_event_count"] for x in cases})
+        sources=sorted({x["evidence"]["cloud_independent_source_node_count"] for x in cases})
+        lines.append(f"| {mode} | {len(cases)} | {', '.join(map(str,roots))} | {', '.join(map(str,sources))} |")
     lines += ["","## Interpretation","",
         "- Content expansion adds an occurrence; its topology effect is visible only when inventory admits that candidate.",
         "- Inventory restriction suppresses evaluable relations while preserving excluded raw occurrences.",
