@@ -1,0 +1,59 @@
+# SEGMENTATION-11 Independent Evidence Accounting — Results 01
+
+## Evidence boundary
+
+This is a project-authored controlled fixture used to validate event-lineage accounting. It is not a natural-language corpus and does not establish linguistic validity, segmentation accuracy, semantic understanding, or P2 qualification. No external corpus was downloaded.
+
+## Design separation
+
+The occurrence archive and independent-evidence accounting are deliberately separate:
+
+- Every occurrence record is preserved, including duplicates and derived records.
+- A repeated `event_id` is one event, even if it appears in multiple occurrence records.
+- `derived_from_event_id` links a copied or derived event to its parent lineage.
+- A derived chain contributes the root event once, not one independent event per derivative.
+- A missing parent remains unresolved and contributes no independent root support.
+- Cyclic lineage and conflicting parent assignments are rejected.
+- If one root event has conflicting source-node identities, its source identity is marked ambiguous and is not counted as independent source diversity.
+
+This does not delete, merge, or rewrite archive records. It only changes how support is accounted for.
+
+## Controlled fixture result
+
+| Measure | Result |
+|---|---:|
+| Occurrence records preserved | 5 |
+| Unique event IDs | 4 |
+| Independent root events | 2 |
+| Unresolved events | 1 |
+| Independent source nodes | 2 |
+
+For candidate `motif-cloud-boat`:
+
+- 5 occurrence records remain visible.
+- 4 unique event IDs are present.
+- `evt-A` is a root event.
+- `evt-B` derives from `evt-A`, so it does not add an independent root.
+- `evt-C` is a separate root event.
+- `evt-D` points to a missing parent and remains unresolved.
+- Independent support is therefore 2 root event lineages, not 5 occurrences or 4 event IDs.
+
+The artifact preserves each event's occurrence IDs, observation IDs, source-node IDs, candidate IDs, parent event, root event, and lineage status.
+
+## Source identity ambiguity guard
+
+A further adversarial test supplies two records with the same root event ID but conflicting source-node IDs. The accounting does not count both as independent sources. It reports that root event under `independent_source_identity_ambiguous_root_event_ids` and excludes it from the independent source count.
+
+This is conservative: ambiguous provenance is not silently promoted to independent evidence.
+
+## Verification
+
+- Eight evidence-accounting tests pass, covering duplicate events, derived chains, independent roots and sources, missing parents, cycles, conflicting parents, conflicting source identities, and duplicate occurrence IDs.
+- The SEG-11 Sequence Dependence workflow passed on the current research head and uploaded JSON and Markdown artifacts.
+- No winner, composite score, or segmentation path is produced.
+
+## Remaining limitations and next step
+
+The current lineage contract uses event IDs and one optional parent pointer. It does not yet model multi-parent derivations, signed origin attestations, or a complete copy/forwarding DAG. Those should be separate explicit fields and experiments rather than inferred from repeated text or timestamps.
+
+Next, test multi-parent provenance and partial source conflicts while preserving the original event graph. Do not collapse the archive to one representative record.
