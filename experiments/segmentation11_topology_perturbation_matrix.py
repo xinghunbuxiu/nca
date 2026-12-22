@@ -81,7 +81,7 @@ def audit_topology_perturbation_matrix():
                 "relation_topology_changed":a!=b,"from_cloud_independent_roots":lr,"to_cloud_independent_roots":hr,
                 "independent_root_count_changed":lr!=hr,"from_cloud_independent_sources":ls,"to_cloud_independent_sources":hs,"independent_source_count_changed":ls!=hs})
     # Pairwise interactions: compare the effect of factor A at both levels of B,
-    # while holding the remaining two factors fixed. Effects retain exact relation
+    # while holding the remaining three factors fixed. Effects retain exact relation
     # additions/removals and independent-root deltas; no scalar score is formed.
     interactions=[]
     for index_a, (factor_a, levels_a) in enumerate(FACTORS.items()):
@@ -163,7 +163,7 @@ def audit_topology_perturbation_matrix():
     return {
         "schema":"NCA-SEG11-TOPOLOGY-PERTURBATION-MATRIX-02",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FACTORIAL_FIXTURE",
-        "design":{"factor_count":4,"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),"pairwise_interaction_count":len(interactions),
+        "design":{"factor_count":len(FACTORS),"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),"pairwise_interaction_count":len(interactions),
                   "factors":{k:list(v) for k,v in FACTORS.items()},"comparison_rule":"ONE_FACTOR_CHANGED_ALL_OTHER_FACTORS_HELD_CONSTANT"},
         "cases":results,"one_factor_contrasts":contrasts,"pairwise_interactions":interactions,
         "interpretation_policy":{"topology":"RELATION_SIGNATURES_ONLY_NO_COMPOSITE_SCORE",
