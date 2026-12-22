@@ -74,11 +74,12 @@ def audit_topology_perturbation_matrix():
             low,high=indexed[low_key],indexed[high_key]
             a={_freeze(x) for x in low["relation_signatures"]}; b={_freeze(x) for x in high["relation_signatures"]}
             lr=low["evidence"]["cloud_independent_root_event_count"]; hr=high["evidence"]["cloud_independent_root_event_count"]
+            ls=low["evidence"]["cloud_independent_source_node_count"]; hs=high["evidence"]["cloud_independent_source_node_count"]
             contrasts.append({"factor":factor,"from_level":levels[0],"to_level":levels[1],"held_constant_factors":fixed,
                 "from_case_id":low["case_id"],"to_case_id":high["case_id"],
                 "added_relation_signatures":sorted(b-a),"removed_relation_signatures":sorted(a-b),
                 "relation_topology_changed":a!=b,"from_cloud_independent_roots":lr,"to_cloud_independent_roots":hr,
-                "independent_root_count_changed":lr!=hr})
+                "independent_root_count_changed":lr!=hr,"from_cloud_independent_sources":ls,"to_cloud_independent_sources":hs,"independent_source_count_changed":ls!=hs})
     # Pairwise interactions: compare the effect of factor A at both levels of B,
     # while holding the remaining two factors fixed. Effects retain exact relation
     # additions/removals and independent-root deltas; no scalar score is formed.
@@ -107,6 +108,10 @@ def audit_topology_perturbation_matrix():
                         high["evidence"]["cloud_independent_root_event_count"]
                         - low["evidence"]["cloud_independent_root_event_count"]
                     )
+                    source_delta=(
+                        high["evidence"]["cloud_independent_source_node_count"]
+                        - low["evidence"]["cloud_independent_source_node_count"]
+                    )
                     effects.append({
                         "condition_factor":factor_b,
                         "condition_level":level_b,
@@ -116,6 +121,7 @@ def audit_topology_perturbation_matrix():
                         "removed_relation_signatures":sorted(before-after),
                         "relation_topology_changed":before!=after,
                         "independent_root_count_delta":root_delta,
+                        "independent_source_count_delta":source_delta,
                     })
                 effect_low,effect_high=effects
                 signature_low=(
@@ -123,12 +129,14 @@ def audit_topology_perturbation_matrix():
                     tuple(effect_low["removed_relation_signatures"]),
                     effect_low["relation_topology_changed"],
                     effect_low["independent_root_count_delta"],
+                    effect_low["independent_source_count_delta"],
                 )
                 signature_high=(
                     tuple(effect_high["added_relation_signatures"]),
                     tuple(effect_high["removed_relation_signatures"]),
                     effect_high["relation_topology_changed"],
                     effect_high["independent_root_count_delta"],
+                    effect_high["independent_source_count_delta"],
                 )
                 interactions.append({
                     "factor_a":factor_a,"factor_b":factor_b,
@@ -145,6 +153,9 @@ def audit_topology_perturbation_matrix():
                         ),
                         "independent_root_delta_differs":(
                             signature_low[3]!=signature_high[3]
+                        ),
+                        "independent_source_count_delta_differs":(
+                            signature_low[4]!=signature_high[4]
                         ),
                     },
                 })
