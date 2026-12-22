@@ -9,9 +9,10 @@ FACTORS = {
     "candidate_inventory": ("FULL", "RESTRICTED"),
     "event_lineage": ("SHARED_ROOT", "INDEPENDENT_ROOTS"),
     "context": ("UNCHANGED", "CHANGED"),
+    "root_source_diversity": ("SAME_SOURCE", "DISTINCT_SOURCES"),
 }
 
-def _rows(content, lineage, context):
+def _rows(content, lineage, context, root_source_diversity):
     ctx = "scene-alpha" if context == "UNCHANGED" else "scene-beta"
     rows = [
         {"occurrence_id":"cloud-obs-1","candidate_id":"cand-cloud","surface":"云舟","start":0,"end":2,"observation_id":"obs-1","event_id":"evt-cloud-1","source_node_id":"source-a","timestamp":"2026-12-01T09:00:00Z","context":ctx},
@@ -20,6 +21,8 @@ def _rows(content, lineage, context):
     ]
     if content == "EXPANDED":
         rows.append({"occurrence_id":"bay-obs-1","candidate_id":"cand-bay","surface":"港湾","start":2,"end":4,"observation_id":"obs-1","event_id":"evt-bay-1","source_node_id":"source-a","timestamp":"2026-12-01T09:00:00Z","context":ctx})
+    if root_source_diversity == "SAME_SOURCE":
+        rows[1]["source_node_id"] = "source-a"
     if lineage == "SHARED_ROOT":
         rows[1]["derived_from_event_id"] = "evt-cloud-1"
     return rows
@@ -37,7 +40,7 @@ def _freeze(value):
     return value
 
 def _run_case(case):
-    rows = _rows(case["observation_content"],case["event_lineage"],case["context"])
+    rows = _rows(case["observation_content"],case["event_lineage"],case["context"],case["root_source_diversity"])
     inventory = {"cand-cloud","cand-port","cand-bay"} if case["candidate_inventory"]=="FULL" else {"cand-cloud"}
     eligible = [r for r in rows if r["candidate_id"] in inventory]
     graph = build_candidate_relationship_network(eligible)
@@ -147,7 +150,7 @@ def audit_topology_perturbation_matrix():
                 })
 
     return {
-        "schema":"NCA-SEG11-TOPOLOGY-PERTURBATION-MATRIX-01",
+        "schema":"NCA-SEG11-TOPOLOGY-PERTURBATION-MATRIX-02",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FACTORIAL_FIXTURE",
         "design":{"factor_count":4,"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),"pairwise_interaction_count":len(interactions),
                   "factors":{k:list(v) for k,v in FACTORS.items()},"comparison_rule":"ONE_FACTOR_CHANGED_ALL_OTHER_FACTORS_HELD_CONSTANT"},
