@@ -5,18 +5,32 @@ from collections import defaultdict
 from copy import deepcopy
 
 
-def account_independent_evidence(occurrences: list[dict]) -> dict:
-    """Preserve all occurrence rows while accounting support by event lineage.
+def _parents_for(row: dict) -> tuple[str, ...]:
+    if "derived_from_event_id" in row and "derived_from_event_ids" in row:
+        raise ValueError("use either derived_from_event_id or derived_from_event_ids, not both")
+    if "derived_from_event_ids" in row:
+        values = row["derived_from_event_ids"]
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
+            raise ValueError("derived_from_event_ids must be a list of non-empty strings")
+        if len(values) != len(set(values)):
+            raise ValueError("derived_from_event_ids must not contain duplicates")
+        return tuple(sorted(values))
+    parent = row.get("derived_from_event_id")
+    return (parent,) if parent else ()
 
-    Optional derived_from_event_id links copied/derived event records to their
-    parent. Missing parents are unresolved and do not count as independent roots.
-    Repeated rows with the same event_id remain archived but count as one event.
+
+def account_independent_evidence(occurrences: list[dict]) -> dict:
+    """Preserve all occurrence rows while accounting support by event lineage DAG.
+
+    A repeated event_id is one event. One or more parent event IDs mark an event
+    as derived. Missing parents remain unresolved; known roots from other parent
+    branches remain visible but are flagged as partial lineage.
     """
     required = {"occurrence_id", "candidate_id", "observation_id", "event_id", "source_node_id"}
     rows = []
     occurrence_ids = set()
     event_rows: dict[str, list[dict]] = defaultdict(list)
-    parent_by_event: dict[str, str | None] = {}
+    parents_by_event: dict[str, tuple[str, ...]] = {}
 
     for original in occurrences:
         row = deepcopy(original)
@@ -29,48 +43,58 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         if row["occurrence_id"] in occurrence_ids:
             raise ValueError("occurrence_id must be unique")
         occurrence_ids.add(row["occurrence_id"])
-        parent = row.get("derived_from_event_id") or None
-        if parent == row["event_id"]:
+        parents = _parents_for(row)
+        if row["event_id"] in parents:
             raise ValueError("event cannot derive from itself")
-        if row["event_id"] in parent_by_event and parent_by_event[row["event_id"]] != parent:
+        if row["event_id"] in parents_by_event and parents_by_event[row["event_id"]] != parents:
             raise ValueError("one event_id cannot have conflicting lineage parents")
-        parent_by_event[row["event_id"]] = parent
+        parents_by_event[row["event_id"]] = parents
         rows.append(row)
         event_rows[row["event_id"]].append(row)
 
-    roots: dict[str, str | None] = {}
+    roots_by_event: dict[str, tuple[str, ...]] = {}
+    unresolved_by_event: dict[str, bool] = {}
     statuses: dict[str, str] = {}
 
-    def resolve(event_id: str, trail: set[str] | None = None) -> str | None:
-        if event_id in roots:
-            return roots[event_id]
-        trail = set() if trail is None else trail
+    def resolve(event_id: str, trail: set[str] | None = None) -> tuple[str, ...]:
+        if event_id in roots_by_event:
+            return roots_by_event[event_id]
+        trail = set() if trail is None else set(trail)
         if event_id in trail:
             raise ValueError("event lineage cycle detected")
         trail.add(event_id)
-        parent = parent_by_event[event_id]
-        if parent is None:
-            roots[event_id] = event_id
+        parents = parents_by_event[event_id]
+        if not parents:
+            roots_by_event[event_id] = (event_id,)
+            unresolved_by_event[event_id] = False
             statuses[event_id] = "ROOT_EVENT"
-            return event_id
-        if parent not in parent_by_event:
-            roots[event_id] = None
-            statuses[event_id] = "UNRESOLVED_MISSING_PARENT"
-            return None
-        root = resolve(parent, trail)
-        roots[event_id] = root
-        statuses[event_id] = "DERIVED_FROM_ROOT" if root else "UNRESOLVED_ANCESTOR"
-        return root
+            return roots_by_event[event_id]
 
-    for event_id in sorted(parent_by_event):
+        known_roots = set()
+        unresolved = False
+        for parent in parents:
+            if parent not in parents_by_event:
+                unresolved = True
+                continue
+            known_roots.update(resolve(parent, trail))
+            unresolved = unresolved or unresolved_by_event[parent]
+        roots_by_event[event_id] = tuple(sorted(known_roots))
+        unresolved_by_event[event_id] = unresolved
+        if unresolved:
+            statuses[event_id] = "PARTIALLY_UNRESOLVED_LINEAGE" if known_roots else "UNRESOLVED_MISSING_PARENT"
+        else:
+            statuses[event_id] = "DERIVED_FROM_ROOTS"
+        return roots_by_event[event_id]
+
+    for event_id in sorted(parents_by_event):
         resolve(event_id)
 
     lineage = {}
     for event_id in sorted(event_rows):
         group = event_rows[event_id]
         lineage[event_id] = {
-            "parent_event_id": parent_by_event[event_id],
-            "root_event_id": roots[event_id],
+            "parent_event_ids": list(parents_by_event[event_id]),
+            "root_event_ids": list(roots_by_event[event_id]),
             "status": statuses[event_id],
             "occurrence_ids": sorted(row["occurrence_id"] for row in group),
             "observation_ids": sorted({row["observation_id"] for row in group}),
@@ -85,8 +109,12 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
     candidate_support = {}
     for candidate_id, group in sorted(by_candidate.items()):
         event_ids = sorted({row["event_id"] for row in group})
-        root_ids = sorted({roots[event_id] for event_id in event_ids if roots[event_id] is not None})
-        unresolved = sorted(event_id for event_id in event_ids if roots[event_id] is None)
+        root_ids = sorted({
+            root
+            for event_id in event_ids
+            for root in roots_by_event[event_id]
+        })
+        unresolved = sorted(event_id for event_id in event_ids if unresolved_by_event[event_id])
         ambiguous_root_sources = sorted(
             root_id for root_id in root_ids
             if len(lineage[root_id]["source_node_ids"]) != 1
@@ -109,10 +137,10 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         }
 
     return {
-        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-01",
+        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-02",
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "archival_policy": "ALL_OCCURRENCES_PRESERVED_NO_ARCHIVE_DEDUPLICATION",
-        "independence_policy": "UNIQUE_ROOT_EVENT_LINEAGE_NOT_OCCURRENCE_OR_EDGE_COUNT",
+        "independence_policy": "UNIQUE_ROOT_EVENT_LINEAGE_DAG_NOT_OCCURRENCE_OR_EDGE_COUNT",
         "occurrences": rows,
         "event_lineage": lineage,
         "candidate_support": candidate_support,
@@ -120,7 +148,7 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "occurrence_count": len(rows),
             "unique_event_count": len(event_rows),
             "independent_root_event_count": sum(status == "ROOT_EVENT" for status in statuses.values()),
-            "unresolved_event_count": sum(root is None for root in roots.values()),
+            "unresolved_event_count": sum(unresolved_by_event.values()),
         },
         "claim_boundary": "LINEAGE_AWARE_EVIDENCE_ACCOUNTING_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
