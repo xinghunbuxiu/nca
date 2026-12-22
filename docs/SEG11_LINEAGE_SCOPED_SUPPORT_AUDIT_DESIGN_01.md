@@ -13,3 +13,5 @@ Verify that support links remain scoped to their candidate identity through spli
 
 ## Evidence boundary
 Project-authored controlled fixture only. This is a provenance and state-isolation audit, not a claim about linguistic correctness.
+
+CI fixture note: adversarial state mutation resolves the child link by its stable link_id, never by row position.
