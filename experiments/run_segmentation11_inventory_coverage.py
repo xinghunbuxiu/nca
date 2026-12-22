@@ -30,7 +30,7 @@ def main():
     out = Path("experiments/results")
     out.mkdir(parents=True, exist_ok=True)
     (out / "seg11_inventory_coverage_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8"
     )
     lines = [
         "# SEGMENTATION-11 Candidate Inventory Coverage — Development Run 01", "",
@@ -55,7 +55,7 @@ def main():
         "- These are counterfactual inventory-coverage effects, not textual, semantic, or temporal changes.",
         "- Authored fixture only; no external natural-language corpus downloaded. P2 remains blocked.", "",
     ]
-    (out / "seg11_inventory_coverage_01.md").write_text("\\n".join(lines), encoding="utf-8")
+    (out / "seg11_inventory_coverage_01.md").write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({"totals": result["totals"], "comparisons": result["view_comparisons"]},
                      ensure_ascii=False, sort_keys=True))
 
