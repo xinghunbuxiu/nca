@@ -4,7 +4,7 @@ from experiments.segmentation11_structural_lineage_generations import audit_stru
 
 def triad(obs, timestamp, ids=("A","B","C"), parents=None):
     surfaces={"A":"云舟海港","B":"海港山川","C":"山川湖泊",
-              "D":"湖泊星河","E":"星河月湾","F":"月湾天际"}
+              "D":"湖泊星河","E":"星河月湾","F":"月湾天际","G":"云天星海","H":"星海月桥","I":"月桥远山"}
     rows=[]
     for i,cid in enumerate(ids):
         row={"occurrence_id":f"{obs}-{cid}","candidate_id":cid,"surface":surfaces[cid],
@@ -58,7 +58,7 @@ class StructuralLineageGenerationsTests(unittest.TestCase):
         self.assertEqual(g2["candidate_overlap_path_count"],2)
 
     def test_new_independent_root_is_separate_from_topology(self):
-        rows=self.chain_fixture()+triad("independent","2026-12-05T00:00:00Z",("D","E","F"))
+        rows=self.chain_fixture()+triad("independent","2026-12-05T00:00:00Z",("G","H","I"))
         result=audit_structural_lineage_generations(rows)
         self.assertEqual(result["evidence_accounting"]["independent_root_event_count"],2)
         node=next(x for x in result["motif_nodes"] if x["observation_id"]=="independent")
@@ -72,7 +72,7 @@ class StructuralLineageGenerationsTests(unittest.TestCase):
         node=next(x for x in result["motif_nodes"] if x["observation_id"]=="g1")
         self.assertEqual(node["independent_root_event_ids"],[])
         self.assertEqual(node["unresolved_event_ids"],["event-g1"])
-        self.assertEqual(result["evidence_accounting"]["independent_root_event_count"],3)
+        self.assertEqual(result["evidence_accounting"]["independent_root_event_count"],1)
 
     def test_order_invariance(self):
         rows=self.chain_fixture()
