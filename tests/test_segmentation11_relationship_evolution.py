@@ -35,6 +35,17 @@ class RelationshipEvolutionTests(unittest.TestCase):
               row("a2","A","云舟港","o2","2026-12-02T00:00:00Z",0,3),row("b2","B","舟港","o2","2026-12-02T00:00:00Z",2,4)]
         result=audit_relationship_evolution(rows)
         self.assertEqual(result["totals"]["distinct_relation_signature_count"],2)
+    def test_partial_overlap_preserves_spatial_endpoint_direction(self):
+        rows=[
+          row("a1","A","云舟","o1","2026-12-01T00:00:00Z",0,2),
+          row("b1","B","舟港","o1","2026-12-01T00:00:00Z",1,3),
+          row("a2","A","云舟","o2","2026-12-02T00:00:00Z",1,3),
+          row("b2","B","舟港","o2","2026-12-02T00:00:00Z",0,2)]
+        result=audit_relationship_evolution(rows)
+        partial=[x for x in result["relation_transitions"] if x["relation"]=="partial_overlap"]
+        self.assertEqual(len(partial),3)
+        self.assertEqual(partial[1]["state"],"NOT_OBSERVED_IN_NEXT_SNAPSHOT")
+        self.assertEqual(partial[2]["state"],"FIRST_OBSERVED")
     def test_observation_timestamp_must_be_consistent(self):
         rows=[row("a","A","云舟","o1","2026-12-01T00:00:00Z",0,2),row("b","B","舟港","o1","2026-12-02T00:00:00Z",1,3)]
         with self.assertRaises(ValueError): audit_relationship_evolution(rows)
