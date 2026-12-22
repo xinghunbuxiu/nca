@@ -73,6 +73,11 @@ on:
       - "experiments/segmentation11_overlap_triads.py"
       - "experiments/segmentation11_structural_lineage_generations.py"
       - "experiments/segmentation11_branch_merge_factorial.py"
+      - "experiments/segmentation11_branch_merge_evidence_factorial.py"
+      - "experiments/run_segmentation11_branch_merge_evidence_factorial.py"
+      - "tests/test_segmentation11_branch_merge_evidence_factorial.py"
+      - "docs/SEG11_BRANCH_MERGE_EVIDENCE_FACTORIAL_DESIGN_01.md"
+      - "docs/SEG11_BRANCH_MERGE_EVIDENCE_FACTORIAL_RESULTS_01.md"
       - "experiments/run_segmentation11_branch_merge_factorial.py"
       - "tests/test_segmentation11_branch_merge_factorial.py"
       - "docs/SEG11_BRANCH_MERGE_FACTORIAL_DESIGN_01.md"
@@ -211,6 +216,8 @@ jobs:
           python -m experiments.run_segmentation11_structural_lineage_sensitivity
           python -m unittest tests.test_segmentation11_branch_merge_factorial -v
           python -m experiments.run_segmentation11_branch_merge_factorial
+          python -m unittest tests.test_segmentation11_branch_merge_evidence_factorial -v
+          python -m experiments.run_segmentation11_branch_merge_evidence_factorial
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -280,4 +287,6 @@ jobs:
             experiments/results/seg11_structural_lineage_sensitivity_01.md
             experiments/results/seg11_branch_merge_factorial_01.json
             experiments/results/seg11_branch_merge_factorial_01.md
+            experiments/results/seg11_branch_merge_evidence_factorial_01.json
+            experiments/results/seg11_branch_merge_evidence_factorial_01.md
           if-no-files-found: error
