@@ -60,19 +60,23 @@ def main() -> None:
         "",
         "## Hypotheses by target",
         "",
-        "| Target | Text | Candidate | Span | Matched code points | Candidate coverage | Target coverage | Similarity | Inspection rank | Optimal alignments |",
-        "|---|---|---|---|---:|---:|---:|---:|---:|---:|",
+        "| Target | Text | Candidate | Span | Matched | Candidate cov. | Target cov. | Similarity | Rank | Alignments | C-left | C-right | T-left | T-right |",
+        "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for oid, row in result["targets"].items():
         if not row["hypotheses"]:
-            lines.append(f"| {oid} | {row['text']} | — | — | — | — | — | — |")
+            lines.append(f"| {oid} | {row['text']} | — | — | — | — | — | — | — | — | — | — | — | — |")
         for h in row["hypotheses"]:
             lines.append(
                 f"| {oid} | {row['text']} | {h['candidate']} | "
                 f"[{h['start']}, {h['end']}) = {h['target_surface']} | "
                 f"{h['lcs_length']} | {h['candidate_coverage']:.3f} | "
                 f"{h['target_coverage']:.3f} | {h['normalized_lcs_similarity']:.3f} | "
-                f"{h['inspection_rank']} | {h['optimal_alignment_count']} |"
+                f"{h['inspection_rank']} | {h['optimal_alignment_count']} | "
+                f"{h['candidate_left_boundary_match_rate']:.3f} | "
+                f"{h['candidate_right_boundary_match_rate']:.3f} | "
+                f"{h['target_left_boundary_match_rate']:.3f} | "
+                f"{h['target_right_boundary_match_rate']:.3f} |"
             )
     lines.extend([
         "",
@@ -99,7 +103,7 @@ def main() -> None:
         "",
         "## Interpretation and limits",
         "",
-        "The enumerator uses longest-common-subsequence alignments to expose possible correspondences after insertion, deletion, or substitution. It orders inspection by normalized LCS similarity (2 * LCS / (candidate length + target-span length)); tied scores share a dense rank. This ordering is non-destructive: all hypotheses remain in the output and no best match is selected. Shared subsequences can create false correspondences, particularly for short strings. Coverage thresholds are fixed development parameters, not learned semantic criteria.",
+        "The enumerator uses longest-common-subsequence alignments to expose possible correspondences after insertion, deletion, or substitution. It orders inspection by normalized LCS similarity (2 * LCS / (candidate length + target-span length)); tied scores share a dense rank. This ordering is non-destructive: all hypotheses remain in the output and no best match is selected. Each hypothesis also reports four independent endpoint-match rates across all optimal alignments (candidate-left, candidate-right, target-left, target-right). These are deliberately not collapsed into a composite score. Shared subsequences can create false correspondences, particularly for short strings. Coverage thresholds are fixed development parameters, not learned semantic criteria.",
         "",
         "This output is not integrated into the candidate generator and does not establish morphology, semantic identity, wordhood, or natural-language validity. Authored fixture only; P2 remains blocked.",
         "",
