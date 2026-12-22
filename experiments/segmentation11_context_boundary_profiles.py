@@ -69,7 +69,7 @@ def audit_context_boundary_profiles(observations, contexts, *, min_length=1, max
             "shared_pair_count": len(shared), "boundary_pair_union_count": len(union),
             "boundary_pair_context_support": pair_support,
             "context_profiles": context_profiles,
-            "interpretation": ("EXACT_BOUNDARY_PAIR_RECURSURRENCE_ACROSS_CONTEXTS"
+            "interpretation": ("EXACT_BOUNDARY_PAIR_RECURRENCE_ACROSS_CONTEXTS"
                 if shared else "NO_EXACT_BOUNDARY_PAIR_SHARED_BY_ALL_ACTIVE_CONTEXTS"),
             "overlap_policy": "RETAIN_ALL_CANDIDATE_HYPOTHESES_NO_WINNER"})
     return {
