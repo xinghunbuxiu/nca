@@ -33,6 +33,10 @@ on:
       - "tests/test_segmentation11_relationship_stability.py"
       - "experiments/segmentation11_evidence_accounting.py"
       - "experiments/segmentation11_candidate_identity_lineage.py"
+      - "experiments/segmentation11_candidate_span_lineage.py"
+      - "experiments/run_segmentation11_candidate_span_lineage.py"
+      - "tests/test_segmentation11_candidate_span_lineage.py"
+      - "docs/SEG11_CANDIDATE_SPAN_LINEAGE_RESULTS_01.md"
       - "experiments/run_segmentation11_candidate_identity_lineage.py"
       - "tests/test_segmentation11_candidate_identity_lineage.py"
       - "docs/SEG11_CANDIDATE_IDENTITY_LINEAGE_RESULTS_01.md"
@@ -244,6 +248,8 @@ jobs:
           python -m experiments.run_segmentation11_candidate_lineage_overlap
           python -m unittest tests.test_segmentation11_candidate_identity_lineage -v
           python -m experiments.run_segmentation11_candidate_identity_lineage
+          python -m unittest tests.test_segmentation11_candidate_span_lineage -v
+          python -m experiments.run_segmentation11_candidate_span_lineage
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -323,4 +329,6 @@ jobs:
             experiments/results/seg11_candidate_lineage_overlap_01.md
             experiments/results/seg11_candidate_identity_lineage_01.json
             experiments/results/seg11_candidate_identity_lineage_01.md
+            experiments/results/seg11_candidate_span_lineage_01.json
+            experiments/results/seg11_candidate_span_lineage_01.md
           if-no-files-found: error
