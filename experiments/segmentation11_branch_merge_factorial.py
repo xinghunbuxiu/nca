@@ -1,5 +1,27 @@
 """Controlled split/merge/re-split/re-merge topology fixture."""
-from tests.test_segmentation11_structural_lineage_generations import triad
+def _triad(observation, timestamp, candidate_ids, parents):
+    surfaces = {
+        "A": "云舟海港", "B": "海港山川", "C": "山川湖泊",
+        "D": "湖泊星河", "E": "星河月湾", "F": "月湾天际",
+        "G": "云天星海", "H": "星海月桥", "I": "月桥远山",
+    }
+    starts, ends = (0, 2, 4), (4, 6, 8)
+    rows = []
+    for index, candidate_id in enumerate(candidate_ids):
+        row = {
+            "occurrence_id": f"{observation}-{candidate_id}",
+            "candidate_id": candidate_id,
+            "surface": surfaces[candidate_id],
+            "start": starts[index], "end": ends[index],
+            "observation_id": observation,
+            "event_id": f"event-{observation}",
+            "source_node_id": f"source-{observation}",
+            "timestamp": timestamp, "context": "fixture",
+        }
+        if parents:
+            row["derived_from_event_ids"] = parents
+        rows.append(row)
+    return rows
 
 
 def build_branch_merge_factorial_fixture():
@@ -29,5 +51,5 @@ def build_branch_merge_factorial_fixture():
     ]
     for _, timestamp, motifs in snapshots:
         for observation, candidates, parents in motifs:
-            rows.extend(triad(observation, timestamp, candidates, parents))
+            rows.extend(_triad(observation, timestamp, candidates, parents))
     return rows
