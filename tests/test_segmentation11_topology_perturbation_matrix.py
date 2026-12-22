@@ -41,7 +41,7 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
 
     def test_context_is_provenance_only(self):
         xs=[x for x in self.contrasts if x["factor"]=="context"]
-        self.assertEqual(len(xs),8)
+        self.assertEqual(len(xs),16)
         self.assertTrue(all(not x["relation_topology_changed"] for x in xs))
         for c in self.cases:
             expected="scene-alpha" if c["factors"]["context"]=="UNCHANGED" else "scene-beta"
@@ -81,7 +81,7 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
 
     def test_content_expansion_hidden_by_restricted_inventory(self):
         xs=[x for x in self.contrasts if x["factor"]=="observation_content" and x["held_constant_factors"]["candidate_inventory"]=="RESTRICTED"]
-        self.assertEqual(len(xs),16)
+        self.assertEqual(len(xs),8)
         self.assertTrue(all(not x["relation_topology_changed"] for x in xs))
 
     def test_inventory_restriction_changes_topology_in_every_stratum(self):
