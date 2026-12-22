@@ -21,7 +21,8 @@ def main():
         if pair not in pairs: pairs.append(pair)
     for a,b in pairs:
         xs=[x for x in result["pairwise_interactions"] if (x["factor_a"],x["factor_b"])==(a,b)]
-        lines.append(f"| {a} × {b} | {len(xs)} | {sum(x["interaction_detected"] for x in xs)} |")
+        detected=sum(x["interaction_detected"] for x in xs)
+        lines.append(f"| {a} × {b} | {len(xs)} | {detected} |")
     lines += ["","## Interpretation","",
         "- Content expansion adds an occurrence; its topology effect is visible only when inventory admits that candidate.",
         "- Inventory restriction suppresses evaluable relations while preserving excluded raw occurrences.",
