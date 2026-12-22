@@ -8,7 +8,7 @@ This experiment compares candidate relationship topology across timestamped obse
 
 - Build one relationship snapshot per observation using the existing relation-network implementation.
 - Require one explicit-timezone timestamp per observation and unique timestamps across distinct observations.
-- Track relation identity by relation type, candidate IDs, and exact endpoint surfaces.
+- Track relation identity by relation type, candidate IDs, and exact endpoint surfaces; preserve spatial endpoint direction for partial-overlap relations.
 - Distinguish first observation, consecutive observation, and re-observation after a gap.
 - Report a relation absent from the next snapshot as `NOT_OBSERVED_IN_NEXT_SNAPSHOT`; absence is not proof of disappearance.
 - Preserve changed surface variants as distinct relation signatures; no merge, winner, or segmentation path.
