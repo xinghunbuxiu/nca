@@ -67,13 +67,15 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
     return {
         "schema":"NCA-SEG11-ADJUDICATION-LIFECYCLE-BRIDGE-01",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FIXTURE",
-        "adjudication":adjudication,"lifecycle_events":events,"lifecycle":lifecycle,\n        "support_projection_audit":support_projection,
+        "adjudication":adjudication,"lifecycle_events":events,"lifecycle":lifecycle,
+        "support_projection_audit":support_projection,
         "invariants":{
             "effective_state_views_match":all(
                 next(x for x in lifecycle["links"] if x["link_id"]==lid)["lifecycle_state"]==v["state"] and
                 next(x for x in lifecycle["links"] if x["link_id"]==lid)["revision"]==v["revision"]
                 for lid,v in adjudication["effective_links"].items()),
-            "only_explicit_resolutions_become_lifecycle_events":len(events)==len(adjudication["resolutions"]),\n            "active_support_projection_matches_recomputed_links":support_projection["invariants"]["projection_matches_recomputed_accepted_links"],
+            "only_explicit_resolutions_become_lifecycle_events":len(events)==len(adjudication["resolutions"]),
+            "active_support_projection_matches_recomputed_links":support_projection["invariants"]["projection_matches_recomputed_accepted_links"],
             "unresolved_conflicts_do_not_mutate_lifecycle":all(
                 next(x for x in lifecycle["links"] if x["link_id"]==c["link_id"])["revision"]==
                 next(x["revision"] for x in initial if x["link_id"]==c["link_id"])
