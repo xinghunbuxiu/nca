@@ -9,14 +9,15 @@ def _shape(triad):
         tuple(triad["candidate_ids"]),
         tuple(sorted((cid, span[0], span[1] - span[0])
                      for cid, span in zip(triad["candidate_ids"], triad["normalized_spans"]))),
+        tuple(sorted((span[0], span[1] - span[0]) for span in triad["normalized_spans"])),
         tuple(sorted((e["source_index"], e["target_index"], e["relation"], e["directed"])
                      for e in triad["edges"])),
     )
 
 
 def _relation(source, target):
-    source_ids, source_geometry, source_edges = _shape(source)
-    target_ids, target_geometry, target_edges = _shape(target)
+    source_ids, source_geometry, source_layout, source_edges = _shape(source)
+    target_ids, target_geometry, target_layout, target_edges = _shape(target)
     a, b = set(source_ids), set(target_ids)
     intersection, union = a & b, a | b
     same_candidates, same_geometry, same_edges = a == b, source_geometry == target_geometry, source_edges == target_edges
@@ -30,7 +31,7 @@ def _relation(source, target):
         classification = "EDGE_TOPOLOGY_CHANGE"
     elif intersection:
         classification = "PARTIAL_CANDIDATE_OVERLAP"
-    elif same_geometry and same_edges:
+    elif not intersection and source_layout == target_layout and same_edges:
         classification = "CANDIDATE_REPLACEMENT"
     else:
         classification = "UNRELATED_OR_NEW_STRUCTURE"
@@ -48,6 +49,8 @@ def _relation(source, target):
         "source_geometry": [list(x) for x in source_geometry],
         "target_geometry": [list(x) for x in target_geometry],
         "geometry_unchanged": same_geometry,
+        "source_layout_geometry": [list(x) for x in source_layout],
+        "target_layout_geometry": [list(x) for x in target_layout],
         "source_edges": [list(x) for x in source_edges],
         "target_edges": [list(x) for x in target_edges],
         "edge_topology_unchanged": same_edges,
