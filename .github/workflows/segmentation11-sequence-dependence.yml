@@ -34,6 +34,7 @@ on:
       - "experiments/segmentation11_evidence_accounting.py"
       - "tests/test_segmentation11_lineage_edge_adjudication.py"
       - "experiments/run_segmentation11_lineage_edge_adjudication.py"
+      - "docs/SEG11_LINEAGE_EDGE_ADJUDICATION_RESULTS_03.md"
       - "experiments/results/seg11_lineage_edge_adjudication_01.json"
       - "experiments/results/seg11_lineage_edge_adjudication_01.md"
       - "experiments/run_segmentation11_evidence_accounting.py"
