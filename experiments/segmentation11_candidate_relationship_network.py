@@ -85,7 +85,10 @@ def build_candidate_relationship_network(occurrences: list[dict], min_shared_sub
                 elif right["start"] <= left["start"] and right["end"] >= left["end"]:
                     add(right, left, "containment", directed=True, evidence={"outer_span":[right["start"],right["end"]],"inner_span":[left["start"],left["end"]]})
                 else:
-                    add(left, right, "partial_overlap", evidence={"intersection_length":intersection})
+                    spatial_left, spatial_right = sorted(
+                        (left, right), key=lambda row: (row["start"], row["end"], row["occurrence_id"])
+                    )
+                    add(spatial_left, spatial_right, "partial_overlap", evidence={"intersection_length":intersection})
             elif left["end"] == right["start"] or right["end"] == left["start"]:
                 add(left, right, "adjacency_composition", evidence={"boundary":left["end"] if left["end"] == right["start"] else right["end"]})
             else:
