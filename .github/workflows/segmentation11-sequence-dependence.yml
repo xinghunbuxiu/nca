@@ -6,6 +6,10 @@ on:
     branches:
       - research/nca-3-0-segmentation11-adjudicator-qualification
     paths:
+      - "experiments/segmentation11_lineage_scoped_support_audit.py"
+      - "experiments/run_segmentation11_lineage_scoped_support_audit.py"
+      - "tests/test_segmentation11_lineage_scoped_support_audit.py"
+      - "docs/SEG11_LINEAGE_SCOPED_SUPPORT_AUDIT_DESIGN_01.md"
       - "experiments/segmentation11_active_support_projection_audit.py"
       - "experiments/run_segmentation11_active_support_projection_audit.py"
       - "tests/test_segmentation11_active_support_projection_audit.py"
@@ -281,6 +285,8 @@ jobs:
           python -m experiments.run_segmentation11_span_lineage_evidence_joint
           python -m unittest tests.test_segmentation11_candidate_support_link_lifecycle -v
           python -m experiments.run_segmentation11_candidate_support_link_lifecycle
+          python -m unittest tests.test_segmentation11_lineage_scoped_support_audit -v
+          python -m experiments.run_segmentation11_lineage_scoped_support_audit
           python -m unittest tests.test_segmentation11_active_support_projection_audit -v
           python -m experiments.run_segmentation11_active_support_projection_audit
           python -m unittest tests.test_segmentation11_adjudication_lifecycle_bridge -v
@@ -382,6 +388,8 @@ jobs:
             experiments/results/seg11_multi_reviewer_adjudication_01.md
             experiments/results/seg11_revision_chained_adjudication_01.json
             experiments/results/seg11_revision_chained_adjudication_01.md
+            experiments/results/seg11_lineage_scoped_support_audit_01.json
+            experiments/results/seg11_lineage_scoped_support_audit_01.md
             experiments/results/seg11_active_support_projection_audit_01.json
             experiments/results/seg11_active_support_projection_audit_01.md
             experiments/results/seg11_adjudication_lifecycle_bridge_01.json
