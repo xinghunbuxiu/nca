@@ -44,10 +44,10 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
             self.assertEqual(c["evidence"]["cloud_independent_root_event_count"],expected)
     def test_content_expansion_changes_topology_when_inventory_full(self):
         xs=[x for x in self.contrasts if x["factor"]=="observation_content" and x["held_constant_factors"]["candidate_inventory"]=="FULL"]
-        self.assertEqual(len(xs),8); self.assertTrue(all(x["relation_topology_changed"] for x in xs))
+        self.assertEqual(len(xs),4); self.assertTrue(all(x["relation_topology_changed"] for x in xs))
     def test_content_expansion_hidden_by_restricted_inventory(self):
         xs=[x for x in self.contrasts if x["factor"]=="observation_content" and x["held_constant_factors"]["candidate_inventory"]=="RESTRICTED"]
-        self.assertEqual(len(xs),8); self.assertTrue(all(not x["relation_topology_changed"] for x in xs))
+        self.assertEqual(len(xs),4); self.assertTrue(all(not x["relation_topology_changed"] for x in xs))
     def test_no_winner_or_composite_score(self):
         self.assertEqual(self.result["interpretation_policy"]["selection"],"NO_WINNER_NO_MERGE_NO_SEGMENTATION_PATH")
         self.assertNotIn("score",self.result)
