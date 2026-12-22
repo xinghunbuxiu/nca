@@ -76,12 +76,82 @@ def audit_topology_perturbation_matrix():
                 "added_relation_signatures":sorted(b-a),"removed_relation_signatures":sorted(a-b),
                 "relation_topology_changed":a!=b,"from_cloud_independent_roots":lr,"to_cloud_independent_roots":hr,
                 "independent_root_count_changed":lr!=hr})
+    # Pairwise interactions: compare the effect of factor A at both levels of B,
+    # while holding the remaining two factors fixed. Effects retain exact relation
+    # additions/removals and independent-root deltas; no scalar score is formed.
+    interactions=[]
+    for index_a, (factor_a, levels_a) in enumerate(FACTORS.items()):
+        for factor_b, levels_b in list(FACTORS.items())[index_a+1:]:
+            remaining=[k for k in FACTORS if k not in (factor_a,factor_b)]
+            for values in product(*(FACTORS[k] for k in remaining)):
+                fixed=dict(zip(remaining,values))
+                effects=[]
+                for level_b in levels_b:
+                    low_key=tuple(
+                        levels_a[0] if k==factor_a else
+                        level_b if k==factor_b else fixed[k]
+                        for k in FACTORS
+                    )
+                    high_key=tuple(
+                        levels_a[1] if k==factor_a else
+                        level_b if k==factor_b else fixed[k]
+                        for k in FACTORS
+                    )
+                    low,high=indexed[low_key],indexed[high_key]
+                    before={_freeze(x) for x in low["relation_signatures"]}
+                    after={_freeze(x) for x in high["relation_signatures"]}
+                    root_delta=(
+                        high["evidence"]["cloud_independent_root_event_count"]
+                        - low["evidence"]["cloud_independent_root_event_count"]
+                    )
+                    effects.append({
+                        "condition_factor":factor_b,
+                        "condition_level":level_b,
+                        "from_case_id":low["case_id"],
+                        "to_case_id":high["case_id"],
+                        "added_relation_signatures":sorted(after-before),
+                        "removed_relation_signatures":sorted(before-after),
+                        "relation_topology_changed":before!=after,
+                        "independent_root_count_delta":root_delta,
+                    })
+                effect_low,effect_high=effects
+                signature_low=(
+                    tuple(effect_low["added_relation_signatures"]),
+                    tuple(effect_low["removed_relation_signatures"]),
+                    effect_low["relation_topology_changed"],
+                    effect_low["independent_root_count_delta"],
+                )
+                signature_high=(
+                    tuple(effect_high["added_relation_signatures"]),
+                    tuple(effect_high["removed_relation_signatures"]),
+                    effect_high["relation_topology_changed"],
+                    effect_high["independent_root_count_delta"],
+                )
+                interactions.append({
+                    "factor_a":factor_a,"factor_b":factor_b,
+                    "held_constant_factors":fixed,
+                    "effect_of_a_when_b_at_low":effect_low,
+                    "effect_of_a_when_b_at_high":effect_high,
+                    "interaction_detected":signature_low!=signature_high,
+                    "interaction_dimensions":{
+                        "relation_additions_or_removals_differ":(
+                            signature_low[:2]!=signature_high[:2]
+                        ),
+                        "topology_change_flag_differs":(
+                            signature_low[2]!=signature_high[2]
+                        ),
+                        "independent_root_delta_differs":(
+                            signature_low[3]!=signature_high[3]
+                        ),
+                    },
+                })
+
     return {
         "schema":"NCA-SEG11-TOPOLOGY-PERTURBATION-MATRIX-01",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FACTORIAL_FIXTURE",
-        "design":{"factor_count":4,"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),
+        "design":{"factor_count":4,"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),"pairwise_interaction_count":len(interactions),
                   "factors":{k:list(v) for k,v in FACTORS.items()},"comparison_rule":"ONE_FACTOR_CHANGED_ALL_OTHER_FACTORS_HELD_CONSTANT"},
-        "cases":results,"one_factor_contrasts":contrasts,
+        "cases":results,"one_factor_contrasts":contrasts,"pairwise_interactions":interactions,
         "interpretation_policy":{"topology":"RELATION_SIGNATURES_ONLY_NO_COMPOSITE_SCORE",
             "evidence":"ROOT_EVENT_LINEAGE_COUNT_REPORTED_SEPARATELY_FROM_GRAPH_TOPOLOGY",
             "inventory":"EXCLUDED_OCCURRENCES_RETAINED_IN_RAW_PROVENANCE",
