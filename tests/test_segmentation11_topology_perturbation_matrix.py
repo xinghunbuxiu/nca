@@ -42,6 +42,14 @@ class TopologyPerturbationMatrixTests(unittest.TestCase):
         for c in self.cases:
             expected=1 if c["factors"]["event_lineage"]=="SHARED_ROOT" else 2
             self.assertEqual(c["evidence"]["cloud_independent_root_event_count"],expected)
+    def test_lineage_reports_root_source_diversity_separately(self):
+        for case in self.cases:
+            evidence=case["evidence"]
+            expected=1 if case["factors"]["event_lineage"]=="SHARED_ROOT" else 2
+            self.assertEqual(evidence["cloud_independent_source_node_count"],expected)
+            self.assertEqual(len(evidence["cloud_independent_source_node_ids"]),expected)
+            self.assertEqual(evidence["cloud_ambiguous_root_source_event_ids"],[])
+
     def test_content_expansion_changes_topology_when_inventory_full(self):
         xs=[x for x in self.contrasts if x["factor"]=="observation_content" and x["held_constant_factors"]["candidate_inventory"]=="FULL"]
         self.assertEqual(len(xs),4); self.assertTrue(all(x["relation_topology_changed"] for x in xs))
