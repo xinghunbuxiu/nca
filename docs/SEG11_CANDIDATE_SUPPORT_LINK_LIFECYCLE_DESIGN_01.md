@@ -1,10 +1,10 @@
-# SEG-11 Candidate Support Link Lifecycle — Design 01
+# SEG-11 Candidate Support Link Lifecycle — Design 02
 
-- Occurrences and original candidate ownership are immutable.
-- Associations begin PROPOSED; only ACCEPTED links count as active support.
-- REJECTED, RETRACTED and SUPERSEDED links remain in history.
-- Events must name the exact preceding state; stale/illegal transitions fail closed.
-- Split/merge never transfers support implicitly. A child needs an explicit link. derived_from_link_id records provenance only and does not inherit state.
-- Retraction changes association state, never deletes an occurrence or changes event lineage.
-- Controlled fixtures validate bookkeeping only, not linguistic validity or P2 readiness.
-- Distributed concurrent ordering and signed reviewer receipts remain deferred.
+## Added audit contract
+Every lifecycle decision now requires a unique decision ID, reviewer ID, timezone-aware ISO-8601 timestamp, rationale, evidence references, and expected link revision. Revisions advance exactly once per accepted event. A stale revision is rejected, preventing two concurrent adjudicators from silently overwriting one another. Event timestamps must be monotonic per link.
+
+## Retained semantics
+Occurrence records remain immutable. Only ACCEPTED support links count. Split/merge does not implicitly inherit support. Retraction affects only the association. No automatic winner is selected.
+
+## Evidence boundary
+Controlled fixtures test lifecycle bookkeeping and optimistic concurrency only. They do not establish natural-language validity, gold segmentation, or P2 readiness. Reviewer identity is an asserted field, not a cryptographic signature; signed receipts remain future work.

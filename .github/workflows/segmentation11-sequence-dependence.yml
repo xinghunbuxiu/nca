@@ -351,4 +351,6 @@ jobs:
             experiments/results/seg11_span_lineage_evidence_joint_01.md
             experiments/results/seg11_candidate_support_link_lifecycle_01.json
             experiments/results/seg11_candidate_support_link_lifecycle_01.md
+            experiments/results/seg11_candidate_support_link_lifecycle_02.json
+            experiments/results/seg11_candidate_support_link_lifecycle_02.md
           if-no-files-found: error
