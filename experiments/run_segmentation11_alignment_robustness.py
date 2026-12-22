@@ -9,7 +9,7 @@ def main():
     output = Path("experiments/results/seg11_alignment_robustness_01.json")
     report = Path("experiments/results/seg11_alignment_robustness_01.md")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# SEGMENTATION-11 Alignment Robustness Matrix — Development Run 01", "",
         "**Evidence:** project-authored controlled fixture only.",
@@ -32,7 +32,7 @@ def main():
         "This matrix separates left/right context changes, insertion/substitution/deletion at different positions, and multiple candidates competing for one span. Four endpoint rates remain separate descriptive fields; no composite score or winner is calculated. A recovered expected span is only a controlled-fixture observation. Rank 1 is not linguistic correctness.",
         "",
         "The candidate list is frozen and the core proposer is not invoked or modified. Expected spans and scenario metadata are consulted only after enumeration. No natural-language corpus was downloaded; P2 remains blocked.", ""]
-    report.write_text("\\n".join(lines), encoding="utf-8")
+    report.write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({"families":result["families"],"scenario_count":len(result["scenarios"]),
         "expected_span_recovered":sum(x["expected_span_recovered"] for x in result["scenarios"])},
         ensure_ascii=False,sort_keys=True))
