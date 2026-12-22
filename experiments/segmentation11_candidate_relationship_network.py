@@ -48,7 +48,7 @@ def build_candidate_relationship_network(occurrences: list[dict], min_shared_sub
     """Build all qualifying pairwise relations without selecting a winner."""
     if not isinstance(min_shared_subsequence, int) or min_shared_subsequence < 1:
         raise ValueError("min_shared_subsequence must be a positive integer")
-    rows = _validate_occurrences(occurrences)
+    rows = sorted(_validate_occurrences(occurrences), key=lambda row: row["occurrence_id"])
     edges = []
 
     def add(left: dict, right: dict, relation: str, directed: bool = False, evidence: dict | None = None):
@@ -115,6 +115,7 @@ def build_candidate_relationship_network(occurrences: list[dict], min_shared_sub
                 stack.append(neighbor)
         components.append(sorted(component))
 
+    edges.sort(key=lambda edge: (edge["relation"], edge["source"], edge["target"]))
     relation_counts = {}
     for edge in edges:
         relation_counts[edge["relation"]] = relation_counts.get(edge["relation"], 0) + 1
