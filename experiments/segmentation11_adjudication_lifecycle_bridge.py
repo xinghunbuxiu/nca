@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from experiments.segmentation11_revision_chained_adjudication import audit_revision_chained_adjudication
 from experiments.segmentation11_candidate_support_link_lifecycle import audit_candidate_support_link_lifecycle
+from experiments.segmentation11_active_support_projection_audit import audit_active_support_projection
 
 def _utc(value):
     parsed=datetime.fromisoformat(value.replace("Z","+00:00"))
@@ -56,6 +57,9 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
             })
             state=r["selected_state"]; revision+=1; previous_time=stamp
     lifecycle=audit_candidate_support_link_lifecycle(occurrences,definitions,events)
+    support_projection=audit_active_support_projection(lifecycle)
+    if not all(support_projection["invariants"].values()):
+        raise ValueError("active support projection failed independent recomputation")
     for lid, effective in adjudication["effective_links"].items():
         row=next(x for x in lifecycle["links"] if x["link_id"]==lid)
         if row["lifecycle_state"]!=effective["state"] or row["revision"]!=effective["revision"]:
@@ -63,13 +67,13 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
     return {
         "schema":"NCA-SEG11-ADJUDICATION-LIFECYCLE-BRIDGE-01",
         "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FIXTURE",
-        "adjudication":adjudication,"lifecycle_events":events,"lifecycle":lifecycle,
+        "adjudication":adjudication,"lifecycle_events":events,"lifecycle":lifecycle,\n        "support_projection_audit":support_projection,
         "invariants":{
             "effective_state_views_match":all(
                 next(x for x in lifecycle["links"] if x["link_id"]==lid)["lifecycle_state"]==v["state"] and
                 next(x for x in lifecycle["links"] if x["link_id"]==lid)["revision"]==v["revision"]
                 for lid,v in adjudication["effective_links"].items()),
-            "only_explicit_resolutions_become_lifecycle_events":len(events)==len(adjudication["resolutions"]),
+            "only_explicit_resolutions_become_lifecycle_events":len(events)==len(adjudication["resolutions"]),\n            "active_support_projection_matches_recomputed_links":support_projection["invariants"]["projection_matches_recomputed_accepted_links"],
             "unresolved_conflicts_do_not_mutate_lifecycle":all(
                 next(x for x in lifecycle["links"] if x["link_id"]==c["link_id"])["revision"]==
                 next(x["revision"] for x in initial if x["link_id"]==c["link_id"])
