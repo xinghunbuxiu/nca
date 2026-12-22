@@ -14,7 +14,7 @@ Audit candidate recurrence across observations and time while preserving candida
 - Keep surface variants and candidate identities separate; no automatic merging or winner.
 
 ## Controlled fixture coverage
-Same surface repeated from one root; copied record sharing an event ID; separate root from another source; surface variant under one candidate identity; competing candidate surface; and missing parent lineage.
+Same surface repeated from one root; copied record sharing an event ID; separate root from another source; a multi-parent derived event joining two roots; surface variant under one candidate identity; competing candidate surface; and missing parent lineage.
 
 ## Interpretation boundary
 This verifies bookkeeping invariants only: chronology, exact-surface grouping, candidate identity separation, lineage-aware support, and provenance preservation. It cannot establish semantic identity, morphology, linguistic validity, or correct segmentation.
