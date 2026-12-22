@@ -30,7 +30,7 @@ def main():
     out = Path("experiments/results")
     out.mkdir(parents=True, exist_ok=True)
     (out / "seg11_branch_context_temporal_evolution_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     p = result["profiles"][0]
     lines = ["# SEG-11 Branch Context Temporal Evolution — Run 01", "",
              "Evidence: project-authored controlled fixture.", "",
@@ -46,7 +46,7 @@ def main():
               "independent roots. Absence is not deletion. No segmentation or semantic "
               "correctness claim; P2 remains blocked.", ""]
     (out / "seg11_branch_context_temporal_evolution_01.md").write_text(
-        "\\n".join(lines), encoding="utf-8")
+        "\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":
