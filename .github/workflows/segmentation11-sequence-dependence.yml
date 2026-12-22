@@ -34,7 +34,11 @@ on:
       - "experiments/segmentation11_evidence_accounting.py"
       - "experiments/segmentation11_candidate_identity_lineage.py"
       - "experiments/segmentation11_candidate_span_lineage.py"
-      - "experiments/segmentation11_span_lineage_evidence_joint.py"\n      - "experiments/run_segmentation11_span_lineage_evidence_joint.py"\n      - "tests/test_segmentation11_span_lineage_evidence_joint.py"\n      - "docs/SEG11_SPAN_LINEAGE_EVIDENCE_JOINT_DESIGN_01.md"\n      - "experiments/segmentation11_candidate_span_overlap.py"
+      - "experiments/segmentation11_span_lineage_evidence_joint.py"
+      - "experiments/run_segmentation11_span_lineage_evidence_joint.py"
+      - "tests/test_segmentation11_span_lineage_evidence_joint.py"
+      - "docs/SEG11_SPAN_LINEAGE_EVIDENCE_JOINT_DESIGN_01.md"
+      - "experiments/segmentation11_candidate_span_overlap.py"
       - "experiments/run_segmentation11_candidate_span_overlap.py"
       - "tests/test_segmentation11_candidate_span_overlap.py"
       - "docs/SEG11_CANDIDATE_SPAN_OVERLAP_RESULTS_01.md"
@@ -255,7 +259,9 @@ jobs:
           python -m unittest tests.test_segmentation11_candidate_span_lineage -v
           python -m experiments.run_segmentation11_candidate_span_lineage
           python -m unittest tests.test_segmentation11_candidate_span_overlap -v
-          python -m experiments.run_segmentation11_candidate_span_overlap\n          python -m unittest tests.test_segmentation11_span_lineage_evidence_joint -v\n          python -m experiments.run_segmentation11_span_lineage_evidence_joint
+          python -m experiments.run_segmentation11_candidate_span_overlap
+          python -m unittest tests.test_segmentation11_span_lineage_evidence_joint -v
+          python -m experiments.run_segmentation11_span_lineage_evidence_joint
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -338,5 +344,7 @@ jobs:
             experiments/results/seg11_candidate_span_lineage_01.json
             experiments/results/seg11_candidate_span_lineage_01.md
             experiments/results/seg11_candidate_span_overlap_01.json
-            experiments/results/seg11_candidate_span_overlap_01.md\n            experiments/results/seg11_span_lineage_evidence_joint_01.json\n            experiments/results/seg11_span_lineage_evidence_joint_01.md
+            experiments/results/seg11_candidate_span_overlap_01.md
+            experiments/results/seg11_span_lineage_evidence_joint_01.json
+            experiments/results/seg11_span_lineage_evidence_joint_01.md
           if-no-files-found: error

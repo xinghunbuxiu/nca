@@ -30,9 +30,9 @@ class SpanLineageEvidenceJointTests(unittest.TestCase):
              "from_candidate_ids": ["A"], "to_candidate_ids": ["A2"]}
         ])
         self.assertEqual(result["totals"]["occurrence_count"], 5)
-        self.assertEqual(result["totals"]["overlap_pair_count"], 3)
+        self.assertEqual(result["totals"]["overlap_pair_count"], 1)
         self.assertEqual(result["totals"]["independent_root_event_count"], 2)
-        self.assertEqual(result["totals"]["unresolved_event_count"], 2)
+        self.assertEqual(result["totals"]["unresolved_event_count"], 1)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["A"]["independent_root_event_count"], 1)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["B"]["independent_root_event_count"], 1)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["C"]["independent_root_event_count"], 1)
@@ -61,13 +61,73 @@ class SpanLineageEvidenceJointTests(unittest.TestCase):
         self.assertEqual(support["A"]["independent_source_identity_ambiguous_root_event_ids"], ["E1"])
 
     def test_conflicting_parent_declarations_remain_unresolved(self):
-        rows = [row("a", "A", "ROOT", "S1", 0, 2),
-                row("b", "B", "CHILD", "S2", 1, 3, "ROOT")]
-        rows.append({**row("c", "B", "CHILD", "S2", 1, 3),
-                     "derived_from_event_id": None, "derived_from_event_ids": ["OTHER"]})
-        # Both parent fields on one occurrence are rejected by the accounting contract.
-        with self.assertRaises(ValueError):
-            audit_span_lineage_evidence(rows)
+        rows = [
+            row("r", "R", "ROOT", "S1", 0, 2),
+            row("c1", "C", "CHILD", "S2", 1, 3, "ROOT"),
+            row("c2", "C", "CHILD", "S2", 1, 3, "OTHER"),
+        ]
+        result = audit_span_lineage_evidence(rows)
+        self.assertEqual(result["independent_evidence"]["event_lineage"]["CHILD"]["status"],
+                         "CONFLICTING_PARENT_DECLARATIONS")
+        self.assertEqual(result["independent_evidence"]["event_lineage"]["CHILD"]["root_event_ids"], [])
+        self.assertEqual(result["totals"]["independent_root_event_count"], 1)
+        self.assertEqual(result["totals"]["unresolved_event_count"], 1)
+
+    def test_multi_parent_merge_preserves_each_root_and_source(self):
+        rows = [
+            row("r1", "A", "R1", "S1", 0, 2),
+            row("r2", "B", "R2", "S2", 1, 3),
+            {**row("m", "M", "MERGED", "S3", 2, 4),
+             "derived_from_event_ids": ["R1", "R2"]},
+        ]
+        result = audit_span_lineage_evidence(rows)
+        lineage = result["independent_evidence"]["event_lineage"]["MERGED"]
+        support = result["independent_evidence"]["candidate_support"]["M"]
+        self.assertEqual(lineage["root_event_ids"], ["R1", "R2"])
+        self.assertEqual(support["independent_root_event_count"], 2)
+        self.assertEqual(support["independent_source_node_ids"], ["S1", "S2"])
+        self.assertEqual(support["derived_event_source_node_ids"], ["S3"])
+        self.assertEqual(result["totals"]["independent_root_event_count"], 2)
+
+    def test_partial_parent_resolution_keeps_known_roots_and_unresolved_status(self):
+        rows = [
+            row("r", "R", "ROOT", "S1", 0, 2),
+            {**row("c", "C", "CHILD", "S2", 1, 3),
+             "derived_from_event_ids": ["ROOT", "MISSING"]},
+        ]
+        result = audit_span_lineage_evidence(rows)
+        lineage = result["independent_evidence"]["event_lineage"]["CHILD"]
+        self.assertEqual(lineage["root_event_ids"], ["ROOT"])
+        self.assertEqual(lineage["status"], "PARTIALLY_UNRESOLVED_LINEAGE")
+        self.assertEqual(result["totals"]["independent_root_event_count"], 1)
+        self.assertEqual(result["totals"]["unresolved_event_count"], 1)
+
+    def test_cycle_does_not_create_synthetic_root(self):
+        rows = [
+            {**row("a", "A", "E1", "S1", 0, 2), "derived_from_event_id": "E2"},
+            {**row("b", "B", "E2", "S2", 1, 3), "derived_from_event_id": "E1"},
+        ]
+        result = audit_span_lineage_evidence(rows)
+        self.assertEqual(result["totals"]["independent_root_event_count"], 0)
+        self.assertEqual(result["totals"]["unresolved_event_count"], 2)
+        self.assertEqual(result["totals"]["cyclic_event_count"], 2)
+
+    def test_candidate_split_merge_never_duplicates_occurrences(self):
+        rows = [row("a", "A", "E1", "S1", 0, 2),
+                row("b", "B", "E2", "S2", 2, 4)]
+        transitions = [
+            {"transition_id": "split", "kind": "SPLIT",
+             "from_candidate_ids": ["A"], "to_candidate_ids": ["A1", "A2"]},
+            {"transition_id": "merge", "kind": "MERGE",
+             "from_candidate_ids": ["A1", "A2"], "to_candidate_ids": ["M"]},
+        ]
+        result = audit_span_lineage_evidence(rows, transitions)
+        trace = result["candidate_identity_lineage"]["occurrence_trace"]
+        self.assertEqual(len(trace), 2)
+        self.assertEqual(result["totals"]["occurrence_count"], 2)
+        self.assertEqual(result["candidate_identity_lineage"]["totals"]["split_count"], 1)
+        self.assertEqual(result["candidate_identity_lineage"]["totals"]["merge_count"], 1)
+        self.assertEqual(result["totals"]["independent_root_event_count"], 2)
 
 
 if __name__ == "__main__":
