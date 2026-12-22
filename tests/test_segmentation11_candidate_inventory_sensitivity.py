@@ -15,8 +15,8 @@ class Segmentation11CandidateInventorySensitivityTests(unittest.TestCase):
 
     def test_length_imbalance_exposes_coverage_threshold(self):
         result=run_inventory_sensitivity()
-        row=next(x for x in result["cases"] if x["id"]=="partial-span-length-imbalanced")
-        self.assertEqual(row["expected_span_candidates"],[])
+        row=next(x for x in result["cases"] if x["id"]=="low-coverage-length-imbalanced")
+        self.assertEqual(row["expected_span_candidates"],["青石桥"])
         self.assertEqual(row["candidate_lengths"],[3,4,4])
 
     def test_all_hypotheses_are_retained_without_selection(self):
