@@ -49,6 +49,15 @@ class EvidenceAccountingTests(unittest.TestCase):
         self.assertEqual(support["independent_root_event_count"], 0)
         self.assertEqual(support["unresolved_event_ids"], ["E2"])
 
+    def test_conflicting_source_nodes_do_not_inflate_independent_source_count(self):
+        rows = [
+            row("a", "motif", "E1", "S1"),
+            row("copy", "motif", "E1", "S-copy"),
+        ]
+        support = account_independent_evidence(rows)["candidate_support"]["motif"]
+        self.assertEqual(support["independent_source_node_count"], 0)
+        self.assertEqual(support["independent_source_identity_ambiguous_root_event_ids"], ["E1"])
+
     def test_lineage_cycle_rejected(self):
         rows = [row("a", "motif", "E1", "S1", parent="E2"), row("b", "motif", "E2", "S2", parent="E1")]
         with self.assertRaises(ValueError):
