@@ -51,7 +51,7 @@ def _run_case(case):
         "excluded_occurrence_ids":sorted(r["occurrence_id"] for r in rows if r not in eligible),
         "relation_signatures":[{"relation":s[0],"source_candidate_id":s[1][0],"source_surface":s[1][1],"target_candidate_id":s[2][0],"target_surface":s[2][1]} for s in signatures],
         "relation_count":len(signatures),"relation_types":sorted({s[0] for s in signatures}),
-        "evidence":{"cloud_occurrence_count":evidence["occurrence_count"],"cloud_unique_event_count":evidence["unique_event_count"],"cloud_independent_root_event_count":evidence["independent_root_event_count"],"cloud_independent_root_event_ids":evidence["independent_root_event_ids"]},
+        "evidence":{"cloud_occurrence_count":evidence["occurrence_count"],"cloud_unique_event_count":evidence["unique_event_count"],"cloud_independent_root_event_count":evidence["independent_root_event_count"],"cloud_independent_root_event_ids":evidence["independent_root_event_ids"],"cloud_independent_source_node_count":evidence["independent_source_node_count"],"cloud_independent_source_node_ids":evidence["independent_source_node_ids"],"cloud_ambiguous_root_source_event_ids":evidence["independent_source_identity_ambiguous_root_event_ids"]},
         "provenance":[{"occurrence_id":r["occurrence_id"],"observation_id":r["observation_id"],"event_id":r["event_id"],"source_node_id":r["source_node_id"],"timestamp":r["timestamp"],"context":r["context"],"derived_from_event_id":r.get("derived_from_event_id")} for r in rows],
     }
 
