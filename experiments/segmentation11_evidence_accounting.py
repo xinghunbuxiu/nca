@@ -106,16 +106,25 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
 
         known_roots = set()
         unresolved = False
+        known_unresolved_parent = False
+        missing_parent = False
         for parent in parents:
             if parent not in parents_by_event:
                 unresolved = True
+                missing_parent = True
                 continue
             known_roots.update(resolve(parent))
-            unresolved = unresolved or unresolved_by_event[parent]
+            if unresolved_by_event[parent]:
+                unresolved = True
+                known_unresolved_parent = True
         roots_by_event[event_id] = tuple(sorted(known_roots))
         unresolved_by_event[event_id] = unresolved
         if unresolved:
-            statuses[event_id] = "PARTIALLY_UNRESOLVED_LINEAGE" if known_roots else "UNRESOLVED_MISSING_PARENT"
+            statuses[event_id] = (
+                "PARTIALLY_UNRESOLVED_LINEAGE"
+                if known_roots or known_unresolved_parent
+                else "UNRESOLVED_MISSING_PARENT"
+            )
         else:
             statuses[event_id] = "DERIVED_FROM_ROOTS"
         return roots_by_event[event_id]
