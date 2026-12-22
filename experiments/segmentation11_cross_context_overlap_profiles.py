@@ -15,6 +15,7 @@ def audit_cross_context_overlap_profiles(occurrences, min_shared_subsequence=2):
         raise ValueError("occurrences must be a non-empty list")
     rows = [dict(row) for row in occurrences]
     context_by_observation = {}
+    surface_by_candidate = {}
     for row in rows:
         context = row.get("context")
         observation_id = row.get("observation_id")
@@ -22,6 +23,14 @@ def audit_cross_context_overlap_profiles(occurrences, min_shared_subsequence=2):
             raise ValueError("every occurrence needs a non-empty context")
         if not isinstance(observation_id, str) or not observation_id:
             raise ValueError("every occurrence needs an observation_id")
+        candidate_id, surface = row.get("candidate_id"), row.get("surface")
+        if not isinstance(candidate_id, str) or not candidate_id:
+            raise ValueError("every occurrence needs a non-empty candidate_id")
+        if not isinstance(surface, str) or not surface:
+            raise ValueError("every occurrence needs a non-empty surface")
+        known_surface = surface_by_candidate.setdefault(candidate_id, surface)
+        if known_surface != surface:
+            raise ValueError("one candidate_id cannot identify multiple exact surfaces")
         previous = context_by_observation.setdefault(observation_id, context)
         if previous != context:
             raise ValueError("one observation_id cannot belong to multiple contexts")

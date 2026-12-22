@@ -83,6 +83,14 @@ class CrossContextOverlapProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_cross_context_overlap_profiles(rows)
 
+    def test_candidate_identity_cannot_change_surface(self):
+        rows = [
+            row("a", "A", "云舟", 0, 2, "obs-1", "chat"),
+            row("b", "A", "舟港", 1, 3, "obs-1", "chat"),
+        ]
+        with self.assertRaises(ValueError):
+            audit_cross_context_overlap_profiles(rows)
+
     def test_input_order_invariant(self):
         rows = [
             row("a1", "A", "云舟", 0, 2, "chat-1", "chat"),
