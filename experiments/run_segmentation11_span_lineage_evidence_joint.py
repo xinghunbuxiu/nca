@@ -55,7 +55,7 @@ def main():
         "- The same root may support multiple candidate hypotheses without being duplicated in the global root count.",
         "", "All checks are accounting/provenance controls only; no linguistic segmentation claim is made. P2 remains blocked.", ""
     ]
-    (out / "seg11_span_lineage_evidence_joint_01.md").write_text("\\n".join(lines), encoding="utf-8")
+    (out / "seg11_span_lineage_evidence_joint_01.md").write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({"totals": t, "invariants": result["invariants"]}, sort_keys=True))
 
 
