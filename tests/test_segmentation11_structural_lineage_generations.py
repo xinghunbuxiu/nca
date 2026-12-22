@@ -84,6 +84,14 @@ class StructuralLineageGenerationsTests(unittest.TestCase):
         self.assertTrue(result["invariants"]["all_candidate_overlap_hypotheses_preserved"])
         self.assertTrue(result["invariants"]["all_motif_nodes_retained"])
 
+
+    def test_single_snapshot_nodes_are_retained_without_transitions(self):
+        result=audit_structural_lineage_generations(
+            triad("only","2026-12-01T00:00:00Z"))
+        self.assertEqual(result["motif_node_count"],1)
+        self.assertEqual(result["candidate_overlap_edge_count"],0)
+        self.assertEqual(result["motif_nodes"][0]["candidate_overlap_path_count"],1)
+
     def test_missing_timestamp_rejected(self):
         rows=self.chain_fixture()
         del rows[0]["timestamp"]
