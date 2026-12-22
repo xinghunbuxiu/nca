@@ -8,10 +8,11 @@ class StructuralBranchMergeFactorialTests(unittest.TestCase):
     def setUp(self):
         self.result = audit_structural_lineage_generations(build_branch_merge_factorial_fixture())
         self.nodes = {row["observation_id"]: row for row in self.result["motif_nodes"]}
-        self.edges = {(row["source_observation_id"], row["target_observation_id"])
+        self.edges = {(row["source_motif_instance_id"].split("|")[0].rsplit("-", 1)[0],
+                        row["target_motif_instance_id"].split("|")[0].rsplit("-", 1)[0])
                       for row in self.result["candidate_overlap_edges"]}
 
-    def test_all_six_snapshots_and_nine_motif_instances_are_retained(self):
+    def test_all_six_snapshots_and_ten_motif_instances_are_retained(self):
         self.assertEqual(self.result["global_timestamps"], [
             "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z",
             "2026-12-03T00:00:00Z", "2026-12-04T00:00:00Z",
