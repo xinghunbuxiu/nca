@@ -19,13 +19,14 @@ def main():
     lines = [
         "# SEG-11 Structural Lineage Sensitivity — Results 01", "",
         "Evidence class: project-authored controlled fixture.", "",
-        "| Scenario | Snapshots | Motif nodes | Overlap edges | Root events | Total paths |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Scenario | Snapshots | Motif nodes | Overlap edges | Root events | Root sources | Ambiguous roots | Total paths |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name, item in result["scenario_summaries"].items():
         lines.append(
             f"| {name} | {item['snapshot_count']} | {item['motif_node_count']} | "
             f"{item['candidate_overlap_edge_count']} | {item['independent_root_event_count']} | "
+            f"{item['independent_root_source_count']} | {item['ambiguous_root_source_identity_count']} | "
             f"{item['total_candidate_overlap_path_count']} |")
     lines += ["", "## Contrasts", ""]
     for name, value in result["contrasts"].items():
