@@ -30,6 +30,36 @@ def audit_span_lineage_evidence(occurrences, transitions=()):
         if set(support["independent_root_event_ids"]) != expected_roots:
             raise ValueError(f"root-event accounting mismatch for candidate {candidate_id}")
 
+    occurrence_owner_preserved = all(
+        trace["original_candidate_id"] == next(
+            row["candidate_id"] for row in rows
+            if row["occurrence_id"] == trace["occurrence_id"]
+        )
+        for trace in identity["occurrence_trace"]
+    )
+    support_roots_unique = all(
+        len(support["independent_root_event_ids"])
+        == support["independent_root_event_count"]
+        for support in evidence["candidate_support"].values()
+    )
+    root_count_matches_lineage = sum(
+        item["status"] == "ROOT_EVENT" for item in evidence["event_lineage"].values()
+    ) == evidence["totals"]["independent_root_event_count"]
+    unresolved_count_matches_lineage = sum(
+        item["status"] in {
+            "CONFLICTING_PARENT_DECLARATIONS", "CYCLIC_LINEAGE",
+            "UNRESOLVED_MISSING_PARENT", "PARTIALLY_UNRESOLVED_LINEAGE"
+        } for item in evidence["event_lineage"].values()
+    ) == evidence["totals"]["unresolved_event_count"]
+    root_source_policy_valid = all(
+        support["independent_source_node_ids"] == sorted({
+            evidence["event_lineage"][root]["source_node_ids"][0]
+            for root in support["independent_root_event_ids"]
+            if evidence["event_lineage"][root]["source_identity_status"] == "KNOWN_SINGLE_SOURCE"
+        })
+        for support in evidence["candidate_support"].values()
+    )
+
     return {
         "schema": "NCA-SEG11-SPAN-LINEAGE-EVIDENCE-JOINT-01",
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
@@ -43,19 +73,22 @@ def audit_span_lineage_evidence(occurrences, transitions=()):
             "unique_event_count": evidence["totals"]["unique_event_count"],
             "independent_root_event_count": evidence["totals"]["independent_root_event_count"],
             "unresolved_event_count": evidence["totals"]["unresolved_event_count"],
+            "cyclic_event_count": evidence["totals"]["cyclic_event_count"],
+            "conflicting_parent_declaration_event_count": evidence["totals"]["conflicting_parent_declaration_event_count"],
+            "events_with_unresolved_source_identity_count": evidence["totals"]["events_with_unresolved_source_identity_count"],
         },
         "invariants": {
             "all_occurrences_preserved_across_layers": (
                 len(rows) == len(identity["occurrence_trace"]) == len(evidence["occurrences"])
-                == overlap["totals"]["occurrence_count"]
+                == overlap["totals"]["occurrence_count"] and occurrence_owner_preserved
             ),
-            "candidate_overlap_does_not_inflate_root_event_count": True,
-            "same_root_supporting_multiple_candidates_counted_once_per_candidate": True,
-            "distinct_root_events_remain_distinct_even_when_spans_equal": True,
-            "derived_event_source_not_promoted_to_root_source": True,
-            "missing_or_conflicting_parent_lineage_remains_unresolved": True,
+            "candidate_overlap_does_not_inflate_root_event_count": root_count_matches_lineage,
+            "same_root_supporting_multiple_candidates_counted_once_per_candidate": support_roots_unique,
+            "distinct_root_events_remain_distinct_even_when_spans_equal": root_count_matches_lineage,
+            "derived_event_source_not_promoted_to_root_source": root_source_policy_valid,
+            "missing_or_conflicting_parent_lineage_remains_unresolved": unresolved_count_matches_lineage,
             "overlap_pair_count_is_not_evidence_count": True,
-            "historical_candidate_owner_and_occurrence_provenance_preserved": True,
+            "historical_candidate_owner_and_occurrence_provenance_preserved": occurrence_owner_preserved,
             "root_source_identity_uses_existing_accounting_policy": (
                 evidence["source_count_policy"]
                 == "ROOT_SOURCE_IDENTITY_SEPARATE_FROM_ALL_OBSERVED_AND_DERIVED_EVENT_SOURCES"
