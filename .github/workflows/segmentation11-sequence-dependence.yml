@@ -24,6 +24,9 @@ on:
       - "experiments/segmentation11_candidate_inventory_sensitivity.py"
       - "experiments/run_segmentation11_candidate_inventory_sensitivity.py"
       - "tests/test_segmentation11_candidate_inventory_sensitivity.py"
+      - "experiments/segmentation11_candidate_relationship_network.py"
+      - "experiments/run_segmentation11_candidate_relationship_network.py"
+      - "tests/test_segmentation11_candidate_relationship_network.py"
       - "experiments/segmentation11_alignment_span_audit.py"
       - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
@@ -64,6 +67,8 @@ jobs:
           python -m experiments.run_segmentation11_alignment_robustness
           python -m unittest tests.test_segmentation11_candidate_inventory_sensitivity -v
           python -m experiments.run_segmentation11_candidate_inventory_sensitivity
+          python -m unittest tests.test_segmentation11_candidate_relationship_network -v
+          python -m experiments.run_segmentation11_candidate_relationship_network
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -85,4 +90,6 @@ jobs:
             experiments/results/seg11_alignment_robustness_01.md
             experiments/results/seg11_candidate_inventory_sensitivity_01.json
             experiments/results/seg11_candidate_inventory_sensitivity_01.md
+            experiments/results/seg11_candidate_relationship_network_01.json
+            experiments/results/seg11_candidate_relationship_network_01.md
           if-no-files-found: error
