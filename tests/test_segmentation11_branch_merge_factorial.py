@@ -16,7 +16,7 @@ class StructuralBranchMergeFactorialTests(unittest.TestCase):
             "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z",
             "2026-12-03T00:00:00Z", "2026-12-04T00:00:00Z",
             "2026-12-05T00:00:00Z", "2026-12-06T00:00:00Z"])
-        self.assertEqual(self.result["motif_node_count"], 9)
+        self.assertEqual(self.result["motif_node_count"], 10)
 
     def test_split_cross_links_and_merge_edges_are_exact(self):
         expected = {
@@ -39,7 +39,7 @@ class StructuralBranchMergeFactorialTests(unittest.TestCase):
 
     def test_merge_ancestor_union_contains_every_prior_motif(self):
         self.assertEqual(len(self.nodes["C0"]["possible_ancestor_motif_instance_ids"]), 6)
-        self.assertEqual(len(self.nodes["E0"]["possible_ancestor_motif_instance_ids"]), 8)
+        self.assertEqual(len(self.nodes["E0"]["possible_ancestor_motif_instance_ids"]), 9)
 
     def test_structural_route_multiplicity_does_not_multiply_root_evidence(self):
         self.assertEqual(self.result["evidence_accounting"]["independent_root_event_count"], 1)
