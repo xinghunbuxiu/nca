@@ -119,6 +119,32 @@ class EvidenceAccountingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             account_independent_evidence([row("a", "motif", "E1", "S1"), row("a", "motif", "E2", "S2")])
 
+    def test_missing_source_identity_is_unresolved_not_synthesized(self):
+        rows = [
+            {"occurrence_id":"a", "candidate_id":"motif", "observation_id":"obs-E1",
+             "event_id":"E1"},
+        ]
+        result = account_independent_evidence(rows)
+        lineage = result["event_lineage"]["E1"]
+        support = result["candidate_support"]["motif"]
+        self.assertEqual(lineage["source_node_ids"], [])
+        self.assertEqual(lineage["source_identity_status"], "UNRESOLVED_MISSING_SOURCE")
+        self.assertEqual(support["independent_root_event_count"], 1)
+        self.assertEqual(support["independent_source_node_count"], 0)
+        self.assertEqual(support["independent_source_identity_unresolved_root_event_ids"], ["E1"])
+
+    def test_partially_missing_source_identity_is_not_called_unambiguous(self):
+        rows = [
+            row("known", "motif", "E1", "S1"),
+            {"occurrence_id":"unknown", "candidate_id":"motif", "observation_id":"obs-E1",
+             "event_id":"E1"},
+        ]
+        result = account_independent_evidence(rows)
+        lineage = result["event_lineage"]["E1"]
+        self.assertEqual(lineage["source_node_ids"], ["S1"])
+        self.assertEqual(lineage["source_identity_status"], "PARTIALLY_UNRESOLVED_SOURCE")
+        self.assertEqual(result["candidate_support"]["motif"]["independent_source_node_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

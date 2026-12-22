@@ -20,13 +20,12 @@ def _parents_for(row: dict) -> tuple[str, ...]:
 
 
 def account_independent_evidence(occurrences: list[dict]) -> dict:
-    """Preserve all occurrence rows while accounting support by event lineage DAG.
+    """Preserve occurrences and resolve event roots without inventing source identity.
 
-    A repeated event_id is one event. One or more parent event IDs mark an event
-    as derived. Missing parents remain unresolved; known roots from other parent
-    branches remain visible but are flagged as partial lineage.
+    Missing source IDs remain explicit unresolved provenance. They never become
+    synthetic source IDs and never increase independent-source counts.
     """
-    required = {"occurrence_id", "candidate_id", "observation_id", "event_id", "source_node_id"}
+    required = {"occurrence_id", "candidate_id", "observation_id", "event_id"}
     rows = []
     occurrence_ids = set()
     event_rows: dict[str, list[dict]] = defaultdict(list)
@@ -37,9 +36,13 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         missing = required - row.keys()
         if missing:
             raise ValueError(f"occurrence missing fields: {sorted(missing)}")
-        for field in ("occurrence_id", "candidate_id", "observation_id", "event_id", "source_node_id"):
+        for field in ("occurrence_id", "candidate_id", "observation_id", "event_id"):
             if not isinstance(row[field], str) or not row[field]:
                 raise ValueError(f"{field} must be a non-empty string")
+        source = row.get("source_node_id")
+        if source is not None and (not isinstance(source, str) or not source):
+            raise ValueError("source_node_id must be a non-empty string or null")
+        row["source_node_id"] = source
         if row["occurrence_id"] in occurrence_ids:
             raise ValueError("occurrence_id must be unique")
         occurrence_ids.add(row["occurrence_id"])
@@ -92,13 +95,23 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
     lineage = {}
     for event_id in sorted(event_rows):
         group = event_rows[event_id]
+        known_sources = sorted({row["source_node_id"] for row in group if row["source_node_id"] is not None})
+        missing_source_occurrences = sorted(row["occurrence_id"] for row in group if row["source_node_id"] is None)
+        source_status = (
+            "UNRESOLVED_MISSING_SOURCE" if not known_sources else
+            "AMBIGUOUS_MULTIPLE_SOURCES" if len(known_sources) > 1 else
+            "PARTIALLY_UNRESOLVED_SOURCE" if missing_source_occurrences else
+            "KNOWN_SINGLE_SOURCE"
+        )
         lineage[event_id] = {
             "parent_event_ids": list(parents_by_event[event_id]),
             "root_event_ids": list(roots_by_event[event_id]),
             "status": statuses[event_id],
             "occurrence_ids": sorted(row["occurrence_id"] for row in group),
             "observation_ids": sorted({row["observation_id"] for row in group}),
-            "source_node_ids": sorted({row["source_node_id"] for row in group}),
+            "source_node_ids": known_sources,
+            "missing_source_occurrence_ids": missing_source_occurrences,
+            "source_identity_status": source_status,
             "candidate_ids": sorted({row["candidate_id"] for row in group}),
         }
 
@@ -117,12 +130,18 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         unresolved = sorted(event_id for event_id in event_ids if unresolved_by_event[event_id])
         ambiguous_root_sources = sorted(
             root_id for root_id in root_ids
-            if len(lineage[root_id]["source_node_ids"]) != 1
+            if lineage[root_id]["source_identity_status"] == "AMBIGUOUS_MULTIPLE_SOURCES"
+        )
+        unresolved_root_sources = sorted(
+            root_id for root_id in root_ids
+            if lineage[root_id]["source_identity_status"] in {
+                "UNRESOLVED_MISSING_SOURCE", "PARTIALLY_UNRESOLVED_SOURCE"
+            }
         )
         root_sources = sorted({
             lineage[root_id]["source_node_ids"][0]
             for root_id in root_ids
-            if len(lineage[root_id]["source_node_ids"]) == 1
+            if lineage[root_id]["source_identity_status"] == "KNOWN_SINGLE_SOURCE"
         })
         candidate_support[candidate_id] = {
             "occurrence_count": len(group),
@@ -133,14 +152,16 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "independent_source_node_ids": root_sources,
             "independent_source_node_count": len(root_sources),
             "independent_source_identity_ambiguous_root_event_ids": ambiguous_root_sources,
+            "independent_source_identity_unresolved_root_event_ids": unresolved_root_sources,
             "unresolved_event_ids": unresolved,
         }
 
     return {
-        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-02",
+        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-03",
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "archival_policy": "ALL_OCCURRENCES_PRESERVED_NO_ARCHIVE_DEDUPLICATION",
         "independence_policy": "UNIQUE_ROOT_EVENT_LINEAGE_DAG_NOT_OCCURRENCE_OR_EDGE_COUNT",
+        "source_identity_policy": "MISSING_OR_AMBIGUOUS_SOURCE_IDENTITY_REMAINS_EXPLICIT_NEVER_SYNTHESIZED",
         "occurrences": rows,
         "event_lineage": lineage,
         "candidate_support": candidate_support,
@@ -149,6 +170,10 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "unique_event_count": len(event_rows),
             "independent_root_event_count": sum(status == "ROOT_EVENT" for status in statuses.values()),
             "unresolved_event_count": sum(unresolved_by_event.values()),
+            "events_with_unresolved_source_identity_count": sum(
+                item["source_identity_status"] in {"UNRESOLVED_MISSING_SOURCE", "PARTIALLY_UNRESOLVED_SOURCE"}
+                for item in lineage.values()
+            ),
         },
         "claim_boundary": "LINEAGE_AWARE_EVIDENCE_ACCOUNTING_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
