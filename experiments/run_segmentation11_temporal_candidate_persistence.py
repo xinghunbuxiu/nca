@@ -12,6 +12,7 @@ def fixture():
       {"occurrence_id":"bridge-variant","candidate_id":"cand-cloud-boat","surface":"云舟港","observation_id":"obs-04","event_id":"evt-04","source_node_id":"node-C","timestamp":"2026-12-04T09:00:00Z","context":"work"},
       {"occurrence_id":"bridge-rival","candidate_id":"cand-boat-port","surface":"舟港","observation_id":"obs-04","event_id":"evt-04","source_node_id":"node-C","timestamp":"2026-12-04T09:00:00Z","context":"work"},
       {"occurrence_id":"unknown-lineage","candidate_id":"cand-cloud-boat","surface":"云舟","observation_id":"obs-05","event_id":"evt-05","source_node_id":"node-D","derived_from_event_id":"missing-origin","timestamp":"2026-12-05T09:00:00Z","context":"unknown"},
+      {"occurrence_id":"multi-parent-join","candidate_id":"cand-cloud-boat","surface":"云舟","observation_id":"obs-06","event_id":"evt-06","source_node_id":"node-E","derived_from_event_ids":["evt-01","evt-03"],"timestamp":"2026-12-06T09:00:00Z","context":"joined-evidence"},
     ]
 
 def main():
