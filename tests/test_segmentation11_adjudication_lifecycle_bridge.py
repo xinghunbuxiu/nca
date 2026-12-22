@@ -29,8 +29,9 @@ class BridgeTests(unittest.TestCase):
   c={"submission_id":"c","link_id":"L","expected_revision":1,"reviewer_id":"r3","submitted_at":"2026-12-22T10:01:30Z","proposed_state":"RETRACTED","rationale":"round 1","evidence_refs":["e:c"]}
   with self.assertRaises(ValueError): audit_adjudication_lifecycle_bridge(self.occ,self.links,self.subs+[c],self.res)
  def test_occurrence_record_survives_retraction(self):
+  subs=[dict(self.subs[0],proposed_state="RETRACTED"),self.subs[1]]
   res=[dict(self.res[0],selected_state="RETRACTED")]
-  r=audit_adjudication_lifecycle_bridge(self.occ,self.links,self.subs,res)
+  r=audit_adjudication_lifecycle_bridge(self.occ,self.links,subs,res)
   self.assertEqual(len(r["lifecycle"]["occurrences"]),1)
   self.assertEqual(r["lifecycle"]["active_accepted_support"],{})
 if __name__=="__main__": unittest.main()
