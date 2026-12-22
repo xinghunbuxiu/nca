@@ -30,6 +30,9 @@ on:
       - "experiments/segmentation11_relationship_stability.py"
       - "experiments/run_segmentation11_relationship_stability.py"
       - "tests/test_segmentation11_relationship_stability.py"
+      - "experiments/segmentation11_evidence_accounting.py"
+      - "experiments/run_segmentation11_evidence_accounting.py"
+      - "tests/test_segmentation11_evidence_accounting.py"
       - "experiments/segmentation11_alignment_span_audit.py"
       - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
@@ -74,6 +77,8 @@ jobs:
           python -m experiments.run_segmentation11_candidate_relationship_network
           python -m unittest tests.test_segmentation11_relationship_stability -v
           python -m experiments.run_segmentation11_relationship_stability
+          python -m unittest tests.test_segmentation11_evidence_accounting -v
+          python -m experiments.run_segmentation11_evidence_accounting
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -99,4 +104,6 @@ jobs:
             experiments/results/seg11_candidate_relationship_network_01.md
             experiments/results/seg11_relationship_stability_01.json
             experiments/results/seg11_relationship_stability_01.md
+            experiments/results/seg11_evidence_accounting_01.json
+            experiments/results/seg11_evidence_accounting_01.md
           if-no-files-found: error
