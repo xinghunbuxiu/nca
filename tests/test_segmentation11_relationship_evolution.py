@@ -46,6 +46,18 @@ class RelationshipEvolutionTests(unittest.TestCase):
         self.assertEqual(len(partial),3)
         self.assertEqual(partial[1]["state"],"NOT_OBSERVED_IN_NEXT_SNAPSHOT")
         self.assertEqual(partial[2]["state"],"FIRST_OBSERVED")
+    def test_snapshot_relation_retains_event_source_and_context_provenance(self):
+        rows=[row("a","A","云舟","o1","2026-12-01T00:00:00Z",0,2),
+              row("b","B","舟港","o1","2026-12-01T00:00:00Z",1,3)]
+        rows[0]["event_id"]="event-A"; rows[0]["source_node_id"]="source-A"; rows[0]["context"]="home"
+        rows[1]["event_id"]="event-B"; rows[1]["source_node_id"]="source-B"; rows[1]["context"]="work"
+        result=audit_relationship_evolution(rows)
+        evidence=result["snapshots"][0]["relation_signatures"][0]["occurrence_evidence"][0]
+        self.assertEqual(evidence["provenance"]["source_event_id"],"event-A")
+        self.assertEqual(evidence["provenance"]["target_node_id"],"source-B")
+        self.assertEqual(evidence["source_context"],"home")
+        self.assertEqual(evidence["target_context"],"work")
+        self.assertEqual(len(result["occurrences"]),2)
     def test_observation_timestamp_must_be_consistent(self):
         rows=[row("a","A","云舟","o1","2026-12-01T00:00:00Z",0,2),row("b","B","舟港","o1","2026-12-02T00:00:00Z",1,3)]
         with self.assertRaises(ValueError): audit_relationship_evolution(rows)
