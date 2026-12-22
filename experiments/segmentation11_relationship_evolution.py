@@ -67,7 +67,7 @@ def audit_relationship_evolution(occurrences, min_shared_subsequence=2):
             by_id = {row["occurrence_id"]: row for row in graph_rows}
             left, right = by_id[edge["source"]], by_id[edge["target"]]
             a, b = _endpoint(left), _endpoint(right)
-            if not edge["directed"] and b < a:
+            if not edge["directed"] and edge["relation"] != "partial_overlap" and b < a:
                 a, b = b, a
             signature = (edge["relation"], a, b)
             relation_map[signature].append({
