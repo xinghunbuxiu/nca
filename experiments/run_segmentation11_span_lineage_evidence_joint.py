@@ -36,7 +36,7 @@ def main():
     out = Path("experiments/results")
     out.mkdir(parents=True, exist_ok=True)
     (out / "seg11_span_lineage_evidence_joint_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     t = result["totals"]
     lines = [
         "# SEG-11 Joint Span / Lineage / Evidence Audit — Results 01", "",

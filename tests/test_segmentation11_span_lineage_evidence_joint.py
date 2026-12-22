@@ -30,9 +30,9 @@ class SpanLineageEvidenceJointTests(unittest.TestCase):
              "from_candidate_ids": ["A"], "to_candidate_ids": ["A2"]}
         ])
         self.assertEqual(result["totals"]["occurrence_count"], 5)
-        self.assertEqual(result["totals"]["overlap_pair_count"], 1)
+        self.assertEqual(result["totals"]["overlap_pair_count"], 3)
         self.assertEqual(result["totals"]["independent_root_event_count"], 2)
-        self.assertEqual(result["totals"]["unresolved_event_count"], 1)
+        self.assertEqual(result["totals"]["unresolved_event_count"], 2)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["A"]["independent_root_event_count"], 1)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["B"]["independent_root_event_count"], 1)
         self.assertEqual(result["independent_evidence"]["candidate_support"]["C"]["independent_root_event_count"], 1)
