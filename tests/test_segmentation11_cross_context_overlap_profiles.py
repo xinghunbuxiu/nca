@@ -38,7 +38,7 @@ class CrossContextOverlapProfileTests(unittest.TestCase):
             row("a1", "A", "青石桥", 0, 3, "chat-1", "chat"),
             row("b1", "B", "石桥新", 1, 4, "chat-1", "chat"),
             row("a2", "A", "青石桥", 0, 3, "doc-1", "document"),
-            row("b2", "B", "石桥", 1, 3, "doc-1", "document"),
+            row("b2", "B", "石桥新", 2, 5, "doc-1", "document"),
         ]
         result = audit_cross_context_overlap_profiles(rows)
         self.assertEqual(result["overlap_profile_count"], 2)
