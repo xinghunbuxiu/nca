@@ -104,3 +104,5 @@ def audit_revision_chained_adjudication(initial_links,submissions,resolutions=()
         "revision_advances_only_through_explicit_resolution":all(effective[l]["revision"]==links[l]["revision"]+sum(c["link_id"]==l and c["status"]=="RESOLVED" for c in conflicts) for l in links)},
       "policy":{"append_only_submissions":True,"stale_revision_fail_closed":True,"last_write_wins":False,"majority_rule":False,"explicit_resolution_required":True},
       "claim_boundary":"REVISION_CHAIN_AND_STALE_SUBMISSION_CONTROL_ONLY_NOT_LINGUISTIC_VALIDITY"}
+
+# CI replay marker: revision-chain test suite is part of this workflow.
