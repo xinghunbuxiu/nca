@@ -21,6 +21,9 @@ on:
       - "experiments/segmentation11_alignment_robustness.py"
       - "experiments/run_segmentation11_alignment_robustness.py"
       - "tests/test_segmentation11_alignment_robustness.py"
+      - "experiments/segmentation11_candidate_inventory_sensitivity.py"
+      - "experiments/run_segmentation11_candidate_inventory_sensitivity.py"
+      - "tests/test_segmentation11_candidate_inventory_sensitivity.py"
       - "experiments/segmentation11_alignment_span_audit.py"
       - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
@@ -59,6 +62,8 @@ jobs:
           python -m experiments.run_segmentation11_edit_alignment_hypotheses
           python -m unittest tests.test_segmentation11_alignment_robustness -v
           python -m experiments.run_segmentation11_alignment_robustness
+          python -m unittest tests.test_segmentation11_candidate_inventory_sensitivity -v
+          python -m experiments.run_segmentation11_candidate_inventory_sensitivity
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -78,4 +83,6 @@ jobs:
             experiments/results/seg11_edit_alignment_hypotheses_01.md
             experiments/results/seg11_alignment_robustness_01.json
             experiments/results/seg11_alignment_robustness_01.md
+            experiments/results/seg11_candidate_inventory_sensitivity_01.json
+            experiments/results/seg11_candidate_inventory_sensitivity_01.md
           if-no-files-found: error
