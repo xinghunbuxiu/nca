@@ -30,7 +30,7 @@ class StructuralLineageSensitivityTests(unittest.TestCase):
 
     def test_all_predeclared_scenarios_and_invariants(self):
         result = audit_structural_lineage_sensitivity(self.fixture())
-        self.assertEqual(result["scenario_count"], 6)
+        self.assertEqual(result["scenario_count"], 9)
         self.assertTrue(result["all_invariants_pass"])
 
     def test_same_event_replay_does_not_inflate_root_evidence(self):
@@ -43,6 +43,13 @@ class StructuralLineageSensitivityTests(unittest.TestCase):
         self.assertEqual(result["contrasts"]["independent_event_root_delta"], 1)
         self.assertEqual(
             result["scenario_summaries"]["independent_event"]["candidate_overlap_edge_count"], 2)
+
+    def test_source_identity_and_event_independence_are_separate_dimensions(self):
+        result = audit_structural_lineage_sensitivity(self.fixture())
+        invariants = result["invariants"]
+        self.assertTrue(invariants["independent_event_from_same_source_increases_root_not_source_count"])
+        self.assertTrue(invariants["same_event_second_source_marks_root_source_identity_ambiguous"])
+        self.assertTrue(invariants["derived_event_does_not_create_new_root_or_source"])
 
     def test_context_change_does_not_create_root_evidence(self):
         result = audit_structural_lineage_sensitivity(self.fixture())

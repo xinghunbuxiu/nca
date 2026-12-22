@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 
+from experiments.segmentation11_evidence_accounting import account_independent_evidence
 from experiments.segmentation11_structural_lineage_generations import (
     audit_structural_lineage_generations,
 )
@@ -54,6 +55,20 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         latest_rows, _next_timestamp(latest), "independent",
         event_id="event-independent-root", source_node_id="source-independent",
         occurrence_suffix="independent")
+    independent_same_source_rows = baseline_rows + _clone_snapshot(
+        latest_rows, _next_timestamp(latest), "independent-same-source",
+        event_id="event-independent-same-source", source_node_id="source-root",
+        occurrence_suffix="independent-same-source")
+    replay_different_source_rows = baseline_rows + _clone_snapshot(
+        latest_rows, _next_timestamp(latest), "replay-different-source",
+        source_node_id="source-replay-variant", occurrence_suffix="replay-different-source")
+    derived_rows = _clone_snapshot(
+        latest_rows, _next_timestamp(latest), "derived",
+        event_id="event-derived", source_node_id="source-derived",
+        occurrence_suffix="derived")
+    for row in derived_rows:
+        row["derived_from_event_id"] = "event-root"
+    derived_event_rows = baseline_rows + derived_rows
     unrelated_rows = deepcopy(baseline_rows)
     unrelated_timestamp = _next_timestamp(latest)
     surfaces = {"G": "云天星海", "H": "星海月桥", "I": "月桥远山"}
@@ -73,6 +88,9 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         "baseline": baseline_rows,
         "same_event_replay": replay_rows,
         "independent_event": independent_rows,
+        "independent_event_same_source": independent_same_source_rows,
+        "same_event_replay_different_source": replay_different_source_rows,
+        "derived_event": derived_event_rows,
         "context_stratification": context_rows,
         "unrelated_candidate_motif": unrelated_rows,
         "latest_snapshot_occurrence_ablation": ablated_rows,
@@ -84,6 +102,9 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
     base = audits["baseline"]
     summaries = {}
     for name, audit in audits.items():
+        lineage_audit = account_independent_evidence(scenarios[name])
+        root_lineage = [item for item in lineage_audit["event_lineage"].values()
+                        if item["status"] == "ROOT_EVENT"]
         summaries[name] = {
             "input_occurrence_count": audit["input_occurrence_count"],
             "snapshot_count": len(audit["global_timestamps"]),
@@ -92,6 +113,15 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
             "independent_root_event_count": audit["evidence_accounting"]["independent_root_event_count"],
             "unique_event_count": audit["evidence_accounting"]["unique_event_count"],
             "unresolved_event_count": audit["evidence_accounting"]["unresolved_event_count"],
+            "independent_root_source_count": len({
+                source for item in root_lineage if len(item["source_node_ids"]) == 1
+                for source in item["source_node_ids"]
+            }),
+            "ambiguous_root_source_identity_count": sum(
+                len(item["source_node_ids"]) != 1 for item in root_lineage),
+            "derived_event_count": sum(
+                item["status"] == "DERIVED_FROM_ROOTS"
+                for item in lineage_audit["event_lineage"].values()),
             "total_candidate_overlap_path_count": sum(
                 node["candidate_overlap_path_count"] for node in audit["motif_nodes"]),
             "timestamps": audit["global_timestamps"],
@@ -100,6 +130,9 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
     replay = summaries["same_event_replay"]
     independent = summaries["independent_event"]
     context = summaries["context_stratification"]
+    independent_same_source = summaries["independent_event_same_source"]
+    replay_different_source = summaries["same_event_replay_different_source"]
+    derived = summaries["derived_event"]
     unrelated = audits["unrelated_candidate_motif"]
     unrelated_nodes = [node for node in unrelated["motif_nodes"]
                        if node["observation_id"] == "unrelated-only"]
@@ -111,6 +144,16 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
             replay["snapshot_count"] == summaries["baseline"]["snapshot_count"] + 1,
         "independent_event_increases_root_count":
             independent["independent_root_event_count"] == summaries["baseline"]["independent_root_event_count"] + 1,
+        "independent_event_from_same_source_increases_root_not_source_count":
+            independent_same_source["independent_root_event_count"] == summaries["baseline"]["independent_root_event_count"] + 1
+            and independent_same_source["independent_root_source_count"] == summaries["baseline"]["independent_root_source_count"],
+        "same_event_second_source_marks_root_source_identity_ambiguous":
+            replay_different_source["independent_root_event_count"] == summaries["baseline"]["independent_root_event_count"]
+            and replay_different_source["ambiguous_root_source_identity_count"] == 1,
+        "derived_event_does_not_create_new_root_or_source":
+            derived["independent_root_event_count"] == summaries["baseline"]["independent_root_event_count"]
+            and derived["independent_root_source_count"] == summaries["baseline"]["independent_root_source_count"]
+            and derived["derived_event_count"] == 1,
         "context_stratification_does_not_create_independent_roots":
             context["independent_root_event_count"] == summaries["baseline"]["independent_root_event_count"],
         "unrelated_candidate_motif_is_retained_as_unlinked_seed":
@@ -132,6 +175,10 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         "contrasts": {
             "same_event_replay_root_delta": replay["independent_root_event_count"] - summaries["baseline"]["independent_root_event_count"],
             "independent_event_root_delta": independent["independent_root_event_count"] - summaries["baseline"]["independent_root_event_count"],
+            "independent_same_source_root_delta": independent_same_source["independent_root_event_count"] - summaries["baseline"]["independent_root_event_count"],
+            "independent_same_source_source_delta": independent_same_source["independent_root_source_count"] - summaries["baseline"]["independent_root_source_count"],
+            "replay_different_source_ambiguous_root_delta": replay_different_source["ambiguous_root_source_identity_count"] - summaries["baseline"]["ambiguous_root_source_identity_count"],
+            "derived_event_root_delta": derived["independent_root_event_count"] - summaries["baseline"]["independent_root_event_count"],
             "context_stratification_root_delta": context["independent_root_event_count"] - summaries["baseline"]["independent_root_event_count"],
             "same_event_replay_path_delta": replay["total_candidate_overlap_path_count"] - summaries["baseline"]["total_candidate_overlap_path_count"],
             "occurrence_ablation_edge_delta": ablated["candidate_overlap_edge_count"] - summaries["baseline"]["candidate_overlap_edge_count"],
@@ -141,7 +188,10 @@ def audit_structural_lineage_sensitivity(occurrences, min_shared_subsequence=2):
         "method": {
             "design": "PREDECLARED_ONE_FACTOR_CONTROLLED_PERTURBATIONS",
             "same_event_replay": "NEW_OBSERVATION_AND_OCCURRENCE_IDS_SAME_EVENT_AND_SOURCE",
-            "independent_event": "NEW_ROOT_EVENT_AND_SOURCE_WITH_SAME_CANDIDATE_GEOMETRY",
+            "independent_event": "NEW_ROOT_EVENT_AND_NEW_SOURCE_WITH_SAME_CANDIDATE_GEOMETRY",
+            "independent_event_same_source": "NEW_ROOT_EVENT_REUSES_EXISTING_SOURCE_IDENTITY",
+            "same_event_replay_different_source": "SAME_ROOT_EVENT_RECEIVED_FROM_SECOND_SOURCE_IDENTITY",
+            "derived_event": "NEW_EVENT_DECLARED_AS_DERIVED_FROM_EXISTING_ROOT_EVENT",
             "context_stratification": "LATEST_SNAPSHOT_CONTEXT_LABEL_CHANGED_ONLY",
             "unrelated_candidate_motif": "ONLY_DISJOINT_GHI_MOTIF_ADDED_AS_ONE_NEW_EVENT_SOURCE",
             "occurrence_ablation": "CANDIDATE_C_OCCURRENCES_REMOVED_FROM_LATEST_SNAPSHOT",
