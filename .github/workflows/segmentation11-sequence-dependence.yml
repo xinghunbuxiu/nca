@@ -32,6 +32,10 @@ on:
       - "experiments/run_segmentation11_relationship_stability.py"
       - "tests/test_segmentation11_relationship_stability.py"
       - "experiments/segmentation11_evidence_accounting.py"
+      - "tests/test_segmentation11_lineage_edge_adjudication.py"
+      - "experiments/run_segmentation11_lineage_edge_adjudication.py"
+      - "experiments/results/seg11_lineage_edge_adjudication_01.json"
+      - "experiments/results/seg11_lineage_edge_adjudication_01.md"
       - "experiments/run_segmentation11_evidence_accounting.py"
       - "tests/test_segmentation11_evidence_accounting.py"
       - "experiments/segmentation11_source_independence_factorial.py"
@@ -181,6 +185,8 @@ jobs:
           python -m experiments.run_segmentation11_relationship_stability
           python -m unittest tests.test_segmentation11_evidence_accounting -v
           python -m experiments.run_segmentation11_evidence_accounting
+          python -m unittest tests.test_segmentation11_lineage_edge_adjudication -v
+          python -m experiments.run_segmentation11_lineage_edge_adjudication
           python -m unittest tests.test_segmentation11_temporal_candidate_persistence -v
           python -m experiments.run_segmentation11_temporal_candidate_persistence
           python -m unittest tests.test_segmentation11_relationship_evolution -v
@@ -252,6 +258,8 @@ jobs:
             experiments/results/seg11_relationship_stability_01.md
             experiments/results/seg11_evidence_accounting_01.json
             experiments/results/seg11_evidence_accounting_01.md
+            experiments/results/seg11_lineage_edge_adjudication_01.json
+            experiments/results/seg11_lineage_edge_adjudication_01.md
             experiments/results/seg11_temporal_candidate_persistence_01.json
             experiments/results/seg11_temporal_candidate_persistence_01.md
             experiments/results/seg11_relationship_evolution_01.json

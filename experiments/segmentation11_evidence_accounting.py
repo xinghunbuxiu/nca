@@ -30,6 +30,7 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
     occurrence_ids = set()
     event_rows: dict[str, list[dict]] = defaultdict(list)
     parents_by_event: dict[str, tuple[str, ...]] = {}
+    conflicting_parent_events: set[str] = set()
 
     for original in occurrences:
         row = deepcopy(original)
@@ -50,8 +51,9 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         if row["event_id"] in parents:
             raise ValueError("event cannot derive from itself")
         if row["event_id"] in parents_by_event and parents_by_event[row["event_id"]] != parents:
-            raise ValueError("one event_id cannot have conflicting lineage parents")
-        parents_by_event[row["event_id"]] = parents
+            conflicting_parent_events.add(row["event_id"])
+        else:
+            parents_by_event.setdefault(row["event_id"], parents)
         rows.append(row)
         event_rows[row["event_id"]].append(row)
 
@@ -59,13 +61,42 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
     unresolved_by_event: dict[str, bool] = {}
     statuses: dict[str, str] = {}
 
-    def resolve(event_id: str, trail: set[str] | None = None) -> tuple[str, ...]:
+    cycle_events: set[str] = set()
+    visit_state: dict[str, int] = {}
+    visit_stack: list[str] = []
+
+    def detect_cycles(event_id: str) -> None:
+        state = visit_state.get(event_id, 0)
+        if state == 2:
+            return
+        if state == 1:
+            if event_id in visit_stack:
+                cycle_events.update(visit_stack[visit_stack.index(event_id):])
+            return
+        visit_state[event_id] = 1
+        visit_stack.append(event_id)
+        for parent in parents_by_event[event_id]:
+            if parent in parents_by_event:
+                detect_cycles(parent)
+        visit_stack.pop()
+        visit_state[event_id] = 2
+
+    for event_id in sorted(parents_by_event):
+        detect_cycles(event_id)
+
+    def resolve(event_id: str) -> tuple[str, ...]:
         if event_id in roots_by_event:
             return roots_by_event[event_id]
-        trail = set() if trail is None else set(trail)
-        if event_id in trail:
-            raise ValueError("event lineage cycle detected")
-        trail.add(event_id)
+        if event_id in conflicting_parent_events:
+            roots_by_event[event_id] = ()
+            unresolved_by_event[event_id] = True
+            statuses[event_id] = "CONFLICTING_PARENT_DECLARATIONS"
+            return ()
+        if event_id in cycle_events:
+            roots_by_event[event_id] = ()
+            unresolved_by_event[event_id] = True
+            statuses[event_id] = "CYCLIC_LINEAGE"
+            return ()
         parents = parents_by_event[event_id]
         if not parents:
             roots_by_event[event_id] = (event_id,)
@@ -79,7 +110,7 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             if parent not in parents_by_event:
                 unresolved = True
                 continue
-            known_roots.update(resolve(parent, trail))
+            known_roots.update(resolve(parent))
             unresolved = unresolved or unresolved_by_event[parent]
         roots_by_event[event_id] = tuple(sorted(known_roots))
         unresolved_by_event[event_id] = unresolved
@@ -168,7 +199,7 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         }
 
     return {
-        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-04",
+        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-05",
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "archival_policy": "ALL_OCCURRENCES_PRESERVED_NO_ARCHIVE_DEDUPLICATION",
         "independence_policy": "UNIQUE_ROOT_EVENT_LINEAGE_DAG_NOT_OCCURRENCE_OR_EDGE_COUNT",
@@ -182,6 +213,8 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "unique_event_count": len(event_rows),
             "independent_root_event_count": sum(status == "ROOT_EVENT" for status in statuses.values()),
             "unresolved_event_count": sum(unresolved_by_event.values()),
+            "cyclic_event_count": len(cycle_events),
+            "conflicting_parent_declaration_event_count": len(conflicting_parent_events),
             "events_with_unresolved_source_identity_count": sum(
                 item["source_identity_status"] in {"UNRESOLVED_MISSING_SOURCE", "PARTIALLY_UNRESOLVED_SOURCE"}
                 for item in lineage.values()
