@@ -48,6 +48,35 @@ def _lcs_alignments(left: str, right: str) -> tuple[int, list[list[list[int]]]]:
     ]
 
 
+def _alignment_boundary_support(
+    alignments: list[list[list[int]]],
+    candidate_length: int,
+    target_length: int,
+) -> dict[str, float]:
+    """Report four independent endpoint-match rates across optimal alignments."""
+    if not alignments:
+        return {
+            "candidate_left_boundary_match_rate": 0.0,
+            "candidate_right_boundary_match_rate": 0.0,
+            "target_left_boundary_match_rate": 0.0,
+            "target_right_boundary_match_rate": 0.0,
+        }
+
+    counts = {
+        "candidate_left_boundary_match_rate": 0,
+        "candidate_right_boundary_match_rate": 0,
+        "target_left_boundary_match_rate": 0,
+        "target_right_boundary_match_rate": 0,
+    }
+    for alignment in alignments:
+        pairs = set(tuple(pair) for pair in alignment)
+        counts["candidate_left_boundary_match_rate"] += any(i == 0 for i, _ in pairs)
+        counts["candidate_right_boundary_match_rate"] += any(i == candidate_length - 1 for i, _ in pairs)
+        counts["target_left_boundary_match_rate"] += any(j == 0 for _, j in pairs)
+        counts["target_right_boundary_match_rate"] += any(j == target_length - 1 for _, j in pairs)
+    return {key: value / len(alignments) for key, value in counts.items()}
+
+
 def enumerate_edit_hypotheses(
     candidates: Iterable[str],
     targets: dict[str, str],
@@ -96,6 +125,9 @@ def enumerate_edit_hypotheses(
                             "edit_budget_lower_bound": len(candidate) + len(surface) - 2 * lcs_length,
                             "optimal_alignment_count": len(alignments),
                             "optimal_alignments": alignments,
+                            **_alignment_boundary_support(
+                                alignments, len(candidate), len(surface)
+                            ),
                         })
         # A normalized LCS similarity is used only to order hypotheses for
         # inspection. Equal scores share a rank; no hypothesis is discarded.
@@ -150,6 +182,7 @@ def enumerate_edit_hypotheses(
             "max_length_delta": max_length_delta,
             "selection": "NONE_ALL_QUALIFYING_HYPOTHESES_RETAINED",
             "inspection_order": "NORMALIZED_LCS_SIMILARITY_DENSE_RANK_TIES_RETAINED",
+            "boundary_evidence": "FOUR_INDEPENDENT_ENDPOINT_MATCH_RATES_ACROSS_OPTIMAL_ALIGNMENTS_NO_COMPOSITE_SCORE",
         },
         "candidate_surfaces": unique_candidates,
         "targets": result,
