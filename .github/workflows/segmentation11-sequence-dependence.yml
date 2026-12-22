@@ -33,6 +33,10 @@ on:
       - "experiments/segmentation11_evidence_accounting.py"
       - "experiments/run_segmentation11_evidence_accounting.py"
       - "tests/test_segmentation11_evidence_accounting.py"
+      - "experiments/segmentation11_temporal_candidate_persistence.py"
+      - "experiments/run_segmentation11_temporal_candidate_persistence.py"
+      - "tests/test_segmentation11_temporal_candidate_persistence.py"
+      - "docs/SEG11_TEMPORAL_CANDIDATE_PERSISTENCE_RESULTS_01.md"
       - "experiments/segmentation11_alignment_span_audit.py"
       - "tests/test_segmentation11_alignment_span_audit.py"
       - "experiments/run_segmentation11_variable_length_overlap.py"
@@ -79,6 +83,8 @@ jobs:
           python -m experiments.run_segmentation11_relationship_stability
           python -m unittest tests.test_segmentation11_evidence_accounting -v
           python -m experiments.run_segmentation11_evidence_accounting
+          python -m unittest tests.test_segmentation11_temporal_candidate_persistence -v
+          python -m experiments.run_segmentation11_temporal_candidate_persistence
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -106,4 +112,6 @@ jobs:
             experiments/results/seg11_relationship_stability_01.md
             experiments/results/seg11_evidence_accounting_01.json
             experiments/results/seg11_evidence_accounting_01.md
+            experiments/results/seg11_temporal_candidate_persistence_01.json
+            experiments/results/seg11_temporal_candidate_persistence_01.md
           if-no-files-found: error
