@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from experiments.segmentation11_structural_branch_lineage import audit_structural_branch_lineage
 from experiments.segmentation11_evidence_accounting import account_independent_evidence
+from experiments.segmentation11_overlap_triads import audit_overlap_triads
 
 
 def audit_structural_lineage_generations(occurrences, min_shared_subsequence=2):
@@ -14,6 +15,33 @@ def audit_structural_lineage_generations(occurrences, min_shared_subsequence=2):
     adjacency = defaultdict(list)
     incoming = defaultdict(list)
     edges = []
+
+    grouped_rows = defaultdict(list)
+    for row in occurrences:
+        grouped_rows[row["timestamp"]].append(row)
+    for timestamp in structural["global_timestamps"]:
+        snapshot = audit_overlap_triads(
+            sorted(grouped_rows[timestamp], key=lambda row: row["occurrence_id"]),
+            min_shared_subsequence)
+        for motif in snapshot["triads"]:
+            motif_id = "|".join(motif["occurrence_ids"])
+            event_ids = sorted({row["event_id"] for row in motif["provenance"]})
+            roots = sorted({root for event_id in event_ids
+                            for root in event_lineage[event_id]["root_event_ids"]})
+            unresolved = sorted(event_id for event_id in event_ids
+                                if event_lineage[event_id]["status"] in {
+                                    "PARTIALLY_UNRESOLVED_LINEAGE",
+                                    "UNRESOLVED_MISSING_PARENT"})
+            sources = sorted({source for root in roots
+                              for source in event_lineage[root]["source_node_ids"]})
+            nodes[motif_id] = {
+                "motif_instance_id": motif_id, "timestamp": timestamp,
+                "observation_id": motif["observation_id"], "context": motif["context"],
+                "candidate_ids": motif["candidate_ids"], "occurrence_ids": motif["occurrence_ids"],
+                "event_ids": event_ids, "independent_root_event_ids": roots,
+                "independent_source_node_ids": sources, "unresolved_event_ids": unresolved,
+                "provenance": motif["provenance"],
+            }
 
     for transition_index, transition in enumerate(structural["transitions"]):
         for hypothesis in transition["hypotheses"]:
