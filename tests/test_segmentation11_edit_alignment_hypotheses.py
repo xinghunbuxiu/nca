@@ -101,6 +101,30 @@ class Segmentation11EditAlignmentTests(unittest.TestCase):
         self.assertEqual(full_span["normalized_lcs_similarity"], 2 / 3)
         self.assertEqual(exact_shared_subspan["normalized_lcs_similarity"], 0.8)
 
+    def test_endpoint_support_is_reported_as_four_independent_signals(self):
+        result = enumerate_edit_hypotheses(
+            ["青石桥"],
+            {"substitute": "青石梁"},
+        )
+        rows = result["targets"]["substitute"]["hypotheses"]
+        full_span = next(
+            row for row in rows
+            if row["start"] == 0 and row["end"] == 3
+        )
+        short_exact_span = next(
+            row for row in rows
+            if row["start"] == 0 and row["end"] == 2
+        )
+        self.assertEqual(full_span["candidate_left_boundary_match_rate"], 1.0)
+        self.assertEqual(full_span["candidate_right_boundary_match_rate"], 0.0)
+        self.assertEqual(full_span["target_left_boundary_match_rate"], 1.0)
+        self.assertEqual(full_span["target_right_boundary_match_rate"], 0.0)
+        self.assertEqual(short_exact_span["candidate_left_boundary_match_rate"], 1.0)
+        self.assertEqual(short_exact_span["candidate_right_boundary_match_rate"], 0.0)
+        self.assertEqual(short_exact_span["target_left_boundary_match_rate"], 1.0)
+        self.assertEqual(short_exact_span["target_right_boundary_match_rate"], 1.0)
+        self.assertNotIn("combined_boundary_score", full_span)
+
     def test_rejects_invalid_thresholds(self):
         with self.assertRaises(ValueError):
             enumerate_edit_hypotheses(["甲"], {"x": "甲"}, min_candidate_coverage=0)
