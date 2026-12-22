@@ -10,7 +10,7 @@ CASES = (
     {"id":"full-span-matched-length","target":"青石桥","candidates":("青石桥","青松桥","青云桥"),"expected":(0,3),"family":"matched_length"},
     {"id":"full-span-length-imbalanced","target":"青石桥","candidates":("青石桥","青石松桥","青松石桥"),"expected":(0,3),"family":"length_imbalanced"},
     {"id":"partial-span-matched-length","target":"青桥","candidates":("青石桥","青松桥","青云桥"),"expected":(0,2),"family":"matched_length"},
-    {"id":"partial-span-length-imbalanced","target":"青桥","candidates":("青石桥","青石松桥","青松石桥"),"expected":(0,2),"family":"length_imbalanced"},
+    {"id":"low-coverage-length-imbalanced","target":"青石桥","candidates":("青石桥","青云桥山","青松云桥"),"expected":(0,3),"family":"length_imbalanced"},
 )
 
 
