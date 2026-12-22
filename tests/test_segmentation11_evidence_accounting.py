@@ -145,6 +145,26 @@ class EvidenceAccountingTests(unittest.TestCase):
         self.assertEqual(lineage["source_identity_status"], "PARTIALLY_UNRESOLVED_SOURCE")
         self.assertEqual(result["candidate_support"]["motif"]["independent_source_node_count"], 0)
 
+    def test_independent_events_from_same_source_are_two_roots_but_one_source(self):
+        rows = [row("a", "motif", "E1", "S1"), row("b", "motif", "E2", "S1")]
+        support = account_independent_evidence(rows)["candidate_support"]["motif"]
+        self.assertEqual(support["independent_root_event_count"], 2)
+        self.assertEqual(support["independent_source_node_ids"], ["S1"])
+        self.assertEqual(support["independent_source_node_count"], 1)
+        self.assertEqual(support["observed_source_node_ids"], ["S1"])
+
+    def test_derived_event_new_source_is_observed_not_independent_root_source(self):
+        rows = [
+            row("root", "motif", "E1", "S1"),
+            row("derived", "motif", "E2", "S2", parent="E1"),
+        ]
+        support = account_independent_evidence(rows)["candidate_support"]["motif"]
+        self.assertEqual(support["independent_root_event_count"], 1)
+        self.assertEqual(support["independent_source_node_ids"], ["S1"])
+        self.assertEqual(support["observed_source_node_ids"], ["S1", "S2"])
+        self.assertEqual(support["derived_event_source_node_ids"], ["S2"])
+        self.assertEqual(support["derived_event_source_node_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

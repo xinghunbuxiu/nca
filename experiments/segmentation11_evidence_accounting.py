@@ -143,6 +143,13 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             for root_id in root_ids
             if lineage[root_id]["source_identity_status"] == "KNOWN_SINGLE_SOURCE"
         })
+        observed_sources = sorted({row["source_node_id"] for row in group if row["source_node_id"] is not None})
+        derived_event_sources = sorted({
+            source
+            for event_id in event_ids
+            if parents_by_event[event_id]
+            for source in lineage[event_id]["source_node_ids"]
+        })
         candidate_support[candidate_id] = {
             "occurrence_count": len(group),
             "unique_event_count": len(event_ids),
@@ -151,17 +158,22 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "independent_root_event_count": len(root_ids),
             "independent_source_node_ids": root_sources,
             "independent_source_node_count": len(root_sources),
+            "observed_source_node_ids": observed_sources,
+            "observed_source_node_count": len(observed_sources),
+            "derived_event_source_node_ids": derived_event_sources,
+            "derived_event_source_node_count": len(derived_event_sources),
             "independent_source_identity_ambiguous_root_event_ids": ambiguous_root_sources,
             "independent_source_identity_unresolved_root_event_ids": unresolved_root_sources,
             "unresolved_event_ids": unresolved,
         }
 
     return {
-        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-03",
+        "schema": "NCA-SEG11-INDEPENDENT-EVIDENCE-ACCOUNTING-04",
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "archival_policy": "ALL_OCCURRENCES_PRESERVED_NO_ARCHIVE_DEDUPLICATION",
         "independence_policy": "UNIQUE_ROOT_EVENT_LINEAGE_DAG_NOT_OCCURRENCE_OR_EDGE_COUNT",
         "source_identity_policy": "MISSING_OR_AMBIGUOUS_SOURCE_IDENTITY_REMAINS_EXPLICIT_NEVER_SYNTHESIZED",
+        "source_count_policy": "ROOT_SOURCE_IDENTITY_SEPARATE_FROM_ALL_OBSERVED_AND_DERIVED_EVENT_SOURCES",
         "occurrences": rows,
         "event_lineage": lineage,
         "candidate_support": candidate_support,
