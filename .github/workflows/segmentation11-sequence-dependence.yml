@@ -32,6 +32,10 @@ on:
       - "experiments/run_segmentation11_relationship_stability.py"
       - "tests/test_segmentation11_relationship_stability.py"
       - "experiments/segmentation11_evidence_accounting.py"
+      - "experiments/segmentation11_candidate_lineage_overlap.py"
+      - "experiments/run_segmentation11_candidate_lineage_overlap.py"
+      - "tests/test_segmentation11_candidate_lineage_overlap.py"
+      - "docs/SEG11_CANDIDATE_LINEAGE_OVERLAP_RESULTS_01.md"
       - "tests/test_segmentation11_lineage_edge_adjudication.py"
       - "experiments/run_segmentation11_lineage_edge_adjudication.py"
       - "docs/SEG11_LINEAGE_EDGE_ADJUDICATION_RESULTS_03.md"
@@ -232,6 +236,8 @@ jobs:
           python -m experiments.run_segmentation11_branch_merge_evidence_factorial
           python -m unittest tests.test_segmentation11_source_independence_factorial -v
           python -m experiments.run_segmentation11_source_independence_factorial
+          python -m unittest tests.test_segmentation11_candidate_lineage_overlap -v
+          python -m experiments.run_segmentation11_candidate_lineage_overlap
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
         with:
@@ -307,4 +313,6 @@ jobs:
             experiments/results/seg11_branch_merge_evidence_factorial_01.md
             experiments/results/seg11_source_independence_factorial_01.json
             experiments/results/seg11_source_independence_factorial_01.md
+            experiments/results/seg11_candidate_lineage_overlap_01.json
+            experiments/results/seg11_candidate_lineage_overlap_01.md
           if-no-files-found: error
