@@ -63,6 +63,23 @@ This is a concrete counterexample to treating normalized LCS similarity as a bou
 
 A regression test now preserves this known limitation explicitly. It does not encode the rank as a correct linguistic decision.
 
+## Independent endpoint evidence (run on commit 811e3e5)
+
+The enumerator now reports four separate endpoint-match rates over all optimal LCS alignments. They are not added, multiplied, weighted, or collapsed into a composite boundary score.
+
+| Hypothesis | Candidate-left | Candidate-right | Target-left | Target-right |
+|---|---:|---:|---:|---:|
+| Context transfer: 云舟 | 1.0 | 1.0 | 1.0 | 1.0 |
+| Context-long expected 青石桥 | 1.0 | 1.0 | 1.0 | 1.0 |
+| Insertion expected 青石新桥 | 1.0 | 1.0 | 1.0 | 1.0 |
+| Deletion expected 青桥 | 1.0 | 1.0 | 1.0 | 1.0 |
+| Substitution expected 青石梁 | 1.0 | 0.0 | 1.0 | 0.0 |
+| Substitution short subspan 青石 | 1.0 | 0.0 | 1.0 | 1.0 |
+
+This decomposition exposes an important distinction: in the substitution case, the short exact shared span is anchored at both target endpoints, while the full expected span has an unmatched target-right endpoint. Candidate-right support is absent for both because the final candidate symbol (桥) is not matched in the target. Thus endpoint evidence explains *why* the short span can look locally cleaner; it does not establish that the short span is the correct linguistic unit. The signals remain descriptive evidence, not a decision rule.
+
+The feature and report changes were exercised by the SEG-11 workflow on commit `811e3e50e5f164f317a73dcc20ede3b851db9e3e`; the artifact contains all 17 hypotheses and the four endpoint fields. The subsequent report-formatting commit is `d13cb32e0c5cbc945833b1d26a3bee57c5d452c4`.
+
 ## Interpretation and limits
 
 The enumerator uses longest-common-subsequence alignments to expose possible correspondences after insertion, deletion, or substitution. Inspection ordering uses `2 * LCS / (candidate length + target-span length)`; tied scores share a dense rank. This ordering is non-destructive: all hypotheses remain in output and no best match is selected.
