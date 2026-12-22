@@ -27,10 +27,19 @@ def fixture():
 
 
 def main():
-    result = audit_span_lineage_evidence(fixture(), [
-        {"transition_id": "candidate-revision-1", "kind": "REVISION",
-         "from_candidate_ids": ["cand-A"], "to_candidate_ids": ["cand-A-v2"]}
-    ])
+    result = audit_span_lineage_evidence(
+        fixture(),
+        [{"transition_id": "candidate-revision-1", "kind": "REVISION",
+          "from_candidate_ids": ["cand-A"], "to_candidate_ids": ["cand-A-v2"]}],
+        [
+            {"link_id": "fixture-link-1", "candidate_id": "cand-B",
+             "occurrence_id": "o1", "relation_type": "HYPOTHESIS_SUPPORT",
+             "context": "project-authored shared-occurrence fixture"},
+            {"link_id": "fixture-link-2", "candidate_id": "cand-C",
+             "occurrence_id": "o1", "relation_type": "HYPOTHESIS_SUPPORT",
+             "context": "project-authored shared-occurrence fixture"},
+        ],
+    )
     if not all(result["invariants"].values()):
         raise SystemExit("joint audit invariant failure")
     out = Path("experiments/results")
@@ -52,7 +61,7 @@ def main():
         "- Distinct root events remain distinct even when their source spans are equal.",
         "- Derived events retain observed source provenance but do not create root evidence.",
         "- Missing parent lineage remains unresolved and contributes no invented root.",
-        "- The same root may support multiple candidate hypotheses without being duplicated in the global root count.",
+        "- One immutable occurrence may support multiple candidate hypotheses without cloning the occurrence or inflating the global root count.",
         "", "All checks are accounting/provenance controls only; no linguistic segmentation claim is made. P2 remains blocked.", ""
     ]
     (out / "seg11_span_lineage_evidence_joint_01.md").write_text("\n".join(lines), encoding="utf-8")
