@@ -21,6 +21,12 @@ For each pair of factors, the effect of one factor is compared at both levels of
 
 The authored fixture is designed to expose an observation-content × candidate-inventory interaction: the expanded occurrence changes topology when inventory is full, but not when inventory is restricted. The other factor pairs serve as negative controls in this fixture. A detected interaction is a property of this controlled setup, not a general claim about natural language.
 
+## Independent evidence decomposition
+
+The audit now reports two distinct quantities for the repeated candidate: unique root event count and independent source-node count. In this fixture, shared-root lineage yields one root event and one root source node; independent-root lineage yields two root events and two root source nodes. Ambiguous root-source identities are surfaced separately rather than counted as additional source diversity.
+
+These values are computed from the existing lineage DAG, not from raw occurrence count. A copied or derived observation therefore does not automatically become an independent witness.
+
 ## Controlled effects
 
 - Content expansion introduces cand-bay. It alters topology when inventory is full and is invisible to the restricted inventory view; pairwise interaction checks isolate this dependency.
