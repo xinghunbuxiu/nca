@@ -12,6 +12,7 @@ def fixture():
         {"occurrence_id":"derived-b","candidate_id":"motif-cloud-boat","observation_id":"obs-B","event_id":"evt-B","source_node_id":"node-A","derived_from_event_id":"evt-A","timestamp":"2026-12-02T09:00:00Z","context":"authored-derived"},
         {"occurrence_id":"independent-c","candidate_id":"motif-cloud-boat","observation_id":"obs-C","event_id":"evt-C","source_node_id":"node-C","timestamp":"2026-12-03T09:00:00Z","context":"authored-independent"},
         {"occurrence_id":"unresolved-d","candidate_id":"motif-cloud-boat","observation_id":"obs-D","event_id":"evt-D","source_node_id":"node-D","derived_from_event_id":"missing-parent","timestamp":"2026-12-04T09:00:00Z","context":"authored-unresolved"},
+        {"occurrence_id":"multi-parent-e","candidate_id":"motif-cloud-boat","observation_id":"obs-E","event_id":"evt-E","source_node_id":"node-E","derived_from_event_ids":["evt-A","evt-C"],"timestamp":"2026-12-05T09:00:00Z","context":"authored-multi-parent"},
     ]
 
 
@@ -37,7 +38,7 @@ def main():
             f"{len(support['unresolved_event_ids'])} |"
         )
     lines += [
-        "", "All occurrence records remain in the returned archive. Evidence support is calculated from unique root event lineages; repeated rows with the same event ID do not add independent support. Derived events resolve to their root. Missing lineage parents remain unresolved and do not count as independent roots.",
+        "", "All occurrence records remain in the returned archive. Evidence support is calculated from unique root event lineages; repeated rows with the same event ID do not add independent support. Derived events resolve to all known root events across their parent DAG. Missing lineage parents remain unresolved and do not count as independent roots; if another parent path is known, that known root remains visible with a partial-unresolved status.",
         "", "This is evidence-accounting behavior on authored fixtures, not a claim about linguistic validity or independent human evidence. No natural-language corpus was downloaded; P2 remains blocked.", "",
     ]
     (out / "seg11_evidence_accounting_01.md").write_text("\n".join(lines), encoding="utf-8")
