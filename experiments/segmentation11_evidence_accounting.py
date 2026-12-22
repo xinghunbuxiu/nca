@@ -87,10 +87,14 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
         event_ids = sorted({row["event_id"] for row in group})
         root_ids = sorted({roots[event_id] for event_id in event_ids if roots[event_id] is not None})
         unresolved = sorted(event_id for event_id in event_ids if roots[event_id] is None)
+        ambiguous_root_sources = sorted(
+            root_id for root_id in root_ids
+            if len(lineage[root_id]["source_node_ids"]) != 1
+        )
         root_sources = sorted({
-            source
+            lineage[root_id]["source_node_ids"][0]
             for root_id in root_ids
-            for source in lineage[root_id]["source_node_ids"]
+            if len(lineage[root_id]["source_node_ids"]) == 1
         })
         candidate_support[candidate_id] = {
             "occurrence_count": len(group),
@@ -100,6 +104,7 @@ def account_independent_evidence(occurrences: list[dict]) -> dict:
             "independent_root_event_count": len(root_ids),
             "independent_source_node_ids": root_sources,
             "independent_source_node_count": len(root_sources),
+            "independent_source_identity_ambiguous_root_event_ids": ambiguous_root_sources,
             "unresolved_event_ids": unresolved,
         }
 
