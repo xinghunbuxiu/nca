@@ -1,0 +1,92 @@
+"""Factorial audit separating text, inventory, lineage, and context perturbations."""
+from __future__ import annotations
+from itertools import product
+from experiments.segmentation11_candidate_relationship_network import build_candidate_relationship_network
+from experiments.segmentation11_evidence_accounting import account_independent_evidence
+
+FACTORS = {
+    "observation_content": ("BASE", "EXPANDED"),
+    "candidate_inventory": ("FULL", "RESTRICTED"),
+    "event_lineage": ("SHARED_ROOT", "INDEPENDENT_ROOTS"),
+    "context": ("UNCHANGED", "CHANGED"),
+}
+
+def _rows(content, lineage, context):
+    ctx = "scene-alpha" if context == "UNCHANGED" else "scene-beta"
+    rows = [
+        {"occurrence_id":"cloud-obs-1","candidate_id":"cand-cloud","surface":"云舟","start":0,"end":2,"observation_id":"obs-1","event_id":"evt-cloud-1","source_node_id":"source-a","timestamp":"2026-12-01T09:00:00Z","context":ctx},
+        {"occurrence_id":"cloud-obs-2","candidate_id":"cand-cloud","surface":"云舟","start":0,"end":2,"observation_id":"obs-2","event_id":"evt-cloud-2","source_node_id":"source-b","timestamp":"2026-12-02T09:00:00Z","context":ctx},
+        {"occurrence_id":"port-obs-1","candidate_id":"cand-port","surface":"舟港","start":1,"end":3,"observation_id":"obs-1","event_id":"evt-port-1","source_node_id":"source-a","timestamp":"2026-12-01T09:00:00Z","context":ctx},
+    ]
+    if content == "EXPANDED":
+        rows.append({"occurrence_id":"bay-obs-1","candidate_id":"cand-bay","surface":"港湾","start":2,"end":4,"observation_id":"obs-1","event_id":"evt-bay-1","source_node_id":"source-a","timestamp":"2026-12-01T09:00:00Z","context":ctx})
+    if lineage == "SHARED_ROOT":
+        rows[1]["derived_from_event_id"] = "evt-cloud-1"
+    return rows
+
+def _sig(edge, by_id):
+    left, right = by_id[edge["source"]], by_id[edge["target"]]
+    a, b = (left["candidate_id"],left["surface"]), (right["candidate_id"],right["surface"])
+    if not edge["directed"] and edge["relation"] != "partial_overlap" and b < a:
+        a,b=b,a
+    return (edge["relation"],a,b)
+
+def _freeze(value):
+    if isinstance(value,dict): return tuple((k,_freeze(v)) for k,v in sorted(value.items()))
+    if isinstance(value,list): return tuple(_freeze(v) for v in value)
+    return value
+
+def _run_case(case):
+    rows = _rows(case["observation_content"],case["event_lineage"],case["context"])
+    inventory = {"cand-cloud","cand-port","cand-bay"} if case["candidate_inventory"]=="FULL" else {"cand-cloud"}
+    eligible = [r for r in rows if r["candidate_id"] in inventory]
+    graph = build_candidate_relationship_network(eligible)
+    by_id = {r["occurrence_id"]:r for r in eligible}
+    signatures = sorted({_sig(e,by_id) for e in graph["edges"]})
+    evidence = account_independent_evidence(rows)["candidate_support"]["cand-cloud"]
+    return {
+        "case_id":case["case_id"],"factors":{k:case[k] for k in FACTORS},
+        "raw_occurrence_ids":sorted(r["occurrence_id"] for r in rows),
+        "eligible_occurrence_ids":sorted(r["occurrence_id"] for r in eligible),
+        "excluded_occurrence_ids":sorted(r["occurrence_id"] for r in rows if r not in eligible),
+        "relation_signatures":[{"relation":s[0],"source_candidate_id":s[1][0],"source_surface":s[1][1],"target_candidate_id":s[2][0],"target_surface":s[2][1]} for s in signatures],
+        "relation_count":len(signatures),"relation_types":sorted({s[0] for s in signatures}),
+        "evidence":{"cloud_occurrence_count":evidence["occurrence_count"],"cloud_unique_event_count":evidence["unique_event_count"],"cloud_independent_root_event_count":evidence["independent_root_event_count"],"cloud_independent_root_event_ids":evidence["independent_root_event_ids"]},
+        "provenance":[{"occurrence_id":r["occurrence_id"],"observation_id":r["observation_id"],"event_id":r["event_id"],"source_node_id":r["source_node_id"],"timestamp":r["timestamp"],"context":r["context"],"derived_from_event_id":r.get("derived_from_event_id")} for r in rows],
+    }
+
+def audit_topology_perturbation_matrix():
+    cases=[]
+    for i,values in enumerate(product(*(FACTORS[k] for k in FACTORS)),1):
+        c={"case_id":f"factorial-{i:02d}"}; c.update(dict(zip(FACTORS,values))); cases.append(c)
+    results=[_run_case(c) for c in cases]
+    indexed={tuple(r["factors"][k] for k in FACTORS):r for r in results}
+    contrasts=[]
+    for factor,levels in FACTORS.items():
+        others=[k for k in FACTORS if k!=factor]
+        for values in product(*(FACTORS[k] for k in others)):
+            fixed=dict(zip(others,values))
+            low_key=tuple(levels[0] if k==factor else fixed[k] for k in FACTORS)
+            high_key=tuple(levels[1] if k==factor else fixed[k] for k in FACTORS)
+            low,high=indexed[low_key],indexed[high_key]
+            a={_freeze(x) for x in low["relation_signatures"]}; b={_freeze(x) for x in high["relation_signatures"]}
+            lr=low["evidence"]["cloud_independent_root_event_count"]; hr=high["evidence"]["cloud_independent_root_event_count"]
+            contrasts.append({"factor":factor,"from_level":levels[0],"to_level":levels[1],"held_constant_factors":fixed,
+                "from_case_id":low["case_id"],"to_case_id":high["case_id"],
+                "added_relation_signatures":sorted(b-a),"removed_relation_signatures":sorted(a-b),
+                "relation_topology_changed":a!=b,"from_cloud_independent_roots":lr,"to_cloud_independent_roots":hr,
+                "independent_root_count_changed":lr!=hr})
+    return {
+        "schema":"NCA-SEG11-TOPOLOGY-PERTURBATION-MATRIX-01",
+        "evidence_class":"PROJECT_AUTHORED_CONTROLLED_FACTORIAL_FIXTURE",
+        "design":{"factor_count":4,"levels_per_factor":2,"case_count":len(results),"contrast_count":len(contrasts),
+                  "factors":{k:list(v) for k,v in FACTORS.items()},"comparison_rule":"ONE_FACTOR_CHANGED_ALL_OTHER_FACTORS_HELD_CONSTANT"},
+        "cases":results,"one_factor_contrasts":contrasts,
+        "interpretation_policy":{"topology":"RELATION_SIGNATURES_ONLY_NO_COMPOSITE_SCORE",
+            "evidence":"ROOT_EVENT_LINEAGE_COUNT_REPORTED_SEPARATELY_FROM_GRAPH_TOPOLOGY",
+            "inventory":"EXCLUDED_OCCURRENCES_RETAINED_IN_RAW_PROVENANCE",
+            "context":"CONTEXT_RECORDED_BUT_NOT_USED_AS_RELATION_PREDICATE",
+            "absence":"NOT_OBSERVED_IN_A_VIEW_IS_NOT_PROOF_OF_STRUCTURAL_DISAPPEARANCE",
+            "selection":"NO_WINNER_NO_MERGE_NO_SEGMENTATION_PATH"},
+        "claim_boundary":"CONTROLLED_FACTOR_EFFECTS_ON_AUTHORED_FIXTURE_ONLY_NOT_NATURAL_LANGUAGE_OR_SEMANTIC_VALIDITY",
+    }
