@@ -97,7 +97,7 @@ def audit_cross_context_overlap_profiles(occurrences, min_shared_subsequence=2):
                 row["context"], row["source_observation_id"],
                 row["source_occurrence_id"], row["target_occurrence_id"])),
             "interpretation": (
-                "EXACT_OVERLAP_GEOMETRY_RECURS_ACROSS_CONTEXTS"
+                "EXACT_OVERLAP_GEOMETRY_RECURS_IN_MULTIPLE_CONTEXTS"
                 if len(contexts) > 1 else
                 "OVERLAP_GEOMETRY_OBSERVED_IN_ONE_CONTEXT_ONLY"),
         }

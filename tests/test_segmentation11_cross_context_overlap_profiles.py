@@ -28,6 +28,8 @@ class CrossContextOverlapProfileTests(unittest.TestCase):
         self.assertEqual(item["context_count"], 2)
         self.assertEqual(item["relative_start_offset"], 1)
         self.assertEqual(item["overlap_length"], 1)
+        self.assertEqual(item["interpretation"],
+                         "EXACT_OVERLAP_GEOMETRY_RECURS_IN_MULTIPLE_CONTEXTS")
         self.assertEqual(item["contexts"], [
             {"context": "chat", "occurrence_pair_count": 1, "distinct_observation_count": 1},
             {"context": "document", "occurrence_pair_count": 1, "distinct_observation_count": 1},
