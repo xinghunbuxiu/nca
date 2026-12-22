@@ -36,6 +36,53 @@ class EvidenceAccountingTests(unittest.TestCase):
         self.assertEqual(support["independent_root_event_ids"], ["E1"])
         self.assertEqual(support["independent_root_event_count"], 1)
 
+    def test_multi_parent_event_retains_both_root_lineages(self):
+        rows = [
+            row("root-a", "motif", "E1", "S1"),
+            row("root-b", "motif", "E2", "S2"),
+            {"occurrence_id":"joined", "candidate_id":"motif", "observation_id":"obs-E3",
+             "event_id":"E3", "source_node_id":"S3", "derived_from_event_ids":["E1","E2"]},
+        ]
+        result = account_independent_evidence(rows)
+        lineage = result["event_lineage"]["E3"]
+        support = result["candidate_support"]["motif"]
+        self.assertEqual(lineage["root_event_ids"], ["E1", "E2"])
+        self.assertEqual(support["independent_root_event_count"], 2)
+        self.assertEqual(support["independent_source_node_ids"], ["S1", "S2"])
+
+    def test_multi_parent_diamond_does_not_double_count_shared_root(self):
+        rows = [
+            row("root", "motif", "E1", "S1"),
+            row("branch", "motif", "E2", "S2", parent="E1"),
+            {"occurrence_id":"join", "candidate_id":"motif", "observation_id":"obs-E3",
+             "event_id":"E3", "source_node_id":"S3", "derived_from_event_ids":["E1","E2"]},
+        ]
+        result = account_independent_evidence(rows)
+        self.assertEqual(result["event_lineage"]["E3"]["root_event_ids"], ["E1"])
+        self.assertEqual(result["candidate_support"]["motif"]["independent_root_event_count"], 1)
+
+    def test_partial_missing_multi_parent_keeps_known_root_and_flags_unresolved(self):
+        rows = [
+            row("root", "motif", "E1", "S1"),
+            {"occurrence_id":"partial", "candidate_id":"motif", "observation_id":"obs-E2",
+             "event_id":"E2", "source_node_id":"S2", "derived_from_event_ids":["E1","MISSING"]},
+        ]
+        result = account_independent_evidence(rows)
+        self.assertEqual(result["event_lineage"]["E2"]["root_event_ids"], ["E1"])
+        self.assertEqual(result["event_lineage"]["E2"]["status"], "PARTIALLY_UNRESOLVED_LINEAGE")
+        self.assertEqual(result["candidate_support"]["motif"]["independent_root_event_count"], 1)
+        self.assertEqual(result["candidate_support"]["motif"]["unresolved_event_ids"], ["E2"])
+
+    def test_parent_list_must_be_unique_and_not_mixed_with_single_parent(self):
+        row_data = row("x", "motif", "E1", "S1", parent="E0")
+        row_data["derived_from_event_ids"] = ["E0"]
+        with self.assertRaises(ValueError):
+            account_independent_evidence([row_data])
+        duplicate = row("y", "motif", "E2", "S2")
+        duplicate["derived_from_event_ids"] = ["E1", "E1"]
+        with self.assertRaises(ValueError):
+            account_independent_evidence([duplicate])
+
     def test_distinct_root_events_and_sources_remain_independent(self):
         rows = [row("a", "motif", "E1", "S1"), row("b", "motif", "E2", "S2")]
         result = account_independent_evidence(rows)
