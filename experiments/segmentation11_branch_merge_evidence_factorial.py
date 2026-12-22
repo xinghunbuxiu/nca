@@ -16,6 +16,8 @@ def build_event_lineage_variant(kind):
         "unresolved_branch": "event-B3-unresolved",
     }[kind]
     for row in rows:
+        if kind == "baseline":
+            continue
         if row["observation_id"] == "B3":
             row["event_id"] = branch_event
             row["source_node_id"] = f"source-{branch_event}"
