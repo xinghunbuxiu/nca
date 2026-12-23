@@ -68,10 +68,18 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     current, historical, version_by_assignment = [], [], {}
     for raw in associations:
         row = deepcopy(raw)
-        if row.get("lifecycle_state") != "ACCEPTED":
-            continue
         aid = row.get("association_id")
         binding = by_association.get(aid)
+        if row.get("lifecycle_state") != "ACCEPTED":
+            historical.append({
+                "association_id": aid, "hypothesis_id": row.get("hypothesis_id"),
+                "hypothesis_version_id": binding["hypothesis_version_id"] if binding else None,
+                "occurrence_ids": sorted(row.get("occurrence_ids", [])),
+                "lifecycle_state": row.get("lifecycle_state"),
+                "revision": row.get("revision"), "lifecycle_history": deepcopy(row.get("lifecycle_history", [])),
+                "current": False,
+            })
+            continue
         if binding is None:
             raise ValueError("accepted association has no explicit version binding")
         vid = binding["hypothesis_version_id"]
@@ -80,6 +88,8 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
             raise ValueError("binding does not resolve to matching lineage version")
         record = {"association_id": aid, "hypothesis_id": row["hypothesis_id"],
                   "hypothesis_version_id": vid, "occurrence_ids": sorted(row["occurrence_ids"]),
+                  "lifecycle_state": row.get("lifecycle_state"), "revision": row.get("revision"),
+                  "lifecycle_history": deepcopy(row.get("lifecycle_history", [])),
                   "current": version["active_leaf"]}
         if version["active_leaf"]:
             current.append(row)
