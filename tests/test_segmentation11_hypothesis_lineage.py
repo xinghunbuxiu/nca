@@ -105,5 +105,38 @@ class HypothesisLineageTests(unittest.TestCase):
                 "timestamp": "2026-12-23T10:01:00Z",
             }])
 
+
+    def test_version_cannot_participate_in_two_outgoing_transitions(self):
+        rows = [
+            version("root", "root", 1, "2026-12-01T00:00:00Z"),
+            version("l", "left", 1, "2026-12-02T00:00:00Z"),
+            version("r", "right", 1, "2026-12-02T00:00:00Z"),
+            version("x", "extra", 1, "2026-12-02T00:00:00Z"),
+        ]
+        transitions = [
+            {"transition_id": "split", "kind": "SPLIT", "from_version_ids": ["root"],
+             "to_version_ids": ["l", "r"], "timestamp": "2026-12-02T00:00:00Z"},
+            {"transition_id": "reshape", "kind": "RESTRUCTURE", "from_version_ids": ["root", "l"],
+             "to_version_ids": ["r", "x"], "timestamp": "2026-12-02T00:00:00Z"},
+        ]
+        with self.assertRaisesRegex(ValueError, "multiple outgoing transitions"):
+            audit_hypothesis_lineage(rows, transitions)
+
+    def test_version_cannot_have_multiple_incoming_transitions(self):
+        rows = [
+            version("a", "a", 1, "2026-12-01T00:00:00Z"),
+            version("b", "b", 1, "2026-12-01T00:00:00Z"),
+            version("target", "target", 1, "2026-12-03T00:00:00Z"),
+            version("left", "left", 1, "2026-12-03T00:00:00Z"),
+        ]
+        transitions = [
+            {"transition_id": "merge", "kind": "MERGE", "from_version_ids": ["a", "b"],
+             "to_version_ids": ["target"], "timestamp": "2026-12-02T00:00:00Z"},
+            {"transition_id": "reshape", "kind": "RESTRUCTURE", "from_version_ids": ["a", "b"],
+             "to_version_ids": ["target", "left"], "timestamp": "2026-12-02T00:00:00Z"},
+        ]
+        with self.assertRaisesRegex(ValueError, "multiple outgoing transitions"):
+            audit_hypothesis_lineage(rows, transitions)
+
 if __name__ == "__main__":
     unittest.main()

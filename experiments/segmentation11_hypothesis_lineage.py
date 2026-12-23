@@ -52,6 +52,8 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
     edges = defaultdict(set)
     incoming = defaultdict(set)
     transition_ids = set()
+    source_transition_owner = {}
+    target_transition_owner = {}
     normalized = []
     for raw in transitions:
         row = dict(raw)
@@ -95,6 +97,14 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
             if len(target_ids) != len(dst):
                 raise ValueError("RESTRUCTURE targets must have distinct logical hypothesis identities")
 
+        # Immutable versions have one evolution event at most on each side.
+        # This prevents forks and multiple origins from being collapsed into
+        # an ambiguous active-leaf projection.
+        if any(x in source_transition_owner for x in src):
+            raise ValueError("hypothesis version cannot have multiple outgoing transitions")
+        if any(x in target_transition_owner for x in dst):
+            raise ValueError("hypothesis version cannot have multiple incoming transitions")
+
         timestamp = _time(row.get("timestamp"))
         if any(timestamp <= versions[x]["created_at"] for x in src):
             raise ValueError("transition must occur after every source version was created")
@@ -104,6 +114,10 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
             for b in dst:
                 edges[a].add(b)
                 incoming[b].add(a)
+        for x in src:
+            source_transition_owner[x] = tid
+        for x in dst:
+            target_transition_owner[x] = tid
         transition_ids.add(tid)
         normalized.append({"transition_id": tid, "kind": kind,
                            "from_version_ids": sorted(src), "to_version_ids": sorted(dst),
