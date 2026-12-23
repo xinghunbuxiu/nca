@@ -32,13 +32,13 @@ def main():
     jp, rp = Path(args.json), Path(args.report)
     jp.parent.mkdir(parents=True, exist_ok=True)
     rp.parent.mkdir(parents=True, exist_ok=True)
-    jp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    jp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = ["# SEG-11 Raw Candidate Proposal Comparison 01", "", "Status: CONTROLLED FIXTURE PASS; NOT A NATURAL-LANGUAGE RESULT.", "", "- Same input digest across methods: " + result["same_input_digest"], "- Overlap policy retains overlaps: " + str(result["checks"]["overlap_policy_retains_overlapping_spans"]), "- Unmatched target abstains: " + str(result["checks"]["unmatched_target_abstains"]), "", "| Method | Target | State | Candidate spans |", "|---|---|---:|---:|"]
     for method, value in result["methods"].items():
         for target in value["targets"]:
             lines.append("| " + method + " | " + target["observation_id"] + " | " + target["decision_state"] + " | " + str(len(target["spans"])) + " |")
     lines += ["", "This fixture validates deterministic raw-substring proposal mechanics only. It does not establish word boundaries, lexical units, semantics, or P2 quality."]
-    rp.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    rp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps({"json": str(jp), "report": str(rp), "checks": result["checks"]}, ensure_ascii=False))
 
 if __name__ == "__main__":
