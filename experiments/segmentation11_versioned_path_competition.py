@@ -30,6 +30,7 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
                 "start": arc["start"], "end": arc["end"], "surface": arc["surface"],
                 "source_text_digest": arc.get("source_text_digest"),
                 "event_id": arc.get("event_id"), "source_node_id": arc.get("source_node_id"),
+                "timestamp": arc.get("timestamp"), "context": arc.get("context"),
             })
     raw_associations = identity_audit.get("associations")
     if not isinstance(raw_associations, list):
@@ -86,7 +87,7 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     support_occurrence_snapshots = {}
     snapshot_fields = ("candidate_id", "observation_id", "source_text_snapshot",
                        "start", "end", "surface", "source_text_digest",
-                       "event_id", "source_node_id")
+                       "event_id", "source_node_id", "timestamp", "context")
     for occurrence in support_occurrences:
         if not isinstance(occurrence, dict):
             raise ValueError("support occurrence row is malformed")
