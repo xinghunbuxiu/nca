@@ -1,0 +1,30 @@
+# SEG-11 Path-Level Evidence 01
+
+## Purpose
+
+Aggregate complete candidate paths by their lineage-aware evidence signatures without enumerating paths and without selecting a preferred segmentation.
+
+## Method
+
+For each source observation and each of four eligibility modes, dynamic programming propagates a state keyed by the sorted union of:
+- independent root event IDs;
+- known, unambiguous root source IDs;
+- root events with ambiguous source identity;
+- root events with unresolved source identity.
+
+A candidate arc adds the evidence projection for its candidate hypothesis. An unresolved source-coverage edge adds no evidence. Distinct paths with the same evidence signature are represented by one signature row with a path multiplicity.
+
+## Bounded execution
+
+The state budget applies independently to each observation and eligibility mode. If the budget is exceeded, the mode returns `STATE_LIMIT_EXCEEDED`, null complete-path and signature counts, and no partial signature list. The implementation does not silently truncate, approximate, or rank states.
+
+## Four modes
+
+1. Accepted candidate arcs only.
+2. Proposed or accepted candidate arcs only.
+3. Proposed or accepted candidate arcs plus unresolved coverage edges.
+4. Accepted candidate arcs plus unresolved coverage edges.
+
+## Interpretation boundary
+
+Path multiplicity is a graph-topology count. Evidence signatures summarize lineage-aware support associated with paths; they are not confidence scores, token-boundary truth, or linguistic accuracy. No winner or preferred path is selected. Controlled fixtures establish implementation behavior only, not natural-language segmentation validity.

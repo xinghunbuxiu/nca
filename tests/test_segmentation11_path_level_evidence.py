@@ -1,0 +1,90 @@
+import unittest
+
+from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
+from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
+from experiments.segmentation11_path_level_evidence import build_path_level_evidence
+
+
+def occ(oid, cid, event, source, start, end):
+    return {"occurrence_id": oid, "candidate_id": cid, "observation_id": "o1",
+            "event_id": event, "source_node_id": source,
+            "source_text_snapshot": "abcd", "start": start, "end": end,
+            "surface": "abcd"[start:end]}
+
+
+def build(rows, states=None, cap=1000, source="abcd"):
+    states = states or {}
+    links = [{"link_id": "L-" + row["occurrence_id"],
+              "candidate_id": row["candidate_id"],
+              "occurrence_id": row["occurrence_id"],
+              "lifecycle_state": states.get(row["occurrence_id"], "PROPOSED"),
+              "revision": 0} for row in rows]
+    lattice = build_candidate_path_lattice(rows, links, {"o1": source})
+    evidence = build_path_evidence_projection(lattice, rows)
+    return build_path_level_evidence(lattice, evidence, cap)
+
+
+class PathLevelEvidenceTests(unittest.TestCase):
+    def test_distinct_paths_with_same_evidence_signature_are_aggregated(self):
+        rows = [
+            occ("a1", "A", "E1", "S1", 0, 2),
+            occ("a2", "A", "E1", "S1", 0, 2),
+            occ("b", "B", "E2", "S2", 2, 4),
+        ]
+        result = build(rows)
+        mode = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]
+        self.assertEqual(mode["status"], "EXACT")
+        self.assertEqual(mode["complete_path_count"], 2)
+        self.assertEqual(mode["unique_evidence_signature_count"], 1)
+        self.assertEqual(mode["signatures"][0]["independent_root_event_ids"], ["E1", "E2"])
+        self.assertEqual(mode["signatures"][0]["path_count"], 2)
+
+    def test_competing_evidence_signatures_remain_separate(self):
+        rows = [
+            occ("left-a", "A", "E1", "S1", 0, 2),
+            occ("left-b", "B", "E2", "S2", 0, 2),
+            occ("right", "C", "E3", "S3", 2, 4),
+        ]
+        result = build(rows)
+        mode = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]
+        self.assertEqual(mode["complete_path_count"], 2)
+        self.assertEqual(mode["unique_evidence_signature_count"], 2)
+        self.assertEqual(
+            {tuple(x["independent_root_event_ids"]) for x in mode["signatures"]},
+            {("E1", "E3"), ("E2", "E3")},
+        )
+
+    def test_unresolved_coverage_edges_add_no_evidence(self):
+        result = build([], cap=100, source="xy")
+        mode = result["observations"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]
+        self.assertEqual(mode["complete_path_count"], 1)
+        self.assertEqual(mode["unique_evidence_signature_count"], 1)
+        self.assertEqual(mode["signatures"][0]["independent_root_event_ids"], [])
+        self.assertEqual(mode["signatures"][0]["path_count"], 1)
+
+    def test_rejected_candidate_is_excluded_from_evidence_path(self):
+        rows = [occ("a", "A", "E1", "S1", 0, 4)]
+        result = build(rows, {"a": "REJECTED"})
+        mode = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]
+        self.assertEqual(mode["complete_path_count"], 0)
+
+    def test_state_limit_is_explicit_and_never_silently_truncated(self):
+        rows = [
+            occ("a1", "A", "E1", "S1", 0, 2),
+            occ("a2", "B", "E2", "S2", 0, 2),
+            occ("b", "C", "E3", "S3", 2, 4),
+        ]
+        result = build(rows, cap=1)
+        mode = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]
+        self.assertEqual(mode["status"], "STATE_LIMIT_EXCEEDED")
+        self.assertIsNone(mode["complete_path_count"])
+        self.assertEqual(mode["signatures"], [])
+
+    def test_invalid_state_budget_fails_closed(self):
+        rows = [occ("a", "A", "E1", "S1", 0, 4)]
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            build(rows, cap=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
