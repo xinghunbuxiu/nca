@@ -1,4 +1,4 @@
-import unittest
+import unittest\nimport hashlib\nimport json
 
 from experiments.segmentation11_raw_candidate_proposal import propose_raw_candidates
 from experiments.segmentation11_raw_proposal_adjudication_bridge import (
