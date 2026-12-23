@@ -10,6 +10,10 @@ on:
       - "experiments/run_segmentation11_raw_candidate_proposal.py"
       - "tests/test_segmentation11_raw_candidate_proposal.py"
       - "experiments/segmentation11_raw_proposal_adjudication_bridge.py"
+      - "experiments/segmentation11_hypothesis_identity.py"
+      - "experiments/run_segmentation11_hypothesis_identity.py"
+      - "tests/test_segmentation11_hypothesis_identity.py"
+      - "docs/SEG11_HYPOTHESIS_IDENTITY_01.md"
       - "experiments/segmentation11_candidate_path_lattice.py"
       - "experiments/segmentation11_path_evidence_projection.py"
       - "experiments/segmentation11_path_level_evidence.py"
@@ -232,6 +236,16 @@ jobs:
         run: python -m unittest tests.test_segmentation11_raw_proposal_adjudication_bridge -v
       - name: Run controlled raw proposal adjudication bridge
         run: python -m experiments.run_segmentation11_raw_proposal_adjudication_bridge
+      - name: Run explicit hypothesis identity contract
+        run: python -m unittest tests.test_segmentation11_hypothesis_identity -v
+      - name: Run controlled hypothesis identity audit
+        run: python -m experiments.run_segmentation11_hypothesis_identity
+      - name: Upload hypothesis identity audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: seg11-hypothesis-identity-01
+          path: artifacts/seg11_hypothesis_identity_01.json
+          if-no-files-found: error
       - name: Run SEG-11 sequence-dependence tests
         run: python -m unittest tests.test_segmentation11_sequence_dependence -v
       - name: Run frozen authored P1 diagnostic
