@@ -121,3 +121,6 @@ quality.
 ## Version-exact path evidence projection
 
 `build_path_level_evidence` accepts the optional `hypothesis_version_binding` audit alongside the accepted identity audit. It validates exact association coverage and unchanged occurrence assignments, then produces `cross_observation_version_exact_hypothesis_pooled`, keyed by immutable version IDs. Distinct revisions of one logical hypothesis remain separate evidence projections; no old occurrence assignment is copied to a later revision. This is a provenance-scoped projection, not a segmentation decision or linguistic-validity claim.
+
+
+The path aggregator also rechecks the binding's logical `hypothesis_id` against the referenced accepted identity association before projecting the immutable version key. This defensive check prevents a malformed or forged binding-audit payload from silently relabelling an accepted assignment. A negative controlled fixture mutates that field and requires fail-closed rejection.
