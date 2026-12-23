@@ -99,6 +99,16 @@ class HypothesisIdentityTests(unittest.TestCase):
                 {"association_id": "a1", "candidate_id": "surface-A", "occurrence_ids": ["o1"]},
             ])
 
+    def test_duplicate_occurrence_hypothesis_assignment_rejected_across_rows(self):
+        rows = [
+            {"association_id": "a1", "candidate_id": "surface-A",
+             "hypothesis_id": "hyp-X", "occurrence_ids": ["o1", "o2"]},
+            {"association_id": "a2", "candidate_id": "surface-A",
+             "hypothesis_id": "hyp-X", "occurrence_ids": ["o1"]},
+        ]
+        with self.assertRaisesRegex(HypothesisIdentityError, "duplicate occurrence-hypothesis"):
+            audit_hypothesis_identity(OCCURRENCES, rows)
+
     def test_occurrence_must_belong_to_declared_candidate(self):
         with self.assertRaisesRegex(HypothesisIdentityError, "does not belong"):
             audit_hypothesis_identity(OCCURRENCES, [
