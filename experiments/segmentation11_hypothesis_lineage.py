@@ -88,8 +88,12 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
         else:
             if len(src) < 2 or len(dst) < 2:
                 raise ValueError("RESTRUCTURE requires at least two source and target versions")
-            if {versions[x]["hypothesis_id"] for x in src} & {versions[x]["hypothesis_id"] for x in dst}:
+            source_ids = {versions[x]["hypothesis_id"] for x in src}
+            target_ids = {versions[x]["hypothesis_id"] for x in dst}
+            if source_ids & target_ids:
                 raise ValueError("RESTRUCTURE must create new target hypothesis identities")
+            if len(target_ids) != len(dst):
+                raise ValueError("RESTRUCTURE targets must have distinct logical hypothesis identities")
 
         timestamp = _time(row.get("timestamp"))
         if any(timestamp <= versions[x]["created_at"] for x in src):

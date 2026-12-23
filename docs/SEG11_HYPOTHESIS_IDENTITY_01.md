@@ -111,3 +111,8 @@ occurrence assignment remains an explicit future integration requirement.
 The tests are project-authored structural fixtures only. The module establishes
 history governance, not semantic correctness or natural-language segmentation
 quality.
+
+
+## Version-exact accepted assignment binding
+
+`experiments/segmentation11_hypothesis_version_binding.py` binds each accepted identity association to exactly one immutable `hypothesis_version_id`. The target version must carry the same logical `hypothesis_id`. Proposed and retracted associations cannot enter this projection. A revision, split, merge, or restructure never copies prior occurrence assignments; new assignments require explicit adjudication and a new binding. This layer does not mutate occurrence provenance or add independent evidence. Tests are project-authored controlled fixtures only; P2 natural-corpus validation remains blocked.

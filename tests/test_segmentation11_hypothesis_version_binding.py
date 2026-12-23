@@ -1,0 +1,44 @@
+import unittest
+from experiments.segmentation11_hypothesis_version_binding import HypothesisVersionBindingError, audit_hypothesis_version_bindings
+
+IDENTITY = {"schema":"NCA-SEG11-HYPOTHESIS-IDENTITY-01","associations":[
+ {"association_id":"a1","hypothesis_id":"h1","occurrence_ids":["o1"],"lifecycle_state":"ACCEPTED"},
+ {"association_id":"a2","hypothesis_id":"h1","occurrence_ids":["o2"],"lifecycle_state":"PROPOSED"}]}
+LINEAGE = {"schema":"NCA-SEG11-HYPOTHESIS-LINEAGE-01","versions":[
+ {"hypothesis_version_id":"h1-v1","hypothesis_id":"h1"}, {"hypothesis_version_id":"h1-v2","hypothesis_id":"h1"},
+ {"hypothesis_version_id":"h2-v1","hypothesis_id":"h2"}]}
+
+
+class VersionBindingTests(unittest.TestCase):
+    def test_exact_version_projection(self):
+        r = audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [
+            {"binding_id":"b1","association_id":"a1","hypothesis_version_id":"h1-v1"}])
+        self.assertEqual(r["version_occurrence_projection"], {"h1-v1":["o1"]})
+        self.assertTrue(all(r["invariants"].values()))
+        self.assertEqual(r["totals"]["independent_evidence_added"], 0)
+
+    def test_accepted_assignment_requires_binding_and_no_revision_inheritance(self):
+        with self.assertRaisesRegex(HypothesisVersionBindingError, "explicit version binding"):
+            audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [])
+        with self.assertRaisesRegex(HypothesisVersionBindingError, "multiple versions"):
+            audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [
+                {"binding_id":"b1","association_id":"a1","hypothesis_version_id":"h1-v1"},
+                {"binding_id":"b2","association_id":"a1","hypothesis_version_id":"h1-v2"}])
+
+    def test_wrong_version_and_nonaccepted_association_rejected(self):
+        with self.assertRaisesRegex(HypothesisVersionBindingError, "does not match"):
+            audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [
+                {"binding_id":"b1","association_id":"a1","hypothesis_version_id":"h2-v1"}])
+        with self.assertRaisesRegex(HypothesisVersionBindingError, "only explicitly accepted"):
+            audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [
+                {"binding_id":"b1","association_id":"a2","hypothesis_version_id":"h1-v1"},
+                {"binding_id":"b2","association_id":"a1","hypothesis_version_id":"h1-v1"}])
+
+    def test_unknown_version_rejected(self):
+        with self.assertRaisesRegex(HypothesisVersionBindingError, "unknown hypothesis version"):
+            audit_hypothesis_version_bindings(IDENTITY, LINEAGE, [
+                {"binding_id":"b1","association_id":"a1","hypothesis_version_id":"missing"}])
+
+
+if __name__ == "__main__":
+    unittest.main()
