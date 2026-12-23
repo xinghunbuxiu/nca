@@ -149,6 +149,7 @@ class HypothesisIdentityTests(unittest.TestCase):
         self.assertEqual(result["review_ledger"]["totals"]["unresolved_conflict_count"], 1)
         self.assertEqual(result["review_ledger"]["effective_links"]["a1"],
                          {"state": "PROPOSED", "revision": 0})
+        self.assertTrue(all(result["invariants"].values()))
 
     def test_only_complete_explicit_revision_chain_resolution_accepts_identity(self):
         associations = [{"association_id": "a1", "candidate_id": "surface-A",
@@ -179,6 +180,7 @@ class HypothesisIdentityTests(unittest.TestCase):
         self.assertEqual(result["semantic_hypothesis_projection"]["hyp-X"]["occurrence_ids"], ["o1"])
         self.assertEqual(result["review_ledger"]["totals"]["resolved_conflict_count"], 1)
         self.assertEqual(result["totals"]["independent_evidence_counted_by_this_module"], 0)
+        self.assertTrue(all(result["invariants"].values()))
 
     def test_duplicate_pair_and_timezone_naive_timestamp_rejected(self):
         row = {"association_id": "a1", "candidate_id": "surface-A",
