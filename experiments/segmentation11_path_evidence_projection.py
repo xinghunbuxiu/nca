@@ -39,14 +39,20 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
             raise ValueError("evidence occurrence provenance differs from lattice arc")
 
     evidence = account_independent_evidence(occurrences)
-    path_counts = {
-        item["observation_id"]: dict(item["path_counts"])
-        for item in path_lattice["lattices"]
-    }
-    arc_identity = sorted(
-        (oid, arc["candidate_id"], arc["start"], arc["end"], arc["surface"])
-        for oid, arc in arc_by_id.items()
-    )
+    path_counts = {}
+    for item in path_lattice["lattices"]:
+        observation_id = item.get("observation_id")
+        counts = item.get("path_counts")
+        if not isinstance(observation_id, str) or not observation_id or observation_id in path_counts:
+            raise ValueError("path lattice observation IDs must be unique and non-empty")
+        if not isinstance(counts, dict) or not counts:
+            raise ValueError("path counts must be a non-empty mapping")
+        if any(not isinstance(value, int) or isinstance(value, bool) or value < 0
+               for value in counts.values()):
+            raise ValueError("path counts must be non-negative integers")
+        path_counts[observation_id] = dict(counts)
+    if set(path_counts) != set(observation_by_id.values()):
+        raise ValueError("path-count observations must match candidate-arc observations")
     all_observed_source_ids = {
         row["source_node_id"] for row in evidence["occurrences"]
         if row.get("source_node_id") is not None
@@ -54,16 +60,18 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
     invariants = {
         "all_archived_occurrences_match_exactly_one_lattice_arc":
             set(occurrence_by_id) == set(arc_by_id),
-        "candidate_arc_identity_is_stable":
-            arc_identity == sorted(
-                (oid, arc["candidate_id"], arc["start"], arc["end"], arc["surface"])
-                for oid, arc in arc_by_id.items()
-            ),
-        "path_counts_are_preserved_separately":
-            path_counts == {
-                item["observation_id"]: item["path_counts"]
-                for item in path_lattice["lattices"]
-            },
+        "every_candidate_arc_matches_archived_occurrence_identity": all(
+            occurrence_by_id[oid].get("candidate_id") == arc["candidate_id"]
+            and occurrence_by_id[oid].get("start") == arc["start"]
+            and occurrence_by_id[oid].get("end") == arc["end"]
+            and occurrence_by_id[oid].get("surface") == arc["surface"]
+            and occurrence_by_id[oid].get("source_text_snapshot") == arc["source_text_snapshot"]
+            for oid, arc in arc_by_id.items()
+        ),
+        "path_counts_are_valid_nonnegative_integers_and_separate": all(
+            isinstance(value, int) and not isinstance(value, bool) and value >= 0
+            for counts in path_counts.values() for value in counts.values()
+        ),
         "root_event_count_matches_unique_resolved_root_ids": all(
             item["independent_root_event_count"] == len(set(item["independent_root_event_ids"]))
             for item in evidence["candidate_support"].values()
