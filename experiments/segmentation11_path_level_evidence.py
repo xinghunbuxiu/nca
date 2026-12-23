@@ -111,8 +111,6 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         }
     for row in occurrence_rows:
         observation_id, candidate_id = row["observation_id"], row["candidate_id"]
-        local_provenance[(observation_id, candidate_id)]["occurrence_ids"].add(row["occurrence_id"])
-        local_provenance[(observation_id, candidate_id)]["observation_ids"].add(observation_id)
         pooled_provenance[(None, candidate_id)]["occurrence_ids"].add(row["occurrence_id"])
         pooled_provenance[(None, candidate_id)]["observation_ids"].add(observation_id)
         event = event_lineage[row["event_id"]]
