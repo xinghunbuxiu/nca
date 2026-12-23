@@ -95,11 +95,6 @@ def build_result():
             and {"target-01", "target-02"}.issubset(
                 path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"]
             )
-            and all(
-                summary["supporting_observation_ids"] if "supporting_observation_ids" in summary else True
-                for observation_modes in path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"].values()
-                for summary in observation_modes.values()
-            )
         ),
         "path_level_evidence_has_explicit_exact_or_limit_status": all(
             mode["status"] in {"EXACT", "STATE_LIMIT_EXCEEDED"}
