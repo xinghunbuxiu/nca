@@ -47,6 +47,7 @@ class PathCompetitionTests(unittest.TestCase):
         self.assertEqual(row["competition_edges"][0]["left_arc_complete_path_count"], 1)
         self.assertEqual(row["competition_edges"][0]["right_arc_complete_path_count"], 1)
         self.assertEqual(row["complete_accepted_coverage_path_count"], 3)
+        self.assertIn("MUTUALLY_EXCLUSIVE_OVERLAPPING_SPANS", row["hypothesis_relations"][0]["relation_types"])
 
     def test_unassigned_accepted_arc_still_contributes_to_path_space(self):
         lattice, identity = self._fixture([("o1", "C1", "H1", 0, 3)])
@@ -64,6 +65,7 @@ class PathCompetitionTests(unittest.TestCase):
         # are not all possible: H1 overlaps the extra arc only if spans do.
         # Here [0,3) and [3,5) are adjacent and can coexist.
         self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 4)
+        self.assertIn("COEXISTENCE_POSSIBLE_FOR_DISJOINT_SPANS", result["observations"][0]["hypothesis_relations"][0]["relation_types"])
         self.assertEqual(result["totals"]["competition_edge_count"], 0)
 
     def test_non_overlapping_hypotheses_can_coexist_on_a_complete_path(self):
