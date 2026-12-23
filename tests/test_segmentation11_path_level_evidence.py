@@ -25,7 +25,7 @@ def build(rows, states=None, cap=1000, source="abcd"):
 
 
 class PathLevelEvidenceTests(unittest.TestCase):
-    def test_distinct_paths_with_same_evidence_signature_are_aggregated(self):
+    def test_distinct_occurrence_lineages_remain_distinct_signatures(self):
         rows = [
             occ("a1", "A", "E1", "S1", 0, 2),
             occ("a2", "A", "E1", "S1", 0, 2),
