@@ -108,6 +108,36 @@ class VersionedPathCompetitionTests(unittest.TestCase):
         result = audit_versioned_path_competition(*fixture)
         self.assertEqual(result["current_hypothesis_versions"], ["H1-v1"])
 
+    def test_retracted_assignment_is_excluded_but_preserved_in_history(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        identity = fixture[1]
+        association = identity["associations"][0]
+        association["lifecycle_history"].append({
+            "event_id": "E2", "association_id": "A1",
+            "from_state": "ACCEPTED", "to_state": "RETRACTED",
+            "expected_revision": 1, "reviewer_id": "reviewer-2",
+            "occurred_at": "2026-12-23T10:01:00+00:00",
+            "rationale": "explicit withdrawal", "evidence_refs": ["R2"]})
+        association["lifecycle_state"] = "RETRACTED"
+        association["revision"] = 2
+        identity["semantic_hypothesis_projection"] = {}
+        result = audit_versioned_path_competition(*fixture)
+        self.assertEqual(result["totals"]["current_accepted_association_count"], 0)
+        self.assertEqual(result["current_projection"]["observations"][0]["accepted_hypothesis_ids"], [])
+        archived = result["historical_assignments"][0]
+        self.assertEqual(archived["lifecycle_state"], "RETRACTED")
+        self.assertEqual(len(archived["lifecycle_history"]), 2)
+
+    def test_forged_effective_state_without_matching_history_is_rejected(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        fixture[1]["associations"][0]["lifecycle_state"] = "RETRACTED"
+        with self.assertRaisesRegex(ValueError, "effective lifecycle state"):
+            audit_versioned_path_competition(*fixture)
+
     def test_missing_version_binding_fails_closed(self):
         fixture = list(make_fixture([("o1", "C1", "H1", "H1-v1", 0, 3)],
                                     [version("H1-v1", "H1")]))
