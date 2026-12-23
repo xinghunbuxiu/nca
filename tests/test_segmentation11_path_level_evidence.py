@@ -97,9 +97,13 @@ class PathLevelEvidenceTests(unittest.TestCase):
         evidence = build_path_evidence_projection(lattice, rows)
         result = build_path_level_evidence(lattice, evidence)
         signature = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
-        self.assertEqual(signature["independent_root_event_ids"], ["E1", "E2"])
-        self.assertEqual(signature["supporting_occurrence_ids"], ["a-o1", "a-o2"])
-        self.assertEqual(signature["supporting_observation_ids"], ["o1", "o2"])
+        pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        self.assertEqual(signature["independent_root_event_ids"], ["E1"])
+        self.assertEqual(signature["supporting_occurrence_ids"], ["a-o1"])
+        self.assertEqual(signature["supporting_observation_ids"], ["o1"])
+        self.assertEqual(pooled["independent_root_event_ids"], ["E1", "E2"])
+        self.assertEqual(pooled["supporting_occurrence_ids"], ["a-o1", "a-o2"])
+        self.assertEqual(pooled["supporting_observation_ids"], ["o1", "o2"])
 
     def test_local_scope_excludes_other_observation_support_but_pooled_scope_exposes_it(self):
         rows = [
