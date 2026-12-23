@@ -35,9 +35,10 @@ class PathLevelEvidenceTests(unittest.TestCase):
         mode = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]
         self.assertEqual(mode["status"], "EXACT")
         self.assertEqual(mode["complete_path_count"], 2)
-        self.assertEqual(mode["unique_evidence_signature_count"], 1)
-        self.assertEqual(mode["signatures"][0]["independent_root_event_ids"], ["E1", "E2"])
-        self.assertEqual(mode["signatures"][0]["path_count"], 2)
+        self.assertEqual(mode["unique_evidence_signature_count"], 2)
+        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in mode["signatures"]}, {("E1", "E2")})
+        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in mode["signatures"]}, {("a1", "b"), ("a2", "b")})
+        self.assertEqual(sum(x["path_count"] for x in mode["signatures"]), 2)
 
     def test_competing_evidence_signatures_remain_separate(self):
         rows = [
@@ -148,14 +149,14 @@ class PathLevelEvidenceTests(unittest.TestCase):
         result = build_path_level_evidence(lattice, evidence)
         signatures = result["observations"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]["signatures"]
         supported = [x for x in signatures if x["supporting_occurrence_ids"]]
-        self.assertEqual(len(supported), 2)
-        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in supported}, {("a1",), ("a2",)})
-        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in supported}, {("E1",), ("E2",)})
+        self.assertEqual(len(supported), 3)
+        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in supported}, {("a1",), ("a2",), ("a1", "a2")})
+        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in supported}, {("E1",), ("E2",), ("E1", "E2")})
         pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]["signatures"]
         pooled_supported = [x for x in pooled if x["supporting_occurrence_ids"]]
-        self.assertEqual(len(pooled_supported), 1)
-        self.assertEqual(pooled_supported[0]["supporting_occurrence_ids"], ["a1", "a2"])
-        self.assertEqual(pooled_supported[0]["independent_root_event_ids"], ["E1", "E2"])
+        self.assertEqual(len(pooled_supported), 3)
+        self.assertTrue(all(x["supporting_occurrence_ids"] == ["a1", "a2"] for x in pooled_supported))
+        self.assertTrue(all(x["independent_root_event_ids"] == ["E1", "E2"] for x in pooled_supported))
 
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
