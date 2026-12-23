@@ -1,4 +1,18 @@
 """Append-only, revision-checked candidate-occurrence support-link lifecycle audit."""
+from datetime import datetime, timezone
+
+
+def _utc_timestamp(value):
+    if not isinstance(value, str) or not value:
+        raise ValueError("occurred_at must be a valid timezone-aware ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("occurred_at must be a valid timezone-aware ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("occurred_at must be a valid timezone-aware ISO-8601 timestamp")
+    return parsed.astimezone(timezone.utc)
+
 STATES={"PROPOSED","ACCEPTED","REJECTED","RETRACTED","SUPERSEDED"}
 ALLOWED={"PROPOSED":{"ACCEPTED","REJECTED","RETRACTED"},"ACCEPTED":{"RETRACTED","SUPERSEDED"},"REJECTED":{"PROPOSED"},"RETRACTED":{"PROPOSED"},"SUPERSEDED":set()}
 def audit_candidate_support_link_lifecycle(occurrences,links,lifecycle_events=()):
@@ -17,7 +31,7 @@ def audit_candidate_support_link_lifecycle(occurrences,links,lifecycle_events=()
   e=dict(raw); req={"lifecycle_event_id","decision_id","link_id","from_state","to_state","expected_revision","reviewer_id","occurred_at","rationale","evidence_refs"}
   if req-e.keys(): raise ValueError("lifecycle event missing audit metadata")
   if any(not isinstance(e[k],str) or not e[k] for k in req-{"expected_revision","evidence_refs"}): raise ValueError("invalid lifecycle audit metadata")
-  if not isinstance(e["expected_revision"],int) or e["expected_revision"]<0: raise ValueError("invalid expected_revision")
+  if not isinstance(e["expected_revision"],int) or isinstance(e["expected_revision"],bool) or e["expected_revision"]<0: raise ValueError("invalid expected_revision")
   if not isinstance(e["evidence_refs"],list) or any(not isinstance(x,str) or not x for x in e["evidence_refs"]): raise ValueError("evidence_refs must be non-empty strings")
   if e["lifecycle_event_id"] in eventids or e["decision_id"] in decisions: raise ValueError("duplicate event or decision id")
   eventids.add(e["lifecycle_event_id"]); decisions.add(e["decision_id"]); lid=e["link_id"]
@@ -25,10 +39,10 @@ def audit_candidate_support_link_lifecycle(occurrences,links,lifecycle_events=()
   if e["expected_revision"]!=rev[lid] or state[lid]!=e["from_state"]: raise ValueError("stale revision or from_state conflict")
   a,b=e["from_state"],e["to_state"]
   if a not in STATES or b not in STATES or b not in ALLOWED[a]: raise ValueError("illegal lifecycle transition")
-  # ISO-8601 lexical ordering is valid for normalized UTC timestamps.
-  if "T" not in e["occurred_at"] or not (e["occurred_at"].endswith("Z") or "+" in e["occurred_at"]): raise ValueError("occurred_at must be timezone-aware ISO-8601")
-  if lid in last_time and e["occurred_at"]<last_time[lid]: raise ValueError("non-monotonic event time")
-  last_time[lid]=e["occurred_at"]; state[lid]=b; rev[lid]+=1; hist[lid].append(e)
+  # Compare instants, not timestamp strings: valid ISO-8601 offsets can differ.
+  event_time = _utc_timestamp(e["occurred_at"])
+  if lid in last_time and event_time < last_time[lid]: raise ValueError("non-monotonic event time")
+  last_time[lid]=event_time; state[lid]=b; rev[lid]+=1; hist[lid].append(e)
  for x in byid.values():
   p=x.get("derived_from_link_id")
   if p is not None and p not in byid: raise ValueError("unknown parent link")
