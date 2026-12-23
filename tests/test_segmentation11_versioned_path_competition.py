@@ -2,6 +2,7 @@ import unittest
 
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
+from experiments.segmentation11_candidate_support_link_lifecycle import audit_candidate_support_link_lifecycle
 from experiments.segmentation11_versioned_path_competition import audit_versioned_path_competition
 
 
@@ -15,10 +16,19 @@ def make_fixture(assignments, versions, transitions=()):
     ]
     links = [
         {"link_id": "L" + str(i), "candidate_id": cid, "occurrence_id": oid,
-         "lifecycle_state": "ACCEPTED"}
+         "relation_type": "HYPOTHESIS_SUPPORT"}
         for i, (oid, cid, hid, vid, start, end) in enumerate(assignments, 1)
     ]
-    lattice = build_candidate_path_lattice(occurrences, links, {"obs": source})
+    support_events = [
+        {"lifecycle_event_id": "SE" + str(i), "decision_id": "SD" + str(i),
+         "link_id": "L" + str(i), "from_state": "PROPOSED", "to_state": "ACCEPTED",
+         "expected_revision": 0, "reviewer_id": "support-reviewer",
+         "occurred_at": "2026-12-23T09:59:" + str(i).zfill(2) + "Z",
+         "rationale": "controlled support fixture", "evidence_refs": ["SR" + str(i)]}
+        for i in range(1, len(assignments) + 1)
+    ]
+    support_audit = audit_candidate_support_link_lifecycle(occurrences, links, support_events)
+    lattice = build_candidate_path_lattice(occurrences, support_audit["links"], {"obs": source})
     associations = [
         {"association_id": "A" + str(i), "candidate_id": cid,
          "hypothesis_id": hid, "occurrence_ids": [oid]}
@@ -38,7 +48,7 @@ def make_fixture(assignments, versions, transitions=()):
          "hypothesis_version_id": vid}
         for i, (_, _, _, vid, _, _) in enumerate(assignments, 1)
     ]
-    return (lattice, identity, versions, list(transitions), bindings)
+    return (lattice, identity, versions, list(transitions), bindings, support_audit)
 
 
 def version(vid, hid, number=1, created="2026-12-23T09:00:00Z"):
@@ -136,6 +146,35 @@ class VersionedPathCompetitionTests(unittest.TestCase):
             [version("H1-v1", "H1")]))
         fixture[1]["associations"][0]["lifecycle_state"] = "RETRACTED"
         with self.assertRaisesRegex(ValueError, "effective lifecycle state"):
+            audit_versioned_path_competition(*fixture)
+
+
+    def test_retracted_support_link_removes_arc_even_when_identity_remains_accepted(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        support = fixture[5]
+        link = support["links"][0]
+        event = {
+            "lifecycle_event_id": "SE2", "decision_id": "SD2", "link_id": link["link_id"],
+            "from_state": "ACCEPTED", "to_state": "RETRACTED", "expected_revision": 1,
+            "reviewer_id": "support-reviewer-2", "occurred_at": "2026-12-23T10:02:00Z",
+            "rationale": "withdraw support", "evidence_refs": ["SR2"]}
+        link["lifecycle_history"].append(event)
+        link["lifecycle_state"] = "RETRACTED"
+        link["revision"] = 2
+        result = audit_versioned_path_competition(*fixture)
+        self.assertEqual(result["totals"]["current_accepted_association_count"], 1)
+        self.assertEqual(result["totals"]["active_support_link_count"], 0)
+        self.assertEqual(result["current_projection"]["observations"][0]["accepted_hypothesis_ids"], [])
+        self.assertEqual(result["current_projection"]["totals"]["competition_edge_count"], 0)
+
+    def test_support_lifecycle_history_is_required(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        fixture[5]["links"][0]["lifecycle_history"] = []
+        with self.assertRaisesRegex(ValueError, "support lifecycle history"):
             audit_versioned_path_competition(*fixture)
 
     def test_missing_version_binding_fails_closed(self):
