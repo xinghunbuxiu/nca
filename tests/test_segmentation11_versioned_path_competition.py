@@ -175,8 +175,21 @@ class VersionedPathCompetitionTests(unittest.TestCase):
             [("o1", "C1", "H1", "H1-v1", 0, 3)],
             [version("H1-v1", "H1")]))
         fixture[5]["occurrences"][0]["candidate_id"] = "FORGED-CANDIDATE"
-        with self.assertRaisesRegex(ValueError, "does not exactly match"):
+        with self.assertRaisesRegex(ValueError, "full occurrence provenance snapshot"):
             audit_versioned_path_competition(*fixture)
+
+    def test_support_and_path_full_occurrence_provenance_must_match(self):
+        for field, forged in (("start", 1), ("surface", "forged"),
+                              ("source_text_snapshot", "forged-source"),
+                              ("event_id", "forged-event"),
+                              ("source_node_id", "forged-source-node")):
+            with self.subTest(field=field):
+                fixture = list(make_fixture(
+                    [("o1", "C1", "H1", "H1-v1", 0, 3)],
+                    [version("H1-v1", "H1")]))
+                fixture[5]["occurrences"][0][field] = forged
+                with self.assertRaisesRegex(ValueError, "full occurrence provenance snapshot"):
+                    audit_versioned_path_competition(*fixture)
 
     def test_support_lifecycle_history_is_required(self):
         fixture = list(make_fixture(
