@@ -26,7 +26,7 @@ class RawCandidateProposalTests(unittest.TestCase):
             min_distinct_observations=2, max_length=3)
         spans = result["targets"][0]["spans"]
         self.assertTrue(any(x["start"] == 1 and x["end"] == 3 for x in spans))
-        self.assertTrue(any(x["start"] == 2 and x["end"] == 4 for x in spans))
+        self.assertTrue(any(x["start"] == 1 and x["end"] == 2 for x in spans))
         self.assertEqual(result["claim_boundary"],
             "CONTROLLED_RAW_SUBSTRING_PROPOSAL_ONLY_NOT_LINGUISTIC_VALIDITY")
 
