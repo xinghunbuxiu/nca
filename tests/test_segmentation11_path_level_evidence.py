@@ -293,6 +293,11 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(pooled["hyp-A-v2"]["o1"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
         self.assertEqual(result["version_exact_hypothesis_pooling_status"], "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_BOUND_TO_IMMUTABLE_VERSIONS")
 
+        forged = {"schema": binding["schema"], "bindings": [dict(row) for row in binding["bindings"]]}
+        forged["bindings"][0]["hypothesis_id"] = "forged-logical-hypothesis"
+        with self.assertRaisesRegex(ValueError, "logical hypothesis does not match"):
+            build_path_level_evidence(lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=forged)
+
 
 if __name__ == "__main__":
     unittest.main()
