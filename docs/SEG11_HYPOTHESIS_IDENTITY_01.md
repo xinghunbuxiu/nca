@@ -61,3 +61,21 @@ the accepted association rows and that each occurrence belongs to the declared
 surface-family candidate. If the identity artifact is absent, semantic pooling is
 empty; the existing surface-family pooled view remains a separately labelled
 sensitivity comparator, not a semantic fallback.
+
+
+## Multi-reviewer revision-chain integration
+
+The identity auditor now also exposes
+`audit_hypothesis_identity_with_revision_chain`. It reuses
+`NCA-SEG11-REVISION-CHAIN-ADJUDICATION-02` rather than inventing a second
+review protocol. Reviewer submissions remain append-only. A disagreement remains
+unresolved and leaves the identity assignment in `PROPOSED`; it contributes
+nothing to semantic pooling. Only a complete, explicit adjudicator resolution
+advances the effective association revision and can make an assignment
+`ACCEPTED`. The adapter preserves the review ledger and its conflict/resolution
+records. It adds no majority rule and no last-write-wins behavior.
+
+This adapter currently follows the existing revision-chain contract: it does not
+treat a lone or same-position submission as an implicit acceptance. That is
+intentional fail-closed behavior, not a claim that reviewer consensus is itself
+semantic truth.
