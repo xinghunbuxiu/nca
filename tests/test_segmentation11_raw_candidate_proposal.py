@@ -1,0 +1,57 @@
+import unittest
+
+from experiments.segmentation11_raw_candidate_proposal import (
+    ProposalError, propose_raw_candidates,
+)
+
+
+class RawCandidateProposalTests(unittest.TestCase):
+    def setUp(self):
+        self.training = {"tr-1": "甲乙甲乙", "tr-2": "丙甲乙丁", "tr-3": "戊甲乙己"}
+        self.targets = {"target-1": "甲乙甲乙", "target-2": "无匹配"}
+
+    def test_two_methods_share_exact_input_but_preserve_distinct_outputs(self):
+        a = propose_raw_candidates(self.training, self.targets, method="FREQUENCY_OVERLAP",
+                                   min_occurrences=3, min_distinct_observations=2)
+        b = propose_raw_candidates(self.training, self.targets, method="LONGEST_MATCH",
+                                   min_occurrences=3, min_distinct_observations=2)
+        self.assertEqual(a["input_digest"], b["input_digest"])
+        self.assertNotEqual(a["output_digest"], b["output_digest"])
+        self.assertEqual(a["targets"][1]["decision_state"], "ABSTAIN")
+        self.assertEqual(b["targets"][1]["abstention_reason"], "NO_ELIGIBLE_MATCH")
+
+    def test_overlap_policy_keeps_nested_overlapping_hypotheses(self):
+        result = propose_raw_candidates(self.training, self.targets,
+            method="FREQUENCY_OVERLAP", min_occurrences=2,
+            min_distinct_observations=2, max_length=3)
+        spans = result["targets"][0]["spans"]
+        self.assertTrue(any(x["start"] == 0 and x["end"] == 2 for x in spans))
+        self.assertTrue(any(x["start"] == 1 and x["end"] == 3 for x in spans))
+        self.assertEqual(result["claim_boundary"],
+            "CONTROLLED_RAW_SUBSTRING_PROPOSAL_ONLY_NOT_LINGUISTIC_VALIDITY")
+
+    def test_offsets_are_unicode_code_points_and_exact_substrings(self):
+        training = {"a": "😀甲乙", "b": "丙😀甲乙"}
+        result = propose_raw_candidates(training, {"t": "x😀甲乙"},
+            method="FREQUENCY_OVERLAP", min_occurrences=2,
+            min_distinct_observations=2, max_length=3)
+        for span in result["targets"][0]["spans"]:
+            self.assertEqual("x😀甲乙"[span["start"]:span["end"]], span["surface"])
+            self.assertEqual(span["coordinate_system"],
+                "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN")
+
+    def test_train_target_identity_leakage_is_rejected(self):
+        with self.assertRaisesRegex(ProposalError, "disjoint"):
+            propose_raw_candidates({"same": "甲乙"}, {"same": "甲乙"},
+                                   method="FREQUENCY_OVERLAP")
+
+    def test_unknown_method_and_boolean_config_are_rejected(self):
+        with self.assertRaises(ProposalError):
+            propose_raw_candidates(self.training, self.targets, method="MAGIC")
+        with self.assertRaises(ProposalError):
+            propose_raw_candidates(self.training, self.targets, method="LONGEST_MATCH",
+                                   min_length=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
