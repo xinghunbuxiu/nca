@@ -40,7 +40,7 @@ def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, 
             outgoing[arc["start"]].append((arc["end"], delta, "candidate"))
     if include_unknown:
         for offset in range(len(source)):
-            outgoing[offset].append((offset + 1, ((), (), (), ()), "unresolved"))
+            outgoing[offset].append((offset + 1, ((), (), (), (), (), ()), "unresolved"))
 
     # Each vertex maps an evidence signature to the number of paths producing it.
     states = [defaultdict(int) for _ in range(len(source) + 1)]
@@ -109,7 +109,7 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         source = lattice["source_text_snapshot"]
         arcs = lattice["candidate_arcs"]
         observations[observation_id] = {
-            name: _mode_summary(source, arcs, evidence_by_candidate, states, unknown, max_states_per_observation_mode)
+            name: _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, states, unknown, max_states_per_observation_mode)
             for name, states, unknown in MODES
         }
     return {
