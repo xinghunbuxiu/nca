@@ -72,6 +72,7 @@ def audit_path_competition(path_lattice, identity_audit):
 
     output = []
     total_path_count = 0
+    found_occurrences = set()
     for lattice in path_lattice.get("lattices", []):
         observation_id = lattice.get("observation_id")
         source = lattice.get("source_text_snapshot")
@@ -80,9 +81,13 @@ def audit_path_competition(path_lattice, identity_audit):
         arcs_by_id = {}
         for arc in lattice.get("candidate_arcs", []):
             oid = arc.get("occurrence_id")
-            if oid in arcs_by_id:
-                raise ValueError("duplicate occurrence arc in path lattice")
+            if oid in arcs_by_id or oid in found_occurrences:
+                raise ValueError("duplicate occurrence arc across path lattices")
             arcs_by_id[oid] = arc
+            found_occurrences.add(oid)
+            for _, candidate_id in accepted_rows.get(oid, set()):
+                if arc.get("candidate_id") != candidate_id:
+                    raise ValueError("accepted hypothesis assignment candidate does not match path arc")
 
         eligible = []
         for oid, identities in accepted_rows.items():
@@ -91,8 +96,6 @@ def audit_path_competition(path_lattice, identity_audit):
                 continue
             if not (set(arc.get("lifecycle_states", [])) & {"ACCEPTED"}):
                 continue
-            if any(arc.get("candidate_id") != cid for _, cid in identities):
-                raise ValueError("accepted hypothesis assignment candidate does not match path arc")
             eligible.append(arc)
 
         total, through = _path_counts(len(source), eligible)
@@ -150,6 +153,9 @@ def audit_path_competition(path_lattice, identity_audit):
             "competition_edges": conflicts,
             "selection": "NONE_NO_WINNER_NO_PREFERRED_PATH",
         })
+
+    if found_occurrences.intersection(accepted_rows) != set(accepted_rows):
+        raise ValueError("accepted hypothesis assignment references an occurrence absent from path lattice")
 
     return {
         "schema": SCHEMA,
