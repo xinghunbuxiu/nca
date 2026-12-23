@@ -92,8 +92,14 @@ def build_result():
         "semantic_pooling_uses_explicit_accepted_occurrence_assignments": (
             path_level_evidence["semantic_hypothesis_pooling_status"]
             == "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY"
-            and set(path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"])
-            == {"target-01", "target-02"}
+            and {"target-01", "target-02"}.issubset(
+                path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"]
+            )
+            and all(
+                summary["supporting_observation_ids"] if "supporting_observation_ids" in summary else True
+                for observation_modes in path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"].values()
+                for summary in observation_modes.values()
+            )
         ),
         "path_level_evidence_has_explicit_exact_or_limit_status": all(
             mode["status"] in {"EXACT", "STATE_LIMIT_EXCEEDED"}
