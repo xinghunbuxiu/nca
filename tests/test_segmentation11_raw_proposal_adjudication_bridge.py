@@ -69,10 +69,11 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
                 proposal_result=self.proposal(), training={**TRAINING, "train-01": "被篡改"},
                 targets=TARGETS, training_contexts=CONTEXTS,
             )
+        tampered = self.proposal()
+        tampered["targets"][0]["source_text_digest"] = "0" * 64
         with self.assertRaisesRegex(BridgeError, "target source digest"):
             materialize_proposals(
-                proposal_result=self.proposal(), training=TRAINING,
-                targets={**TARGETS, "target-01": "壬甲乙丙甲乙丙改"},
+                proposal_result=tampered, training=TRAINING, targets=TARGETS,
                 training_contexts=CONTEXTS,
             )
 
