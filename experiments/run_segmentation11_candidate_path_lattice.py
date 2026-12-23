@@ -7,7 +7,8 @@ from experiments.run_segmentation11_raw_candidate_proposal import TARGETS
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
 from experiments.segmentation11_path_level_evidence import build_path_level_evidence
-from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
+from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity_with_revision_chain
+from experiments.segmentation11_revision_chained_adjudication import _conflict_id
 
 
 def build_result():
@@ -35,18 +36,35 @@ def build_result():
          "occurrence_ids": [row["occurrence_id"]]}
         for index, row in enumerate(selected_occurrences, start=1)
     ]
-    lifecycle_events = [
-        {"event_id": "fixture-review-" + str(index),
-         "association_id": association["association_id"],
-         "from_state": "PROPOSED", "to_state": "ACCEPTED",
-         "expected_revision": 0, "reviewer_id": "project-authored-fixture",
-         "occurred_at": "2026-12-23T10:0" + str(index) + ":00Z",
-         "rationale": "explicit controlled fixture assignment",
-         "evidence_refs": ["controlled-fixture-only"]}
-        for index, association in enumerate(associations, start=1)
-    ]
-    hypothesis_identity = audit_hypothesis_identity(
-        materialized["occurrences"], associations, lifecycle_events
+    submissions = []
+    resolutions = []
+    for index, association in enumerate(associations, start=1):
+        aid = association["association_id"]
+        first, second = f"fixture-review-{index}-A", f"fixture-review-{index}-B"
+        submissions.extend([
+            {"submission_id": first, "link_id": aid, "expected_revision": 0,
+             "reviewer_id": f"fixture-reviewer-{index}-A",
+             "submitted_at": f"2026-12-23T11:0{index}:00Z",
+             "proposed_state": "ACCEPTED", "rationale": "controlled fixture position A",
+             "evidence_refs": ["controlled-fixture-only"]},
+            {"submission_id": second, "link_id": aid, "expected_revision": 0,
+             "reviewer_id": f"fixture-reviewer-{index}-B",
+             "submitted_at": f"2026-12-23T11:0{index}:15Z",
+             "proposed_state": "REJECTED", "rationale": "controlled fixture position B",
+             "evidence_refs": ["controlled-fixture-only"]},
+        ])
+        resolutions.append({
+            "resolution_id": f"fixture-resolution-{index}",
+            "conflict_id": _conflict_id(aid, 0, [first, second]),
+            "adjudicator_id": "fixture-senior-reviewer",
+            "resolved_at": f"2026-12-23T11:0{index}:30Z",
+            "expected_revision": 0, "selected_state": "ACCEPTED",
+            "rationale": "explicit controlled fixture resolution",
+            "evidence_refs": ["controlled-fixture-only"],
+            "submission_ids": [first, second],
+        })
+    hypothesis_identity = audit_hypothesis_identity_with_revision_chain(
+        materialized["occurrences"], associations, submissions, resolutions
     )
     path_level_evidence = build_path_level_evidence(
         result, path_evidence, hypothesis_identity=hypothesis_identity
