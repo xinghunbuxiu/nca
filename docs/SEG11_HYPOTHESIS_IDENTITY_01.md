@@ -51,3 +51,13 @@ reference/lifecycle validation.
 All fixtures are project-authored controlled fixtures. This is an identity-governance
 mechanism, not evidence of natural-language segmentation quality. P2 natural-corpus
 validation remains blocked.
+
+## Path-level evidence integration
+
+The path evidence aggregator accepts this audit as an optional explicit input and
+emits `cross_observation_semantic_hypothesis_pooled` only from accepted,
+occurrence-scoped assignments. It independently checks that the projection matches
+the accepted association rows and that each occurrence belongs to the declared
+surface-family candidate. If the identity artifact is absent, semantic pooling is
+empty; the existing surface-family pooled view remains a separately labelled
+sensitivity comparator, not a semantic fallback.
