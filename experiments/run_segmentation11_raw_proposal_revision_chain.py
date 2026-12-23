@@ -69,11 +69,14 @@ def build_result():
                     if x["lifecycle_state"] == "ACCEPTED"}
     unresolved = [x for x in adjudicated["adjudication"]["conflicts"]
                   if x["status"] == "UNRESOLVED"]
-    event_link_ids = {x["link_id"] for x in adjudicated["lifecycle_events"]}
+    event_revisions = {(x["link_id"], x["expected_revision"])
+                       for x in adjudicated["lifecycle_events"]}
     invariants = {
         "proposal_links_materialized_before_review": len(links) == len(materialized["support_links"]),
         "only_explicitly_resolved_link_accepted": accepted_ids == {first},
-        "unresolved_conflict_has_no_lifecycle_event": all(x["link_id"] not in event_link_ids for x in unresolved),
+        "unresolved_conflict_has_no_lifecycle_event": all(
+            (x["link_id"], x["expected_revision"]) not in event_revisions
+            for x in unresolved),
         "active_projection_recomputed": adjudicated["invariants"]["active_support_projection_matches_recomputed_links"],
         "revision_and_lifecycle_views_match": adjudicated["invariants"]["effective_state_views_match"],
         "training_provenance_never_becomes_support": all(

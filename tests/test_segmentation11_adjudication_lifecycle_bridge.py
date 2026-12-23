@@ -21,6 +21,15 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(r["lifecycle"]["links"][0]["revision"],0)
   self.assertEqual(r["lifecycle_events"],[])
   self.assertTrue(all(r["invariants"].values()))
+ def test_unresolved_later_revision_preserves_prior_resolution(self):
+  later=[
+   {"submission_id":"c","link_id":"L","expected_revision":1,"reviewer_id":"r3","submitted_at":"2026-12-22T10:03:00Z","proposed_state":"REJECTED","rationale":"later review A","evidence_refs":["e:c"]},
+   {"submission_id":"d","link_id":"L","expected_revision":1,"reviewer_id":"r4","submitted_at":"2026-12-22T10:04:00Z","proposed_state":"RETRACTED","rationale":"later review B","evidence_refs":["e:d"]}]
+  r=audit_adjudication_lifecycle_bridge(self.occ,self.links,self.subs+later,self.res)
+  self.assertEqual(r["lifecycle"]["links"][0]["lifecycle_state"],"ACCEPTED")
+  self.assertEqual(r["lifecycle"]["links"][0]["revision"],1)
+  self.assertEqual(len(r["lifecycle_events"]),1)
+  self.assertTrue(r["invariants"]["unresolved_conflicts_do_not_mutate_lifecycle"])
  def test_illegal_lifecycle_transition_fails_closed(self):
   links=[dict(self.links[0],lifecycle_state="ACCEPTED")]
   subs=[dict(x,expected_revision=0) for x in self.subs]

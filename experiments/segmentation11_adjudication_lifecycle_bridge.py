@@ -78,7 +78,7 @@ def audit_adjudication_lifecycle_bridge(occurrences, support_links, submissions,
             "active_support_projection_matches_recomputed_links":support_projection["invariants"]["projection_matches_recomputed_accepted_links"],
             "unresolved_conflicts_do_not_mutate_lifecycle":all(
                 next(x for x in lifecycle["links"] if x["link_id"]==c["link_id"])["revision"]==
-                next(x["revision"] for x in initial if x["link_id"]==c["link_id"])
+                c["expected_revision"]
                 for c in adjudication["conflicts"] if c["status"]=="UNRESOLVED")
         },
         "claim_boundary":"AUDIT_STATE_INTEGRATION_ONLY_NOT_LINGUISTIC_VALIDITY"
