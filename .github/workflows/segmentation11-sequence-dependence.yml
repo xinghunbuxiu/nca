@@ -207,6 +207,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Run SEG-11 raw candidate proposal contract
+        run: python -m unittest tests.test_segmentation11_raw_candidate_proposal -v
       - name: Run SEG-11 sequence-dependence tests
         run: python -m unittest tests.test_segmentation11_sequence_dependence -v
       - name: Run frozen authored P1 diagnostic
