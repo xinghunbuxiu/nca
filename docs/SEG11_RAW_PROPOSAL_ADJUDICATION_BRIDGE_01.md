@@ -26,3 +26,7 @@ A downstream reviewer must use the existing append-only lifecycle/revision-chain
 ## Claim boundary
 
 The controlled fixture tests deterministic identity, provenance propagation, exact offsets, leakage-digest verification, and fail-closed state materialization. It does not establish natural-language segmentation correctness, lexical validity, semantic interpretation, or P2 corpus quality.
+
+## Explicit lifecycle application
+
+The bridge accepts an optional `lifecycle_events` list. An empty list leaves every materialized link at `PROPOSED` with revision 0 and produces no active accepted support. A non-empty list is passed through the existing revision-checked candidate support-link lifecycle validator; it must include the complete reviewer, decision, timestamp, rationale, evidence-reference, source-state, and expected-revision metadata required by that validator. Only valid explicit transitions can change link state. This is a lifecycle event interface, not a substitute for the append-only multi-reviewer revision-chain resolution workflow.
