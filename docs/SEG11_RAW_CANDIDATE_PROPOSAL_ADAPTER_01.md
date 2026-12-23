@@ -22,3 +22,9 @@ Outputs include input, configuration and output SHA-256 digests, method name, ca
 ## Claim boundary
 
 This is an engineering interface and controlled-fixture comparison. Both methods are raw substring heuristics. It does not establish lexical units, word boundaries, semantic segmentation, natural-language quality, or P2 reviewer agreement. No natural-source material was acquired; P2 remains BLOCKED pending source rights/provenance intake.
+
+## Context provenance extension
+
+The proposal API accepts an optional `training_contexts` mapping from training observation IDs to caller-supplied context IDs. Each candidate now records the context IDs represented by its supporting training occurrences, plus the distinct-context count. Missing context metadata remains missing; the adapter does not infer contexts from text or observation IDs. Context counts are provenance descriptors, not evidence of linguistic correctness or statistical independence.
+
+Training and target sets must have disjoint observation IDs and must not contain exact duplicate raw-text values. This is a conservative leakage guard; it does not prove that near-duplicate or related texts are independent. The frozen comparison runner uses explicit synthetic context labels solely to test propagation.
