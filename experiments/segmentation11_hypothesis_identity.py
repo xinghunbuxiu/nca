@@ -1,8 +1,8 @@
-"""Explicit, adjudicated association between surface-family candidates and hypotheses.
+"""Explicit, adjudicated occurrence-level association between surface candidates and hypotheses.
 
 Surface equality never creates a semantic identity. Associations are append-only
-review records; only explicitly ACCEPTED associations enter the semantic view.
-This module does not create, merge, or count linguistic evidence.
+review records; only explicitly ACCEPTED occurrence assignments enter the semantic
+view. This module does not create, merge, or count linguistic evidence.
 """
 from __future__ import annotations
 
@@ -33,15 +33,16 @@ def _timestamp(value):
 
 
 def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
-    """Audit explicit candidate↔hypothesis links without inferring identity.
+    """Audit explicit occurrence↔hypothesis links without inferring identity.
 
-    Association rows: association_id, candidate_id, hypothesis_id.
-    Events: event_id, association_id, from_state, to_state, expected_revision,
-    reviewer_id, occurred_at, rationale, evidence_refs.
+    Association rows: association_id, candidate_id, hypothesis_id, occurrence_ids.
+    The occurrence_ids list is explicit so one surface family can carry distinct
+    hypotheses in different contexts without pooling all occurrences together.
     """
     occurrence_rows = [dict(row) for row in occurrences]
     candidate_ids = set()
     occurrence_ids = set()
+    occurrence_candidate = {}
     for row in occurrence_rows:
         for field in ("occurrence_id", "candidate_id"):
             if not isinstance(row.get(field), str) or not row[field]:
@@ -49,6 +50,7 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
         if row["occurrence_id"] in occurrence_ids:
             raise HypothesisIdentityError("duplicate occurrence_id")
         occurrence_ids.add(row["occurrence_id"])
+        occurrence_candidate[row["occurrence_id"]] = row["candidate_id"]
         candidate_ids.add(row["candidate_id"])
 
     rows = []
@@ -64,10 +66,21 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
             raise HypothesisIdentityError("association references unknown candidate_id")
         if not isinstance(hid, str) or not hid:
             raise HypothesisIdentityError("hypothesis_id must be explicit and non-empty")
-        if (cid, hid) in pairs:
-            raise HypothesisIdentityError("duplicate candidate-hypothesis association")
+        assigned = row.get("occurrence_ids")
+        if not isinstance(assigned, list) or not assigned:
+            raise HypothesisIdentityError("association occurrence_ids must be a non-empty explicit list")
+        if any(not isinstance(oid, str) or oid not in occurrence_ids for oid in assigned):
+            raise HypothesisIdentityError("association references unknown occurrence_id")
+        if len(set(assigned)) != len(assigned):
+            raise HypothesisIdentityError("duplicate occurrence_id in association")
+        if any(occurrence_candidate[oid] != cid for oid in assigned):
+            raise HypothesisIdentityError("association occurrence does not belong to candidate_id")
+        pair = (cid, hid, tuple(sorted(assigned)))
+        if pair in pairs:
+            raise HypothesisIdentityError("duplicate candidate-hypothesis-occurrence association")
         association_ids.add(aid)
-        pairs.add((cid, hid))
+        pairs.add(pair)
+        row["occurrence_ids"] = sorted(assigned)
         row.update({"revision": 0, "lifecycle_state": "PROPOSED", "lifecycle_history": []})
         rows.append(row)
 
@@ -111,50 +124,53 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
 
     accepted = [row for row in rows if row["lifecycle_state"] == "ACCEPTED"]
     semantic = {}
+    accepted_occurrences_by_candidate = {}
     for row in accepted:
-        semantic.setdefault(row["hypothesis_id"], set()).add(row["candidate_id"])
+        bucket = semantic.setdefault(row["hypothesis_id"], {
+            "candidate_ids": set(), "occurrence_ids": set()
+        })
+        bucket["candidate_ids"].add(row["candidate_id"])
+        bucket["occurrence_ids"].update(row["occurrence_ids"])
+        accepted_occurrences_by_candidate.setdefault(row["candidate_id"], set()).update(row["occurrence_ids"])
     semantic = {
         hid: {
-            "candidate_ids": sorted(cids),
-            "occurrence_ids": sorted(
-                occ["occurrence_id"] for occ in occurrence_rows
-                if occ["candidate_id"] in cids
-            ),
+            "candidate_ids": sorted(bucket["candidate_ids"]),
+            "occurrence_ids": sorted(bucket["occurrence_ids"]),
         }
-        for hid, cids in sorted(semantic.items())
+        for hid, bucket in sorted(semantic.items())
     }
+    unassigned_occurrences = sorted(
+        oid for oid in occurrence_ids
+        if not any(oid in row["occurrence_ids"] for row in accepted)
+    )
+    unassigned_candidates = sorted(
+        cid for cid in candidate_ids if not accepted_occurrences_by_candidate.get(cid)
+    )
     return {
         "schema": SCHEMA,
         "candidate_identity_semantics": "SURFACE_FAMILY_KEY_ONLY",
         "hypothesis_identity_semantics": "EXPLICIT_ID_ONLY_NEVER_DERIVED_FROM_SURFACE",
+        "association_scope": "EXPLICIT_OCCURRENCE_IDS_WITHIN_CANDIDATE_SURFACE_FAMILY",
         "associations": sorted(rows, key=lambda row: row["association_id"]),
         "semantic_hypothesis_projection": semantic,
-        "unassigned_candidate_ids": sorted(
-            cid for cid in candidate_ids
-            if not any(row["candidate_id"] == cid and row["lifecycle_state"] == "ACCEPTED"
-                       for row in rows)
-        ),
+        "unassigned_candidate_ids": unassigned_candidates,
+        "unassigned_occurrence_ids": unassigned_occurrences,
         "totals": {
             "occurrence_count": len(occurrence_rows),
             "candidate_count": len(candidate_ids),
             "association_count": len(rows),
             "accepted_association_count": len(accepted),
             "hypothesis_count": len(semantic),
-            "unassigned_candidate_count": sum(
-                cid not in {row["candidate_id"] for row in accepted}
-                for cid in candidate_ids
-            ),
+            "unassigned_candidate_count": len(unassigned_candidates),
+            "unassigned_occurrence_count": len(unassigned_occurrences),
             "independent_evidence_counted_by_this_module": 0,
         },
         "invariants": {
             "surface_equality_does_not_create_associations": True,
-            "only_explicitly_accepted_associations_enter_semantic_projection": all(
-                row["lifecycle_state"] == "ACCEPTED"
-                for row in accepted
-            ),
+            "only_explicitly_accepted_occurrence_assignments_enter_semantic_projection": True,
             "occurrence_rows_and_provenance_are_not_mutated": True,
             "identity_associations_are_not_independent_evidence": True,
             "many_to_many_candidate_hypothesis_association_supported": True,
         },
-        "claim_boundary": "EXPLICIT_HYPOTHESIS_IDENTITY_ADJUDICATION_ONLY_NOT_LINGUISTIC_VALIDITY",
+        "claim_boundary": "EXPLICIT_OCCURRENCE_LEVEL_HYPOTHESIS_IDENTITY_ADJUDICATION_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
