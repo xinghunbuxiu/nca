@@ -90,10 +90,31 @@ class PathCompetitionTests(unittest.TestCase):
         self.assertEqual(result["totals"]["competition_edge_count"], 0)
 
     def test_distinct_observations_are_not_cross_compared(self):
-        lattice, identity = self._fixture([("o1", "C1", "H1", 0, 3)])
-        second = dict(lattice["lattices"][0])
-        second["observation_id"] = "obs2"
-        lattice["lattices"].append(second)
+        source = "abcdef"
+        rows = [
+            {"occurrence_id": "o1", "candidate_id": "C1", "observation_id": "obs1",
+             "source_text_snapshot": source, "start": 0, "end": 3, "surface": "abc"},
+            {"occurrence_id": "o2", "candidate_id": "C2", "observation_id": "obs2",
+             "source_text_snapshot": source, "start": 0, "end": 3, "surface": "abc"},
+        ]
+        links = [
+            {"link_id": "L1", "candidate_id": "C1", "occurrence_id": "o1", "lifecycle_state": "ACCEPTED"},
+            {"link_id": "L2", "candidate_id": "C2", "occurrence_id": "o2", "lifecycle_state": "ACCEPTED"},
+        ]
+        lattice = build_candidate_path_lattice(rows, links, {"obs1": source, "obs2": source})
+        associations = [
+            {"association_id": "A1", "candidate_id": "C1", "hypothesis_id": "H1", "occurrence_ids": ["o1"]},
+            {"association_id": "A2", "candidate_id": "C2", "hypothesis_id": "H2", "occurrence_ids": ["o2"]},
+        ]
+        events = [
+            {"event_id": "E1", "association_id": "A1", "from_state": "PROPOSED", "to_state": "ACCEPTED",
+             "expected_revision": 0, "reviewer_id": "reviewer", "occurred_at": "2026-12-23T10:00:01Z",
+             "rationale": "fixture", "evidence_refs": ["r1"]},
+            {"event_id": "E2", "association_id": "A2", "from_state": "PROPOSED", "to_state": "ACCEPTED",
+             "expected_revision": 0, "reviewer_id": "reviewer", "occurred_at": "2026-12-23T10:00:02Z",
+             "rationale": "fixture", "evidence_refs": ["r2"]},
+        ]
+        identity = audit_hypothesis_identity(rows, associations, events)
         result = audit_path_competition(lattice, identity)
         self.assertEqual(len(result["observations"]), 2)
         self.assertEqual(result["totals"]["competition_edge_count"], 0)
