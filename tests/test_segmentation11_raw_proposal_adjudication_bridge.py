@@ -44,6 +44,23 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
             {"observation_id": "target-03", "reason": "NO_ELIGIBLE_MATCH"}
         ])
 
+    def test_equal_surface_ids_are_surface_family_keys_not_semantic_identity(self):
+        proposal = self.proposal()
+        result = materialize_proposals(
+            proposal_result=proposal, training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+        )
+        by_surface = {}
+        for row in result["occurrences"]:
+            by_surface.setdefault(row["surface"], set()).add(row["candidate_id"])
+        for surface, candidate_ids in by_surface.items():
+            self.assertEqual(len(candidate_ids), 1, surface)
+        self.assertEqual(len({x["occurrence_id"] for x in result["occurrences"]}),
+                         len(result["occurrences"]))
+        # Equal surface IDs are only a deterministic grouping key. This fixture
+        # supplies no adjudicated semantic hypothesis identity.
+        self.assertTrue(all("hypothesis_id" not in x for x in result["occurrences"]))
+
     def test_overlapping_target_spans_remain_distinct_occurrences(self):
         result = materialize_proposals(
             proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,

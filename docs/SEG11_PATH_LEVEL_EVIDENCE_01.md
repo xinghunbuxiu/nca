@@ -54,9 +54,15 @@ candidate identity. This prevents a globally reused candidate ID from silently
 injecting unrelated support from another observation.
 
 The separate `cross_observation_pooled` projection intentionally reproduces
-candidate-global support pooling as a comparison condition. It is not the
-default and must not be interpreted as local evidence. Both projections retain
-lineage-aware root-event resolution and the same path eligibility modes.
+surface-family pooling as a comparison condition. In the current bridge,
+`candidate_id` is SHA-256-derived from the surface string alone. It therefore
+identifies a shared surface family, not a verified semantic hypothesis: identical
+strings in different contexts may have different meanings. The pooled view can
+combine such occurrences and must not be interpreted as semantic agreement,
+independent corroboration, or local evidence. A future cross-context semantic
+pool must require an explicit adjudicated hypothesis identity and relation.
+Both projections retain lineage-aware root-event resolution and the same path
+eligibility modes.
 
 The runner checks that every observation-local signature lists only its own
 observation among its supporting occurrences. Explicit event-lineage parents
@@ -70,6 +76,12 @@ The default `observations` projection is stricter than observation-local
 candidate pooling: each candidate arc contributes only the exact occurrence
 that the path traverses. If two occurrences share a candidate ID, choosing one
 arc does not silently import the other occurrence's event or source evidence.
-The `cross_observation_pooled` projection remains an explicit candidate-global
-comparison and may include support occurrences not traversed by the current
-path. These are different evidence questions and must not be conflated.
+The `cross_observation_pooled` projection remains an explicit surface-family
+comparison keyed by the current surface-derived candidate ID; it may include
+support occurrences not traversed by the current path. It is not a semantic
+hypothesis pool. These are different evidence questions and must not be conflated.
+
+
+## Candidate identity limitation
+
+The raw-proposal adjudication bridge currently computes `candidate_id` from the UTF-8 surface string only. The identifier is deterministic and useful for grouping equal strings, but it is not context-sensitive and does not prove that equal surfaces express the same linguistic unit or meaning. The default path projection avoids importing other occurrences. The pooled projection is therefore explicitly a surface-family sensitivity view. Cross-context semantic identity remains unresolved until a separate hypothesis identity is explicitly created and adjudicated.
