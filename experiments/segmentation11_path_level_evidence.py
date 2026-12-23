@@ -263,6 +263,8 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 raise ValueError("accepted association cannot bind to multiple hypothesis versions")
             if not isinstance(version_id, str) or not version_id:
                 raise ValueError("version binding has an invalid hypothesis_version_id")
+            if binding.get("hypothesis_id") != source.get("hypothesis_id"):
+                raise ValueError("version binding logical hypothesis does not match accepted association")
             if source.get("occurrence_ids") != binding.get("occurrence_ids"):
                 raise ValueError("version binding occurrence assignments differ from accepted identity association")
             version_associations.append({"association_id": binding_id, "candidate_id": source["candidate_id"],
