@@ -38,11 +38,21 @@ def materialize_proposals(*, proposal_result, training, targets,
         raise BridgeError("proposal core payload incomplete")
     if _digest({key: proposal_result[key] for key in core_keys}) != proposal_result.get("output_digest"):
         raise BridgeError("proposal output digest mismatch")
-    source_node_ids = source_node_ids or {}
-    event_ids = event_ids or {}
-    training_contexts = training_contexts or {}
-    target_contexts = target_contexts or {}
-    target_timestamps = target_timestamps or {}
+    metadata_inputs = {
+        "source_node_ids": source_node_ids,
+        "event_ids": event_ids,
+        "training_contexts": training_contexts,
+        "target_contexts": target_contexts,
+        "target_timestamps": target_timestamps,
+    }
+    for name, value in metadata_inputs.items():
+        if value is not None and not isinstance(value, dict):
+            raise BridgeError(f"{name} must be a mapping when supplied")
+    source_node_ids = {} if source_node_ids is None else source_node_ids
+    event_ids = {} if event_ids is None else event_ids
+    training_contexts = {} if training_contexts is None else training_contexts
+    target_contexts = {} if target_contexts is None else target_contexts
+    target_timestamps = {} if target_timestamps is None else target_timestamps
     all_ids = set(training) | set(targets)
     if (set(source_node_ids) - all_ids or set(event_ids) - all_ids
             or set(training_contexts) - set(training)
