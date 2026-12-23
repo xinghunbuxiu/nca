@@ -141,6 +141,7 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
     rows = []
     association_ids = set()
     pairs = set()
+    occurrence_hypothesis_pairs = set()
     for source in associations:
         row = dict(source)
         aid, cid, hid = (row.get("association_id"), row.get("candidate_id"),
@@ -163,8 +164,12 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
         pair = (cid, hid, tuple(sorted(assigned)))
         if pair in pairs:
             raise HypothesisIdentityError("duplicate candidate-hypothesis-occurrence association")
+        assignment_pairs = {(oid, hid) for oid in assigned}
+        if occurrence_hypothesis_pairs.intersection(assignment_pairs):
+            raise HypothesisIdentityError("duplicate occurrence-hypothesis assignment")
         association_ids.add(aid)
         pairs.add(pair)
+        occurrence_hypothesis_pairs.update(assignment_pairs)
         row["occurrence_ids"] = sorted(assigned)
         row.update({"revision": 0, "lifecycle_state": "PROPOSED", "lifecycle_history": []})
         rows.append(row)
