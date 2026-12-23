@@ -46,6 +46,18 @@ class MultiReviewerTests(unittest.TestCase):
     def test_invalid_timestamp_rejected(self):
         x=dict(self.subs[0],submitted_at="2026-99-99T88:00:00Z")
         with self.assertRaises(ValueError): audit_multi_reviewer_adjudication(self.links,[x])
+    def test_boolean_revisions_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "invalid revision"):
+            audit_multi_reviewer_adjudication([{"link_id":"L1","state":"PROPOSED","revision":True}], [])
+        bad_submission = dict(self.subs[0], expected_revision=False)
+        with self.assertRaisesRegex(ValueError, "invalid expected_revision"):
+            audit_multi_reviewer_adjudication(self.links, [bad_submission])
+        base = audit_multi_reviewer_adjudication(self.links, self.subs)
+        bad_resolution = self.resolution(base)
+        bad_resolution["expected_revision"] = False
+        with self.assertRaisesRegex(ValueError, "invalid resolution expected_revision"):
+            audit_multi_reviewer_adjudication(self.links, self.subs, [bad_resolution])
+
     def test_same_position_is_not_false_conflict(self):
         x=dict(self.subs[1],proposed_state="ACCEPTED")
         r=audit_multi_reviewer_adjudication(self.links,[self.subs[0],x])
