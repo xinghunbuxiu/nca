@@ -4,9 +4,9 @@ from experiments.segmentation11_candidate_path_lattice import build_candidate_pa
 from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
 
 
-def occurrence(oid, event, source, parent=None):
+def occurrence(oid, event, source, parent=None, candidate="C"):
     row = {
-        "occurrence_id": oid, "candidate_id": "C", "observation_id": "o1",
+        "occurrence_id": oid, "candidate_id": candidate, "observation_id": "o1",
         "event_id": event, "source_node_id": source,
         "source_text_snapshot": "ab", "start": 0, "end": 2, "surface": "ab",
     }
@@ -46,6 +46,15 @@ class PathEvidenceProjectionTests(unittest.TestCase):
         support = build_path_evidence_projection(lattice(rows), rows)["candidate_support"]["C"]
         self.assertEqual(support["independent_root_event_count"], 2)
         self.assertEqual(support["independent_source_node_count"], 1)
+
+    def test_root_evidence_can_be_owned_by_a_different_candidate(self):
+        rows = [occurrence("root", "E1", "S1", candidate="ROOT"),
+                occurrence("derived", "E2", "S2", parent="E1", candidate="C")]
+        projection = build_path_evidence_projection(lattice(rows), rows)
+        support = projection["candidate_support"]["C"]
+        self.assertEqual(support["independent_root_event_count"], 1)
+        self.assertEqual(support["independent_source_node_ids"], ["S1"])
+        self.assertTrue(all(projection["invariants"].values()))
 
     def test_missing_root_source_remains_unresolved(self):
         rows = [occurrence("a", "E1", None)]

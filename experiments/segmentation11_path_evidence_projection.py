@@ -47,6 +47,10 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
         (oid, arc["candidate_id"], arc["start"], arc["end"], arc["surface"])
         for oid, arc in arc_by_id.items()
     )
+    all_observed_source_ids = {
+        row["source_node_id"] for row in evidence["occurrences"]
+        if row.get("source_node_id") is not None
+    }
     invariants = {
         "all_archived_occurrences_match_exactly_one_lattice_arc":
             set(occurrence_by_id) == set(arc_by_id),
@@ -64,10 +68,9 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
             item["independent_root_event_count"] <= item["occurrence_count"]
             for item in evidence["candidate_support"].values()
         ),
-        "independent_root_sources_are_observed_root_sources": all(
-            set(item["independent_source_node_ids"]).issubset(
-                set(item["observed_source_node_ids"])
-            ) for item in evidence["candidate_support"].values()
+        "independent_root_sources_exist_in_archived_provenance": all(
+            set(item["independent_source_node_ids"]).issubset(all_observed_source_ids)
+            for item in evidence["candidate_support"].values()
         ),
         "source_identity_uncertainty_is_explicit": all(
             "independent_source_identity_ambiguous_root_event_ids" in item
