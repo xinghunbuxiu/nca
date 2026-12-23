@@ -101,7 +101,7 @@ def main():
     out = Path("experiments/results")
     out.mkdir(parents=True, exist_ok=True)
     (out/"seg11_end_to_end_integration_01.json").write_text(
-        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2)+"\\n", encoding="utf-8")
+        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2)+"\n", encoding="utf-8")
     summary = result["integration"]
     lines = [
         "# SEG-11 End-to-End Integration Gate 01", "",
@@ -112,7 +112,7 @@ def main():
         f"- Independent root events: {result['layers']['joint_span_lineage_evidence']['totals']['independent_root_event_count']}",
         "", "This is a cross-layer engineering integration check, not a linguistic segmentation evaluation. P2 remains blocked.", ""
     ]
-    (out/"seg11_end_to_end_integration_01.md").write_text("\\n".join(lines), encoding="utf-8")
+    (out/"seg11_end_to_end_integration_01.md").write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({"integration":summary,"schema":result["schema"]}, ensure_ascii=False, sort_keys=True))
 
 
