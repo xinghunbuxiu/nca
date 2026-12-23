@@ -88,7 +88,8 @@ def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, 
 
 
 def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
-                              max_states_per_observation_mode: int = 10000) -> dict:
+                              max_states_per_observation_mode: int = 10000,
+                              hypothesis_identity: dict | None = None) -> dict:
     """Aggregate path evidence signatures exactly until an explicit state cap."""
     if path_lattice.get("schema") != "NCA-SEG11-CANDIDATE-PATH-LATTICE-01":
         raise ValueError("unsupported candidate path-lattice schema")
@@ -158,6 +159,87 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         return result
     observations = summarize(path_occurrence_evidence, path_occurrence_provenance, False)
     pooled_observations = summarize(pooled_evidence, pooled_provenance, True)
+
+    semantic_pooled = {}
+    semantic_pooling_status = "NOT_PROVIDED_NO_SEMANTIC_HYPOTHESIS_POOLING"
+    if hypothesis_identity is not None:
+        if hypothesis_identity.get("schema") != "NCA-SEG11-HYPOTHESIS-IDENTITY-01":
+            raise ValueError("unsupported hypothesis identity schema")
+        projection = hypothesis_identity.get("semantic_hypothesis_projection")
+        association_rows = hypothesis_identity.get("associations")
+        if not isinstance(projection, dict) or not isinstance(association_rows, list):
+            raise ValueError("hypothesis identity projection or association audit is missing")
+        occurrence_to_candidate = {
+            row["occurrence_id"]: row["candidate_id"] for row in occurrence_rows
+        }
+        expected = defaultdict(lambda: {"candidate_ids": set(), "occurrence_ids": set()})
+        for association in association_rows:
+            if association.get("lifecycle_state") != "ACCEPTED":
+                continue
+            hid, cid = association.get("hypothesis_id"), association.get("candidate_id")
+            assigned = association.get("occurrence_ids")
+            if not isinstance(hid, str) or not hid or not isinstance(cid, str) or not cid:
+                raise ValueError("accepted hypothesis association has invalid identity")
+            if not isinstance(assigned, list) or not assigned:
+                raise ValueError("accepted hypothesis association has no occurrence assignments")
+            for oid in assigned:
+                if occurrence_to_candidate.get(oid) != cid:
+                    raise ValueError("hypothesis assignment references an unknown or mismatched occurrence")
+                expected[hid]["candidate_ids"].add(cid)
+                expected[hid]["occurrence_ids"].add(oid)
+        normalized_expected = {
+            hid: {"candidate_ids": sorted(row["candidate_ids"]),
+                  "occurrence_ids": sorted(row["occurrence_ids"])}
+            for hid, row in sorted(expected.items())
+        }
+        if projection != normalized_expected:
+            raise ValueError("semantic hypothesis projection does not match accepted association rows")
+
+        for hypothesis_id, assignment in normalized_expected.items():
+            assigned_occurrences = set(assignment["occurrence_ids"])
+            semantic_evidence = {}
+            semantic_provenance = {}
+            aggregate = {
+                "independent_root_event_ids": set(),
+                "independent_source_node_ids": set(),
+                "independent_source_identity_ambiguous_root_event_ids": set(),
+                "independent_source_identity_unresolved_root_event_ids": set(),
+            }
+            occurrence_provenance = {"occurrence_ids": set(), "observation_ids": set()}
+            for row in occurrence_rows:
+                oid = row["occurrence_id"]
+                if oid not in assigned_occurrences:
+                    continue
+                key = (row["observation_id"], oid)
+                for field in aggregate:
+                    aggregate[field].update(path_occurrence_evidence[key][field])
+                occurrence_provenance["occurrence_ids"].add(oid)
+                occurrence_provenance["observation_ids"].add(row["observation_id"])
+            semantic_evidence[(None, hypothesis_id)] = {
+                field: tuple(sorted(values)) for field, values in aggregate.items()
+            }
+            semantic_provenance[(None, hypothesis_id)] = {
+                field: tuple(sorted(values)) for field, values in occurrence_provenance.items()
+            }
+            per_observation = {}
+            for lattice in path_lattice.get("lattices", []):
+                observation_id = lattice["observation_id"]
+                semantic_arcs = []
+                for arc in lattice.get("candidate_arcs", []):
+                    if arc["occurrence_id"] in assigned_occurrences:
+                        semantic_arc = dict(arc)
+                        semantic_arc["candidate_id"] = hypothesis_id
+                        semantic_arcs.append(semantic_arc)
+                source = lattice["source_text_snapshot"]
+                per_observation[observation_id] = {
+                    name: _mode_summary(source, semantic_arcs, semantic_evidence,
+                                        semantic_provenance, None, states, unknown,
+                                        max_states_per_observation_mode)
+                    for name, states, unknown in MODES
+                }
+            semantic_pooled[hypothesis_id] = per_observation
+        semantic_pooling_status = "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY"
+
     return {
         "schema": SCHEMA,
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
@@ -167,6 +249,8 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         "pooled_identity_semantics": "CANDIDATE_ID_IS_SHA256_OF_SURFACE_ONLY_NOT_A_SEMANTIC_HYPOTHESIS_ID; POOLED_VIEW_IS_SURFACE_FAMILY_AGGREGATION_NOT_CONFIRMED_HYPOTHESIS_IDENTITY",
         "observations": observations,
         "cross_observation_pooled": pooled_observations,
+        "cross_observation_semantic_hypothesis_pooled": semantic_pooled,
+        "semantic_hypothesis_pooling_status": semantic_pooling_status,
         "selection": "NONE_NO_WINNER_NO_PREFERRED_PATH",
         "claim_boundary": "PATH_LEVEL_LINEAGE_EVIDENCE_SUMMARIZATION_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
