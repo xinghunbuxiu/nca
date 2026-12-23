@@ -126,17 +126,38 @@ class HypothesisLineageTests(unittest.TestCase):
         rows = [
             version("a", "a", 1, "2026-12-01T00:00:00Z"),
             version("b", "b", 1, "2026-12-01T00:00:00Z"),
+            version("c", "c", 1, "2026-12-01T00:00:00Z"),
+            version("d", "d", 1, "2026-12-01T00:00:00Z"),
             version("target", "target", 1, "2026-12-03T00:00:00Z"),
             version("left", "left", 1, "2026-12-03T00:00:00Z"),
         ]
         transitions = [
             {"transition_id": "merge", "kind": "MERGE", "from_version_ids": ["a", "b"],
              "to_version_ids": ["target"], "timestamp": "2026-12-02T00:00:00Z"},
-            {"transition_id": "reshape", "kind": "RESTRUCTURE", "from_version_ids": ["a", "b"],
+            {"transition_id": "reshape", "kind": "RESTRUCTURE", "from_version_ids": ["c", "d"],
              "to_version_ids": ["target", "left"], "timestamp": "2026-12-02T00:00:00Z"},
         ]
-        with self.assertRaisesRegex(ValueError, "multiple outgoing transitions"):
+        with self.assertRaisesRegex(ValueError, "multiple incoming transitions"):
             audit_hypothesis_lineage(rows, transitions)
+
+    def test_transition_input_order_does_not_change_lineage_projection(self):
+        rows = [
+            version("a1", "a", 1, "2026-12-01T00:00:00Z"),
+            version("a2", "a", 2, "2026-12-03T00:00:00Z"),
+            version("b1", "b", 1, "2026-12-01T00:00:00Z"),
+            version("b2", "b", 2, "2026-12-03T00:00:00Z"),
+        ]
+        first = [
+            {"transition_id": "ra", "kind": "REVISION", "from_version_ids": ["a1"],
+             "to_version_ids": ["a2"], "timestamp": "2026-12-02T00:00:00Z"},
+            {"transition_id": "rb", "kind": "REVISION", "from_version_ids": ["b1"],
+             "to_version_ids": ["b2"], "timestamp": "2026-12-02T00:00:00Z"},
+        ]
+        second = list(reversed(first))
+        result_a = audit_hypothesis_lineage(rows, first)
+        result_b = audit_hypothesis_lineage(rows, second)
+        self.assertEqual(result_a["versions"], result_b["versions"])
+        self.assertEqual(result_a["transitions"], result_b["transitions"])
 
 if __name__ == "__main__":
     unittest.main()
