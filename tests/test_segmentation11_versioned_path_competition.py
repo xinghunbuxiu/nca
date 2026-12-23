@@ -2,12 +2,10 @@ import unittest
 
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
-from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
 from experiments.segmentation11_versioned_path_competition import audit_versioned_path_competition
 
 
-def make_fixture(assignments, versions):
-    """assignments: (occurrence, candidate, hypothesis, version, start, end)."""
+def make_fixture(assignments, versions, transitions=()):
     source = "abcdef"
     occurrences = [
         {"occurrence_id": oid, "candidate_id": cid, "observation_id": "obs",
@@ -16,8 +14,8 @@ def make_fixture(assignments, versions):
         for oid, cid, hid, vid, start, end in assignments
     ]
     links = [
-        {"link_id": "L" + str(i), "candidate_id": cid,
-         "occurrence_id": oid, "lifecycle_state": "ACCEPTED"}
+        {"link_id": "L" + str(i), "candidate_id": cid, "occurrence_id": oid,
+         "lifecycle_state": "ACCEPTED"}
         for i, (oid, cid, hid, vid, start, end) in enumerate(assignments, 1)
     ]
     lattice = build_candidate_path_lattice(occurrences, links, {"obs": source})
@@ -35,71 +33,86 @@ def make_fixture(assignments, versions):
         for i in range(1, len(assignments) + 1)
     ]
     identity = audit_hypothesis_identity(occurrences, associations, events)
-    lineage = {"schema": "NCA-SEG11-HYPOTHESIS-LINEAGE-01",
-               "versions": versions, "transitions": []}
     bindings = [
         {"binding_id": "B" + str(i), "association_id": "A" + str(i),
          "hypothesis_version_id": vid}
         for i, (_, _, _, vid, _, _) in enumerate(assignments, 1)
     ]
-    binding_audit = audit_hypothesis_version_bindings(identity, lineage, bindings)
-    return lattice, identity, lineage, binding_audit
+    return (lattice, identity, versions, list(transitions), bindings)
 
 
-def version(vid, hid, active):
+def version(vid, hid, number=1, created="2026-12-23T09:00:00Z"):
     return {"hypothesis_version_id": vid, "hypothesis_id": hid,
-            "active_leaf": active}
+            "version": number, "created_at": created}
 
 
 class VersionedPathCompetitionTests(unittest.TestCase):
     def test_revision_versions_of_same_logical_hypothesis_do_not_compete(self):
+        versions = [version("H1-v1", "H1", 1, "2026-12-23T09:00:00Z"),
+                    version("H1-v2", "H1", 2, "2026-12-23T10:00:00Z")]
+        transitions = [{"transition_id": "REV1", "kind": "REVISION",
+                        "from_version_ids": ["H1-v1"], "to_version_ids": ["H1-v2"],
+                        "timestamp": "2026-12-23T09:30:00Z"}]
         fixture = make_fixture([
             ("o1", "C1", "H1", "H1-v1", 0, 3),
             ("o2", "C2", "H1", "H1-v2", 2, 5),
-        ], [version("H1-v1", "H1", False), version("H1-v2", "H1", True)])
+        ], versions, transitions)
         result = audit_versioned_path_competition(*fixture)
         self.assertEqual(result["totals"]["historical_accepted_association_count"], 1)
         self.assertEqual(result["totals"]["current_accepted_association_count"], 1)
         self.assertEqual(result["current_projection"]["totals"]["competition_edge_count"], 0)
-        self.assertEqual(result["historical_assignments"][0]["hypothesis_version_id"], "H1-v1")
 
     def test_split_targets_do_not_inherit_parent_occurrence_assignments(self):
-        fixture = make_fixture([
-            ("o1", "C1", "PARENT", "P-v1", 0, 3),
-        ], [version("P-v1", "PARENT", False),
-            version("LEFT-v1", "LEFT", True), version("RIGHT-v1", "RIGHT", True)])
+        versions = [version("P-v1", "PARENT", 1, "2026-12-23T09:00:00Z"),
+                    version("L-v1", "LEFT", 1, "2026-12-23T10:00:00Z"),
+                    version("R-v1", "RIGHT", 1, "2026-12-23T10:00:00Z")]
+        transitions = [{"transition_id": "SPLIT1", "kind": "SPLIT",
+                        "from_version_ids": ["P-v1"], "to_version_ids": ["L-v1", "R-v1"],
+                        "timestamp": "2026-12-23T09:30:00Z"}]
+        fixture = make_fixture([("o1", "C1", "PARENT", "P-v1", 0, 3)], versions, transitions)
         result = audit_versioned_path_competition(*fixture)
         self.assertEqual(result["current_projection"]["observations"][0]["accepted_hypothesis_ids"], [])
         self.assertEqual(result["totals"]["historical_accepted_association_count"], 1)
-        self.assertEqual(result["totals"]["lineage_assignment_inheritance_count"], 0)
 
     def test_merge_target_does_not_inherit_either_parent_assignment(self):
+        versions = [version("P1-v1", "P1", 1, "2026-12-23T09:00:00Z"),
+                    version("P2-v1", "P2", 1, "2026-12-23T09:00:00Z"),
+                    version("M-v1", "MERGED", 1, "2026-12-23T10:00:00Z")]
+        transitions = [{"transition_id": "MERGE1", "kind": "MERGE",
+                        "from_version_ids": ["P1-v1", "P2-v1"], "to_version_ids": ["M-v1"],
+                        "timestamp": "2026-12-23T09:30:00Z"}]
         fixture = make_fixture([
             ("o1", "C1", "P1", "P1-v1", 0, 2),
             ("o2", "C2", "P2", "P2-v1", 2, 4),
-        ], [version("P1-v1", "P1", False), version("P2-v1", "P2", False),
-            version("M-v1", "MERGED", True)])
+        ], versions, transitions)
         result = audit_versioned_path_competition(*fixture)
         self.assertEqual(result["current_projection"]["observations"][0]["accepted_hypothesis_ids"], [])
         self.assertEqual(result["totals"]["historical_accepted_association_count"], 2)
 
     def test_current_leaf_versions_compete_and_emit_version_ids(self):
+        versions = [version("H1-v1", "H1"), version("H2-v1", "H2")]
         fixture = make_fixture([
             ("o1", "C1", "H1", "H1-v1", 0, 3),
             ("o2", "C2", "H2", "H2-v1", 2, 5),
-        ], [version("H1-v1", "H1", True), version("H2-v1", "H2", True)])
+        ], versions)
         result = audit_versioned_path_competition(*fixture)
         edge = result["current_projection"]["observations"][0]["competition_edges"][0]
         self.assertEqual(edge["left_hypothesis_version_ids"], ["H1-v1"])
         self.assertEqual(edge["right_hypothesis_version_ids"], ["H2-v1"])
         self.assertEqual(edge["joint_complete_path_count"], 0)
 
-    def test_forged_binding_projection_is_rejected(self):
-        fixture = list(make_fixture([
-            ("o1", "C1", "H1", "H1-v1", 0, 3),
-        ], [version("H1-v1", "H1", True)]))
-        fixture[3]["version_occurrence_projection"] = {"H1-v1": ["forged"]}
-        with self.assertRaisesRegex(ValueError, "does not match its explicit rows"):
+    def test_forged_active_leaf_field_is_not_accepted_as_input(self):
+        versions = [version("H1-v1", "H1")]
+        fixture = list(make_fixture([("o1", "C1", "H1", "H1-v1", 0, 3)], versions))
+        fixture[2][0]["active_leaf"] = False
+        result = audit_versioned_path_competition(*fixture)
+        self.assertEqual(result["current_hypothesis_versions"], ["H1-v1"])
+
+    def test_missing_version_binding_fails_closed(self):
+        fixture = list(make_fixture([("o1", "C1", "H1", "H1-v1", 0, 3)],
+                                    [version("H1-v1", "H1")]))
+        fixture[4] = []
+        with self.assertRaisesRegex(ValueError, "require explicit version binding"):
             audit_versioned_path_competition(*fixture)
 
 
