@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 from experiments.segmentation11_raw_candidate_proposal import propose_raw_candidates
 
-TRAINING = {"train-01": "甲乙丙甲乙", "train-02": "丁甲乙戊", "train-03": "己甲乙庚"}
-TARGETS = {"target-01": "甲乙丙甲乙", "target-02": "辛甲乙壬", "target-03": "完全未见"}
+TRAINING = {"train-01": "甲乙丙甲乙丙", "train-02": "甲乙丙甲乙", "train-03": "甲乙丙"}
+TARGETS = {"target-01": "壬甲乙丙甲乙丙癸", "target-02": "辛甲乙壬", "target-03": "完全未见"}
 
 def build_result():
     common = dict(min_length=1, max_length=3, min_occurrences=3, min_distinct_observations=2, max_candidates=128, code_revision="SEG11-RAW-PROPOSAL-FIXTURE-01")
@@ -17,7 +17,7 @@ def build_result():
     checks = {
         "same_input_across_methods": True,
         "unmatched_target_abstains": all(x["targets"][-1]["decision_state"] == "ABSTAIN" for x in (overlap, longest)),
-        "overlap_policy_retains_overlapping_spans": any(a["start"] < b["start"] < a["end"] for a in overlap["targets"][0]["spans"] for b in overlap["targets"][0]["spans"]),
+        "overlap_policy_retains_overlapping_spans": any(a["start"] < b["start"] < a["end"] or b["start"] < a["start"] < b["end"] for a in overlap["targets"][0]["spans"] for b in overlap["targets"][0]["spans"]),
     }
     return {"schema": "NCA-SEG11-RAW-PROPOSAL-COMPARISON-01", "claim_boundary": "CONTROLLED_FIXTURE_ONLY_NOT_LINGUISTIC_VALIDITY", "same_input_digest": overlap["input_digest"], "methods": {"FREQUENCY_OVERLAP": overlap, "LONGEST_MATCH": longest}, "checks": checks}
 
