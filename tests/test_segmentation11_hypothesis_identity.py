@@ -1,7 +1,9 @@
 import unittest
 
+from experiments.segmentation11_revision_chained_adjudication import _conflict_id
 from experiments.segmentation11_hypothesis_identity import (
     HypothesisIdentityError, audit_hypothesis_identity,
+    audit_hypothesis_identity_with_revision_chain,
 )
 
 
@@ -115,6 +117,58 @@ class HypothesisIdentityTests(unittest.TestCase):
                 event("e1", "a1", "PROPOSED", "RETRACTED", 0),
                 event("e2", "a1", "RETRACTED", "ACCEPTED", 1,
                       "2026-12-23T10:01:00Z")])
+
+    def test_unresolved_multi_reviewer_conflict_does_not_assign_hypothesis(self):
+        associations = [{"association_id": "a1", "candidate_id": "surface-A",
+                         "hypothesis_id": "hyp-X", "occurrence_ids": ["o1"]}]
+        submissions = [
+            {"submission_id": "s1", "link_id": "a1", "expected_revision": 0,
+             "reviewer_id": "r1", "submitted_at": "2026-12-23T10:00:00Z",
+             "proposed_state": "ACCEPTED", "rationale": "position A",
+             "evidence_refs": ["review:A"]},
+            {"submission_id": "s2", "link_id": "a1", "expected_revision": 0,
+             "reviewer_id": "r2", "submitted_at": "2026-12-23T10:01:00Z",
+             "proposed_state": "REJECTED", "rationale": "position B",
+             "evidence_refs": ["review:B"]},
+        ]
+        result = audit_hypothesis_identity_with_revision_chain(
+            OCCURRENCES, associations, submissions
+        )
+        self.assertEqual(result["associations"][0]["lifecycle_state"], "PROPOSED")
+        self.assertEqual(result["semantic_hypothesis_projection"], {})
+        self.assertEqual(result["review_ledger"]["totals"]["unresolved_conflict_count"], 1)
+        self.assertEqual(result["review_ledger"]["effective_links"]["a1"],
+                         {"state": "PROPOSED", "revision": 0})
+
+    def test_only_complete_explicit_revision_chain_resolution_accepts_identity(self):
+        associations = [{"association_id": "a1", "candidate_id": "surface-A",
+                         "hypothesis_id": "hyp-X", "occurrence_ids": ["o1"]}]
+        submissions = [
+            {"submission_id": "s1", "link_id": "a1", "expected_revision": 0,
+             "reviewer_id": "r1", "submitted_at": "2026-12-23T10:00:00Z",
+             "proposed_state": "ACCEPTED", "rationale": "position A",
+             "evidence_refs": ["review:A"]},
+            {"submission_id": "s2", "link_id": "a1", "expected_revision": 0,
+             "reviewer_id": "r2", "submitted_at": "2026-12-23T10:01:00Z",
+             "proposed_state": "REJECTED", "rationale": "position B",
+             "evidence_refs": ["review:B"]},
+        ]
+        cid = _conflict_id("a1", 0, ["s1", "s2"])
+        resolutions = [{
+            "resolution_id": "resolve-a1", "conflict_id": cid,
+            "adjudicator_id": "senior-reviewer", "resolved_at": "2026-12-23T10:02:00Z",
+            "expected_revision": 0, "selected_state": "ACCEPTED",
+            "rationale": "explicit resolution", "evidence_refs": ["adjudication:1"],
+            "submission_ids": ["s1", "s2"],
+        }]
+        result = audit_hypothesis_identity_with_revision_chain(
+            OCCURRENCES, associations, submissions, resolutions
+        )
+        self.assertEqual(result["associations"][0]["lifecycle_state"], "ACCEPTED")
+        self.assertEqual(result["associations"][0]["revision"], 1)
+        self.assertEqual(result["semantic_hypothesis_projection"]["hyp-X"]["occurrence_ids"], ["o1"])
+        self.assertEqual(result["review_ledger"]["totals"]["resolved_conflict_count"], 1)
+        self.assertEqual(result["totals"]["independent_evidence_counted_by_this_module"], 0)
 
     def test_duplicate_pair_and_timezone_naive_timestamp_rejected(self):
         row = {"association_id": "a1", "candidate_id": "surface-A",
