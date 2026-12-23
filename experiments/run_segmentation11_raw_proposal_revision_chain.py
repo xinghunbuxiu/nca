@@ -49,20 +49,18 @@ def build_result():
         "evidence_refs": ["fixture:explicit-resolution"],
         "submission_ids": [x["submission_id"] for x in submissions],
     }]
-    # If another link exists, leave it contested and unresolved to prove that
-    # an unresolved conflict cannot mutate lifecycle state.
-    if len(links) > 1:
-        second = links[1]["link_id"]
-        submissions.extend([
-            {"submission_id": "e2e-unresolved-a", "link_id": second, "expected_revision": 0,
-             "reviewer_id": "reviewer-gamma", "submitted_at": "2026-12-23T10:03:00Z",
-             "proposed_state": "ACCEPTED", "rationale": "unresolved fixture A",
-             "evidence_refs": ["fixture:unresolved-A"]},
-            {"submission_id": "e2e-unresolved-b", "link_id": second, "expected_revision": 0,
-             "reviewer_id": "reviewer-delta", "submitted_at": "2026-12-23T10:04:00Z",
-             "proposed_state": "REJECTED", "rationale": "unresolved fixture B",
-             "evidence_refs": ["fixture:unresolved-B"]},
-        ])
+    # A second review round on the same link remains unresolved. It must
+    # preserve the prior explicit ACCEPTED state without creating a new event.
+    submissions.extend([
+        {"submission_id": "e2e-unresolved-a", "link_id": first, "expected_revision": 1,
+         "reviewer_id": "reviewer-gamma", "submitted_at": "2026-12-23T10:03:00Z",
+         "proposed_state": "REJECTED", "rationale": "unresolved fixture A",
+         "evidence_refs": ["fixture:unresolved-A"]},
+        {"submission_id": "e2e-unresolved-b", "link_id": first, "expected_revision": 1,
+         "reviewer_id": "reviewer-delta", "submitted_at": "2026-12-23T10:04:00Z",
+         "proposed_state": "RETRACTED", "rationale": "unresolved fixture B",
+         "evidence_refs": ["fixture:unresolved-B"]},
+    ])
     adjudicated = audit_adjudication_lifecycle_bridge(
         materialized["occurrences"], links, submissions, resolutions
     )

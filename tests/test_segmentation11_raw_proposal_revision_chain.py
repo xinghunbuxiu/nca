@@ -23,9 +23,10 @@ class RawProposalRevisionChainTests(unittest.TestCase):
         lifecycle = self.result["adjudication_lifecycle"]["lifecycle"]
         for conflict in unresolved:
             row = next(x for x in lifecycle["links"] if x["link_id"] == conflict["link_id"])
-            self.assertEqual(row["lifecycle_state"], "PROPOSED")
-            self.assertEqual(row["revision"], 0)
+            self.assertEqual(row["lifecycle_state"], "ACCEPTED")
+            self.assertEqual(row["revision"], 1)
             self.assertFalse(any(e["link_id"] == row["link_id"]
+                                 and e["expected_revision"] == conflict["expected_revision"]
                                  for e in self.result["adjudication_lifecycle"]["lifecycle_events"]))
 
     def test_training_evidence_is_provenance_only(self):
