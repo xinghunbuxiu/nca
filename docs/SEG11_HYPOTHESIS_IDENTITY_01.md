@@ -124,3 +124,10 @@ quality.
 
 
 The path aggregator also rechecks the binding's logical `hypothesis_id` against the referenced accepted identity association before projecting the immutable version key. This defensive check prevents a malformed or forged binding-audit payload from silently relabelling an accepted assignment. A negative controlled fixture mutates that field and requires fail-closed rejection.
+
+
+## Explicit cross-hypothesis span competition signals
+
+`experiments/segmentation11_hypothesis_competition.py` compares only occurrence assignments belonging to explicitly accepted hypothesis associations. Within the same observation and exact source snapshot, it reports equal, containing, contained, or partial span overlap between different hypothesis IDs. Unaccepted assignments, disjoint spans, and cross-observation spans do not produce signals.
+
+A competition signal is not a rejection, ranking, merge, or winner decision. The module preserves both hypothesis identities and original occurrence IDs, does not mutate provenance, and adds no independent evidence. Its controlled fixtures validate structural reporting only; P2 natural-corpus validation remains blocked.
