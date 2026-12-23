@@ -95,7 +95,7 @@ class HypothesisLineageTests(unittest.TestCase):
              "created_at": "2026-12-23T09:00:00Z"},
             {"hypothesis_version_id": "c1", "hypothesis_id": "c", "version": 1,
              "created_at": "2026-12-23T10:02:00Z"},
-            {"hypothesis_version_id": "c2", "hypothesis_id": "c", "version": 1,
+            {"hypothesis_version_id": "c2", "hypothesis_id": "c", "version": 2,
              "created_at": "2026-12-23T10:02:00Z"},
         ]
         with self.assertRaisesRegex(ValueError, "distinct logical"):
