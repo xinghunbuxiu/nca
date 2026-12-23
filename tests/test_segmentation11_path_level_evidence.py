@@ -146,13 +146,16 @@ class PathLevelEvidenceTests(unittest.TestCase):
         lattice = build_candidate_path_lattice(rows, links, {"o1": "ab ab"})
         evidence = build_path_evidence_projection(lattice, rows)
         result = build_path_level_evidence(lattice, evidence)
-        signatures = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"]
-        self.assertEqual(len(signatures), 2)
-        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in signatures}, {("a1",), ("a2",)})
-        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in signatures}, {("E1",), ("E2",)})
-        pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"]
-        self.assertEqual(pooled[0]["supporting_occurrence_ids"], ["a1", "a2"])
-        self.assertEqual(pooled[0]["independent_root_event_ids"], ["E1", "E2"])
+        signatures = result["observations"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]["signatures"]
+        supported = [x for x in signatures if x["supporting_occurrence_ids"]]
+        self.assertEqual(len(supported), 2)
+        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in supported}, {("a1",), ("a2",)})
+        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in supported}, {("E1",), ("E2",)})
+        pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]["signatures"]
+        pooled_supported = [x for x in pooled if x["supporting_occurrence_ids"]]
+        self.assertEqual(len(pooled_supported), 1)
+        self.assertEqual(pooled_supported[0]["supporting_occurrence_ids"], ["a1", "a2"])
+        self.assertEqual(pooled_supported[0]["independent_root_event_ids"], ["E1", "E2"])
 
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
