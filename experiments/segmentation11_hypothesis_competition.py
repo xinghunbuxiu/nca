@@ -57,16 +57,27 @@ def audit_hypothesis_competition(occurrences, identity_audit):
         assigned = association.get("occurrence_ids")
         if not isinstance(hid, str) or not hid or not isinstance(assigned, list) or not assigned:
             raise ValueError("accepted identity association is malformed")
-        bucket = accepted.setdefault(hid, set())
+        if len(set(assigned)) != len(assigned):
+            raise ValueError("accepted identity association contains duplicate occurrence assignments")
+        bucket = accepted.setdefault(hid, {"candidate_ids": set(), "occurrence_ids": set()})
+        bucket["candidate_ids"].add(association.get("candidate_id"))
         for oid in assigned:
             occurrence = occurrence_by_id.get(oid)
             if occurrence is None or occurrence.get("candidate_id") != association.get("candidate_id"):
                 raise ValueError("accepted identity assignment references unknown or mismatched occurrence")
-            bucket.add(oid)
+            bucket["occurrence_ids"].add(oid)
+
+    expected_projection = {
+        hid: {"candidate_ids": sorted(value["candidate_ids"]),
+              "occurrence_ids": sorted(value["occurrence_ids"])}
+        for hid, value in sorted(accepted.items())
+    }
+    if identity_audit.get("semantic_hypothesis_projection") != expected_projection:
+        raise ValueError("semantic hypothesis projection does not match accepted association rows")
 
     by_observation = defaultdict(list)
-    for hypothesis_id, occurrence_ids in accepted.items():
-        for oid in sorted(occurrence_ids):
+    for hypothesis_id, assignment in accepted.items():
+        for oid in sorted(assignment["occurrence_ids"]):
             row = occurrence_by_id[oid]
             by_observation[(row["observation_id"], row["source_text_snapshot"])].append(
                 (hypothesis_id, oid, row)
@@ -113,7 +124,7 @@ def audit_hypothesis_competition(occurrences, identity_audit):
         "competition_signals": conflicts,
         "totals": {
             "accepted_hypothesis_count": len(accepted),
-            "assigned_occurrence_count": len({oid for values in accepted.values() for oid in values}),
+            "assigned_occurrence_count": len({oid for values in accepted.values() for oid in values["occurrence_ids"]}),
             "competition_signal_count": len(conflicts),
             "distinct_competing_hypothesis_pair_count": len({
                 tuple(sorted((row["left_hypothesis_id"], row["right_hypothesis_id"])))
