@@ -32,7 +32,7 @@ def main():
     result["evidence_class"] = "PROJECT_AUTHORED_CONTROLLED_FIXTURE"
     output = Path("artifacts/seg11_hypothesis_identity_01.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"output": str(output), "totals": result["totals"],
                       "invariants": result["invariants"]}, ensure_ascii=False))
 
