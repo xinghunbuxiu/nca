@@ -28,7 +28,7 @@ def audit_multi_reviewer_adjudication(initial_links, submissions, resolutions=()
         x = dict(raw)
         if not all(isinstance(x.get(k), str) and x[k] for k in ("link_id", "state")):
             raise ValueError("initial link requires link_id and state")
-        if x["link_id"] in links or not isinstance(x.get("revision"), int) or x["revision"] < 0:
+        if x["link_id"] in links or type(x.get("revision")) is not int or x["revision"] < 0:
             raise ValueError("duplicate link or invalid revision")
         links[x["link_id"]] = {"state": x["state"], "revision": x["revision"]}
     rows, ids, reviewer_keys = [], set(), set()
@@ -40,7 +40,7 @@ def audit_multi_reviewer_adjudication(initial_links, submissions, resolutions=()
             raise ValueError("submission missing required audit field")
         if any(not isinstance(s[k], str) or not s[k] for k in required if k != "expected_revision" and k != "evidence_refs"):
             raise ValueError("submission audit fields must be non-empty strings")
-        if not isinstance(s["expected_revision"], int) or s["expected_revision"] < 0:
+        if type(s["expected_revision"]) is not int or s["expected_revision"] < 0:
             raise ValueError("invalid expected_revision")
         if s["proposed_state"] not in PROPOSABLE:
             raise ValueError("invalid proposed_state")
@@ -88,6 +88,8 @@ def audit_multi_reviewer_adjudication(initial_links, submissions, resolutions=()
         c = conflict_by_id.get(r["conflict_id"])
         if c is None:
             raise ValueError("resolution references unknown conflict")
+        if type(r["expected_revision"]) is not int or r["expected_revision"] < 0:
+            raise ValueError("invalid resolution expected_revision")
         if r["expected_revision"] != c["expected_revision"] or r["expected_revision"] != links[c["link_id"]]["revision"]:
             raise ValueError("resolution revision mismatch")
         if sorted(r["submission_ids"]) != c["submission_ids"]:
