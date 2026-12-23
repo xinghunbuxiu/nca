@@ -71,10 +71,16 @@ def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
         row.update({"revision": 0, "lifecycle_state": "PROPOSED", "lifecycle_history": []})
         rows.append(row)
 
-    events = list(lifecycle_events)
+    if not isinstance(lifecycle_events, (list, tuple)):
+        raise HypothesisIdentityError("lifecycle_events must be an explicit event list")
+    events = [dict(event) if isinstance(event, dict) else None for event in lifecycle_events]
+    if any(event is None for event in events):
+        raise HypothesisIdentityError("lifecycle event rows must be objects")
+    for event in events:
+        _timestamp(event.get("occurred_at"))
     event_ids = set()
     by_association = {row["association_id"]: row for row in rows}
-    for event in sorted(events, key=lambda item: (_timestamp(item.get("occurred_at")), item.get("event_id", ""))):
+    for event in sorted(events, key=lambda item: (_timestamp(item.get("occurred_at")), item.get("event_id") or "")):
         eid, aid = event.get("event_id"), event.get("association_id")
         if not isinstance(eid, str) or not eid or eid in event_ids:
             raise HypothesisIdentityError("event_id must be unique and non-empty")
