@@ -3,6 +3,7 @@ import unittest
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
 from experiments.segmentation11_path_level_evidence import build_path_level_evidence
+from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
 
 
 def occ(oid, cid, event, source, start, end):
@@ -157,6 +158,86 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(len(pooled_supported), 1)
         self.assertTrue(all(x["supporting_occurrence_ids"] == ["a1", "a2"] for x in pooled_supported))
         self.assertTrue(all(x["independent_root_event_ids"] == ["E1", "E2"] for x in pooled_supported))
+
+    def test_semantic_pooling_uses_only_explicit_occurrence_assignments(self):
+        rows = [
+            {"occurrence_id": "a-o1", "candidate_id": "SHARED", "observation_id": "o1",
+             "event_id": "E1", "source_node_id": "S1", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+            {"occurrence_id": "a-o2", "candidate_id": "SHARED", "observation_id": "o2",
+             "event_id": "E2", "source_node_id": "S2", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+        ]
+        links = [{"link_id": "L1", "candidate_id": "SHARED", "occurrence_id": "a-o1",
+                  "lifecycle_state": "PROPOSED", "revision": 0},
+                 {"link_id": "L2", "candidate_id": "SHARED", "occurrence_id": "a-o2",
+                  "lifecycle_state": "PROPOSED", "revision": 0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1": "ab", "o2": "ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        identity = audit_hypothesis_identity(rows, [
+            {"association_id": "A1", "candidate_id": "SHARED",
+             "hypothesis_id": "hyp-X", "occurrence_ids": ["a-o1"]},
+            {"association_id": "A2", "candidate_id": "SHARED",
+             "hypothesis_id": "hyp-Y", "occurrence_ids": ["a-o2"]},
+        ], [
+            {"event_id": "R1", "association_id": "A1", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r1",
+             "occurred_at": "2026-12-23T10:00:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-1"]},
+            {"event_id": "R2", "association_id": "A2", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r2",
+             "occurred_at": "2026-12-23T10:01:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-2"]},
+        ])
+        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
+        semantic = result["cross_observation_semantic_hypothesis_pooled"]
+        self.assertEqual(semantic["hyp-X"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]["independent_root_event_ids"], ["E1"])
+        self.assertEqual(semantic["hyp-X"]["o2"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
+        self.assertEqual(semantic["hyp-Y"]["o2"]["proposed_or_accepted_candidate_only"]["signatures"][0]["independent_root_event_ids"], ["E2"])
+        self.assertEqual(semantic["hyp-Y"]["o1"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
+        self.assertEqual(result["semantic_hypothesis_pooling_status"],
+                         "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY")
+
+    def test_multiple_surface_families_pool_only_when_explicitly_same_hypothesis(self):
+        rows = [
+            {"occurrence_id": "a-o1", "candidate_id": "SURFACE-A", "observation_id": "o1",
+             "event_id": "E1", "source_node_id": "S1", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+            {"occurrence_id": "b-o2", "candidate_id": "SURFACE-B", "observation_id": "o2",
+             "event_id": "E2", "source_node_id": "S2", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+        ]
+        links = [{"link_id": "L1", "candidate_id": "SURFACE-A", "occurrence_id": "a-o1",
+                  "lifecycle_state": "PROPOSED", "revision": 0},
+                 {"link_id": "L2", "candidate_id": "SURFACE-B", "occurrence_id": "b-o2",
+                  "lifecycle_state": "PROPOSED", "revision": 0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1": "ab", "o2": "ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        identity = audit_hypothesis_identity(rows, [
+            {"association_id": "A1", "candidate_id": "SURFACE-A",
+             "hypothesis_id": "hyp-shared", "occurrence_ids": ["a-o1"]},
+            {"association_id": "A2", "candidate_id": "SURFACE-B",
+             "hypothesis_id": "hyp-shared", "occurrence_ids": ["b-o2"]},
+        ], [
+            {"event_id": "R1", "association_id": "A1", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r1",
+             "occurred_at": "2026-12-23T10:00:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-1"]},
+            {"event_id": "R2", "association_id": "A2", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r2",
+             "occurred_at": "2026-12-23T10:01:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-2"]},
+        ])
+        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
+        pooled = result["cross_observation_semantic_hypothesis_pooled"]["hyp-shared"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        self.assertEqual(pooled["independent_root_event_ids"], ["E1", "E2"])
+        self.assertEqual(pooled["supporting_occurrence_ids"], ["a-o1", "b-o2"])
+
+    def test_semantic_pooling_is_empty_without_explicit_identity_input(self):
+        result = build([], source="xy")
+        self.assertEqual(result["cross_observation_semantic_hypothesis_pooled"], {})
+        self.assertEqual(result["semantic_hypothesis_pooling_status"],
+                         "NOT_PROVIDED_NO_SEMANTIC_HYPOTHESIS_POOLING")
 
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
