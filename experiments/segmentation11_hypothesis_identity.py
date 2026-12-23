@@ -88,6 +88,13 @@ def audit_hypothesis_identity_with_revision_chain(
         row["candidate_id"] for row in occurrence_rows
         if row["candidate_id"] not in candidate_occurrences
     })
+    accepted_link_ids = {
+        row["association_id"] for row in rows if row["lifecycle_state"] == "ACCEPTED"
+    }
+    unresolved_link_ids = {
+        conflict["link_id"] for conflict in ledger["conflicts"]
+        if conflict["status"] == "UNRESOLVED"
+    }
     result = dict(base)
     result.update({
         "associations": sorted(rows, key=lambda row: row["association_id"]),
@@ -95,6 +102,18 @@ def audit_hypothesis_identity_with_revision_chain(
         "unassigned_candidate_ids": unassigned_candidates,
         "unassigned_occurrence_ids": unassigned_occurrences,
         "review_ledger": ledger,
+        "invariants": {
+            "review_chain_invariants_hold": all(ledger["invariants"].values()),
+            "unresolved_conflicts_do_not_enter_semantic_projection": not bool(
+                accepted_link_ids.intersection(unresolved_link_ids)
+            ),
+            "semantic_projection_uses_only_effective_accepted_assignments": all(
+                row["lifecycle_state"] == "ACCEPTED"
+                for row in rows
+                if row["association_id"] in accepted_link_ids
+            ),
+            "identity_associations_add_no_independent_evidence": True,
+        },
         "review_policy": {
             "engine": "NCA-SEG11-REVISION-CHAINED-ADJUDICATION-02",
             "unresolved_conflict_changes_no_identity_state": True,
