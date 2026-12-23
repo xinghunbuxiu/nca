@@ -21,7 +21,7 @@ def main():
     result["evidence_class"]="PROJECT_AUTHORED_CONTROLLED_FIXTURE"
     base=Path("experiments/results"); base.mkdir(parents=True,exist_ok=True)
     (base/"seg11_lineage_scoped_support_audit_02.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    report=["# SEG-11 Multi-Parent Lineage-Scoped Support Audit 02","","Controlled MERGE fixture: both parent links are independently accepted, while the merged child remains PROPOSED. No parent state is inherited.","",f"- Active links: {', '.join(result['active_link_ids'])}",f"- Derived parents: {result['derived_link_parent_map']['merged-child']}",f"- Exact multi-parent transition invariant: {result['invariants']['multi_parent_derivations_match_exact_transition']}","","This verifies lineage and lifecycle isolation only; it is not linguistic validation."]
+    report=["# SEG-11 Multi-Parent Lineage-Scoped Support Audit 03","","Controlled MERGE fixture: both parent links are independently accepted, while the merged child remains PROPOSED. No parent state is inherited.","",f"- Active links: {', '.join(result['active_link_ids'])}",f"- Derived parents: {result['derived_link_parent_map']['merged-child']}",f"- Exact multi-parent transition invariant: {result['invariants']['multi_parent_derivations_match_exactly_one_transition']}","","This verifies lineage and lifecycle isolation only; it is not linguistic validation."]
     (base/"seg11_lineage_scoped_support_audit_02.md").write_text("\n".join(report)+"\n",encoding="utf-8")
     print(json.dumps({"active_link_ids":result["active_link_ids"],"derived_link_parent_map":result["derived_link_parent_map"],"invariants":result["invariants"]},ensure_ascii=False))
 if __name__=="__main__": main()
