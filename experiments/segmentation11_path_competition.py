@@ -119,6 +119,44 @@ def audit_path_competition(path_lattice, identity_audit):
             for hid in sorted(occurrence_hypotheses.get(arc["occurrence_id"], set())):
                 assigned_here.append((hid, arc))
 
+        hypothesis_arcs = defaultdict(dict)
+        for hid, arc in assigned_here:
+            hypothesis_arcs[hid][arc["occurrence_id"]] = arc
+        hypothesis_relations = []
+        hypothesis_ids = sorted(hypothesis_arcs)
+        for index, left_hid in enumerate(hypothesis_ids):
+            for right_hid in hypothesis_ids[index + 1:]:
+                left_map, right_map = hypothesis_arcs[left_hid], hypothesis_arcs[right_hid]
+                shared = sorted(set(left_map) & set(right_map))
+                overlaps, disjoint = [], []
+                for left_oid, left_arc in sorted(left_map.items()):
+                    for right_oid, right_arc in sorted(right_map.items()):
+                        if left_oid == right_oid:
+                            continue
+                        a, b = left_arc["start"], left_arc["end"]
+                        d, e = right_arc["start"], right_arc["end"]
+                        if max(a, d) < min(b, e):
+                            overlaps.append({"left_occurrence_id": left_oid, "right_occurrence_id": right_oid,
+                                             "intersection_span": [max(a, d), min(b, e)]})
+                        else:
+                            disjoint.append({"left_occurrence_id": left_oid, "right_occurrence_id": right_oid})
+                relation_types = []
+                if shared:
+                    relation_types.append("SHARED_OCCURRENCE_ASSIGNMENT_NOT_A_PATH_CONFLICT")
+                if overlaps:
+                    relation_types.append("MUTUALLY_EXCLUSIVE_OVERLAPPING_SPANS")
+                if disjoint:
+                    relation_types.append("COEXISTENCE_POSSIBLE_FOR_DISJOINT_SPANS")
+                if relation_types:
+                    hypothesis_relations.append({
+                        "left_hypothesis_id": left_hid,
+                        "right_hypothesis_id": right_hid,
+                        "relation_types": relation_types,
+                        "shared_occurrence_ids": shared,
+                        "overlapping_occurrence_pairs": overlaps,
+                        "disjoint_occurrence_pairs": disjoint,
+                    })
+
         conflicts = []
         ordered = sorted(assigned_here, key=lambda item: (
             item[1]["start"], item[1]["end"], item[0], item[1]["occurrence_id"]
@@ -164,6 +202,7 @@ def audit_path_competition(path_lattice, identity_audit):
             "observation_id": observation_id,
             "complete_accepted_coverage_path_count": total,
             "accepted_hypothesis_ids": sorted({hid for hid, _ in assigned_here}),
+            "hypothesis_relations": hypothesis_relations,
             "competition_edges": conflicts,
             "selection": "NONE_NO_WINNER_NO_PREFERRED_PATH",
         })
