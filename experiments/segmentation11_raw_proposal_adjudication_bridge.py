@@ -23,14 +23,14 @@ def _digest(value):
 
 
 def materialize_proposals(*, proposal_result, training, targets,
-                          source_node_ids=None, event_ids=None):
+                          source_node_ids=None, event_ids=None, training_contexts=None):
     if not isinstance(proposal_result, dict) or proposal_result.get("schema") != PROPOSAL_SCHEMA:
         raise BridgeError("unsupported raw proposal result")
     if proposal_result.get("claim_boundary") != "CONTROLLED_RAW_SUBSTRING_PROPOSAL_ONLY_NOT_LINGUISTIC_VALIDITY":
         raise BridgeError("proposal claim boundary missing")
     source_node_ids = source_node_ids or {}
     event_ids = event_ids or {}
-    if set(source_node_ids) - (set(training) | set(targets)) or set(event_ids) - (set(training) | set(targets)):
+    if set(source_node_ids) - (set(training) | set(targets)) or set(event_ids) - (set(training) | set(targets)) or set(training_contexts) - set(training):
         raise BridgeError("source/event metadata contains unknown observation IDs")
     if any(not isinstance(v, str) or not v.strip() for v in list(source_node_ids.values()) + list(event_ids.values())):
         raise BridgeError("source/event metadata values must be non-empty strings")
@@ -107,7 +107,7 @@ def materialize_proposals(*, proposal_result, training, targets,
             "no_proposal_is_implicitly_accepted": lifecycle["active_accepted_support"] == {},
             "training_occurrences_are_provenance_only": all(x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT" for x in proposal_evidence),
             "target_offsets_match_exact_source": all(x["source_text_snapshot"][x["start"]:x["end"]] == x["surface"] for x in occurrences),
-            "abstentions_are_preserved": len([x for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"]) == len([x for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"]),
+            "abstentions_are_preserved": [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]} for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"] == [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]} for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"],
         },
         "claim_boundary": "CONTROLLED_PROPOSAL_TO_PROPOSED_LINK_MATERIALIZATION_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
