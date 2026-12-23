@@ -24,7 +24,8 @@ def _stable_id(kind, *parts):
 
 
 def materialize_proposals(*, proposal_result, training, targets,
-                          source_node_ids=None, event_ids=None, training_contexts=None,\n                          lifecycle_events=()):
+                          source_node_ids=None, event_ids=None, training_contexts=None,
+                          lifecycle_events=()):
     if not isinstance(proposal_result, dict) or proposal_result.get("schema") != PROPOSAL_SCHEMA:
         raise BridgeError("unsupported raw proposal result")
     if proposal_result.get("claim_boundary") != "CONTROLLED_RAW_SUBSTRING_PROPOSAL_ONLY_NOT_LINGUISTIC_VALIDITY":
@@ -125,7 +126,9 @@ def materialize_proposals(*, proposal_result, training, targets,
                 "proposal_training_evidence_ids": sorted(
                     x["evidence_id"] for x in proposal_evidence if x["surface"] == surface),
             })
-    if not isinstance(lifecycle_events, (list, tuple)):\n        raise BridgeError("lifecycle_events must be an explicit event list")\n    lifecycle = audit_candidate_support_link_lifecycle(occurrences, links, lifecycle_events)
+    if not isinstance(lifecycle_events, (list, tuple)):
+        raise BridgeError("lifecycle_events must be an explicit event list")
+    lifecycle = audit_candidate_support_link_lifecycle(occurrences, links, lifecycle_events)
     abstentions = [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]}
                    for x in rows if x["decision_state"] == "ABSTAIN"]
     return {
@@ -140,7 +143,8 @@ def materialize_proposals(*, proposal_result, training, targets,
             "all_materialized_links_start_proposed": all(
                 x["lifecycle_state"] == "PROPOSED" and x["revision"] == 0
                 for x in lifecycle["links"]),
-            "no_proposal_is_implicitly_accepted": (lifecycle["active_accepted_support"] == {} if not lifecycle_events else all(x["lifecycle_state"] != "ACCEPTED" or bool(x["lifecycle_history"]) for x in lifecycle["links"])),\n            "active_support_requires_explicit_lifecycle_event": all(x["lifecycle_state"] != "ACCEPTED" or any(e["to_state"] == "ACCEPTED" for e in x["lifecycle_history"]) for x in lifecycle["links"]),
+            "no_proposal_is_implicitly_accepted": (lifecycle["active_accepted_support"] == {} if not lifecycle_events else all(x["lifecycle_state"] != "ACCEPTED" or bool(x["lifecycle_history"]) for x in lifecycle["links"])),
+            "active_support_requires_explicit_lifecycle_event": all(x["lifecycle_state"] != "ACCEPTED" or any(e["to_state"] == "ACCEPTED" for e in x["lifecycle_history"]) for x in lifecycle["links"]),
             "training_occurrences_are_provenance_only": all(
                 x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT"
                 for x in proposal_evidence),
