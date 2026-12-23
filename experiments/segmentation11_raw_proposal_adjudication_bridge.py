@@ -29,6 +29,12 @@ def materialize_proposals(*, proposal_result, training, targets,
         raise BridgeError("unsupported raw proposal result")
     if proposal_result.get("claim_boundary") != "CONTROLLED_RAW_SUBSTRING_PROPOSAL_ONLY_NOT_LINGUISTIC_VALIDITY":
         raise BridgeError("proposal claim boundary missing")
+    core_keys = ("schema", "method", "code_revision", "config", "input_digest",
+                 "training_observation_count", "target_observation_count", "targets")
+    if any(key not in proposal_result for key in core_keys):
+        raise BridgeError("proposal core payload incomplete")
+    if _digest({key: proposal_result[key] for key in core_keys}) != proposal_result.get("output_digest"):
+        raise BridgeError("proposal output digest mismatch")
     source_node_ids = source_node_ids or {}
     event_ids = event_ids or {}
     training_contexts = training_contexts or {}
