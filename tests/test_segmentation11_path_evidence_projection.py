@@ -113,6 +113,33 @@ class PathEvidenceProjectionTests(unittest.TestCase):
             ["complete_coverage_paths_with_unresolved_edges"], 1)
         self.assertTrue(all(projection["invariants"].values()))
 
+    def test_full_event_and_source_provenance_mismatch_fails_closed(self):
+        base = occurrence("a", "E1", "S1")
+        base.update({
+            "timestamp": "2026-12-23T10:00:00+08:00",
+            "context": "ctx-original",
+        })
+        graph = lattice([base])
+        for field, value in (
+            ("event_id", "E-forged"),
+            ("source_node_id", "S-forged"),
+            ("timestamp", "2026-12-23T11:00:00+08:00"),
+            ("context", "ctx-forged"),
+            ("source_text_digest", "0" * 64),
+        ):
+            with self.subTest(field=field):
+                tampered = dict(base)
+                tampered[field] = value
+                with self.assertRaisesRegex(ValueError, "provenance differs"):
+                    build_path_evidence_projection(graph, [tampered])
+
+    def test_optional_provenance_null_is_compared_exactly(self):
+        base = occurrence("a", "E1", "S1")
+        graph = lattice([base])
+        tampered = dict(base, timestamp="2026-12-23T10:00:00Z")
+        with self.assertRaisesRegex(ValueError, "provenance differs"):
+            build_path_evidence_projection(graph, [tampered])
+
     def test_provenance_mismatch_fails_closed(self):
         rows = [occurrence("a", "E1", "S1")]
         with self.assertRaisesRegex(ValueError, "provenance differs"):
