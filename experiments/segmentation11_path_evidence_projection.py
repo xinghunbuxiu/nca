@@ -100,6 +100,7 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
         },
         "candidate_support": evidence["candidate_support"],
         "event_lineage": evidence["event_lineage"],
+        "occurrence_evidence": [{key: row.get(key) for key in ("occurrence_id", "candidate_id", "observation_id", "event_id")} for row in evidence["occurrences"]],
         "totals": evidence["totals"],
         "path_counts_by_observation": path_counts,
         "invariants": invariants,
