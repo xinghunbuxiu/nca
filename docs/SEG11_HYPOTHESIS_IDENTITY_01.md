@@ -116,3 +116,8 @@ quality.
 ## Version-exact accepted assignment binding
 
 `experiments/segmentation11_hypothesis_version_binding.py` binds each accepted identity association to exactly one immutable `hypothesis_version_id`. The target version must carry the same logical `hypothesis_id`. Proposed and retracted associations cannot enter this projection. A revision, split, merge, or restructure never copies prior occurrence assignments; new assignments require explicit adjudication and a new binding. This layer does not mutate occurrence provenance or add independent evidence. Tests are project-authored controlled fixtures only; P2 natural-corpus validation remains blocked.
+
+
+## Version-exact path evidence projection
+
+`build_path_level_evidence` accepts the optional `hypothesis_version_binding` audit alongside the accepted identity audit. It validates exact association coverage and unchanged occurrence assignments, then produces `cross_observation_version_exact_hypothesis_pooled`, keyed by immutable version IDs. Distinct revisions of one logical hypothesis remain separate evidence projections; no old occurrence assignment is copied to a later revision. This is a provenance-scoped projection, not a segmentation decision or linguistic-validity claim.

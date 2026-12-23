@@ -89,7 +89,8 @@ def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, 
 
 def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                               max_states_per_observation_mode: int = 10000,
-                              hypothesis_identity: dict | None = None) -> dict:
+                              hypothesis_identity: dict | None = None,
+                              hypothesis_version_binding: dict | None = None) -> dict:
     """Aggregate path evidence signatures exactly until an explicit state cap."""
     if path_lattice.get("schema") != "NCA-SEG11-CANDIDATE-PATH-LATTICE-01":
         raise ValueError("unsupported candidate path-lattice schema")
@@ -240,6 +241,49 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             semantic_pooled[hypothesis_id] = per_observation
         semantic_pooling_status = "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY"
 
+    version_semantic_pooled = {}
+    version_pooling_status = "NOT_PROVIDED_NO_VERSION_EXACT_HYPOTHESIS_POOLING"
+    if hypothesis_version_binding is not None:
+        if hypothesis_identity is None:
+            raise ValueError("version-exact binding requires the accepted hypothesis identity audit")
+        if hypothesis_version_binding.get("schema") != "NCA-SEG11-HYPOTHESIS-VERSION-BINDING-01":
+            raise ValueError("unsupported hypothesis version-binding schema")
+        association_by_id = {row["association_id"]: row for row in hypothesis_identity.get("associations", [])}
+        version_associations, version_projection = [], {}
+        seen_associations, seen_binding_ids = set(), set()
+        for binding in hypothesis_version_binding.get("bindings", []):
+            binding_id, association_id = binding.get("binding_id"), binding.get("association_id")
+            version_id = binding.get("hypothesis_version_id")
+            source = association_by_id.get(association_id)
+            if not isinstance(binding_id, str) or not binding_id or binding_id in seen_binding_ids:
+                raise ValueError("version binding IDs must be unique and non-empty")
+            if source is None or source.get("lifecycle_state") != "ACCEPTED":
+                raise ValueError("version binding must reference an accepted identity association")
+            if association_id in seen_associations:
+                raise ValueError("accepted association cannot bind to multiple hypothesis versions")
+            if not isinstance(version_id, str) or not version_id:
+                raise ValueError("version binding has an invalid hypothesis_version_id")
+            if source.get("occurrence_ids") != binding.get("occurrence_ids"):
+                raise ValueError("version binding occurrence assignments differ from accepted identity association")
+            version_associations.append({"association_id": binding_id, "candidate_id": source["candidate_id"],
+                "hypothesis_id": version_id, "occurrence_ids": list(binding["occurrence_ids"]),
+                "lifecycle_state": "ACCEPTED"})
+            bucket = version_projection.setdefault(version_id, {"candidate_ids": set(), "occurrence_ids": set()})
+            bucket["candidate_ids"].add(source["candidate_id"])
+            bucket["occurrence_ids"].update(binding["occurrence_ids"])
+            seen_associations.add(association_id)
+            seen_binding_ids.add(binding_id)
+        accepted_ids = {row["association_id"] for row in association_by_id.values() if row.get("lifecycle_state") == "ACCEPTED"}
+        if seen_associations != accepted_ids:
+            raise ValueError("version binding must cover every accepted identity association exactly once")
+        synthetic_identity = {"schema": "NCA-SEG11-HYPOTHESIS-IDENTITY-01",
+            "associations": version_associations,
+            "semantic_hypothesis_projection": {hid: {"candidate_ids": sorted(v["candidate_ids"]),
+                "occurrence_ids": sorted(v["occurrence_ids"])} for hid, v in sorted(version_projection.items())}}
+        version_result = build_path_level_evidence(path_lattice, path_evidence,
+            max_states_per_observation_mode, hypothesis_identity=synthetic_identity)
+        version_semantic_pooled = version_result["cross_observation_semantic_hypothesis_pooled"]
+        version_pooling_status = "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_BOUND_TO_IMMUTABLE_VERSIONS"
     return {
         "schema": SCHEMA,
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
@@ -250,6 +294,8 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         "observations": observations,
         "cross_observation_pooled": pooled_observations,
         "cross_observation_semantic_hypothesis_pooled": semantic_pooled,
+        "cross_observation_version_exact_hypothesis_pooled": version_semantic_pooled,
+        "version_exact_hypothesis_pooling_status": version_pooling_status,
         "semantic_hypothesis_pooling_status": semantic_pooling_status,
         "selection": "NONE_NO_WINNER_NO_PREFERRED_PATH",
         "claim_boundary": "PATH_LEVEL_LINEAGE_EVIDENCE_SUMMARIZATION_ONLY_NOT_LINGUISTIC_VALIDITY",

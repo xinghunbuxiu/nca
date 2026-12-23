@@ -264,5 +264,35 @@ class PathLevelEvidenceTests(unittest.TestCase):
             build(rows, cap=True)
 
 
+    def test_version_exact_pooling_keeps_revisions_separate(self):
+        from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
+        rows = [
+            {"occurrence_id":"old-o1","candidate_id":"SURFACE","observation_id":"o1","event_id":"E1","source_node_id":"S1","source_text_snapshot":"ab","start":0,"end":2,"surface":"ab"},
+            {"occurrence_id":"new-o2","candidate_id":"SURFACE","observation_id":"o2","event_id":"E2","source_node_id":"S2","source_text_snapshot":"ab","start":0,"end":2,"surface":"ab"},
+        ]
+        links = [{"link_id":"L1","candidate_id":"SURFACE","occurrence_id":"old-o1","lifecycle_state":"PROPOSED","revision":0},
+                 {"link_id":"L2","candidate_id":"SURFACE","occurrence_id":"new-o2","lifecycle_state":"PROPOSED","revision":0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1":"ab","o2":"ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        identity = audit_hypothesis_identity(rows, [
+            {"association_id":"A1","candidate_id":"SURFACE","hypothesis_id":"hyp-A","occurrence_ids":["old-o1"]},
+            {"association_id":"A2","candidate_id":"SURFACE","hypothesis_id":"hyp-A","occurrence_ids":["new-o2"]}], [
+            {"event_id":"R1","association_id":"A1","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r1","occurred_at":"2026-12-23T10:00:00Z","rationale":"fixture","evidence_refs":["review-1"]},
+            {"event_id":"R2","association_id":"A2","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r2","occurred_at":"2026-12-23T10:01:00Z","rationale":"fixture","evidence_refs":["review-2"]}])
+        lineage = {"schema":"NCA-SEG11-HYPOTHESIS-LINEAGE-01","versions":[
+            {"hypothesis_version_id":"hyp-A-v1","hypothesis_id":"hyp-A"},
+            {"hypothesis_version_id":"hyp-A-v2","hypothesis_id":"hyp-A"}]}
+        binding = audit_hypothesis_version_bindings(identity, lineage, [
+            {"binding_id":"B1","association_id":"A1","hypothesis_version_id":"hyp-A-v1"},
+            {"binding_id":"B2","association_id":"A2","hypothesis_version_id":"hyp-A-v2"}])
+        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=binding)
+        pooled = result["cross_observation_version_exact_hypothesis_pooled"]
+        self.assertEqual(pooled["hyp-A-v1"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]["supporting_occurrence_ids"], ["old-o1"])
+        self.assertEqual(pooled["hyp-A-v1"]["o2"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
+        self.assertEqual(pooled["hyp-A-v2"]["o2"]["proposed_or_accepted_candidate_only"]["signatures"][0]["supporting_occurrence_ids"], ["new-o2"])
+        self.assertEqual(pooled["hyp-A-v2"]["o1"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
+        self.assertEqual(result["version_exact_hypothesis_pooling_status"], "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_BOUND_TO_IMMUTABLE_VERSIONS")
+
+
 if __name__ == "__main__":
     unittest.main()
