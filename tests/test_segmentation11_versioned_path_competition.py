@@ -196,7 +196,7 @@ class VersionedPathCompetitionTests(unittest.TestCase):
             [("o1", "C1", "H1", "H1-v1", 0, 3)],
             [version("H1-v1", "H1")]))
         fixture[5]["links"][0].pop("lifecycle_history")
-        with self.assertRaisesRegex(ValueError, "support lifecycle history"):
+        with self.assertRaisesRegex(ValueError, "support link lifecycle history"):
             audit_versioned_path_competition(*fixture)
 
     def test_missing_version_binding_fails_closed(self):
