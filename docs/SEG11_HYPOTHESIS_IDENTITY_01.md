@@ -131,3 +131,10 @@ The path aggregator also rechecks the binding's logical `hypothesis_id` against 
 `experiments/segmentation11_hypothesis_competition.py` compares only occurrence assignments belonging to explicitly accepted hypothesis associations. Within the same observation and exact source snapshot, it reports equal, containing, contained, or partial span overlap between different hypothesis IDs. Unaccepted assignments, disjoint spans, and cross-observation spans do not produce signals.
 
 A competition signal is not a rejection, ranking, merge, or winner decision. The module preserves both hypothesis identities and original occurrence IDs, does not mutate provenance, and adds no independent evidence. Its controlled fixtures validate structural reporting only; P2 natural-corpus validation remains blocked.
+
+
+## Path-aware hypothesis competition
+
+`experiments/segmentation11_path_competition.py` projects accepted hypothesis assignments onto accepted candidate arcs in each observation lattice. It counts complete paths using accepted candidate arcs plus unresolved single-code-point coverage edges. For overlapping arcs assigned to different hypotheses, it reports each arc's complete-path participation count and a zero joint count, because a single monotone path cannot traverse overlapping intervals.
+
+This is a compatibility signal, not a semantic contradiction detector: hypotheses may still be valid in different contexts, and an overlap alone does not choose a winner. Proposed-only arcs are excluded from this accepted-path audit. The module neither enumerates paths nor makes linguistic-validity claims.
