@@ -78,6 +78,13 @@ def build_result():
             for row in materialized["abstentions"]),
         "all_lattice_invariants_hold": all(result["invariants"].values()),
         "all_path_evidence_invariants_hold": all(path_evidence["invariants"].values()),
+        "hypothesis_identity_revision_chain_invariants_hold": all(
+            hypothesis_identity["review_ledger"]["invariants"].values()
+        ),
+        "hypothesis_identity_has_no_unresolved_fixture_conflicts": (
+            hypothesis_identity["review_ledger"]["totals"]["unresolved_conflict_count"] == 0
+            and hypothesis_identity["review_ledger"]["totals"]["resolved_conflict_count"] == len(associations)
+        ),
         "explicit_hypothesis_identity_fixture_is_present": (
             hypothesis_identity["semantic_hypothesis_projection"]["fixture-hypothesis-shared"]["occurrence_ids"]
             == sorted(row["occurrence_id"] for row in selected_occurrences)
