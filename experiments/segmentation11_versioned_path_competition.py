@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 from experiments.segmentation11_hypothesis_lineage import audit_hypothesis_lineage
 from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
+from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
 from experiments.segmentation11_path_competition import audit_path_competition
 
 SCHEMA = "NCA-SEG11-VERSIONED-PATH-COMPETITION-01"
@@ -14,6 +15,44 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     """Revalidate raw lineage and explicit bindings before projecting current paths."""
     if not isinstance(identity_audit, dict) or identity_audit.get("schema") != IDENTITY_SCHEMA:
         raise ValueError("unsupported hypothesis identity audit")
+    # Replay append-only association lifecycle against immutable occurrence snapshots.
+    # Caller-supplied effective states and semantic projections are never authoritative.
+    occurrences = []
+    for lattice in path_lattice.get("lattices", []):
+        for arc in lattice.get("candidate_arcs", []):
+            occurrences.append({
+                "occurrence_id": arc["occurrence_id"], "candidate_id": arc["candidate_id"],
+                "observation_id": lattice["observation_id"],
+                "source_text_snapshot": lattice["source_text_snapshot"],
+                "start": arc["start"], "end": arc["end"], "surface": arc["surface"],
+                "source_text_digest": arc.get("source_text_digest"),
+                "event_id": arc.get("event_id"), "source_node_id": arc.get("source_node_id"),
+            })
+    raw_associations = identity_audit.get("associations")
+    if not isinstance(raw_associations, list):
+        raise ValueError("identity associations are missing")
+    definitions, lifecycle_events = [], []
+    for row in raw_associations:
+        if not isinstance(row, dict):
+            raise ValueError("identity association row is malformed")
+        definitions.append({"association_id": row.get("association_id"),
+                            "candidate_id": row.get("candidate_id"),
+                            "hypothesis_id": row.get("hypothesis_id"),
+                            "occurrence_ids": row.get("occurrence_ids")})
+        history = row.get("lifecycle_history")
+        if not isinstance(history, list):
+            raise ValueError("association lifecycle history is required for independent replay")
+        lifecycle_events.extend(dict(event) for event in history)
+    replayed_identity = audit_hypothesis_identity(occurrences, definitions, lifecycle_events)
+    if replayed_identity["semantic_hypothesis_projection"] != identity_audit.get("semantic_hypothesis_projection"):
+        raise ValueError("identity semantic projection does not match replayed lifecycle history")
+    expected_states = [(x["association_id"], x["lifecycle_state"], x["revision"])
+                       for x in replayed_identity["associations"]]
+    supplied_states = [(x.get("association_id"), x.get("lifecycle_state"), x.get("revision"))
+                       for x in sorted(raw_associations, key=lambda x: x.get("association_id", ""))]
+    if expected_states != supplied_states:
+        raise ValueError("identity effective lifecycle state does not match append-only history")
+    identity_audit = replayed_identity
     lineage = audit_hypothesis_lineage(hypothesis_versions, transitions)
     binding_audit = audit_hypothesis_version_bindings(identity_audit, lineage, bindings)
     versions = {
@@ -80,6 +119,8 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
                    "lineage_assignment_inheritance_count": 0,
                    "independent_evidence_added": 0, "occurrences_created_or_duplicated": 0},
         "invariants": {"raw_lineage_is_revalidated_before_projection": True,
+                       "association_lifecycle_is_replayed_from_append_only_history": True,
+                       "retracted_associations_are_excluded_from_current_projection": True,
                        "only_explicit_bindings_enter_current_projection": True,
                        "non_leaf_version_assignments_are_history_only": True,
                        "revision_versions_do_not_compete_as_distinct_logical_hypotheses": True,
