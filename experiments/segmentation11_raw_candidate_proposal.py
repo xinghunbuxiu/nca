@@ -44,7 +44,8 @@ def _validate(observations, field):
 def propose_raw_candidates(training, targets, *, method, min_length=1,
                             max_length=5, min_occurrences=3,
                             min_distinct_observations=2, max_candidates=128,
-                            code_revision="unreleased", config=None):
+                            code_revision="unreleased", config=None,
+                            training_contexts=None):
     """Run one deterministic proposal policy without normalizing source text."""
     training = _validate(training, "training")
     targets = _validate(targets, "targets")
@@ -53,6 +54,15 @@ def propose_raw_candidates(training, targets, *, method, min_length=1,
     training_texts = set(training.values())
     if training_texts.intersection(targets.values()):
         raise ProposalError("exact raw-text duplicates across training and targets are leakage")
+    if training_contexts is None:
+        training_contexts = {}
+    if not isinstance(training_contexts, Mapping):
+        raise ProposalError("training_contexts must be a mapping")
+    if set(training_contexts) - set(training):
+        raise ProposalError("training_contexts contains unknown observation IDs")
+    if any(not isinstance(v, str) or not v.strip() for v in training_contexts.values()):
+        raise ProposalError("context IDs must be non-empty strings")
+    training_contexts = dict(sorted(training_contexts.items()))
     if method not in {"FREQUENCY_OVERLAP", "LONGEST_MATCH"}:
         raise ProposalError("unsupported proposal method")
     values = (min_length, max_length, min_occurrences,
@@ -106,14 +116,17 @@ def propose_raw_candidates(training, targets, *, method, min_length=1,
             "start": start, "end": end, "surface": surface,
             "coordinate_system": "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN",
             "evidence_training_observation_ids": sorted({r[0] for r in stats[surface]}),
-            "evidence_training_occurrences": [{"observation_id": r[0], "start": r[1], "end": r[2]} for r in sorted(stats[surface])],
+            "evidence_training_occurrences": [{"observation_id": r[0], "start": r[1], "end": r[2], "context_id": training_contexts.get(r[0])} for r in sorted(stats[surface])],
+            "evidence_distinct_context_ids": sorted({training_contexts[r[0]] for r in stats[surface] if r[0] in training_contexts}),
+            "evidence_distinct_context_count": len({training_contexts[r[0]] for r in stats[surface] if r[0] in training_contexts}),
         } for start, end, surface in proposals]
         target_results.append({"observation_id": oid,
                                "source_text_digest": _digest({"text": text}),
                                "decision_state": "PROPOSED" if spans else "ABSTAIN",
                                "abstention_reason": None if spans else "NO_ELIGIBLE_MATCH",
                                "spans": spans})
-    input_manifest = {"training": training, "targets": targets}
+    input_manifest = {"training": training, "targets": targets,
+                      "training_contexts": training_contexts}
     core = {"schema": SCHEMA, "method": method, "code_revision": code_revision,
             "config": config, "input_digest": _digest(input_manifest),
             "training_observation_count": len(training),
