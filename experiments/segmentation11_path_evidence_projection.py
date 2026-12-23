@@ -34,6 +34,11 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
             "observation_id": observation_by_id[oid],
             "start": arc["start"], "end": arc["end"], "surface": arc["surface"],
             "source_text_snapshot": arc["source_text_snapshot"],
+            "source_text_digest": arc.get("source_text_digest"),
+            "event_id": arc.get("event_id"),
+            "source_node_id": arc.get("source_node_id"),
+            "timestamp": arc.get("timestamp"),
+            "context": arc.get("context"),
         }
         if any(row.get(key) != value for key, value in expected.items()):
             raise ValueError("evidence occurrence provenance differs from lattice arc")
