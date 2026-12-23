@@ -50,6 +50,9 @@ def propose_raw_candidates(training, targets, *, method, min_length=1,
     targets = _validate(targets, "targets")
     if set(training) & set(targets):
         raise ProposalError("training and target observation IDs must be disjoint")
+    training_texts = set(training.values())
+    if training_texts.intersection(targets.values()):
+        raise ProposalError("exact raw-text duplicates across training and targets are leakage")
     if method not in {"FREQUENCY_OVERLAP", "LONGEST_MATCH"}:
         raise ProposalError("unsupported proposal method")
     values = (min_length, max_length, min_occurrences,
@@ -103,8 +106,10 @@ def propose_raw_candidates(training, targets, *, method, min_length=1,
             "start": start, "end": end, "surface": surface,
             "coordinate_system": "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN",
             "evidence_training_observation_ids": sorted({r[0] for r in stats[surface]}),
+            "evidence_training_occurrences": [{"observation_id": r[0], "start": r[1], "end": r[2]} for r in sorted(stats[surface])],
         } for start, end, surface in proposals]
         target_results.append({"observation_id": oid,
+                               "source_text_digest": _digest({"text": text}),
                                "decision_state": "PROPOSED" if spans else "ABSTAIN",
                                "abstention_reason": None if spans else "NO_ELIGIBLE_MATCH",
                                "spans": spans})
