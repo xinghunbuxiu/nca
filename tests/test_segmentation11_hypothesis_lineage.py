@@ -62,6 +62,16 @@ class HypothesisLineageTests(unittest.TestCase):
                 "from_version_ids": ["v1"], "to_version_ids": ["v2"],
                 "timestamp": "2026-12-02T00:00:00Z"}])
 
+    def test_version_numbers_must_be_unique_and_contiguous(self):
+        rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
+                version("v3", "h1", 3, "2026-12-03T00:00:00Z")]
+        with self.assertRaisesRegex(ValueError, "contiguous"):
+            audit_hypothesis_lineage(rows, [])
+        duplicate = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
+                     version("v1b", "h1", 1, "2026-12-02T00:00:00Z")]
+        with self.assertRaisesRegex(ValueError, "unique"):
+            audit_hypothesis_lineage(duplicate, [])
+
     def test_unknown_version_and_timezone_naive_transition_rejected(self):
         rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
                 version("v2", "h1", 2, "2026-12-02T00:00:00Z")]
