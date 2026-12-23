@@ -84,6 +84,20 @@ class PathEvidenceProjectionTests(unittest.TestCase):
         self.assertNotEqual(before["complete_candidate_paths_proposed_or_accepted"],
                             projection["candidate_support"]["C"]["independent_root_event_count"])
 
+    def test_negative_path_count_fails_closed(self):
+        rows = [occurrence("a", "E1", "S1")]
+        graph = lattice(rows)
+        graph["lattices"][0]["path_counts"]["complete_candidate_paths_proposed_or_accepted"] = -1
+        with self.assertRaisesRegex(ValueError, "non-negative integers"):
+            build_path_evidence_projection(graph, rows)
+
+    def test_path_count_boolean_fails_closed(self):
+        rows = [occurrence("a", "E1", "S1")]
+        graph = lattice(rows)
+        graph["lattices"][0]["path_counts"]["complete_candidate_paths_proposed_or_accepted"] = True
+        with self.assertRaisesRegex(ValueError, "non-negative integers"):
+            build_path_evidence_projection(graph, rows)
+
     def test_provenance_mismatch_fails_closed(self):
         rows = [occurrence("a", "E1", "S1")]
         with self.assertRaisesRegex(ValueError, "provenance differs"):
