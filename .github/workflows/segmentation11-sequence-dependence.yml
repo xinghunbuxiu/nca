@@ -9,6 +9,9 @@ on:
       - "experiments/segmentation11_raw_candidate_proposal.py"
       - "experiments/run_segmentation11_raw_candidate_proposal.py"
       - "tests/test_segmentation11_raw_candidate_proposal.py"
+      - "experiments/segmentation11_raw_proposal_adjudication_bridge.py"
+      - "experiments/run_segmentation11_raw_proposal_adjudication_bridge.py"
+      - "tests/test_segmentation11_raw_proposal_adjudication_bridge.py"
       - "docs/SEG11_RAW_CANDIDATE_PROPOSAL_ADAPTER_01.md"
       - "experiments/segmentation11_lineage_scoped_support_audit.py"
       - "experiments/run_segmentation11_end_to_end_integration.py"
@@ -212,6 +215,10 @@ jobs:
         run: python -m unittest tests.test_segmentation11_raw_candidate_proposal -v
       - name: Run frozen raw candidate proposal comparison
         run: python -m experiments.run_segmentation11_raw_candidate_proposal
+      - name: Run raw proposal adjudication bridge contract
+        run: python -m unittest tests.test_segmentation11_raw_proposal_adjudication_bridge -v
+      - name: Run controlled raw proposal adjudication bridge
+        run: python -m experiments.run_segmentation11_raw_proposal_adjudication_bridge
       - name: Run SEG-11 sequence-dependence tests
         run: python -m unittest tests.test_segmentation11_sequence_dependence -v
       - name: Run frozen authored P1 diagnostic
@@ -314,6 +321,8 @@ jobs:
           path: |
             experiments/results/seg11_raw_candidate_proposal_01.json
             experiments/results/seg11_raw_candidate_proposal_01.md
+            experiments/results/seg11_raw_proposal_adjudication_bridge_01.json
+            experiments/results/seg11_raw_proposal_adjudication_bridge_01.md
             experiments/results/seg11_sequence_dependence_p1.json
             experiments/results/seg11_sequence_dependence_p1.md
             experiments/results/seg11_composition_transfer_01.json
