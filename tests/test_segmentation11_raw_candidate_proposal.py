@@ -8,7 +8,7 @@ from experiments.segmentation11_raw_candidate_proposal import (
 class RawCandidateProposalTests(unittest.TestCase):
     def setUp(self):
         self.training = {"tr-1": "甲乙甲乙", "tr-2": "丙甲乙丁", "tr-3": "戊甲乙己"}
-        self.targets = {"target-1": "甲乙甲乙", "target-2": "无匹配"}
+        self.targets = {"target-1": "辛甲乙甲乙壬", "target-2": "无匹配"}
 
     def test_two_methods_share_exact_input_but_preserve_distinct_outputs(self):
         a = propose_raw_candidates(self.training, self.targets, method="FREQUENCY_OVERLAP",
@@ -51,7 +51,7 @@ class RawCandidateProposalTests(unittest.TestCase):
                                    method="FREQUENCY_OVERLAP")
 
     def test_training_occurrence_offsets_are_preserved(self):
-        result = propose_raw_candidates(self.training, {"target": "甲乙甲乙"},
+        result = propose_raw_candidates(self.training, {"target": "辛甲乙甲乙壬"},
             method="FREQUENCY_OVERLAP", min_occurrences=3,
             min_distinct_observations=2)
         span = next(x for x in result["targets"][0]["spans"] if x["surface"] == "甲乙")
