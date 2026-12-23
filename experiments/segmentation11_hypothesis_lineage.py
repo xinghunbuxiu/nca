@@ -119,8 +119,10 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
             raise ValueError("hypothesis version sequence must be contiguous from version one")
         for number, vid in rows:
             parents = incoming[vid]
-            if number == 1 and parents:
-                raise ValueError("version one cannot have predecessor versions")
+            if number == 1 and any(
+                versions[parent]["hypothesis_id"] == hid for parent in parents
+            ):
+                raise ValueError("version one cannot have a same-hypothesis predecessor")
             if number > 1:
                 expected_parent = {
                     parent for parent in parents

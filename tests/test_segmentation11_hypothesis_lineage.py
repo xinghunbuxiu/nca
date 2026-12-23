@@ -87,5 +87,23 @@ class HypothesisLineageTests(unittest.TestCase):
                 "timestamp": "2026-12-02T00:00:00"}])
 
 
+    def test_restructure_targets_must_have_distinct_logical_identities(self):
+        rows = [
+            {"hypothesis_version_id": "a1", "hypothesis_id": "a", "version": 1,
+             "created_at": "2026-12-23T09:00:00Z"},
+            {"hypothesis_version_id": "b1", "hypothesis_id": "b", "version": 1,
+             "created_at": "2026-12-23T09:00:00Z"},
+            {"hypothesis_version_id": "c1", "hypothesis_id": "c", "version": 1,
+             "created_at": "2026-12-23T10:02:00Z"},
+            {"hypothesis_version_id": "c2", "hypothesis_id": "c", "version": 1,
+             "created_at": "2026-12-23T10:02:00Z"},
+        ]
+        with self.assertRaisesRegex(ValueError, "distinct logical"):
+            audit_hypothesis_lineage(rows, [{
+                "transition_id": "reshape", "kind": "RESTRUCTURE",
+                "from_version_ids": ["a1", "b1"], "to_version_ids": ["c1", "c2"],
+                "timestamp": "2026-12-23T10:01:00Z",
+            }])
+
 if __name__ == "__main__":
     unittest.main()
