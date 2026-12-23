@@ -57,6 +57,26 @@ class LineageScopedSupportTests(unittest.TestCase):
               {"link_id":"child","candidate_id":"C3","occurrence_id":"o1","relation_type":"HYPOTHESIS_SUPPORT","derived_from_link_id":"p1"}]
         result=self.audit(lineage,rows)
         self.assertEqual(result["derived_link_parent_map"],{"child":["p1"]})
+    def test_duplicate_transition_ids_rejected(self):
+        lineage=self.lineage()
+        lineage["transitions"].append(dict(lineage["transitions"][0]))
+        lifecycle=audit_candidate_support_link_lifecycle(self.occ,self.links(),[])
+        with self.assertRaises(ValueError):
+            audit_lineage_scoped_support(lineage,lifecycle)
+    def test_candidate_lineage_cycle_rejected(self):
+        lineage=self.lineage()
+        lineage["transitions"].append({"transition_id":"back-edge","kind":"REVISION",
+            "from_candidate_ids":["C3"],"to_candidate_ids":["C1"]})
+        lifecycle=audit_candidate_support_link_lifecycle(self.occ,self.links(),[])
+        with self.assertRaises(ValueError):
+            audit_lineage_scoped_support(lineage,lifecycle)
+    def test_ambiguous_duplicate_merge_transition_rejected(self):
+        lineage=self.lineage()
+        duplicate=dict(lineage["transitions"][0]); duplicate["transition_id"]="t2"
+        lineage["transitions"].append(duplicate)
+        lifecycle=audit_candidate_support_link_lifecycle(self.occ,self.links(),[])
+        with self.assertRaises(ValueError):
+            audit_lineage_scoped_support(lineage,lifecycle)
     def test_detects_accepted_child_without_own_review(self):
         rows=self.links()
         lifecycle=audit_candidate_support_link_lifecycle(self.occ,rows,[self.event("p1","e-p1","2026-12-23T10:00:00Z")])
