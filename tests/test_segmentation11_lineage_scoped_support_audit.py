@@ -45,7 +45,7 @@ class LineageScopedSupportTests(unittest.TestCase):
     def test_restructure_multi_parent_supported(self):
         lineage=self.lineage("RESTRUCTURE",("C1","C2"),("C3","C4"))
         result=self.audit(lineage,self.links())
-        self.assertTrue(result["invariants"]["multi_parent_derivations_match_exact_transition"])
+        self.assertTrue(result["invariants"]["multi_parent_derivations_match_exactly_one_transition"])
     def test_alias_and_plural_field_conflict_rejected(self):
         rows=self.links()
         rows[2]["derived_from_link_id"]="p1"
