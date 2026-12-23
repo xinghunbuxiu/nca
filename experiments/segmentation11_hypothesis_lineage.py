@@ -30,6 +30,7 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
     """
     versions = {}
     logical_ids = set()
+    logical_version_pairs = set()
     for raw in hypothesis_versions:
         row = dict(raw)
         vid, hid, number = row.get("hypothesis_version_id"), row.get("hypothesis_id"), row.get("version")
@@ -39,6 +40,10 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
             raise ValueError("hypothesis_id must be non-empty")
         if type(number) is not int or number < 1:
             raise ValueError("hypothesis version must be a positive integer")
+        pair = (hid, number)
+        if pair in logical_version_pairs:
+            raise ValueError("logical hypothesis version number must be unique")
+        logical_version_pairs.add(pair)
         created = _time(row.get("created_at"))
         versions[vid] = {"hypothesis_version_id": vid, "hypothesis_id": hid,
                          "version": number, "created_at": created}
@@ -100,6 +105,26 @@ def audit_hypothesis_lineage(hypothesis_versions, transitions, identity_audit=No
                            "from_version_ids": sorted(src), "to_version_ids": sorted(dst),
                            "timestamp": timestamp.isoformat(),
                            "rationale": row.get("rationale", "")})
+
+    by_logical = defaultdict(list)
+    for vid, row in versions.items():
+        by_logical[row["hypothesis_id"]].append((row["version"], vid))
+    for hid, rows in by_logical.items():
+        numbers = sorted(number for number, _ in rows)
+        if numbers != list(range(1, max(numbers) + 1)):
+            raise ValueError("hypothesis version sequence must be contiguous from version one")
+        for number, vid in rows:
+            parents = incoming[vid]
+            if number == 1 and parents:
+                raise ValueError("version one cannot have predecessor versions")
+            if number > 1:
+                expected_parent = {
+                    parent for parent in parents
+                    if versions[parent]["hypothesis_id"] == hid
+                    and versions[parent]["version"] == number - 1
+                }
+                if len(expected_parent) != 1 or len(parents) != 1:
+                    raise ValueError("every revised version requires exactly one prior-version predecessor")
 
     state = {}
     def visit(node):
