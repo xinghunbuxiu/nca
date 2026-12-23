@@ -1,8 +1,4 @@
-"""Materialize raw proposal spans as auditable PROPOSED support links.
-
-Training matches remain provenance records, not accepted evidence links. A human
-adjudication lifecycle event is required before any proposal becomes active.
-"""
+"""Materialize raw proposal spans as auditable PROPOSED support links."""
 from __future__ import annotations
 
 import hashlib
@@ -22,6 +18,11 @@ def _digest(value):
         separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def _stable_id(kind, *parts):
+    raw = json.dumps([kind, *parts], ensure_ascii=False, separators=(",", ":"))
+    return kind + "-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
 def materialize_proposals(*, proposal_result, training, targets,
                           source_node_ids=None, event_ids=None, training_contexts=None):
     if not isinstance(proposal_result, dict) or proposal_result.get("schema") != PROPOSAL_SCHEMA:
@@ -30,45 +31,71 @@ def materialize_proposals(*, proposal_result, training, targets,
         raise BridgeError("proposal claim boundary missing")
     source_node_ids = source_node_ids or {}
     event_ids = event_ids or {}
-    if set(source_node_ids) - (set(training) | set(targets)) or set(event_ids) - (set(training) | set(targets)) or set(training_contexts) - set(training):
-        raise BridgeError("source/event metadata contains unknown observation IDs")
-    if any(not isinstance(v, str) or not v.strip() for v in list(source_node_ids.values()) + list(event_ids.values())):
-        raise BridgeError("source/event metadata values must be non-empty strings")
-    expected_input = _digest({"training": dict(sorted(training.items())),
-                              "targets": dict(sorted(targets.items())),
-                              "training_contexts": proposal_result.get("input_manifest", {}).get("training_contexts", {})})
-    # Backward-compatible strict verification: the adapter's canonical input digest
-    # includes the context map, so the manifest is emitted by the proposal adapter.
+    training_contexts = training_contexts or {}
+    all_ids = set(training) | set(targets)
+    if (set(source_node_ids) - all_ids or set(event_ids) - all_ids
+            or set(training_contexts) - set(training)):
+        raise BridgeError("source/event/context metadata contains unknown observation IDs")
+    metadata_values = list(source_node_ids.values()) + list(event_ids.values()) + list(training_contexts.values())
+    if any(not isinstance(v, str) or not v.strip() for v in metadata_values):
+        raise BridgeError("source/event/context metadata values must be non-empty strings")
+    expected_input = _digest({
+        "training": dict(sorted(training.items())),
+        "targets": dict(sorted(targets.items())),
+        "training_contexts": dict(sorted(training_contexts.items())),
+    })
     if proposal_result.get("input_digest") != expected_input:
         raise BridgeError("proposal input digest does not match supplied raw inputs")
 
-    occurrences, links, proposal_evidence = [], [], []
-    seen_occurrences = set()
-    target_rows = {x["observation_id"]: x for x in proposal_result.get("targets", [])}
-    if set(target_rows) != set(targets):
+    rows = proposal_result.get("targets")
+    if not isinstance(rows, list):
+        raise BridgeError("proposal targets must be a list")
+    target_rows = {x.get("observation_id"): x for x in rows if isinstance(x, dict)}
+    if len(target_rows) != len(rows) or set(target_rows) != set(targets):
         raise BridgeError("proposal target set does not match supplied targets")
-    for oid, text in sorted(training.items()):
-        for surface, rows in _training_surface_rows(proposal_result).items():
-            for row in rows:
-                if row["observation_id"] != oid:
-                    continue
-                if text[row["start"]:row["end"]] != surface:
-                    raise BridgeError("training evidence offset does not match source text")
-                proposal_evidence.append({
-                    "evidence_id": _stable_id("training-evidence", oid, row["start"], row["end"], surface),
-                    "observation_id": oid, "source_node_id": source_node_ids.get(oid),
-                    "event_id": event_ids.get(oid), "context_id": row.get("context_id"),
-                    "source_text_digest": _digest({"text": text}),
-                    "start": row["start"], "end": row["end"], "surface": surface,
-                    "role": "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT",
-                })
+    for row in target_rows.values():
+        state = row.get("decision_state")
+        if state == "ABSTAIN":
+            if row.get("spans") or row.get("abstention_reason") != "NO_ELIGIBLE_MATCH":
+                raise BridgeError("invalid abstention payload")
+        elif state == "PROPOSED":
+            if not row.get("spans") or row.get("abstention_reason") is not None:
+                raise BridgeError("invalid proposal payload")
+        else:
+            raise BridgeError("unsupported proposal decision state")
+
+    proposal_evidence = []
+    surfaces = {}
+    for target in rows:
+        for span in target["spans"]:
+            surfaces.setdefault(span["surface"], span.get("evidence_training_occurrences", []))
+    for surface, evidence_rows in sorted(surfaces.items()):
+        for row in evidence_rows:
+            oid, start, end = row["observation_id"], row["start"], row["end"]
+            if oid not in training or not (isinstance(start, int) and isinstance(end, int)
+                    and 0 <= start < end <= len(training[oid])) or training[oid][start:end] != surface:
+                raise BridgeError("training evidence offset does not match source text")
+            if row.get("context_id") != training_contexts.get(oid):
+                raise BridgeError("training context provenance mismatch")
+            proposal_evidence.append({
+                "evidence_id": _stable_id("training-evidence", oid, start, end, surface),
+                "observation_id": oid, "source_node_id": source_node_ids.get(oid),
+                "event_id": event_ids.get(oid), "context_id": row.get("context_id"),
+                "source_text_digest": _digest({"text": training[oid]}),
+                "start": start, "end": end, "surface": surface,
+                "role": "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT",
+            })
+
+    occurrences, links = [], []
+    seen_occurrences = set()
     for oid, target in sorted(targets.items()):
         result = target_rows[oid]
-        if result["source_text_digest"] != _digest({"text": target}):
+        if result.get("source_text_digest") != _digest({"text": target}):
             raise BridgeError("target source digest mismatch")
         for span in result["spans"]:
             start, end, surface = span["start"], span["end"], span["surface"]
-            if not (isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(target)) or target[start:end] != surface:
+            if (not isinstance(start, int) or not isinstance(end, int)
+                    or not 0 <= start < end <= len(target) or target[start:end] != surface):
                 raise BridgeError("target span offset does not match exact raw source")
             candidate_id = "candidate-" + hashlib.sha256(surface.encode("utf-8")).hexdigest()[:20]
             occurrence_id = _stable_id("target-occurrence", oid, start, end, surface)
@@ -93,6 +120,8 @@ def materialize_proposals(*, proposal_result, training, targets,
                     x["evidence_id"] for x in proposal_evidence if x["surface"] == surface),
             })
     lifecycle = audit_candidate_support_link_lifecycle(occurrences, links, [])
+    abstentions = [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]}
+                   for x in rows if x["decision_state"] == "ABSTAIN"]
     return {
         "schema": SCHEMA, "proposal_schema": PROPOSAL_SCHEMA,
         "input_digest": proposal_result["input_digest"],
@@ -100,22 +129,23 @@ def materialize_proposals(*, proposal_result, training, targets,
         "occurrences": occurrences, "proposal_training_evidence": proposal_evidence,
         "support_links": lifecycle["links"],
         "active_accepted_support": lifecycle["active_accepted_support"],
-        "abstentions": [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]}
-                        for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"],
+        "abstentions": abstentions,
         "invariants": {
-            "all_materialized_links_start_proposed": all(x["lifecycle_state"] == "PROPOSED" and x["revision"] == 0 for x in lifecycle["links"]),
+            "all_materialized_links_start_proposed": all(
+                x["lifecycle_state"] == "PROPOSED" and x["revision"] == 0
+                for x in lifecycle["links"]),
             "no_proposal_is_implicitly_accepted": lifecycle["active_accepted_support"] == {},
-            "training_occurrences_are_provenance_only": all(x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT" for x in proposal_evidence),
-            "target_offsets_match_exact_source": all(x["source_text_snapshot"][x["start"]:x["end"]] == x["surface"] for x in occurrences),
-            "abstentions_are_preserved": len([x for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"]) == len([x for x in proposal_result["targets"] if not x["spans"]]),
+            "training_occurrences_are_provenance_only": all(
+                x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT"
+                for x in proposal_evidence),
+            "target_offsets_match_exact_source": all(
+                x["source_text_snapshot"][x["start"]:x["end"]] == x["surface"]
+                for x in occurrences),
+            "abstentions_are_preserved": len(abstentions) == sum(
+                x["decision_state"] == "ABSTAIN" for x in rows),
         },
         "claim_boundary": "CONTROLLED_PROPOSAL_TO_PROPOSED_LINK_MATERIALIZATION_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
-
-
-def _stable_id(kind, *parts):
-    raw = json.dumps([kind, *parts], ensure_ascii=False, separators=(",", ":"))
-    return kind + "-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
 def _training_surface_rows(proposal_result):
