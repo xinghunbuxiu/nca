@@ -6,7 +6,7 @@ on:
     branches:
       - research/nca-3-0-segmentation11-adjudicator-qualification
     paths:
-      - "experiments/segmentation11_lineage_scoped_support_audit.py"
+      - "experiments/segmentation11_raw_candidate_proposal.py"\n      - "tests/test_segmentation11_raw_candidate_proposal.py"\n      - "docs/SEG11_RAW_CANDIDATE_PROPOSAL_ADAPTER_01.md"\n      - "experiments/segmentation11_lineage_scoped_support_audit.py"
       - "experiments/run_segmentation11_end_to_end_integration.py"
       - "tests/test_segmentation11_end_to_end_integration.py"
       - "experiments/run_segmentation11_lineage_scoped_support_audit.py"
