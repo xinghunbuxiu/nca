@@ -83,6 +83,7 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
                 "source_text_digest": arc.get("source_text_digest"),
                 "event_id": arc.get("event_id"),
                 "source_node_id": arc.get("source_node_id"),
+                "timestamp": arc.get("timestamp"), "context": arc.get("context"),
             }
     support_occurrence_snapshots = {}
     snapshot_fields = ("candidate_id", "observation_id", "source_text_snapshot",
