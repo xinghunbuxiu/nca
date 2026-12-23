@@ -64,23 +64,40 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     support_rows = support_lifecycle_audit.get("links")
     if not isinstance(support_occurrences, list) or not isinstance(support_rows, list):
         raise ValueError("support lifecycle audit is missing occurrences or links")
-    lattice_occurrence_candidates = {}
+    # Compare the complete immutable occurrence identity/provenance, not only IDs.
+    # The lattice stores observation_id and source snapshot at lattice level; the
+    # support audit stores them on each occurrence row.
+    lattice_occurrence_snapshots = {}
     for lattice in path_lattice.get("lattices", []):
         for arc in lattice.get("candidate_arcs", []):
             oid = arc.get("occurrence_id")
-            if not isinstance(oid, str) or not oid or oid in lattice_occurrence_candidates:
+            if not isinstance(oid, str) or not oid or oid in lattice_occurrence_snapshots:
                 raise ValueError("path lattice occurrence identities must be unique")
-            lattice_occurrence_candidates[oid] = arc.get("candidate_id")
-    support_occurrence_candidates = {}
+            lattice_occurrence_snapshots[oid] = {
+                "candidate_id": arc.get("candidate_id"),
+                "observation_id": lattice.get("observation_id"),
+                "source_text_snapshot": lattice.get("source_text_snapshot"),
+                "start": arc.get("start"), "end": arc.get("end"),
+                "surface": arc.get("surface"),
+                "source_text_digest": arc.get("source_text_digest"),
+                "event_id": arc.get("event_id"),
+                "source_node_id": arc.get("source_node_id"),
+            }
+    support_occurrence_snapshots = {}
+    snapshot_fields = ("candidate_id", "observation_id", "source_text_snapshot",
+                       "start", "end", "surface", "source_text_digest",
+                       "event_id", "source_node_id")
     for occurrence in support_occurrences:
         if not isinstance(occurrence, dict):
             raise ValueError("support occurrence row is malformed")
-        oid, cid = occurrence.get("occurrence_id"), occurrence.get("candidate_id")
-        if not isinstance(oid, str) or not oid or oid in support_occurrence_candidates:
+        oid = occurrence.get("occurrence_id")
+        if not isinstance(oid, str) or not oid or oid in support_occurrence_snapshots:
             raise ValueError("support occurrence identities must be unique")
-        support_occurrence_candidates[oid] = cid
-    if support_occurrence_candidates != lattice_occurrence_candidates:
-        raise ValueError("support lifecycle occurrence snapshot does not exactly match path lattice")
+        support_occurrence_snapshots[oid] = {
+            field: occurrence.get(field) for field in snapshot_fields
+        }
+    if support_occurrence_snapshots != lattice_occurrence_snapshots:
+        raise ValueError("support lifecycle full occurrence provenance snapshot does not match path lattice")
     raw_support_links, support_events = [], []
     for link in support_rows:
         if not isinstance(link, dict) or not isinstance(link.get("lifecycle_history"), list):
