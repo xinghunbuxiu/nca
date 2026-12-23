@@ -45,6 +45,21 @@ class RawCandidateProposalTests(unittest.TestCase):
             propose_raw_candidates({"same": "甲乙"}, {"same": "甲乙"},
                                    method="FREQUENCY_OVERLAP")
 
+    def test_exact_text_duplicate_across_train_and_target_is_rejected(self):
+        with self.assertRaisesRegex(ProposalError, "duplicates"):
+            propose_raw_candidates({"train": "同一段原文"}, {"target": "同一段原文"},
+                                   method="FREQUENCY_OVERLAP")
+
+    def test_training_occurrence_offsets_are_preserved(self):
+        result = propose_raw_candidates(self.training, {"target": "甲乙甲乙"},
+            method="FREQUENCY_OVERLAP", min_occurrences=3,
+            min_distinct_observations=2)
+        span = next(x for x in result["targets"][0]["spans"] if x["surface"] == "甲乙")
+        self.assertTrue(span["evidence_training_occurrences"])
+        for occurrence in span["evidence_training_occurrences"]:
+            source = self.training[occurrence["observation_id"]]
+            self.assertEqual(source[occurrence["start"]:occurrence["end"]], "甲乙")
+
     def test_unknown_method_and_boolean_config_are_rejected(self):
         with self.assertRaises(ProposalError):
             propose_raw_candidates(self.training, self.targets, method="MAGIC")
