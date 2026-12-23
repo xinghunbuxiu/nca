@@ -31,6 +31,10 @@ def build_result():
             mode["status"] in {"EXACT", "STATE_LIMIT_EXCEEDED"}
             for observation in path_level_evidence["observations"].values()
             for mode in observation.values()),
+        "observation_local_signatures_do_not_claim_foreign_support_observations": all(
+            set(signature["supporting_observation_ids"]).issubset({observation_id})
+            for observation_id, modes in path_level_evidence["observations"].items()
+            for mode in modes.values() for signature in mode["signatures"]),
         "path_level_evidence_never_emits_partial_result_on_limit": all(
             mode["complete_path_count"] is None and mode["signatures"] == []
             if mode["status"] == "STATE_LIMIT_EXCEEDED" else True
@@ -80,6 +84,14 @@ def main():
               "| Observation | Mode | Status | Complete paths | Unique evidence signatures |",
               "|---|---|---|---:|---:|"]
     for observation_id, modes in result["path_level_evidence"]["observations"].items():
+        for mode_name, summary in modes.items():
+            lines.append("| " + observation_id + " | " + mode_name + " | " + summary["status"] + " | "
+                         + str(summary["complete_path_count"]) + " | "
+                         + str(summary["unique_evidence_signature_count"]) + " |")
+    lines += ["", "Cross-observation pooled comparison (explicit; not the default evidence scope):", "",
+              "| Observation | Mode | Status | Complete paths | Unique evidence signatures |",
+              "|---|---|---|---:|---:|"]
+    for observation_id, modes in result["path_level_evidence"]["cross_observation_pooled"].items():
         for mode_name, summary in modes.items():
             lines.append("| " + observation_id + " | " + mode_name + " | " + summary["status"] + " | "
                          + str(summary["complete_path_count"]) + " | "

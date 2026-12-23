@@ -44,3 +44,21 @@ that contributed support to that candidate hypothesis. Candidate identity is
 global across observations in the evidence accountant; the signature therefore
 makes cross-observation support pooling visible rather than implying that all
 support originated inside the path's own source observation.
+
+
+## Evidence-scope isolation
+
+The default `observations` projection is observation-local: a candidate path
+can inherit only the support occurrences assigned to that observation and
+candidate identity. This prevents a globally reused candidate ID from silently
+injecting unrelated support from another observation.
+
+The separate `cross_observation_pooled` projection intentionally reproduces
+candidate-global support pooling as a comparison condition. It is not the
+default and must not be interpreted as local evidence. Both projections retain
+lineage-aware root-event resolution and the same path eligibility modes.
+
+The runner checks that every observation-local signature lists only its own
+observation among its supporting occurrences. Explicit event-lineage parents
+remain traceable through the event-lineage archive; they are not inferred from
+candidate-ID equality alone.
