@@ -36,3 +36,11 @@ The integrated SEG-11 runner emits the machine-readable summary as
 `experiments/results/seg11_path_level_evidence_01.json`, alongside the
 candidate path-lattice JSON and Markdown report. The sequence-dependence
 workflow uploads this file as part of its artifact bundle.
+
+## Provenance scope
+
+Each candidate signature also carries the occurrence IDs and observation IDs
+that contributed support to that candidate hypothesis. Candidate identity is
+global across observations in the evidence accountant; the signature therefore
+makes cross-observation support pooling visible rather than implying that all
+support originated inside the path's own source observation.

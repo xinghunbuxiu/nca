@@ -21,18 +21,21 @@ def _signature_union(left, right):
     return tuple(tuple(sorted(set(a) | set(b))) for a, b in zip(left, right))
 
 
-def _mode_summary(source, arcs, evidence_by_candidate, allowed_states, include_unknown, max_states):
+def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, allowed_states, include_unknown, max_states):
     outgoing = defaultdict(list)
     for arc in arcs:
         if set(arc.get("lifecycle_states", ())) & allowed_states:
             support = evidence_by_candidate.get(arc["candidate_id"])
             if support is None:
                 raise ValueError("candidate arc has no evidence-accounting projection")
+            provenance = provenance_by_candidate.get(arc["candidate_id"], {})
             delta = (
                 tuple(support["independent_root_event_ids"]),
                 tuple(support["independent_source_node_ids"]),
                 tuple(support["independent_source_identity_ambiguous_root_event_ids"]),
                 tuple(support["independent_source_identity_unresolved_root_event_ids"]),
+                tuple(provenance.get("occurrence_ids", ())),
+                tuple(provenance.get("observation_ids", ())),
             )
             outgoing[arc["start"]].append((arc["end"], delta, "candidate"))
     if include_unknown:
@@ -41,7 +44,7 @@ def _mode_summary(source, arcs, evidence_by_candidate, allowed_states, include_u
 
     # Each vertex maps an evidence signature to the number of paths producing it.
     states = [defaultdict(int) for _ in range(len(source) + 1)]
-    empty = ((), (), (), ())
+    empty = ((), (), (), (), (), ())
     states[0][empty] = 1
     materialized_state_count = 1
     for offset in range(len(source)):
@@ -74,6 +77,8 @@ def _mode_summary(source, arcs, evidence_by_candidate, allowed_states, include_u
                 "independent_source_node_ids": list(key[1]),
                 "ambiguous_root_source_event_ids": list(key[2]),
                 "unresolved_root_source_event_ids": list(key[3]),
+                "supporting_occurrence_ids": list(key[4]),
+                "supporting_observation_ids": list(key[5]),
                 "path_count": count,
             }
             for key, count in sorted(final.items())
@@ -91,6 +96,11 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
     if type(max_states_per_observation_mode) is not int or max_states_per_observation_mode < 1:
         raise ValueError("max_states_per_observation_mode must be a positive integer")
     evidence_by_candidate = path_evidence.get("candidate_support", {})
+    provenance_by_candidate = defaultdict(lambda: {"occurrence_ids": set(), "observation_ids": set()})
+    for event in path_evidence.get("event_lineage", {}).values():
+        for candidate_id in event.get("candidate_ids", []):
+            provenance_by_candidate[candidate_id]["occurrence_ids"].update(event.get("occurrence_ids", []))
+            provenance_by_candidate[candidate_id]["observation_ids"].update(event.get("observation_ids", []))
     observations = {}
     for lattice in path_lattice.get("lattices", []):
         observation_id = lattice["observation_id"]

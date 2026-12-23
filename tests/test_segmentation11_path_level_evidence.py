@@ -80,6 +80,27 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertIsNone(mode["complete_path_count"])
         self.assertEqual(mode["signatures"], [])
 
+    def test_candidate_signature_exposes_cross_observation_support_provenance(self):
+        rows = [
+            {"occurrence_id": "a-o1", "candidate_id": "SHARED", "observation_id": "o1",
+             "event_id": "E1", "source_node_id": "S1", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+            {"occurrence_id": "a-o2", "candidate_id": "SHARED", "observation_id": "o2",
+             "event_id": "E2", "source_node_id": "S2", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+        ]
+        links = [{"link_id": "L1", "candidate_id": "SHARED", "occurrence_id": "a-o1",
+                  "lifecycle_state": "PROPOSED", "revision": 0},
+                 {"link_id": "L2", "candidate_id": "SHARED", "occurrence_id": "a-o2",
+                  "lifecycle_state": "PROPOSED", "revision": 0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1": "ab", "o2": "ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        result = build_path_level_evidence(lattice, evidence)
+        signature = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        self.assertEqual(signature["independent_root_event_ids"], ["E1", "E2"])
+        self.assertEqual(signature["supporting_occurrence_ids"], ["a-o1", "a-o2"])
+        self.assertEqual(signature["supporting_observation_ids"], ["o1", "o2"])
+
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
         with self.assertRaisesRegex(ValueError, "positive integer"):
