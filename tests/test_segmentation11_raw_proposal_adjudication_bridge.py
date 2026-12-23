@@ -73,6 +73,12 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
             )
         tampered = self.proposal()
         tampered["targets"][0]["source_text_digest"] = "0" * 64
+        core_keys = ("schema", "method", "code_revision", "config", "input_digest",
+                     "training_observation_count", "target_observation_count", "targets")
+        core = {key: tampered[key] for key in core_keys}
+        tampered["output_digest"] = hashlib.sha256(json.dumps(
+            core, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")).hexdigest()
         with self.assertRaisesRegex(BridgeError, "target source digest"):
             materialize_proposals(
                 proposal_result=tampered, training=TRAINING, targets=TARGETS,
