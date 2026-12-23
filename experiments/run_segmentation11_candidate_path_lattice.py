@@ -7,6 +7,7 @@ from experiments.run_segmentation11_raw_candidate_proposal import TARGETS
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
 from experiments.segmentation11_path_level_evidence import build_path_level_evidence
+from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
 
 
 def build_result():
@@ -17,7 +18,39 @@ def build_result():
         materialized["occurrences"], lifecycle["links"], TARGETS
     )
     path_evidence = build_path_evidence_projection(result, materialized["occurrences"])
-    path_level_evidence = build_path_level_evidence(result, path_evidence)
+
+    # Explicit project-authored fixture only: choose one occurrence from each of
+    # two observations and adjudicate them to one shared hypothesis. This is not
+    # a linguistic claim and is never inferred from equal surface strings.
+    selected_occurrences = []
+    for observation_id in ("target-01", "target-02"):
+        selected_occurrences.append(next(
+            row for row in materialized["occurrences"]
+            if row["observation_id"] == observation_id
+        ))
+    associations = [
+        {"association_id": "fixture-association-" + str(index),
+         "candidate_id": row["candidate_id"],
+         "hypothesis_id": "fixture-hypothesis-shared",
+         "occurrence_ids": [row["occurrence_id"]]}
+        for index, row in enumerate(selected_occurrences, start=1)
+    ]
+    lifecycle_events = [
+        {"event_id": "fixture-review-" + str(index),
+         "association_id": association["association_id"],
+         "from_state": "PROPOSED", "to_state": "ACCEPTED",
+         "expected_revision": 0, "reviewer_id": "project-authored-fixture",
+         "occurred_at": "2026-12-23T10:0" + str(index) + ":00Z",
+         "rationale": "explicit controlled fixture assignment",
+         "evidence_refs": ["controlled-fixture-only"]}
+        for index, association in enumerate(associations, start=1)
+    ]
+    hypothesis_identity = audit_hypothesis_identity(
+        materialized["occurrences"], associations, lifecycle_events
+    )
+    path_level_evidence = build_path_level_evidence(
+        result, path_evidence, hypothesis_identity=hypothesis_identity
+    )
     checks = {
         "all_source_observations_included": result["totals"]["source_count"] == len(TARGETS),
         "all_materialized_occurrences_preserved": result["totals"]["occurrence_count"] == len(materialized["occurrences"]),
@@ -27,6 +60,16 @@ def build_result():
             for row in materialized["abstentions"]),
         "all_lattice_invariants_hold": all(result["invariants"].values()),
         "all_path_evidence_invariants_hold": all(path_evidence["invariants"].values()),
+        "explicit_hypothesis_identity_fixture_is_present": (
+            hypothesis_identity["semantic_hypothesis_projection"]["fixture-hypothesis-shared"]["occurrence_ids"]
+            == sorted(row["occurrence_id"] for row in selected_occurrences)
+        ),
+        "semantic_pooling_uses_explicit_accepted_occurrence_assignments": (
+            path_level_evidence["semantic_hypothesis_pooling_status"]
+            == "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY"
+            and set(path_level_evidence["cross_observation_semantic_hypothesis_pooled"]["fixture-hypothesis-shared"])
+            == {"target-01", "target-02"}
+        ),
         "path_level_evidence_has_explicit_exact_or_limit_status": all(
             mode["status"] in {"EXACT", "STATE_LIMIT_EXCEEDED"}
             for observation in path_level_evidence["observations"].values()
@@ -48,6 +91,7 @@ def build_result():
             "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
             "adjudication_fixture_invariants": adjudicated["invariants"],
             "path_lattice": result, "path_evidence": path_evidence,
+            "hypothesis_identity": hypothesis_identity,
             "path_level_evidence": path_level_evidence, "checks": checks,
             "claim_boundary": "CONTROLLED_CANDIDATE_COVERAGE_GRAPH_ONLY_NOT_NATURAL_LANGUAGE_VALIDITY"}
 
