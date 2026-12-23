@@ -89,20 +89,15 @@ def audit_path_competition(path_lattice, identity_audit):
                 if arc.get("candidate_id") != candidate_id:
                     raise ValueError("accepted hypothesis assignment candidate does not match path arc")
 
-        eligible = []
-        for oid, identities in accepted_rows.items():
-            arc = arcs_by_id.get(oid)
-            if arc is None:
-                continue
-            if not (set(arc.get("lifecycle_states", [])) & {"ACCEPTED"}):
-                continue
-            eligible.append(arc)
-
+        # The path space is defined by every accepted lattice arc, whether or
+        # not it has an accepted semantic-hypothesis assignment.
+        eligible = [arc for arc in arcs_by_id.values()
+                    if "ACCEPTED" in arc.get("lifecycle_states", [])]
         total, through = _path_counts(len(source), eligible)
         total_path_count += total
         assigned_here = []
         for arc in eligible:
-            for hid in sorted(occurrence_hypotheses[arc["occurrence_id"]]):
+            for hid in sorted(occurrence_hypotheses.get(arc["occurrence_id"], set())):
                 assigned_here.append((hid, arc))
 
         conflicts = []
