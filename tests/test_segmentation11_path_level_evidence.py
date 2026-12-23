@@ -130,6 +130,30 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(pooled["supporting_occurrence_ids"], ["a1", "a2"])
         self.assertEqual(pooled["supporting_observation_ids"], ["o1", "o2"])
 
+    def test_path_signature_counts_only_the_occurrence_traversed(self):
+        rows = [
+            {"occurrence_id": "a1", "candidate_id": "SHARED", "observation_id": "o1",
+             "event_id": "E1", "source_node_id": "S1", "source_text_snapshot": "ab ab",
+             "start": 0, "end": 2, "surface": "ab"},
+            {"occurrence_id": "a2", "candidate_id": "SHARED", "observation_id": "o1",
+             "event_id": "E2", "source_node_id": "S2", "source_text_snapshot": "ab ab",
+             "start": 3, "end": 5, "surface": "ab"},
+        ]
+        links = [{"link_id": "L1", "candidate_id": "SHARED", "occurrence_id": "a1",
+                  "lifecycle_state": "PROPOSED", "revision": 0},
+                 {"link_id": "L2", "candidate_id": "SHARED", "occurrence_id": "a2",
+                  "lifecycle_state": "PROPOSED", "revision": 0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1": "ab ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        result = build_path_level_evidence(lattice, evidence)
+        signatures = result["observations"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"]
+        self.assertEqual(len(signatures), 2)
+        self.assertEqual({tuple(x["supporting_occurrence_ids"]) for x in signatures}, {("a1",), ("a2",)})
+        self.assertEqual({tuple(x["independent_root_event_ids"]) for x in signatures}, {("E1",), ("E2",)})
+        pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"]
+        self.assertEqual(pooled[0]["supporting_occurrence_ids"], ["a1", "a2"])
+        self.assertEqual(pooled[0]["independent_root_event_ids"], ["E1", "E2"])
+
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
         with self.assertRaisesRegex(ValueError, "positive integer"):

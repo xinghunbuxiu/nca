@@ -62,3 +62,14 @@ The runner checks that every observation-local signature lists only its own
 observation among its supporting occurrences. Explicit event-lineage parents
 remain traceable through the event-lineage archive; they are not inferred from
 candidate-ID equality alone.
+
+
+## Path-traversed occurrence scope
+
+The default `observations` projection is stricter than observation-local
+candidate pooling: each candidate arc contributes only the exact occurrence
+that the path traverses. If two occurrences share a candidate ID, choosing one
+arc does not silently import the other occurrence's event or source evidence.
+The `cross_observation_pooled` projection remains an explicit candidate-global
+comparison and may include support occurrences not traversed by the current
+path. These are different evidence questions and must not be conflated.

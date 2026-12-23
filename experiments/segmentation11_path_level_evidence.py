@@ -25,10 +25,11 @@ def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, 
     outgoing = defaultdict(list)
     for arc in arcs:
         if set(arc.get("lifecycle_states", ())) & allowed_states:
-            support = evidence_by_candidate.get((observation_id, arc["candidate_id"]))
+            evidence_key = arc["candidate_id"] if observation_id is None else arc["occurrence_id"]
+            support = evidence_by_candidate.get((observation_id, evidence_key))
             if support is None:
                 raise ValueError("candidate arc has no evidence-accounting projection")
-            provenance = provenance_by_candidate.get((observation_id, arc["candidate_id"]), {})
+            provenance = provenance_by_candidate.get((observation_id, evidence_key), {})
             delta = (
                 tuple(support["independent_root_event_ids"]),
                 tuple(support["independent_source_node_ids"]),
@@ -97,13 +98,8 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         raise ValueError("max_states_per_observation_mode must be a positive integer")
     event_lineage = path_evidence.get("event_lineage", {})
     occurrence_rows = path_evidence.get("occurrence_evidence", [])
-    local_evidence = defaultdict(lambda: {
-        "independent_root_event_ids": set(),
-        "independent_source_node_ids": set(),
-        "independent_source_identity_ambiguous_root_event_ids": set(),
-        "independent_source_identity_unresolved_root_event_ids": set(),
-    })
-    local_provenance = defaultdict(lambda: {"occurrence_ids": set(), "observation_ids": set()})
+    path_occurrence_evidence = {}
+    path_occurrence_provenance = {}
     pooled_evidence = {}
     pooled_provenance = defaultdict(lambda: {"occurrence_ids": set(), "observation_ids": set()})
     for candidate_id, support in path_evidence.get("candidate_support", {}).items():
@@ -120,7 +116,12 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         pooled_provenance[(None, candidate_id)]["occurrence_ids"].add(row["occurrence_id"])
         pooled_provenance[(None, candidate_id)]["observation_ids"].add(observation_id)
         event = event_lineage[row["event_id"]]
-        bucket = local_evidence[(observation_id, candidate_id)]
+        bucket = {
+            "independent_root_event_ids": set(),
+            "independent_source_node_ids": set(),
+            "independent_source_identity_ambiguous_root_event_ids": set(),
+            "independent_source_identity_unresolved_root_event_ids": set(),
+        }
         for root_id in event.get("root_event_ids", []):
             bucket["independent_root_event_ids"].add(root_id)
             root = event_lineage.get(root_id, {})
@@ -131,14 +132,17 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 bucket["independent_source_identity_ambiguous_root_event_ids"].add(root_id)
             elif source_status in {"UNRESOLVED_MISSING_SOURCE", "PARTIALLY_UNRESOLVED_SOURCE"}:
                 bucket["independent_source_identity_unresolved_root_event_ids"].add(root_id)
-    local_evidence = {
-        key: {field: tuple(sorted(values)) for field, values in data.items()}
-        for key, data in local_evidence.items()
-    }
+        path_occurrence_evidence[(observation_id, row["occurrence_id"])] = {
+            field: tuple(sorted(values)) for field, values in bucket.items()
+        }
+        path_occurrence_provenance[(observation_id, row["occurrence_id"])] = {
+            "occurrence_ids": (row["occurrence_id"],),
+            "observation_ids": (observation_id,),
+        }
     for lattice in path_lattice.get("lattices", []):
         obs_id = lattice["observation_id"]
         for arc in lattice.get("candidate_arcs", []):
-            if (obs_id, arc["candidate_id"]) not in local_evidence:
+            if (obs_id, arc["occurrence_id"]) not in path_occurrence_evidence:
                 raise ValueError("observation-local candidate arc has no occurrence evidence")
     def summarize(evidence_map, provenance_map, pooled):
         result = {}
@@ -154,14 +158,14 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 for name, states, unknown in MODES
             }
         return result
-    observations = summarize(local_evidence, local_provenance, False)
+    observations = summarize(path_occurrence_evidence, path_occurrence_provenance, False)
     pooled_observations = summarize(pooled_evidence, pooled_provenance, True)
     return {
         "schema": SCHEMA,
         "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "aggregation": "DYNAMIC_PROGRAMMING_BY_UNIQUE_EVIDENCE_SIGNATURE_NOT_PATH_ENUMERATION",
         "state_limit_policy": "EXPLICIT_STATE_LIMIT_EXCEEDED_WITH_NULL_COUNTS_NO_PARTIAL_RESULT_CLAIM",
-        "evidence_scope": "OBSERVATION_LOCAL_DEFAULT_WITH_EXPLICIT_CROSS_OBSERVATION_POOLED_COMPARISON",
+        "evidence_scope": "PATH_OCCURRENCE_LOCAL_DEFAULT_WITH_EXPLICIT_CANDIDATE_GLOBAL_POOLED_COMPARISON",
         "observations": observations,
         "cross_observation_pooled": pooled_observations,
         "selection": "NONE_NO_WINNER_NO_PREFERRED_PATH",
