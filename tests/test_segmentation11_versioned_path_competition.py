@@ -169,6 +169,15 @@ class VersionedPathCompetitionTests(unittest.TestCase):
         self.assertEqual(result["current_projection"]["observations"][0]["accepted_hypothesis_ids"], [])
         self.assertEqual(result["current_projection"]["totals"]["competition_edge_count"], 0)
 
+
+    def test_support_and_path_occurrence_snapshots_must_match_exactly(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        fixture[5]["occurrences"][0]["candidate_id"] = "FORGED-CANDIDATE"
+        with self.assertRaisesRegex(ValueError, "does not exactly match"):
+            audit_versioned_path_competition(*fixture)
+
     def test_support_lifecycle_history_is_required(self):
         fixture = list(make_fixture(
             [("o1", "C1", "H1", "H1-v1", 0, 3)],
