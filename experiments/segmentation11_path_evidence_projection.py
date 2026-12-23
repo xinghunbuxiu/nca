@@ -64,8 +64,8 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
                 item["observation_id"]: item["path_counts"]
                 for item in path_lattice["lattices"]
             },
-        "root_event_count_never_exceeds_occurrence_count": all(
-            item["independent_root_event_count"] <= item["occurrence_count"]
+        "root_event_count_matches_unique_resolved_root_ids": all(
+            item["independent_root_event_count"] == len(set(item["independent_root_event_ids"]))
             for item in evidence["candidate_support"].values()
         ),
         "independent_root_sources_exist_in_archived_provenance": all(

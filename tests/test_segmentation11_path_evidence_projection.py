@@ -56,6 +56,16 @@ class PathEvidenceProjectionTests(unittest.TestCase):
         self.assertEqual(support["independent_source_node_ids"], ["S1"])
         self.assertTrue(all(projection["invariants"].values()))
 
+    def test_one_occurrence_can_trace_to_multiple_independent_roots(self):
+        rows = [occurrence("root-a", "E1", "S1", candidate="ROOT"),
+                occurrence("root-b", "E2", "S2", candidate="ROOT"),
+                occurrence("derived", "E3", "S3", parent=None, candidate="C")]
+        rows[-1]["derived_from_event_ids"] = ["E1", "E2"]
+        support = build_path_evidence_projection(lattice(rows), rows)["candidate_support"]["C"]
+        self.assertEqual(support["occurrence_count"], 1)
+        self.assertEqual(support["independent_root_event_count"], 2)
+        self.assertEqual(support["independent_source_node_ids"], ["S1", "S2"])
+
     def test_missing_root_source_remains_unresolved(self):
         rows = [occurrence("a", "E1", None)]
         support = build_path_evidence_projection(lattice(rows), rows)["candidate_support"]["C"]
