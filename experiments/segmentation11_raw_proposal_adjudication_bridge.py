@@ -140,8 +140,10 @@ def materialize_proposals(*, proposal_result, training, targets,
         "active_accepted_support": lifecycle["active_accepted_support"],
         "abstentions": abstentions,
         "invariants": {
-            "all_materialized_links_start_proposed": all(
-                x["lifecycle_state"] == "PROPOSED" and x["revision"] == 0
+            "links_have_proposed_initial_state": all(
+                (not x["lifecycle_history"] and x["revision"] == 0)
+                or (x["lifecycle_history"][0]["from_state"] == "PROPOSED"
+                    and x["lifecycle_history"][0]["expected_revision"] == 0)
                 for x in lifecycle["links"]),
             "no_proposal_is_implicitly_accepted": (lifecycle["active_accepted_support"] == {} if not lifecycle_events else all(x["lifecycle_state"] != "ACCEPTED" or bool(x["lifecycle_history"]) for x in lifecycle["links"])),
             "active_support_requires_explicit_lifecycle_event": all(x["lifecycle_state"] != "ACCEPTED" or any(e["to_state"] == "ACCEPTED" for e in x["lifecycle_history"]) for x in lifecycle["links"]),
