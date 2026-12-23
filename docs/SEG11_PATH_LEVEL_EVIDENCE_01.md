@@ -12,7 +12,7 @@ For each source observation and each of four eligibility modes, dynamic programm
 - root events with ambiguous source identity;
 - root events with unresolved source identity.
 
-A candidate arc adds the evidence projection for its candidate hypothesis. An unresolved source-coverage edge adds no evidence. Distinct paths with the same evidence signature are represented by one signature row with a path multiplicity.
+A candidate arc adds only its traversed occurrence's evidence projection in the default view. An unresolved source-coverage edge adds no evidence. Distinct paths with the same complete occurrence-lineage evidence signature are represented by one signature row with a path multiplicity.
 
 ## Bounded execution
 
@@ -39,11 +39,9 @@ workflow uploads this file as part of its artifact bundle.
 
 ## Provenance scope
 
-Each candidate signature also carries the occurrence IDs and observation IDs
-that contributed support to that candidate hypothesis. Candidate identity is
-global across observations in the evidence accountant; the signature therefore
-makes cross-observation support pooling visible rather than implying that all
-support originated inside the path's own source observation.
+Each path signature carries the exact occurrence IDs and observation IDs that
+contributed support along the traversed path. The optional pooled comparison is
+reported separately and is not substituted for the default path-local result.
 
 
 ## Evidence-scope isolation
