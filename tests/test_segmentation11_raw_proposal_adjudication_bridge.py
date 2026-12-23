@@ -1,4 +1,6 @@
-import unittest\nimport hashlib\nimport json
+import unittest
+import hashlib
+import json
 
 from experiments.segmentation11_raw_candidate_proposal import propose_raw_candidates
 from experiments.segmentation11_raw_proposal_adjudication_bridge import (
@@ -86,7 +88,8 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
                 proposal_result=tampered, training=TRAINING, targets=TARGETS,
                 training_contexts=CONTEXTS,
             )
-\n
+
+
     def test_only_explicit_lifecycle_event_activates_a_proposal(self):
         proposal = self.proposal()
         base = materialize_proposals(
@@ -121,7 +124,8 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
         )
         self.assertTrue(all(x["lifecycle_state"] == "PROPOSED" for x in result["support_links"]))
         self.assertEqual(result["active_accepted_support"], {})
-\n    def test_context_metadata_must_match_digest(self):
+
+    def test_context_metadata_must_match_digest(self):
         with self.assertRaisesRegex(BridgeError, "input digest"):
             materialize_proposals(
                 proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
