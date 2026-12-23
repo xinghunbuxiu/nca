@@ -79,3 +79,35 @@ This adapter currently follows the existing revision-chain contract: it does not
 treat a lone or same-position submission as an implicit acceptance. That is
 intentional fail-closed behavior, not a claim that reviewer consensus is itself
 semantic truth.
+
+
+## Append-only hypothesis version lineage
+
+`experiments/segmentation11_hypothesis_lineage.py` introduces a separate,
+versioned graph for hypothesis evolution. A version node has an immutable
+`hypothesis_version_id`, a logical `hypothesis_id`, a positive version
+number, and a timezone-aware creation timestamp.
+
+- `REVISION` connects one version to the next version of the same logical
+  hypothesis and must increment the version by exactly one.
+- `SPLIT` connects one parent version to at least two newly identified
+  hypotheses.
+- `MERGE` connects at least two parent versions to one newly identified
+  hypothesis.
+- `RESTRUCTURE` explicitly connects multiple prior versions to multiple new
+  identities.
+- All targets must be created no earlier than their transition. Unknown versions,
+  invalid cardinalities, identity reuse in split/merge, invalid timestamps, and
+  invalid revision numbering fail closed.
+- Parent links and descendants remain queryable. Historical version nodes are
+  never overwritten.
+
+This is intentionally separate from candidate surface identity lineage. It does
+not move or clone occurrence assignments, rewrite prior adjudication records, or
+add independent evidence. The optional identity-audit check verifies that every
+currently accepted logical hypothesis has a version node; version-specific
+occurrence assignment remains an explicit future integration requirement.
+
+The tests are project-authored structural fixtures only. The module establishes
+history governance, not semantic correctness or natural-language segmentation
+quality.
