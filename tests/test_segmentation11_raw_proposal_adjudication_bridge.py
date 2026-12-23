@@ -150,6 +150,26 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
         self.assertTrue(all(x["lifecycle_state"] == "PROPOSED" for x in result["support_links"]))
         self.assertEqual(result["active_accepted_support"], {})
 
+    def test_target_context_and_timestamp_are_preserved_on_occurrences(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+            target_contexts={"target-01": "customer-support"},
+            target_timestamps={"target-01": "2026-12-23T10:30:00+08:00"},
+        )
+        rows = [x for x in result["occurrences"] if x["observation_id"] == "target-01"]
+        self.assertTrue(rows)
+        self.assertTrue(all(x["context"] == "customer-support" for x in rows))
+        self.assertTrue(all(x["timestamp"] == "2026-12-23T10:30:00+08:00" for x in rows))
+
+    def test_naive_target_timestamp_is_rejected(self):
+        with self.assertRaisesRegex(BridgeError, "timezone-aware ISO-8601"):
+            materialize_proposals(
+                proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+                training_contexts=CONTEXTS,
+                target_timestamps={"target-01": "2026-12-23T10:30:00"},
+            )
+
     def test_context_metadata_must_match_digest(self):
         with self.assertRaisesRegex(BridgeError, "input digest"):
             materialize_proposals(
