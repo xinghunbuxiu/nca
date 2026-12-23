@@ -107,6 +107,12 @@ class PathCompetitionTests(unittest.TestCase):
         result = audit_path_competition(lattice, identity)
         self.assertEqual(result["totals"]["competition_edge_count"], 0)
 
+    def test_mutated_candidate_arc_surface_is_rejected(self):
+        lattice, identity = self._fixture([("o1", "C1", "H1", 0, 3)])
+        lattice["lattices"][0]["candidate_arcs"][0]["surface"] = "zzz"
+        with self.assertRaisesRegex(ValueError, "does not match exact source"):
+            audit_path_competition(lattice, identity)
+
     def test_distinct_observations_are_not_cross_compared(self):
         source = "abcdef"
         rows = [
