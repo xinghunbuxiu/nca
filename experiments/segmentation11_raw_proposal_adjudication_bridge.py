@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from experiments.segmentation11_raw_candidate_proposal import SCHEMA as PROPOSAL_SCHEMA
 from experiments.segmentation11_candidate_support_link_lifecycle import audit_candidate_support_link_lifecycle
 
@@ -25,6 +26,7 @@ def _stable_id(kind, *parts):
 
 def materialize_proposals(*, proposal_result, training, targets,
                           source_node_ids=None, event_ids=None, training_contexts=None,
+                          target_contexts=None, target_timestamps=None,
                           lifecycle_events=()):
     if not isinstance(proposal_result, dict) or proposal_result.get("schema") != PROPOSAL_SCHEMA:
         raise BridgeError("unsupported raw proposal result")
@@ -39,13 +41,26 @@ def materialize_proposals(*, proposal_result, training, targets,
     source_node_ids = source_node_ids or {}
     event_ids = event_ids or {}
     training_contexts = training_contexts or {}
+    target_contexts = target_contexts or {}
+    target_timestamps = target_timestamps or {}
     all_ids = set(training) | set(targets)
     if (set(source_node_ids) - all_ids or set(event_ids) - all_ids
-            or set(training_contexts) - set(training)):
-        raise BridgeError("source/event/context metadata contains unknown observation IDs")
-    metadata_values = list(source_node_ids.values()) + list(event_ids.values()) + list(training_contexts.values())
+            or set(training_contexts) - set(training)
+            or set(target_contexts) - set(targets)
+            or set(target_timestamps) - set(targets)):
+        raise BridgeError("source/event/context/timestamp metadata contains unknown observation IDs")
+    metadata_values = (list(source_node_ids.values()) + list(event_ids.values())
+                       + list(training_contexts.values()) + list(target_contexts.values())
+                       + list(target_timestamps.values()))
     if any(not isinstance(v, str) or not v.strip() for v in metadata_values):
-        raise BridgeError("source/event/context metadata values must be non-empty strings")
+        raise BridgeError("source/event/context/timestamp metadata values must be non-empty strings")
+    for value in target_timestamps.values():
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise BridgeError("target timestamps must be timezone-aware ISO-8601 values") from exc
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise BridgeError("target timestamps must be timezone-aware ISO-8601 values")
     expected_input = _digest({
         "training": dict(sorted(training.items())),
         "targets": dict(sorted(targets.items())),
@@ -118,6 +133,8 @@ def materialize_proposals(*, proposal_result, training, targets,
                 "surface": surface,
                 "coordinate_system": "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN",
                 "proposal_state": result["decision_state"],
+                "timestamp": target_timestamps.get(oid),
+                "context": target_contexts.get(oid),
             })
             links.append({
                 "link_id": _stable_id("proposal-link", candidate_id, occurrence_id),
