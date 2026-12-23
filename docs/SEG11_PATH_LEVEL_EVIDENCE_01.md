@@ -83,3 +83,19 @@ hypothesis pool. These are different evidence questions and must not be conflate
 ## Candidate identity limitation
 
 The raw-proposal adjudication bridge currently computes `candidate_id` from the UTF-8 surface string only. The identifier is deterministic and useful for grouping equal strings, but it is not context-sensitive and does not prove that equal surfaces express the same linguistic unit or meaning. The default path projection avoids importing other occurrences. The pooled projection is therefore explicitly a surface-family sensitivity view. Cross-context semantic identity remains unresolved until a separate hypothesis identity is explicitly created and adjudicated.
+
+
+## Explicit semantic-hypothesis pooled comparison
+
+The optional `hypothesis_identity` input is accepted only when it carries the
+SEG11 hypothesis-identity schema and its semantic projection exactly matches the
+ACCEPTED association rows. Every assignment is occurrence-scoped and must point to
+an occurrence owned by the declared surface-family candidate. The aggregator then
+builds `cross_observation_semantic_hypothesis_pooled` from those accepted occurrence
+assignments only. Missing identity input produces an empty semantic pooled view;
+there is no fallback to surface-family pooling. The existing
+`cross_observation_pooled` remains a separately labelled surface-family comparator.
+
+The semantic pooled signatures still summarize lineage evidence, not linguistic
+validity. An identity assertion does not add an event, source, or occurrence; root
+event de-duplication continues to use the existing evidence-lineage accounting.
