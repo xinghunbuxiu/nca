@@ -51,11 +51,24 @@ def audit_path_competition(path_lattice, identity_audit):
         hid, cid, assigned = row.get("hypothesis_id"), row.get("candidate_id"), row.get("occurrence_ids")
         if not isinstance(hid, str) or not hid or not isinstance(cid, str) or not cid:
             raise ValueError("accepted hypothesis identity is malformed")
-        if not isinstance(assigned, list) or not assigned or len(set(assigned)) != len(assigned):
+        if not isinstance(assigned, list) or not assigned or any(not isinstance(oid, str) or not oid for oid in assigned) or len(set(assigned)) != len(assigned):
             raise ValueError("accepted hypothesis occurrence assignments are malformed")
         for oid in assigned:
             accepted_rows.setdefault(oid, set()).add((hid, cid))
             occurrence_hypotheses[oid].add(hid)
+
+    expected_projection = {}
+    for oid, identities in accepted_rows.items():
+        for hid, cid in identities:
+            bucket = expected_projection.setdefault(hid, {"candidate_ids": set(), "occurrence_ids": set()})
+            bucket["candidate_ids"].add(cid)
+            bucket["occurrence_ids"].add(oid)
+    normalized_projection = {
+        hid: {"candidate_ids": sorted(value["candidate_ids"]), "occurrence_ids": sorted(value["occurrence_ids"])}
+        for hid, value in sorted(expected_projection.items())
+    }
+    if identity_audit.get("semantic_hypothesis_projection") != normalized_projection:
+        raise ValueError("semantic hypothesis projection does not match accepted association rows")
 
     output = []
     total_path_count = 0
@@ -97,7 +110,7 @@ def audit_path_competition(path_lattice, identity_audit):
             for right in ordered[index + 1:]:
                 left_hid, left_arc = left
                 right_hid, right_arc = right
-                if left_hid == right_hid:
+                if left_hid == right_hid or left_arc["occurrence_id"] == right_arc["occurrence_id"]:
                     continue
                 start = max(left_arc["start"], right_arc["start"])
                 end = min(left_arc["end"], right_arc["end"])
