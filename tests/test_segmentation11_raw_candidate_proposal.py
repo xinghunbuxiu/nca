@@ -60,6 +60,26 @@ class RawCandidateProposalTests(unittest.TestCase):
             source = self.training[occurrence["observation_id"]]
             self.assertEqual(source[occurrence["start"]:occurrence["end"]], "甲乙")
 
+
+    def test_context_provenance_is_explicit_and_counted_without_inference(self):
+        contexts = {"tr-1": "context-A", "tr-2": "context-B", "tr-3": "context-C"}
+        result = propose_raw_candidates(self.training, self.targets,
+            method="FREQUENCY_OVERLAP", min_occurrences=3,
+            min_distinct_observations=2, training_contexts=contexts)
+        span = next(x for x in result["targets"][0]["spans"] if x["surface"] == "甲乙")
+        self.assertEqual(span["evidence_distinct_context_count"], 3)
+        self.assertEqual(span["evidence_distinct_context_ids"],
+                         ["context-A", "context-B", "context-C"])
+        self.assertEqual(
+            {x["context_id"] for x in span["evidence_training_occurrences"]},
+            set(contexts.values()))
+
+    def test_context_metadata_rejects_unknown_observation(self):
+        with self.assertRaisesRegex(ProposalError, "unknown"):
+            propose_raw_candidates(self.training, self.targets,
+                method="FREQUENCY_OVERLAP",
+                training_contexts={"not-in-training": "context-X"})
+
     def test_unknown_method_and_boolean_config_are_rejected(self):
         with self.assertRaises(ProposalError):
             propose_raw_candidates(self.training, self.targets, method="MAGIC")
