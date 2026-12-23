@@ -122,6 +122,8 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
         self.assertEqual(adjudicated["support_links"][0]["lifecycle_state"], "ACCEPTED")
         self.assertTrue(adjudicated["active_accepted_support"])
         self.assertEqual(sum(len(v) for v in adjudicated["active_accepted_support"].values()), 1)
+        self.assertTrue(adjudicated["invariants"]["active_support_requires_explicit_lifecycle_event"])
+        self.assertTrue(adjudicated["invariants"]["links_have_proposed_initial_state"])
 
     def test_unresolved_or_absent_adjudication_keeps_all_links_proposed(self):
         result = materialize_proposals(
