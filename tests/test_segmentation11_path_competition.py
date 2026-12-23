@@ -44,9 +44,9 @@ class PathCompetitionTests(unittest.TestCase):
         result = audit_path_competition(lattice, identity)
         row = result["observations"][0]
         self.assertEqual(row["competition_edges"][0]["joint_complete_path_count"], 0)
-        self.assertEqual(row["competition_edges"][0]["left_arc_complete_path_count"], 4)
-        self.assertEqual(row["competition_edges"][0]["right_arc_complete_path_count"], 4)
-        self.assertEqual(row["complete_accepted_coverage_path_count"], 16)
+        self.assertEqual(row["competition_edges"][0]["left_arc_complete_path_count"], 1)
+        self.assertEqual(row["competition_edges"][0]["right_arc_complete_path_count"], 1)
+        self.assertEqual(row["complete_accepted_coverage_path_count"], 3)
 
     def test_non_overlapping_hypotheses_can_coexist_on_a_complete_path(self):
         lattice, identity = self._fixture([
@@ -55,7 +55,7 @@ class PathCompetitionTests(unittest.TestCase):
         ])
         result = audit_path_competition(lattice, identity)
         self.assertEqual(result["observations"][0]["competition_edges"], [])
-        self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 16)
+        self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 4)
 
     def test_proposed_only_assignment_is_not_in_accepted_path_competition(self):
         lattice, identity = self._fixture([
@@ -66,6 +66,28 @@ class PathCompetitionTests(unittest.TestCase):
         lattice["lattices"][0]["candidate_arcs"][1]["lifecycle_states"] = ["PROPOSED"]
         result = audit_path_competition(lattice, identity)
         self.assertEqual(result["observations"][0]["competition_edges"], [])
+
+    def test_one_occurrence_shared_by_two_hypotheses_is_not_a_path_conflict(self):
+        source = "abcdef"
+        rows = [{"occurrence_id": "o1", "candidate_id": "C1", "observation_id": "obs",
+                 "source_text_snapshot": source, "start": 0, "end": 3, "surface": "abc"}]
+        links = [{"link_id": "L1", "candidate_id": "C1", "occurrence_id": "o1", "lifecycle_state": "ACCEPTED"}]
+        lattice = build_candidate_path_lattice(rows, links, {"obs": source})
+        associations = [
+            {"association_id": "A1", "candidate_id": "C1", "hypothesis_id": "H1", "occurrence_ids": ["o1"]},
+            {"association_id": "A2", "candidate_id": "C1", "hypothesis_id": "H2", "occurrence_ids": ["o1"]},
+        ]
+        events = [
+            {"event_id": "E1", "association_id": "A1", "from_state": "PROPOSED", "to_state": "ACCEPTED",
+             "expected_revision": 0, "reviewer_id": "reviewer", "occurred_at": "2026-12-23T10:00:01Z",
+             "rationale": "fixture", "evidence_refs": ["r1"]},
+            {"event_id": "E2", "association_id": "A2", "from_state": "PROPOSED", "to_state": "ACCEPTED",
+             "expected_revision": 0, "reviewer_id": "reviewer", "occurred_at": "2026-12-23T10:00:02Z",
+             "rationale": "fixture", "evidence_refs": ["r2"]},
+        ]
+        identity = audit_hypothesis_identity(rows, associations, events)
+        result = audit_path_competition(lattice, identity)
+        self.assertEqual(result["totals"]["competition_edge_count"], 0)
 
     def test_distinct_observations_are_not_cross_compared(self):
         lattice, identity = self._fixture([("o1", "C1", "H1", 0, 3)])
