@@ -5,6 +5,7 @@ from pathlib import Path
 from experiments.run_segmentation11_raw_proposal_revision_chain import build_result as build_adjudicated_fixture
 from experiments.run_segmentation11_raw_candidate_proposal import TARGETS
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
+from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
 
 
 def build_result():
@@ -14,6 +15,7 @@ def build_result():
     result = build_candidate_path_lattice(
         materialized["occurrences"], lifecycle["links"], TARGETS
     )
+    path_evidence = build_path_evidence_projection(result, materialized["occurrences"])
     checks = {
         "all_source_observations_included": result["totals"]["source_count"] == len(TARGETS),
         "all_materialized_occurrences_preserved": result["totals"]["occurrence_count"] == len(materialized["occurrences"]),
@@ -22,6 +24,7 @@ def build_result():
             not next(x for x in result["lattices"] if x["observation_id"] == row["observation_id"])["candidate_arcs"]
             for row in materialized["abstentions"]),
         "all_lattice_invariants_hold": all(result["invariants"].values()),
+        "all_path_evidence_invariants_hold": all(path_evidence["invariants"].values()),
         "no_unique_segmentation_selected": all(x["selection"] == "NONE_NO_WINNER_NO_PREFERRED_PATH" for x in result["lattices"]),
     }
     if not all(checks.values()):
@@ -29,7 +32,7 @@ def build_result():
     return {"schema": "NCA-SEG11-CANDIDATE-PATH-LATTICE-RUN-01",
             "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
             "adjudication_fixture_invariants": adjudicated["invariants"],
-            "path_lattice": result, "checks": checks,
+            "path_lattice": result, "path_evidence": path_evidence, "checks": checks,
             "claim_boundary": "CONTROLLED_CANDIDATE_COVERAGE_GRAPH_ONLY_NOT_NATURAL_LANGUAGE_VALIDITY"}
 
 

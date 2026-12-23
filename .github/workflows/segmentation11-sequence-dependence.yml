@@ -11,6 +11,9 @@ on:
       - "tests/test_segmentation11_raw_candidate_proposal.py"
       - "experiments/segmentation11_raw_proposal_adjudication_bridge.py"
       - "experiments/segmentation11_candidate_path_lattice.py"
+      - "experiments/segmentation11_path_evidence_projection.py"
+      - "tests/test_segmentation11_path_evidence_projection.py"
+      - "docs/SEG11_PATH_EVIDENCE_SEPARATION_01.md"
       - "experiments/run_segmentation11_candidate_path_lattice.py"
       - "tests/test_segmentation11_candidate_path_lattice.py"
       - "docs/SEG11_CANDIDATE_PATH_LATTICE_01.md"
@@ -324,6 +327,7 @@ jobs:
           python -m unittest tests.test_segmentation11_raw_proposal_revision_chain -v
           python -m experiments.run_segmentation11_raw_proposal_revision_chain
           python -m unittest tests.test_segmentation11_candidate_path_lattice -v
+          python -m unittest tests.test_segmentation11_path_evidence_projection -v
           python -m experiments.run_segmentation11_candidate_path_lattice
       - name: Upload machine-readable result and report
         uses: actions/upload-artifact@v4
