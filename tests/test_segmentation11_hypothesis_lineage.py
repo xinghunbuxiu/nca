@@ -44,16 +44,14 @@ class HypothesisLineageTests(unittest.TestCase):
         self.assertEqual(target["parent_version_ids"], ["v1", "v2"])
         self.assertEqual(result["totals"]["merge_count"], 1)
 
-    def test_cycle_rejected(self):
+    def test_transition_cannot_predate_target_version(self):
         rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
-                version("v2", "h1", 2, "2026-12-02T00:00:00Z")]
-        transitions = [
-            {"transition_id": "a", "kind": "REVISION", "from_version_ids": ["v1"],
-             "to_version_ids": ["v2"], "timestamp": "2026-12-02T00:00:00Z"},
-            {"transition_id": "b", "kind": "REVISION", "from_version_ids": ["v2"],
-             "to_version_ids": ["v1"], "timestamp": "2026-12-03T00:00:00Z"}]
-        with self.assertRaisesRegex(ValueError, "cycle"):
-            audit_hypothesis_lineage(rows, transitions)
+                version("v2", "h1", 2, "2026-12-03T00:00:00Z")]
+        with self.assertRaisesRegex(ValueError, "target version cannot predate"):
+            audit_hypothesis_lineage(rows, [{
+                "transition_id": "rev1", "kind": "REVISION",
+                "from_version_ids": ["v1"], "to_version_ids": ["v2"],
+                "timestamp": "2026-12-04T00:00:00Z"}])
 
     def test_revision_cannot_change_identity_or_skip_version(self):
         rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
@@ -65,7 +63,8 @@ class HypothesisLineageTests(unittest.TestCase):
                 "timestamp": "2026-12-02T00:00:00Z"}])
 
     def test_unknown_version_and_timezone_naive_transition_rejected(self):
-        rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z")]
+        rows = [version("v1", "h1", 1, "2026-12-01T00:00:00Z"),
+                version("v2", "h1", 2, "2026-12-02T00:00:00Z")]
         with self.assertRaisesRegex(ValueError, "unknown hypothesis version"):
             audit_hypothesis_lineage(rows, [{
                 "transition_id": "bad", "kind": "REVISION",
@@ -74,7 +73,7 @@ class HypothesisLineageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
             audit_hypothesis_lineage(rows, [{
                 "transition_id": "bad", "kind": "REVISION",
-                "from_version_ids": ["v1"], "to_version_ids": ["v1"],
+                "from_version_ids": ["v1"], "to_version_ids": ["v2"],
                 "timestamp": "2026-12-02T00:00:00"}])
 
 
