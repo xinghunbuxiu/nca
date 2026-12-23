@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from experiments.segmentation11_revision_chained_adjudication import audit_revision_chained_adjudication
+
 SCHEMA = "NCA-SEG11-HYPOTHESIS-IDENTITY-01"
 _ALLOWED = {
     "PROPOSED": {"ACCEPTED", "RETRACTED"},
@@ -30,6 +32,87 @@ def _timestamp(value):
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise HypothesisIdentityError("occurred_at must be a timezone-aware ISO-8601 timestamp")
     return parsed
+
+
+
+def audit_hypothesis_identity_with_revision_chain(
+    occurrences, associations, submissions, resolutions=()
+):
+    """Apply the existing append-only multi-reviewer revision chain to identity links.
+
+    Each association is one reviewable occurrence assignment. An unresolved
+    disagreement leaves it PROPOSED. Only a complete explicit conflict resolution
+    can change the effective assignment state; no majority or last-write-wins rule
+    is introduced.
+    """
+    base = audit_hypothesis_identity(occurrences, associations)
+    initial_links = [
+        {"link_id": row["association_id"], "state": "PROPOSED", "revision": 0}
+        for row in base["associations"]
+    ]
+    ledger = audit_revision_chained_adjudication(
+        initial_links, submissions, resolutions
+    )
+    effective = ledger["effective_links"]
+    rows = []
+    for row in base["associations"]:
+        updated = dict(row)
+        state = effective[row["association_id"]]
+        updated["lifecycle_state"] = state["state"]
+        updated["revision"] = state["revision"]
+        updated["lifecycle_history"] = []
+        rows.append(updated)
+
+    accepted = [row for row in rows if row["lifecycle_state"] == "ACCEPTED"]
+    projection = {}
+    candidate_occurrences = {}
+    for row in accepted:
+        bucket = projection.setdefault(row["hypothesis_id"], {
+            "candidate_ids": set(), "occurrence_ids": set()
+        })
+        bucket["candidate_ids"].add(row["candidate_id"])
+        bucket["occurrence_ids"].update(row["occurrence_ids"])
+        candidate_occurrences.setdefault(row["candidate_id"], set()).update(row["occurrence_ids"])
+    projection = {
+        hid: {"candidate_ids": sorted(value["candidate_ids"]),
+              "occurrence_ids": sorted(value["occurrence_ids"])}
+        for hid, value in sorted(projection.items())
+    }
+    assigned = {oid for value in projection.values() for oid in value["occurrence_ids"]}
+    unassigned_occurrences = sorted(
+        row["occurrence_id"] for row in occurrences if row["occurrence_id"] not in assigned
+    )
+    unassigned_candidates = sorted({
+        row["candidate_id"] for row in occurrences
+        if row["candidate_id"] not in candidate_occurrences
+    })
+    result = dict(base)
+    result.update({
+        "associations": sorted(rows, key=lambda row: row["association_id"]),
+        "semantic_hypothesis_projection": projection,
+        "unassigned_candidate_ids": unassigned_candidates,
+        "unassigned_occurrence_ids": unassigned_occurrences,
+        "review_ledger": ledger,
+        "review_policy": {
+            "engine": "NCA-SEG11-REVISION-CHAINED-ADJUDICATION-02",
+            "unresolved_conflict_changes_no_identity_state": True,
+            "only_explicit_conflict_resolution_changes_effective_state": True,
+            "majority_rule": False,
+            "last_write_wins": False,
+        },
+        "totals": {
+            **base["totals"],
+            "accepted_association_count": len(accepted),
+            "hypothesis_count": len(projection),
+            "unassigned_candidate_count": len(unassigned_candidates),
+            "unassigned_occurrence_count": len(unassigned_occurrences),
+            "submission_count": ledger["totals"]["submission_count"],
+            "unresolved_conflict_count": ledger["totals"]["unresolved_conflict_count"],
+            "resolved_conflict_count": ledger["totals"]["resolved_conflict_count"],
+            "independent_evidence_counted_by_this_module": 0,
+        },
+    })
+    return result
 
 
 def audit_hypothesis_identity(occurrences, associations, lifecycle_events=()):
