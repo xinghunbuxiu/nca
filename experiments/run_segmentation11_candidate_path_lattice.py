@@ -6,6 +6,7 @@ from experiments.run_segmentation11_raw_proposal_revision_chain import build_res
 from experiments.run_segmentation11_raw_candidate_proposal import TARGETS
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_path_evidence_projection import build_path_evidence_projection
+from experiments.segmentation11_path_level_evidence import build_path_level_evidence
 
 
 def build_result():
@@ -16,6 +17,7 @@ def build_result():
         materialized["occurrences"], lifecycle["links"], TARGETS
     )
     path_evidence = build_path_evidence_projection(result, materialized["occurrences"])
+    path_level_evidence = build_path_level_evidence(result, path_evidence)
     checks = {
         "all_source_observations_included": result["totals"]["source_count"] == len(TARGETS),
         "all_materialized_occurrences_preserved": result["totals"]["occurrence_count"] == len(materialized["occurrences"]),
@@ -25,6 +27,15 @@ def build_result():
             for row in materialized["abstentions"]),
         "all_lattice_invariants_hold": all(result["invariants"].values()),
         "all_path_evidence_invariants_hold": all(path_evidence["invariants"].values()),
+        "path_level_evidence_has_explicit_exact_or_limit_status": all(
+            mode["status"] in {"EXACT", "STATE_LIMIT_EXCEEDED"}
+            for observation in path_level_evidence["observations"].values()
+            for mode in observation.values()),
+        "path_level_evidence_never_emits_partial_result_on_limit": all(
+            mode["complete_path_count"] is None and mode["signatures"] == []
+            if mode["status"] == "STATE_LIMIT_EXCEEDED" else True
+            for observation in path_level_evidence["observations"].values()
+            for mode in observation.values()),
         "no_unique_segmentation_selected": all(x["selection"] == "NONE_NO_WINNER_NO_PREFERRED_PATH" for x in result["lattices"]),
     }
     if not all(checks.values()):
@@ -32,7 +43,8 @@ def build_result():
     return {"schema": "NCA-SEG11-CANDIDATE-PATH-LATTICE-RUN-01",
             "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
             "adjudication_fixture_invariants": adjudicated["invariants"],
-            "path_lattice": result, "path_evidence": path_evidence, "checks": checks,
+            "path_lattice": result, "path_evidence": path_evidence,
+            "path_level_evidence": path_level_evidence, "checks": checks,
             "claim_boundary": "CONTROLLED_CANDIDATE_COVERAGE_GRAPH_ONLY_NOT_NATURAL_LANGUAGE_VALIDITY"}
 
 
@@ -61,7 +73,15 @@ def main():
                      + str(counts["complete_coverage_paths_with_unresolved_edges"]) + " |")
     lines += ["", "Paths are counted by dynamic programming, not enumerated. Unresolved coverage edges do not claim token boundaries.",
               "No winner or preferred segmentation path is selected.",
-              "This fixture validates graph and lifecycle projection mechanics only."]
+              "This fixture validates graph and lifecycle projection mechanics only.",
+              "", "## Path-level evidence signature summary", "",
+              "| Observation | Mode | Status | Complete paths | Unique evidence signatures |",
+              "|---|---|---|---:|---:|"]
+    for observation_id, modes in result["path_level_evidence"]["observations"].items():
+        for mode_name, summary in modes.items():
+            lines.append("| " + observation_id + " | " + mode_name + " | " + summary["status"] + " | "
+                         + str(summary["complete_path_count"]) + " | "
+                         + str(summary["unique_evidence_signature_count"]) + " |")
     (out / "seg11_candidate_path_lattice_01.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps({"checks": result["checks"], "totals": result["path_lattice"]["totals"]}, ensure_ascii=False))
 
