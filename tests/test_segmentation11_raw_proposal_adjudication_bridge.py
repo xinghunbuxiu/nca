@@ -196,6 +196,16 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
                 target_timestamps={"target-01": "2026-12-23T10:30:00"},
             )
 
+    def test_optional_metadata_rejects_non_mapping_values(self):
+        for field in ("source_node_ids", "event_ids", "training_contexts",
+                      "target_contexts", "target_timestamps"):
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(BridgeError, f"{field} must be a mapping"):
+                    materialize_proposals(
+                        proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+                        **{field: []},
+                    )
+
     def test_context_metadata_must_match_digest(self):
         with self.assertRaisesRegex(BridgeError, "input digest"):
             materialize_proposals(
