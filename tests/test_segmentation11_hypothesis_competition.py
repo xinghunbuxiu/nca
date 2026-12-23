@@ -75,6 +75,16 @@ class HypothesisCompetitionTests(unittest.TestCase):
         result = audit_hypothesis_competition(rows, identity)
         self.assertEqual(result["competition_signals"], [])
 
+    def test_tampered_identity_projection_is_rejected(self):
+        rows = [
+            {"occurrence_id": "o1", "candidate_id": "C1", "observation_id": "obs",
+             "source_text_snapshot": "abc", "start": 0, "end": 2, "surface": "ab"},
+        ]
+        identity = self._audit(rows, [("C1", "H1", "o1")])
+        identity["semantic_hypothesis_projection"]["H1"]["occurrence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "does not match accepted association"):
+            audit_hypothesis_competition(rows, identity)
+
     def test_occurrence_surface_must_match_exact_snapshot(self):
         rows = [
             {"occurrence_id": "o1", "candidate_id": "C1", "observation_id": "obs",
