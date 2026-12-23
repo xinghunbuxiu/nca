@@ -28,3 +28,11 @@ The state budget applies independently to each observation and eligibility mode.
 ## Interpretation boundary
 
 Path multiplicity is a graph-topology count. Evidence signatures summarize lineage-aware support associated with paths; they are not confidence scores, token-boundary truth, or linguistic accuracy. No winner or preferred path is selected. Controlled fixtures establish implementation behavior only, not natural-language segmentation validity.
+
+
+## Runner artifact
+
+The integrated SEG-11 runner emits the machine-readable summary as
+`experiments/results/seg11_path_level_evidence_01.json`, alongside the
+candidate path-lattice JSON and Markdown report. The sequence-dependence
+workflow uploads this file as part of its artifact bundle.
