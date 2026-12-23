@@ -222,8 +222,14 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 field: tuple(sorted(values)) for field, values in occurrence_provenance.items()
             }
             per_observation = {}
+            assigned_observation_ids = occurrence_provenance["observation_ids"]
             for lattice in path_lattice.get("lattices", []):
                 observation_id = lattice["observation_id"]
+                # A semantic hypothesis is projected only into observations
+                # represented by its explicitly accepted occurrence assignments.
+                # Do not emit empty rows for unrelated observations.
+                if observation_id not in assigned_observation_ids:
+                    continue
                 semantic_arcs = []
                 for arc in lattice.get("candidate_arcs", []):
                     if arc["occurrence_id"] in assigned_occurrences:
