@@ -390,6 +390,8 @@ jobs:
             experiments/results/seg11_revision_chained_adjudication_01.md
             experiments/results/seg11_lineage_scoped_support_audit_01.json
             experiments/results/seg11_lineage_scoped_support_audit_01.md
+            experiments/results/seg11_lineage_scoped_support_audit_02.json
+            experiments/results/seg11_lineage_scoped_support_audit_02.md
             experiments/results/seg11_active_support_projection_audit_01.json
             experiments/results/seg11_active_support_projection_audit_01.md
             experiments/results/seg11_adjudication_lifecycle_bridge_01.json
