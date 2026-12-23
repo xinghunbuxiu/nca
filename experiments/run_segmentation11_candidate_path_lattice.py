@@ -54,6 +54,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "seg11_candidate_path_lattice_01.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out / "seg11_path_level_evidence_01.json").write_text(
+        json.dumps(result["path_level_evidence"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# SEG-11 Candidate Path Lattice 01", "",
         "Status: CONTROLLED FIXTURE PASS; NOT A NATURAL-LANGUAGE RESULT.", "",
