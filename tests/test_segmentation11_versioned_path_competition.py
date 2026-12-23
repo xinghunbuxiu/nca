@@ -195,7 +195,7 @@ class VersionedPathCompetitionTests(unittest.TestCase):
         fixture = list(make_fixture(
             [("o1", "C1", "H1", "H1-v1", 0, 3)],
             [version("H1-v1", "H1")]))
-        fixture[5]["links"][0]["lifecycle_history"] = []
+        fixture[5]["links"][0].pop("lifecycle_history")
         with self.assertRaisesRegex(ValueError, "support lifecycle history"):
             audit_versioned_path_competition(*fixture)
 
