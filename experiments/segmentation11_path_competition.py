@@ -73,14 +73,33 @@ def audit_path_competition(path_lattice, identity_audit):
     output = []
     total_path_count = 0
     found_occurrences = set()
-    for lattice in path_lattice.get("lattices", []):
+    seen_observations = set()
+    lattices = path_lattice.get("lattices")
+    if not isinstance(lattices, list):
+        raise ValueError("path lattice observations are missing")
+    for lattice in lattices:
         observation_id = lattice.get("observation_id")
         source = lattice.get("source_text_snapshot")
-        if not isinstance(observation_id, str) or not isinstance(source, str):
+        if not isinstance(observation_id, str) or not observation_id or not isinstance(source, str):
             raise ValueError("path lattice observation or source snapshot is malformed")
+        if observation_id in seen_observations:
+            raise ValueError("duplicate observation ID in path lattice")
+        seen_observations.add(observation_id)
+        candidate_arcs = lattice.get("candidate_arcs")
+        if not isinstance(candidate_arcs, list):
+            raise ValueError("candidate arcs are missing from path lattice")
         arcs_by_id = {}
-        for arc in lattice.get("candidate_arcs", []):
+        for arc in candidate_arcs:
+            if not isinstance(arc, dict):
+                raise ValueError("candidate arc must be an object")
             oid = arc.get("occurrence_id")
+            start, end = arc.get("start"), arc.get("end")
+            if (not isinstance(oid, str) or not oid or type(start) is not int or type(end) is not int
+                    or start < 0 or end <= start or end > len(source)
+                    or arc.get("source_text_snapshot") != source
+                    or arc.get("surface") != source[start:end]
+                    or not isinstance(arc.get("lifecycle_states"), list)):
+                raise ValueError("candidate arc does not match exact source snapshot and span")
             if oid in arcs_by_id or oid in found_occurrences:
                 raise ValueError("duplicate occurrence arc across path lattices")
             arcs_by_id[oid] = arc
