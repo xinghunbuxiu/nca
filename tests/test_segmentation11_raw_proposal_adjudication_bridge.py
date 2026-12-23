@@ -77,7 +77,16 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
                 training_contexts=CONTEXTS,
             )
 
-    def test_context_metadata_must_match_digest(self):
+
+    def test_proposal_output_digest_tampering_fails_closed(self):
+        tampered = self.proposal()
+        tampered["targets"][0]["spans"][0]["surface"] = "伪造"
+        with self.assertRaisesRegex(BridgeError, "output digest"):
+            materialize_proposals(
+                proposal_result=tampered, training=TRAINING, targets=TARGETS,
+                training_contexts=CONTEXTS,
+            )
+\n    def test_context_metadata_must_match_digest(self):
         with self.assertRaisesRegex(BridgeError, "input digest"):
             materialize_proposals(
                 proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
