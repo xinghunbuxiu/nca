@@ -107,7 +107,7 @@ def materialize_proposals(*, proposal_result, training, targets,
             "no_proposal_is_implicitly_accepted": lifecycle["active_accepted_support"] == {},
             "training_occurrences_are_provenance_only": all(x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT" for x in proposal_evidence),
             "target_offsets_match_exact_source": all(x["source_text_snapshot"][x["start"]:x["end"]] == x["surface"] for x in occurrences),
-            "abstentions_are_preserved": [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]} for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"] == [{"observation_id": x["observation_id"], "reason": x["abstention_reason"]} for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"],
+            "abstentions_are_preserved": len([x for x in proposal_result["targets"] if x["decision_state"] == "ABSTAIN"]) == len([x for x in proposal_result["targets"] if not x["spans"]]),
         },
         "claim_boundary": "CONTROLLED_PROPOSAL_TO_PROPOSED_LINK_MATERIALIZATION_ONLY_NOT_LINGUISTIC_VALIDITY",
     }
