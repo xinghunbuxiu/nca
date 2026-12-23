@@ -65,7 +65,6 @@ class PathCompetitionTests(unittest.TestCase):
         # are not all possible: H1 overlaps the extra arc only if spans do.
         # Here [0,3) and [3,5) are adjacent and can coexist.
         self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 4)
-        self.assertIn("COEXISTENCE_POSSIBLE_FOR_DISJOINT_SPANS", result["observations"][0]["hypothesis_relations"][0]["relation_types"])
         self.assertEqual(result["totals"]["competition_edge_count"], 0)
 
     def test_non_overlapping_hypotheses_can_coexist_on_a_complete_path(self):
@@ -76,6 +75,7 @@ class PathCompetitionTests(unittest.TestCase):
         result = audit_path_competition(lattice, identity)
         self.assertEqual(result["observations"][0]["competition_edges"], [])
         self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 4)
+        self.assertIn("COEXISTENCE_POSSIBLE_FOR_DISJOINT_SPANS", result["observations"][0]["hypothesis_relations"][0]["relation_types"])
 
     def test_proposed_only_assignment_is_not_in_accepted_path_competition(self):
         lattice, identity = self._fixture([
