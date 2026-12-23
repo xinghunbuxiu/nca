@@ -3,6 +3,7 @@ import hashlib
 import json
 
 from experiments.segmentation11_raw_candidate_proposal import propose_raw_candidates
+from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 from experiments.segmentation11_raw_proposal_adjudication_bridge import (
     BridgeError, materialize_proposals,
 )
@@ -161,6 +162,31 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(x["context"] == "customer-support" for x in rows))
         self.assertTrue(all(x["timestamp"] == "2026-12-23T10:30:00+08:00" for x in rows))
+
+    def test_target_provenance_survives_into_candidate_path_lattice(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+            source_node_ids={"target-01": "source-node-1"},
+            event_ids={"target-01": "event-1"},
+            target_contexts={"target-01": "customer-support"},
+            target_timestamps={"target-01": "2026-12-23T10:30:00+08:00"},
+        )
+        lattice = build_candidate_path_lattice(
+            result["occurrences"], result["support_links"],
+            {"target-01": TARGETS["target-01"],
+             "target-02": TARGETS["target-02"]},
+        )
+        arcs = [arc for group in lattice["lattices"]
+                for arc in group["candidate_arcs"]
+                if arc["occurrence_id"] in {
+                    row["occurrence_id"] for row in result["occurrences"]
+                    if row["observation_id"] == "target-01"}]
+        self.assertTrue(arcs)
+        self.assertTrue(all(arc["timestamp"] == "2026-12-23T10:30:00+08:00" for arc in arcs))
+        self.assertTrue(all(arc["context"] == "customer-support" for arc in arcs))
+        self.assertTrue(all(arc["event_id"] == "event-1" for arc in arcs))
+        self.assertTrue(all(arc["source_node_id"] == "source-node-1" for arc in arcs))
 
     def test_naive_target_timestamp_is_rejected(self):
         with self.assertRaisesRegex(BridgeError, "timezone-aware ISO-8601"):
