@@ -48,6 +48,24 @@ class PathCompetitionTests(unittest.TestCase):
         self.assertEqual(row["competition_edges"][0]["right_arc_complete_path_count"], 1)
         self.assertEqual(row["complete_accepted_coverage_path_count"], 3)
 
+    def test_unassigned_accepted_arc_still_contributes_to_path_space(self):
+        lattice, identity = self._fixture([("o1", "C1", "H1", 0, 3)])
+        source = "abcdef"
+        extra = {"arc_id": "o2", "occurrence_id": "o2", "candidate_id": "C2",
+                 "start": 3, "end": 5, "surface": "de", "lifecycle_states": ["ACCEPTED"],
+                 "support_link_ids": ["L2"], "support_link_revisions": {"L2": 0},
+                 "eligible_in_proposed_or_accepted_lattice": True,
+                 "eligible_in_accepted_only_lattice": True, "source_text_snapshot": source,
+                 "source_text_digest": None, "event_id": "E2", "source_node_id": "S2",
+                 "coordinate_system": "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN"}
+        lattice["lattices"][0]["candidate_arcs"].append(extra)
+        result = audit_path_competition(lattice, identity)
+        # Unknown-only, H1, unassigned arc, and H1 followed by unassigned arc
+        # are not all possible: H1 overlaps the extra arc only if spans do.
+        # Here [0,3) and [3,5) are adjacent and can coexist.
+        self.assertEqual(result["observations"][0]["complete_accepted_coverage_path_count"], 4)
+        self.assertEqual(result["totals"]["competition_edge_count"], 0)
+
     def test_non_overlapping_hypotheses_can_coexist_on_a_complete_path(self):
         lattice, identity = self._fixture([
             ("o1", "C1", "H1", 0, 2),
