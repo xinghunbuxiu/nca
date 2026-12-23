@@ -5,13 +5,16 @@ from experiments.segmentation11_hypothesis_lineage import audit_hypothesis_linea
 from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
 from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
 from experiments.segmentation11_path_competition import audit_path_competition
+from experiments.segmentation11_candidate_support_link_lifecycle import audit_candidate_support_link_lifecycle
+from experiments.segmentation11_active_support_projection_audit import audit_active_support_projection
 
 SCHEMA = "NCA-SEG11-VERSIONED-PATH-COMPETITION-01"
 IDENTITY_SCHEMA = "NCA-SEG11-HYPOTHESIS-IDENTITY-01"
 
 
 def audit_versioned_path_competition(path_lattice, identity_audit,
-                                     hypothesis_versions, transitions, bindings):
+                                     hypothesis_versions, transitions, bindings,
+                                     support_lifecycle_audit):
     """Revalidate raw lineage and explicit bindings before projecting current paths."""
     if not isinstance(identity_audit, dict) or identity_audit.get("schema") != IDENTITY_SCHEMA:
         raise ValueError("unsupported hypothesis identity audit")
@@ -53,6 +56,38 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     if expected_states != supplied_states:
         raise ValueError("identity effective lifecycle state does not match append-only history")
     identity_audit = replayed_identity
+    # Rebuild support-link lifecycle from original link definitions plus immutable event history.
+    # The path lattice's cached lifecycle_states are display snapshots, never authority.
+    if not isinstance(support_lifecycle_audit, dict):
+        raise ValueError("authoritative support-link lifecycle audit is required")
+    support_occurrences = support_lifecycle_audit.get("occurrences")
+    support_rows = support_lifecycle_audit.get("links")
+    if not isinstance(support_occurrences, list) or not isinstance(support_rows, list):
+        raise ValueError("support lifecycle audit is missing occurrences or links")
+    raw_support_links, support_events = [], []
+    for link in support_rows:
+        if not isinstance(link, dict) or not isinstance(link.get("lifecycle_history"), list):
+            raise ValueError("support link lifecycle history is required for independent replay")
+        raw_support_links.append({k: deepcopy(v) for k, v in link.items()
+                                  if k not in {"lifecycle_state", "revision", "lifecycle_history"}})
+        support_events.extend(deepcopy(link["lifecycle_history"]))
+    replayed_support = audit_candidate_support_link_lifecycle(
+        support_occurrences, raw_support_links, support_events
+    )
+    support_projection = audit_active_support_projection(replayed_support)
+    if not all(support_projection["invariants"].values()):
+        raise ValueError("support lifecycle active projection failed independent audit")
+    active_pairs = {
+        (row["candidate_id"], row["occurrence_id"])
+        for row in replayed_support["links"] if row["lifecycle_state"] == "ACCEPTED"
+    }
+    effective_lattice = deepcopy(path_lattice)
+    if not isinstance(effective_lattice.get("lattices"), list):
+        raise ValueError("path lattice is missing observation lattices")
+    for lattice in effective_lattice["lattices"]:
+        for arc in lattice.get("candidate_arcs", []):
+            pair = (arc.get("candidate_id"), arc.get("occurrence_id"))
+            arc["lifecycle_states"] = ["ACCEPTED"] if pair in active_pairs else []
     lineage = audit_hypothesis_lineage(hypothesis_versions, transitions)
     binding_audit = audit_hypothesis_version_bindings(identity_audit, lineage, bindings)
     versions = {
@@ -109,7 +144,7 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
     current_identity = deepcopy(identity_audit)
     current_identity["associations"] = current
     current_identity["semantic_hypothesis_projection"] = projection
-    competition = audit_path_competition(path_lattice, current_identity)
+    competition = audit_path_competition(effective_lattice, current_identity)
     for observation in competition["observations"]:
         for edge in observation["competition_edges"]:
             edge["left_hypothesis_version_ids"] = sorted(version_by_assignment.get(
@@ -127,9 +162,12 @@ def audit_versioned_path_competition(path_lattice, identity_audit,
                    "historical_accepted_association_count": len(historical),
                    "current_competition_edge_count": competition["totals"]["competition_edge_count"],
                    "lineage_assignment_inheritance_count": 0,
+                   "active_support_link_count": support_projection["totals"]["accepted_link_count"],
                    "independent_evidence_added": 0, "occurrences_created_or_duplicated": 0},
         "invariants": {"raw_lineage_is_revalidated_before_projection": True,
                        "association_lifecycle_is_replayed_from_append_only_history": True,
+                       "support_link_lifecycle_is_replayed_from_append_only_history": True,
+                       "only_current_accepted_support_links_enter_path_competition": True,
                        "retracted_associations_are_excluded_from_current_projection": True,
                        "only_explicit_bindings_enter_current_projection": True,
                        "non_leaf_version_assignments_are_history_only": True,
