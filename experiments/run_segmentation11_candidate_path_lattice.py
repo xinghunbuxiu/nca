@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from experiments.run_segmentation11_raw_candidate_revision_chain import build_result as build_adjudicated_fixture
+from experiments.run_segmentation11_raw_proposal_revision_chain import build_result as build_adjudicated_fixture
 from experiments.run_segmentation11_raw_candidate_proposal import TARGETS
 from experiments.segmentation11_candidate_path_lattice import build_candidate_path_lattice
 
