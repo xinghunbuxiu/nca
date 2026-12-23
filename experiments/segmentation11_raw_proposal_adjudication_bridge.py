@@ -140,7 +140,7 @@ def materialize_proposals(*, proposal_result, training, targets,
             "all_materialized_links_start_proposed": all(
                 x["lifecycle_state"] == "PROPOSED" and x["revision"] == 0
                 for x in lifecycle["links"]),
-            "no_proposal_is_implicitly_accepted": lifecycle["active_accepted_support"] == {},
+            "no_proposal_is_implicitly_accepted": (lifecycle["active_accepted_support"] == {} if not lifecycle_events else all(x["lifecycle_state"] != "ACCEPTED" or bool(x["lifecycle_history"]) for x in lifecycle["links"])),\n            "active_support_requires_explicit_lifecycle_event": all(x["lifecycle_state"] != "ACCEPTED" or any(e["to_state"] == "ACCEPTED" for e in x["lifecycle_history"]) for x in lifecycle["links"]),
             "training_occurrences_are_provenance_only": all(
                 x["role"] == "PROPOSAL_TRAINING_PROVENANCE_ONLY_NOT_ACCEPTED_SUPPORT"
                 for x in proposal_evidence),
