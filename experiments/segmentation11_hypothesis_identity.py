@@ -45,7 +45,9 @@ def audit_hypothesis_identity_with_revision_chain(
     can change the effective assignment state; no majority or last-write-wins rule
     is introduced.
     """
-    base = audit_hypothesis_identity(occurrences, associations)
+    occurrence_rows = [dict(row) for row in occurrences]
+    association_rows = [dict(row) for row in associations]
+    base = audit_hypothesis_identity(occurrence_rows, association_rows)
     initial_links = [
         {"link_id": row["association_id"], "state": "PROPOSED", "revision": 0}
         for row in base["associations"]
@@ -80,10 +82,10 @@ def audit_hypothesis_identity_with_revision_chain(
     }
     assigned = {oid for value in projection.values() for oid in value["occurrence_ids"]}
     unassigned_occurrences = sorted(
-        row["occurrence_id"] for row in occurrences if row["occurrence_id"] not in assigned
+        row["occurrence_id"] for row in occurrence_rows if row["occurrence_id"] not in assigned
     )
     unassigned_candidates = sorted({
-        row["candidate_id"] for row in occurrences
+        row["candidate_id"] for row in occurrence_rows
         if row["candidate_id"] not in candidate_occurrences
     })
     result = dict(base)
