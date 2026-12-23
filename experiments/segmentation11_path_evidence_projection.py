@@ -51,8 +51,10 @@ def build_path_evidence_projection(path_lattice: dict, occurrences: list[dict]) 
                for value in counts.values()):
             raise ValueError("path counts must be non-negative integers")
         path_counts[observation_id] = dict(counts)
-    if set(path_counts) != set(observation_by_id.values()):
-        raise ValueError("path-count observations must match candidate-arc observations")
+    # A source observation may legitimately contain no candidate arcs (e.g. an
+    # abstention). Its lattice and unresolved-coverage paths must still be projected.
+    if not set(observation_by_id.values()).issubset(path_counts):
+        raise ValueError("candidate-arc observations must have path-count projections")
     all_observed_source_ids = {
         row["source_node_id"] for row in evidence["occurrences"]
         if row.get("source_node_id") is not None

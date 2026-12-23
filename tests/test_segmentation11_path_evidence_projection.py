@@ -98,6 +98,21 @@ class PathEvidenceProjectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-negative integers"):
             build_path_evidence_projection(graph, rows)
 
+    def test_abstention_only_observation_keeps_its_path_counts(self):
+        rows = [occurrence("a", "E1", "S1")]
+        links = [{"link_id": "L-a", "candidate_id": "C", "occurrence_id": "a",
+                  "lifecycle_state": "PROPOSED", "revision": 0}]
+        graph = build_candidate_path_lattice(rows, links, {"o1": "ab", "o2": "xy"})
+        projection = build_path_evidence_projection(graph, rows)
+        self.assertIn("o2", projection["path_counts_by_observation"])
+        self.assertEqual(
+            projection["path_counts_by_observation"]["o2"]
+            ["complete_candidate_paths_proposed_or_accepted"], 0)
+        self.assertEqual(
+            projection["path_counts_by_observation"]["o2"]
+            ["complete_coverage_paths_with_unresolved_edges"], 1)
+        self.assertTrue(all(projection["invariants"].values()))
+
     def test_provenance_mismatch_fails_closed(self):
         rows = [occurrence("a", "E1", "S1")]
         with self.assertRaisesRegex(ValueError, "provenance differs"):
