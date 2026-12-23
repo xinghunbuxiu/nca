@@ -1,0 +1,88 @@
+import unittest
+
+from experiments.segmentation11_raw_candidate_proposal import propose_raw_candidates
+from experiments.segmentation11_raw_proposal_adjudication_bridge import (
+    BridgeError, materialize_proposals,
+)
+
+TRAINING = {
+    "train-01": "甲乙丙甲乙丙",
+    "train-02": "甲乙丙甲乙",
+    "train-03": "甲乙丙",
+}
+TARGETS = {
+    "target-01": "壬甲乙丙甲乙丙癸",
+    "target-02": "辛甲乙壬",
+    "target-03": "完全未见",
+}
+CONTEXTS = {"train-01": "ctx-A", "train-02": "ctx-B", "train-03": "ctx-C"}
+
+
+class RawProposalAdjudicationBridgeTests(unittest.TestCase):
+    def proposal(self):
+        return propose_raw_candidates(
+            TRAINING, TARGETS, method="FREQUENCY_OVERLAP",
+            min_length=1, max_length=3, min_occurrences=3,
+            min_distinct_observations=2, training_contexts=CONTEXTS,
+            code_revision="BRIDGE-FIXTURE-01",
+        )
+
+    def test_proposals_materialize_only_as_proposed_links(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+            source_node_ids={"target-01": "source-A"},
+            event_ids={"target-01": "event-A"},
+        )
+        self.assertTrue(result["support_links"])
+        self.assertTrue(all(x["lifecycle_state"] == "PROPOSED" for x in result["support_links"]))
+        self.assertEqual(result["active_accepted_support"], {})
+        self.assertTrue(result["invariants"]["no_proposal_is_implicitly_accepted"])
+        self.assertEqual(result["abstentions"], [
+            {"observation_id": "target-03", "reason": "NO_ELIGIBLE_MATCH"}
+        ])
+
+    def test_overlapping_target_spans_remain_distinct_occurrences(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+        )
+        spans = [x for x in result["occurrences"] if x["observation_id"] == "target-01"]
+        pairs = {(x["start"], x["end"], x["surface"]) for x in spans}
+        self.assertTrue(any(a[0] < b[0] < a[1] for a in pairs for b in pairs))
+        self.assertEqual(len(spans), len({x["occurrence_id"] for x in spans}))
+
+    def test_training_provenance_is_not_materialized_as_active_support(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+        )
+        self.assertTrue(result["proposal_training_evidence"])
+        self.assertTrue(all(x["role"].endswith("NOT_ACCEPTED_SUPPORT")
+                            for x in result["proposal_training_evidence"]))
+        linked_occurrences = {x["occurrence_id"] for x in result["support_links"]}
+        self.assertEqual(linked_occurrences, {x["occurrence_id"] for x in result["occurrences"]})
+
+    def test_input_or_source_tampering_fails_closed(self):
+        with self.assertRaisesRegex(BridgeError, "input digest"):
+            materialize_proposals(
+                proposal_result=self.proposal(), training={**TRAINING, "train-01": "被篡改"},
+                targets=TARGETS, training_contexts=CONTEXTS,
+            )
+        with self.assertRaisesRegex(BridgeError, "target source digest"):
+            materialize_proposals(
+                proposal_result=self.proposal(), training=TRAINING,
+                targets={**TARGETS, "target-01": "壬甲乙丙甲乙丙改"},
+                training_contexts=CONTEXTS,
+            )
+
+    def test_context_metadata_must_match_digest(self):
+        with self.assertRaisesRegex(BridgeError, "input digest"):
+            materialize_proposals(
+                proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+                training_contexts={"train-01": "forged-context"},
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
