@@ -12,6 +12,7 @@ on:
       - "experiments/segmentation11_raw_proposal_adjudication_bridge.py"
       - "experiments/run_segmentation11_raw_proposal_adjudication_bridge.py"
       - "tests/test_segmentation11_raw_proposal_adjudication_bridge.py"
+      - "docs/SEG11_RAW_PROPOSAL_ADJUDICATION_BRIDGE_01.md"
       - "docs/SEG11_RAW_CANDIDATE_PROPOSAL_ADAPTER_01.md"
       - "experiments/segmentation11_lineage_scoped_support_audit.py"
       - "experiments/run_segmentation11_end_to_end_integration.py"
