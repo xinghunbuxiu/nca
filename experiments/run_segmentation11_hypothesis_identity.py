@@ -14,9 +14,9 @@ def main():
         {"occurrence_id": "occ-3", "candidate_id": "surface-B", "observation_id": "ctx-3"},
     ]
     associations = [
-        {"association_id": "assoc-1", "candidate_id": "surface-A", "hypothesis_id": "hypothesis-X"},
-        {"association_id": "assoc-2", "candidate_id": "surface-A", "hypothesis_id": "hypothesis-Y"},
-        {"association_id": "assoc-3", "candidate_id": "surface-B", "hypothesis_id": "hypothesis-X"},
+        {"association_id": "assoc-1", "candidate_id": "surface-A", "hypothesis_id": "hypothesis-X", "occurrence_ids": ["occ-1"]},
+        {"association_id": "assoc-2", "candidate_id": "surface-A", "hypothesis_id": "hypothesis-Y", "occurrence_ids": ["occ-2"]},
+        {"association_id": "assoc-3", "candidate_id": "surface-B", "hypothesis_id": "hypothesis-X", "occurrence_ids": ["occ-3"]},
     ]
     def event(eid, aid, when):
         return {"event_id": eid, "association_id": aid, "from_state": "PROPOSED",
