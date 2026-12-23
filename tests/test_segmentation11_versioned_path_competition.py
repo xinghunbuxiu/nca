@@ -199,6 +199,24 @@ class VersionedPathCompetitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "support link lifecycle history"):
             audit_versioned_path_competition(*fixture)
 
+    def test_timestamp_and_context_provenance_are_compared(self):
+        fixture = list(make_fixture(
+            [("o1", "C1", "H1", "H1-v1", 0, 3)],
+            [version("H1-v1", "H1")]))
+        arc = fixture[0]["lattices"][0]["candidate_arcs"][0]
+        occurrence = fixture[5]["occurrences"][0]
+        arc["timestamp"] = occurrence["timestamp"] = "2026-12-23T08:00:00Z"
+        arc["context"] = occurrence["context"] = {"thread": "ctx-1", "turn": 4}
+        self.assertTrue(all(audit_versioned_path_competition(*fixture)["invariants"].values()))
+        for field, forged in (("timestamp", "2026-12-23T09:00:00Z"),
+                              ("context", {"thread": "ctx-2", "turn": 4})):
+            with self.subTest(field=field):
+                changed = list(fixture)
+                changed[5] = dict(fixture[5])
+                changed[5]["occurrences"] = [dict(occurrence, **{field: forged})]
+                with self.assertRaisesRegex(ValueError, "full occurrence provenance snapshot"):
+                    audit_versioned_path_competition(*changed)
+
     def test_missing_version_binding_fails_closed(self):
         fixture = list(make_fixture([("o1", "C1", "H1", "H1-v1", 0, 3)],
                                     [version("H1-v1", "H1")]))
