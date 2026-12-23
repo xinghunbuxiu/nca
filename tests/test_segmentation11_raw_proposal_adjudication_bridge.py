@@ -86,6 +86,41 @@ class RawProposalAdjudicationBridgeTests(unittest.TestCase):
                 proposal_result=tampered, training=TRAINING, targets=TARGETS,
                 training_contexts=CONTEXTS,
             )
+\n
+    def test_only_explicit_lifecycle_event_activates_a_proposal(self):
+        proposal = self.proposal()
+        base = materialize_proposals(
+            proposal_result=proposal, training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS,
+        )
+        link = base["support_links"][0]
+        event = {
+            "lifecycle_event_id": "review-event-001",
+            "decision_id": "review-decision-001",
+            "link_id": link["link_id"],
+            "from_state": "PROPOSED",
+            "to_state": "ACCEPTED",
+            "expected_revision": 0,
+            "reviewer_id": "reviewer-controlled-fixture",
+            "occurred_at": "2026-12-23T10:30:00Z",
+            "rationale": "Explicit controlled fixture adjudication",
+            "evidence_refs": [proposal["output_digest"]],
+        }
+        adjudicated = materialize_proposals(
+            proposal_result=proposal, training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS, lifecycle_events=[event],
+        )
+        self.assertEqual(adjudicated["support_links"][0]["lifecycle_state"], "ACCEPTED")
+        self.assertTrue(adjudicated["active_accepted_support"])
+        self.assertEqual(sum(len(v) for v in adjudicated["active_accepted_support"].values()), 1)
+
+    def test_unresolved_or_absent_adjudication_keeps_all_links_proposed(self):
+        result = materialize_proposals(
+            proposal_result=self.proposal(), training=TRAINING, targets=TARGETS,
+            training_contexts=CONTEXTS, lifecycle_events=[],
+        )
+        self.assertTrue(all(x["lifecycle_state"] == "PROPOSED" for x in result["support_links"]))
+        self.assertEqual(result["active_accepted_support"], {})
 \n    def test_context_metadata_must_match_digest(self):
         with self.assertRaisesRegex(BridgeError, "input digest"):
             materialize_proposals(
