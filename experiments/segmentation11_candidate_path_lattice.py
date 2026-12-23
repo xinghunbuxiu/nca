@@ -121,6 +121,8 @@ def build_candidate_path_lattice(occurrences, support_links, source_texts):
             "source_text_digest": row.get("source_text_digest"),
             "event_id": row.get("event_id"),
             "source_node_id": row.get("source_node_id"),
+            "timestamp": row.get("timestamp"),
+            "context": row.get("context"),
             "coordinate_system": "UNICODE_CODEPOINT_ZERO_BASED_HALF_OPEN",
         })
 
