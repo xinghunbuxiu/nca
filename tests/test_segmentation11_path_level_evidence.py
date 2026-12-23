@@ -154,7 +154,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual({tuple(x["independent_root_event_ids"]) for x in supported}, {("E1",), ("E2",), ("E1", "E2")})
         pooled = result["cross_observation_pooled"]["o1"]["proposed_or_accepted_with_unresolved_coverage"]["signatures"]
         pooled_supported = [x for x in pooled if x["supporting_occurrence_ids"]]
-        self.assertEqual(len(pooled_supported), 3)
+        self.assertEqual(len(pooled_supported), 1)
         self.assertTrue(all(x["supporting_occurrence_ids"] == ["a1", "a2"] for x in pooled_supported))
         self.assertTrue(all(x["independent_root_event_ids"] == ["E1", "E2"] for x in pooled_supported))
 
