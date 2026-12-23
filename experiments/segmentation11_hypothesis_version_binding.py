@@ -29,6 +29,12 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
             raise HypothesisVersionBindingError("identity audit contains invalid or duplicate association ID")
         associations[aid] = row
     accepted = {aid for aid, row in associations.items() if row.get("lifecycle_state") == "ACCEPTED"}
+    historically_accepted = {
+        aid for aid, row in associations.items()
+        if any(isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
+               for event in row.get("lifecycle_history", []))
+    }
+    bindable = accepted | historically_accepted
     seen, bound, normalized, projection = set(), set(), [], {}
     for raw in bindings:
         row = dict(raw)
@@ -37,8 +43,8 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
             raise HypothesisVersionBindingError("binding_id must be unique and non-empty")
         if aid not in associations:
             raise HypothesisVersionBindingError("binding references unknown association")
-        if aid not in accepted:
-            raise HypothesisVersionBindingError("only explicitly accepted associations can be version-bound")
+        if aid not in bindable:
+            raise HypothesisVersionBindingError("only currently or historically accepted associations can be version-bound")
         if aid in bound:
             raise HypothesisVersionBindingError("association cannot be bound to multiple versions")
         if vid not in versions:
@@ -53,22 +59,24 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
                            "hypothesis_version_id": vid, "occurrence_ids": sorted(occurrence_ids)})
         seen.add(bid)
         bound.add(aid)
-    missing = sorted(accepted - bound)
+    missing = sorted(bindable - bound)
     if missing:
         raise HypothesisVersionBindingError("accepted associations require explicit version binding: " + ", ".join(missing))
     return {
         "schema": SCHEMA, "evidence_class": "PROJECT_AUTHORED_CONTROLLED_FIXTURE",
         "bindings": sorted(normalized, key=lambda row: row["binding_id"]),
         "version_occurrence_projection": {vid: sorted(ids) for vid, ids in sorted(projection.items())},
-        "unbound_nonaccepted_association_ids": sorted(set(associations) - accepted),
+        "unbound_nonaccepted_association_ids": sorted((set(associations) - accepted) - bound),
         "totals": {"binding_count": len(normalized), "version_count_with_assignments": len(projection),
                    "accepted_association_count": len(accepted),
-                   "unbound_nonaccepted_association_count": len(set(associations) - accepted),
+                   "historically_accepted_association_count": len(historically_accepted - accepted),
+                   "unbound_nonaccepted_association_count": len((set(associations) - accepted) - bound),
                    "independent_evidence_added": 0, "occurrences_created_or_duplicated": 0},
         "invariants": {
-            "every_accepted_association_has_exactly_one_version_binding": bound == accepted,
+            "every_current_or_historically_accepted_association_has_exactly_one_version_binding": bound == bindable,
             "each_binding_targets_exact_logical_hypothesis_version": True,
-            "nonaccepted_associations_do_not_enter_version_projection": True,
+            "nonaccepted_associations_do_not_enter_current_projection": True,
+            "historical_bindings_survive_explicit_retraction": True,
             "revision_or_split_merge_never_auto_inherits_assignments": True,
             "occurrences_and_provenance_are_not_mutated": True,
             "version_binding_adds_no_independent_evidence": True},
