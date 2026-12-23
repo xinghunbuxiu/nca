@@ -20,6 +20,23 @@ class T(unittest.TestCase):
   with self.assertRaises(ValueError): audit_candidate_support_link_lifecycle(self.o,self.l,[e])
  def test_non_monotonic_time_rejected(self):
   with self.assertRaises(ValueError): audit_candidate_support_link_lifecycle(self.o,self.l,[self.ev(1,"PROPOSED","ACCEPTED"),self.ev(2,"ACCEPTED","RETRACTED",1,"2026-12-21T10:01:00Z")])
+ def test_offset_timestamps_are_compared_as_instants(self):
+  events=[self.ev(1,"PROPOSED","ACCEPTED",0,"2026-12-22T10:00:00+02:00"),
+          self.ev(2,"ACCEPTED","RETRACTED",1,"2026-12-22T09:30:00+01:00")]
+  r=audit_candidate_support_link_lifecycle(self.o,self.l,events)
+  self.assertEqual(r["totals"]["retracted_link_count"],1)
+ def test_offset_timestamp_that_moves_back_in_utc_is_rejected(self):
+  events=[self.ev(1,"PROPOSED","ACCEPTED",0,"2026-12-22T10:00:00+01:00"),
+          self.ev(2,"ACCEPTED","RETRACTED",1,"2026-12-22T10:30:00+02:00")]
+  with self.assertRaisesRegex(ValueError,"non-monotonic event time"):
+   audit_candidate_support_link_lifecycle(self.o,self.l,events)
+ def test_invalid_calendar_timestamp_rejected(self):
+  with self.assertRaisesRegex(ValueError,"valid timezone-aware ISO-8601"):
+   audit_candidate_support_link_lifecycle(self.o,self.l,[self.ev(1,"PROPOSED","ACCEPTED",0,"2026-99-99T10:00:00Z")])
+ def test_boolean_revision_rejected(self):
+  event=self.ev(1,"PROPOSED","ACCEPTED"); event["expected_revision"]=True
+  with self.assertRaisesRegex(ValueError,"expected_revision"):
+   audit_candidate_support_link_lifecycle(self.o,self.l,[event])
  def test_unknown_parent_rejected(self):
   with self.assertRaises(ValueError): audit_candidate_support_link_lifecycle(self.o,[self.l[0],{**self.l[1],"derived_from_link_id":"missing"}])
 if __name__=="__main__": unittest.main()
