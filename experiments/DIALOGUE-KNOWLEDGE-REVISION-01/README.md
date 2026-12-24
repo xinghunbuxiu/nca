@@ -40,6 +40,6 @@ An unmarked contradictory assertion is not silently treated as a correction. It 
 
 ## Limitations
 
-This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics. Cross-turn wording is accepted only when it is followed by a fully parsed replacement proposition; a phrase such as “前面那个结论不准确” by itself does not identify a replacement and therefore cannot revise anything.
+This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics. Cross-turn wording is accepted only when it is followed by a fully parsed replacement proposition; a phrase such as “前面那个结论不准确” by itself does not identify a replacement and therefore cannot revise anything; the dialogue layer asks the user to provide the corrected proposition.
 
 A correction is a provenance relation between assertions, not proof that the replacement is objectively true. The system records that the user explicitly revised an earlier assertion; independent verification and source trust remain separate future work.
