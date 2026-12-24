@@ -72,3 +72,17 @@ Existing tests establish deterministic behavior for explicit, narrow forms and s
 The dialogue runtime now attaches a separate `dialogue_act_trace` to each response. The cue extractor reports exact matched spans and rule identifiers for question, correction, supplement, negation, request, uncertainty, reported-speech, and acknowledgement cues. It preserves overlapping labels rather than selecting a single act, and explicitly labels its output as surface cues rather than adjudicated semantic acts.
 
 This is an instrumentation layer, not a capability claim. It does not resolve pragmatic intent, infer omitted speech acts, or establish correctness against human annotation. Evaluation must compare these traces with the blinded annotation protocol above; rules must not be tuned against held-out labels.
+
+## Evidence-relation instrumentation
+
+A follow-up trace now separates cue detection from relation resolution. A surface
+CORRECTION cue is linked to a prior proposition only when the existing explicit
+correction resolver returns one complete, evidence-backed target. Ambiguous targets
+remain candidate sets; incomplete corrections remain unresolved; cue presence alone
+never creates a correction edge. The link records the target source and original
+evidence span, and is exposed separately as `dialogue_act_relations`.
+
+This remains deterministic instrumentation over the bounded resolver grammar. It
+does not establish that the cue was pragmatically intended as a correction, and it
+does not measure natural-language accuracy. Natural-dialogue qualification remains
+BLOCKED until the admission gate and blinded annotation protocol are satisfied.
