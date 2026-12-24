@@ -88,7 +88,7 @@ class CognitiveCycle:
     def save(self, path):
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.snapshot(), ensure_ascii=False, indent=2, sort_keys=True)+"\\n", encoding="utf-8")
+        target.write_text(json.dumps(self.snapshot(), ensure_ascii=False, indent=2, sort_keys=True)+"\n", encoding="utf-8")
 
     @classmethod
     def load(cls, path):
