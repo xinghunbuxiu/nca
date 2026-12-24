@@ -178,6 +178,7 @@ class DialogueSessionTests(unittest.TestCase):
         first=s.respond("植物需要水。")
         s.respond("它需要水吗？")
         s.respond("不对，植物不需要水。")
+        s.respond("今天天气不错。")
         s.context_focus={"subject":"植物","anchor_turn_id":first["user_turn_id"]}
         result=s.respond("它需要水吗？")
         self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
