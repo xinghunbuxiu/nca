@@ -1067,6 +1067,38 @@ class DialogueSessionTests(unittest.TestCase):
             session.derived_fact_archive.snapshot()
         )
 
+    def test_dialogue_query_graph_is_idempotent_and_reconciles_after_restore(self):
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("动物需要水。")
+        first = session.respond("猫需要水吗？")
+        self.assertEqual(first["cognition"]["query_evidence"]["graph_admission"],
+                         "ADMITTED")
+        self.assertEqual(len(session.derivation_graph.nodes), 1)
+        first_id = session.derivation_graph.nodes[0].derivation_id
+
+        repeated = session.respond("猫需要水吗？")
+        self.assertEqual(len(session.derivation_graph.nodes), 1)
+        self.assertEqual(repeated["cognition"]["query_evidence"]["derivations"][0]
+                         ["derivation_id"], first_id)
+
+        restored = DialogueSession.restore(session.snapshot())
+        after_restore = restored.respond("猫需要水吗？")
+        self.assertEqual(len(restored.derivation_graph.nodes), 1)
+        self.assertEqual(after_restore["cognition"]["query_evidence"]
+                         ["graph_admission"], "ADMITTED")
+
+        restored.respond("不对，动物需要食物。")
+        stale_query = restored.respond("猫需要水吗？")
+        self.assertEqual(stale_query["cognition"]["status"], "UNKNOWN")
+        self.assertEqual(stale_query["cognition"]["query_evidence"]["path"],
+                         "UNKNOWN")
+        graph_statuses = {
+            item["derivation_id"]: item["status"]
+            for item in stale_query["derivation_graph_statuses"]
+        }
+        self.assertEqual(graph_statuses[first_id], "STALE")
+
     def test_direct_answer_does_not_create_derived_record(self):
         session = self.session()
         session.respond("猫需要水。")
