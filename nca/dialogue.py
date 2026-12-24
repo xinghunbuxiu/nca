@@ -14,6 +14,11 @@ SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
     r"^(?:那|那么)?(它们|他们|她们|它|他|她)(?=需要|不需要|属于|位于|出生于)(.+)$"
 )
+_TARGETED_LOCATION_CORRECTION = re.compile(
+    r"^(?:刚才|前面)(?P<subject>[\\u4e00-\\u9fffA-Za-z0-9]{1,20})(?:的)?"
+    r"(?P<relation>位置|所在地)(?:说错了|不准确)[，,]?"
+    r"(?:它|该对象)?(?:应该|应当|现在)?位于(?P<object>[^。！？!?；;]+)[。！？!?；;]?$"
+)
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
@@ -73,6 +78,32 @@ class DialogueSession:
             "antecedent_turn_id": antecedent_id,
         }
 
+    def _resolve_targeted_location_correction(self, text: str) -> dict[str, Any]:
+        """Resolve an explicitly named recent location correction against active evidence."""
+        match = _TARGETED_LOCATION_CORRECTION.fullmatch(text.strip())
+        if match is None:
+            return {"status": "NOT_APPLICABLE"}
+        subject = match.group("subject")
+        candidates = [
+            fact for fact in self.cycle.memory.facts
+            if fact.subject == subject and fact.relation == "位于"
+        ]
+        if len(candidates) == 1:
+            normalized = f"不对，{subject}位于{match.group('object')}。"
+            return {
+                "status": "UNIQUE",
+                "subject": subject,
+                "relation": "位于",
+                "target_source": candidates[0].source,
+                "normalized_assertion": normalized,
+            }
+        return {
+            "status": "AMBIGUOUS" if candidates else "NOT_FOUND",
+            "subject": subject,
+            "relation": "位于",
+            "candidate_sources": sorted({fact.source for fact in candidates}),
+        }
+
     def _answer_question(self, question: str) -> tuple[str, dict[str, Any]]:
         result = self.cycle.ask(question)
         status = result.get("status","UNKNOWN")
@@ -115,7 +146,23 @@ class DialogueSession:
         intent = classify_intent(content)
         task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
-        if task is not None:
+        correction_resolution = self._resolve_targeted_location_correction(content)
+        if correction_resolution["status"] == "UNIQUE":
+            cognition = self.cycle.observe(
+                correction_resolution["normalized_assertion"],
+                source=user_id,
+                evidence_override=content,
+            )
+            reply = "我已将这条明确指向“" + correction_resolution["subject"] + "”的位置纠错与唯一匹配的旧记录关联；原始说法和修订链均已保留。"
+            route = "OBSERVATION"
+        elif correction_resolution["status"] in {"AMBIGUOUS", "NOT_FOUND"}:
+            cognition = self.cycle.observe(content, source=user_id)
+            if correction_resolution["status"] == "AMBIGUOUS":
+                reply = "我找到了该对象的多条位置记录，无法确定你要修正哪一条；请明确指出要更正的旧结论。"
+            else:
+                reply = "我没有找到该对象已有的明确位置记录，因此暂不创建修订；请先说明原来的位置结论。"
+            route = "OBSERVATION"
+        elif task is not None:
             cognition = execute_task(task, self.cycle, self.record)
             reply = cognition["reply"]
             route = "TASK"
