@@ -467,6 +467,7 @@ class DialogueSession:
                 "correction_resolution":correction_resolution,
                 "reference_resolution":reference_resolution,
                 "fact_reference_resolution":fact_reference_resolution,
+                "topic_resolution":topic_recall,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
