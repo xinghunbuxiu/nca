@@ -331,8 +331,7 @@ class DialogueSession:
 
     def save(self,path: str | Path) -> None:
         target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_text(json.dumps(self.snapshot(),ensure_ascii=False,indent=2,sort_keys=True)+"
-",encoding="utf-8")
+        target.write_text(json.dumps(self.snapshot(),ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
 
     @classmethod
     def load(cls,path: str | Path) -> "DialogueSession":
