@@ -72,6 +72,39 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "current state does not match"):
             RepairEpisodeRegistry.restore(payload)
 
+    def test_rejects_lifecycle_payload_diverging_from_episode_projection(self):
+        episode = self.registry.open("turn-1", "不对。", self.trace)
+        self.registry.transition(episode["episode_id"], "NEEDS_REPLACEMENT")
+        payload = self.registry.snapshot()
+        payload["events"][1]["payload"]["rationale"] = "tampered"
+        with self.assertRaisesRegex(ValueError, "episode candidates diverge|lifecycle event payload"):
+            RepairEpisodeRegistry.restore(payload)
+
+    def test_rejects_episode_event_reference_omission(self):
+        episode = self.registry.open("turn-1", "不对。", self.trace)
+        payload = self.registry.snapshot()
+        payload["episodes"][0]["event_ids"] = []
+        with self.assertRaisesRegex(ValueError, "must reference lifecycle events|history is inconsistent"):
+            RepairEpisodeRegistry.restore(payload)
+
+    def test_rejects_invalid_transition_in_forged_history(self):
+        episode = self.registry.open("turn-1", "不对。", self.trace)
+        self.registry.transition(episode["episode_id"], "ABANDONED")
+        payload = self.registry.snapshot()
+        payload["events"][1]["status"] = "COMPLETED"
+        payload["episodes"][0]["status"] = "COMPLETED"
+        payload["episodes"][0]["candidate_target_refs"] = [{"source": "old"}]
+        payload["episodes"][0]["replacement_turn_id"] = "turn-2"
+        payload["episodes"][0]["replacement_evidence"] = "替换事实"
+        payload["events"][1]["payload"] = {
+            "candidate_target_refs": [{"source": "old"}],
+            "replacement_turn_id": "turn-2",
+            "replacement_evidence": "替换事实",
+            "rationale": None,
+        }
+        with self.assertRaisesRegex(ValueError, "invalid lifecycle transition"):
+            RepairEpisodeRegistry.restore(payload)
+
     def test_open_rejects_duplicate_cue_turn(self):
         self.registry.open("turn-1", "不对。", self.trace)
         with self.assertRaisesRegex(ValueError, "already has"):
