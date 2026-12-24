@@ -714,8 +714,10 @@ class DialogueSession:
             raise ValueError("unsupported dialogue-session snapshot schema")
         if not isinstance(payload.get("turns"),list):
             raise ValueError("dialogue-session turns must be a list")
-        # Validate the session-scoped turn namespace before context-focus checks.
-        # Otherwise a forged anchor can mask the more fundamental turn-id violation.
+        # Validate graph invariants first so duplicate IDs and malformed turn order
+        # retain their specific diagnostics before namespace/focus validation.
+        cls._validate_turns(payload["turns"])
+        # Then validate the session-scoped namespace before context-focus checks.
         session_id = payload.get("session_id")
         if isinstance(session_id, str) and session_id.strip():
             for turn in payload["turns"]:
