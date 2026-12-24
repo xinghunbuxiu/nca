@@ -431,7 +431,7 @@ class DialogueSession:
                              "anchor_turn_id": topic_recall["anchor_turn_id"]}
                 reply = f"已回到“{topic_recall['subject']}”这个主题；后续追问将优先依据该主题仍有效的记录。"
             else:
-                cognition = {"status": "TOPIC_NOT_AVAILABLE", **topic_recall}
+                cognition = {**topic_recall, "status": "TOPIC_NOT_AVAILABLE"}
                 reply = "我没有找到这个主题对应的唯一有效记录；请先补充相关内容，或明确主题名称。"
             route = "TOPIC_RECALL"
         elif task is not None:
