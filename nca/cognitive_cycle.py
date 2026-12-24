@@ -25,12 +25,12 @@ class CognitiveCycle:
     def _record(self, kind, payload):
         self.events.append({"sequence": len(self.events) + 1, "type": kind, **payload})
 
-    def observe(self, text, source="user"):
+    def observe(self, text, source="user", evidence_override=None):
         if not isinstance(text, str) or not text.strip() or not isinstance(source, str) or not source.strip():
             raise ValueError("observation text and source must be non-empty strings")
         known = {fact.key() for fact in self.memory.all_facts}
         revision_count_before = len(self.memory.revisions)
-        results = self.memory.ingest(text, source)
+        results = self.memory.ingest(text, source, evidence_override=evidence_override)
         parsed, rejected = [], []
         for result in results:
             if result.fact is None:
