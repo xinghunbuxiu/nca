@@ -39,3 +39,8 @@ The dialogue response exposes a bounded `reference_resolution` trace for explici
 The session may carry one explicitly resolved subject across consecutive, supported anaphoric questions. The focus is created only when the preceding resolution identified exactly one subject from active facts, and is cleared when an intervening turn does not establish a new unique subject or resolve through that focus. The focus and its anchor turn ID are included in session snapshots.
 
 This is a narrow continuity mechanism, not general coreference resolution. It does not infer a subject from arbitrary prose, preserve a focus through unrelated turns, resolve plural/multiple candidates, or claim human-level discourse understanding. The raw utterance remains unchanged; the normalized subject-bearing query is used only for the bounded evidence lookup.
+
+
+### Focus provenance validation
+
+A restored or carried focus is accepted only when its anchor ID identifies an actual user turn in the same session and an active fact from that exact source turn still supports the same subject. A stale focus is cleared and the anaphoric question returns to clarification rather than borrowing superseded evidence. Snapshot restoration rejects a focus whose anchor cannot be validated. This remains a single-subject, source-linked continuity rule, not general discourse memory.
