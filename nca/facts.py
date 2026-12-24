@@ -102,7 +102,7 @@ class FactMemory:
     def __init__(self, facts: Iterable[Fact] = (), revisions: Iterable[FactRevision] = ()) -> None:
         self._facts: list[Fact] = []
         self._revisions: list[FactRevision] = []
-        self._superseded_sources: set[str] = set()
+        self._superseded_keys: set[tuple] = set()
         for fact in facts:
             self.add(fact)
         for revision in revisions:
@@ -111,7 +111,7 @@ class FactMemory:
     @property
     def facts(self) -> tuple[Fact, ...]:
         """Current effective facts; superseded evidence remains in all_facts."""
-        return tuple(f for f in self._facts if f.source not in self._superseded_sources)
+        return tuple(f for f in self._facts if f.key() not in self._superseded_keys)
 
     @property
     def all_facts(self) -> tuple[Fact, ...]:
@@ -131,17 +131,17 @@ class FactMemory:
         if revision.sequence != len(self._revisions) + 1:
             raise ValueError("revision sequence must be contiguous")
         previous = next((f for f in self._facts if f.source == revision.previous_source
-                         and f.subject == revision.subject and f.relation == revision.relation), None)
+                         and f.subject == revision.subject and f.relation == revision.relation\n                         and f.object == revision.previous_object\n                         and f.polarity == revision.previous_polarity), None)
         replacement = next((f for f in self._facts if f.source == revision.replacement_source
                             and f.subject == revision.subject and f.relation == revision.relation), None)
         if previous is None or replacement is None:
             raise ValueError("revision must reference archived previous and replacement facts")
-        if previous.source in self._superseded_sources:
+        if previous.key() in self._superseded_keys:
             raise ValueError("cannot revise an already superseded fact")
         if revision.revision_id in {r.revision_id for r in self._revisions}:
             raise ValueError("duplicate revision_id")
         self._revisions.append(revision)
-        self._superseded_sources.add(previous.source)
+        self._superseded_keys.add(previous.key())
         return True
 
     def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
