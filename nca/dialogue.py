@@ -86,7 +86,7 @@ class DialogueSession:
     def _resolve_explicit_correction(self, text: str) -> dict[str, Any]:
         """Resolve a correction only when its parsed subject/relation has one active predecessor."""
         prefix = re.match(
-            r"^(?:(?:我)?刚才说错了|(?:我)?前面说错了|前面那个结论不准确|不对|更正|纠正|应该是|准确地说)[，,:：、]?\\s*",
+            r"^(?:(?:我)?刚才说错了|(?:我)?前面说错了|前面那个结论不准确|不对|更正|纠正|应该是|准确地说)[，,:：、]?\s*",
             text.strip(),
         )
         if prefix is None:
