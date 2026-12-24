@@ -16,8 +16,9 @@ A derivation is not inserted into the user-asserted FactMemory.
 This is a local integrity mechanism, not cryptographic authenticity. It does not
 prove that source statements are true, that the rule system is complete, or that
 the system understands unrestricted natural language. Rule versions are currently
-a small in-code registry, not a plugin or migration framework. Derivation records
-are not yet wired into DialogueSession snapshots or automatic inference queries.
+a small in-code registry, not a plugin or migration framework. Derivation records are persisted in DialogueSession snapshots and their status projections are
+included in dialogue responses. The current inference engine still derives only from base
+FactMemory facts; it does not yet consume earlier derivation records as premises.
 
 
 ## Rule registry and historical-version policy
