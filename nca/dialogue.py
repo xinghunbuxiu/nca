@@ -68,6 +68,8 @@ class DialogueSession:
                 raise ValueError("pending dialogue repair must match its immutable cue observation")
             if "CORRECTION" not in repair["cue_trace"].get("labels", []):
                 raise ValueError("pending dialogue repair must contain a correction cue")
+            if repair["cue_trace"] != extract_dialogue_act_cues(repair["cue_text"]):
+                raise ValueError("pending dialogue repair cue trace must match its immutable text")
         self._validate_turns(self.turns)
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
