@@ -418,7 +418,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
             "versions": [dict(row) for row in lineage["versions"]],
             "transitions": [dict(row) for row in lineage["transitions"]]}
         forged_lineage["versions"][1]["version"] = 3
-        with self.assertRaisesRegex(ValueError, "version sequence must be contiguous"):
+        with self.assertRaisesRegex(ValueError, "REVISION must preserve hypothesis_id and increment version by one"):
             build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
                 hypothesis_version_binding=binding, hypothesis_lineage=forged_lineage)
 
