@@ -1,6 +1,7 @@
 """Bounded multi-turn dialogue shell; not a general language-understanding claim."""
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
 from typing import Any
 from .cognition import CognitiveRecord, Observation
@@ -8,6 +9,9 @@ from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
 
 SCHEMA_VERSION = 1
+_ANAPHORIC_QUESTION = re.compile(
+    r"^(?:那|那么)?(它们|他们|她们|它|他|她)(?=需要|不需要|属于|位于|出生于)(.+)$"
+)
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
@@ -41,6 +45,32 @@ class DialogueSession:
                            "content":content,"reply_to":reply_to})
         return turn_id
 
+    def _resolve_recent_subject(self, question: str, previous_user_turn):
+        """Resolve a leading pronoun only against facts from the immediately previous user turn."""
+        match = _ANAPHORIC_QUESTION.fullmatch(question.strip().rstrip("？?。"))
+        if match is None:
+            return {"status": "NOT_APPLICABLE", "question": question}
+        if previous_user_turn is None:
+            return {"status": "NEEDS_CONTEXT", "candidates": []}
+        antecedent_id = previous_user_turn["turn_id"]
+        subjects = sorted({
+            fact.subject for fact in self.cycle.memory.facts
+            if fact.source == antecedent_id
+        })
+        if len(subjects) != 1:
+            return {
+                "status": "NEEDS_CONTEXT",
+                "candidates": subjects,
+                "antecedent_turn_id": antecedent_id,
+            }
+        normalized = subjects[0] + match.group(2)
+        return {
+            "status": "RESOLVED",
+            "subject": subjects[0],
+            "question": normalized,
+            "antecedent_turn_id": antecedent_id,
+        }
+
     def _answer_question(self, question: str) -> tuple[str, dict[str, Any]]:
         result = self.cycle.ask(question)
         status = result.get("status","UNKNOWN")
@@ -71,12 +101,33 @@ class DialogueSession:
         if not isinstance(user_text,str) or not user_text.strip():
             raise ValueError("user_text must be a non-empty string")
         content = user_text.strip()
+        previous_user_turn = None
+        if (len(self.turns) >= 2 and self.turns[-1]["speaker"] == "assistant"
+                and self.turns[-2]["speaker"] == "user"):
+            previous_user_turn = self.turns[-2]
         user_id = self._append_turn("user",content)
         self.record.add_observation(Observation.create(
             observation_id=user_id,content=content,source_id=f"dialogue:{self.session_id}"))
         intent = classify_intent(content)
+        context_resolution = {"status": "NOT_APPLICABLE"}
         if intent.status == "QUESTION":
-            reply,cognition = self._answer_question(content)
+            context_resolution = self._resolve_recent_subject(content, previous_user_turn)
+            if context_resolution["status"] == "NEEDS_CONTEXT":
+                cognition = {
+                    "status": "NEEDS_CONTEXT",
+                    "subject": None,
+                    "relation": None,
+                    "object": None,
+                    "polarity": None,
+                    "proofs": [],
+                    "context_resolution": context_resolution,
+                }
+                reply = "你说的对象目前无法从紧邻上一轮的明确事实中唯一确定。请告诉我“它”具体指什么。"
+            else:
+                query = context_resolution.get("question", content)
+                reply,cognition = self._answer_question(query)
+                if context_resolution["status"] == "RESOLVED":
+                    cognition["context_resolution"] = context_resolution
             route = "QUESTION"
         else:
             cognition = self.cycle.observe(content,source=user_id)
@@ -85,6 +136,7 @@ class DialogueSession:
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
+                "context_resolution":context_resolution,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
