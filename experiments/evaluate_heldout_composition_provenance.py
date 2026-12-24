@@ -33,7 +33,7 @@ def run():
         "provenance_visible_in_proof": bool(provenance_facts)
             and {f["source"] for f in provenance_facts} == {"heldout-botany-source"}
             and {f["evidence"] for f in provenance_facts}
-                == {"蕨类属于苔藓", "苔藓属于植物", "植物需要水"},
+                == {"蕨类属于苔藓。", "苔藓属于植物。", "植物需要水。"},
         "distinct_sources_preserved": source_ids == ["source-A", "source-B"]
             and len(source_audit.memory.facts) == 2,
         "provenance_survives_restore": bool(restored_facts)
