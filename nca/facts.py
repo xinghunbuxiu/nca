@@ -180,7 +180,10 @@ class FactMemory:
 
     def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
         results = []
-        for segment in _SENTENCE_SPLIT.split(text):
+        # Keep sentence terminators in evidence text. Splitting with a lookbehind
+        # preserves the exact observed sentence (including Chinese punctuation)
+        # while still allowing adjacent sentences in one observation.
+        for segment in re.split(r"(?<=[。！？!?；;])|(?<=\n)", text):
             segment = segment.strip()
             if not segment:
                 continue
