@@ -7,6 +7,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
+from .facts import is_correction_prefix
 from .tasks import execute_task, recognize_task
 
 SCHEMA_VERSION = 1
@@ -86,7 +87,9 @@ class DialogueSession:
         return "我还没有足够的已记录信息回答这个问题；目前将其标记为未知，不猜测答案。", result
 
     @staticmethod
-    def _acknowledge_observation(result: dict[str, Any], intent_status: str) -> str:
+    def _acknowledge_observation(result: dict[str, Any], intent_status: str, original_text: str = "") -> str:
+        if is_correction_prefix(original_text) and not result["parsed_count"]:
+            return "我理解你在修正前面的结论，但还没有明确新的事实内容。请告诉我正确的说法；我会保留旧记录，并在证据唯一时建立修订关系。"
         if result["new_fact_count"]:
             statements = [f"{x['subject']}—{x['relation']}—{x['object']}" for x in result["parsed"] if x["new"]]
             return "我已把这条输入中的可解析内容记入当前会话知识记录：" + "；".join(statements) + "。"
@@ -137,7 +140,7 @@ class DialogueSession:
             route = "QUESTION"
         else:
             cognition = self.cycle.observe(content,source=user_id)
-            reply = self._acknowledge_observation(cognition,intent.status)
+            reply = self._acknowledge_observation(cognition,intent.status,content)
             route = "OBSERVATION"
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
