@@ -91,17 +91,21 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
         episode = self.registry.open("turn-1", "不对。", self.trace)
         self.registry.transition(episode["episode_id"], "ABANDONED")
         payload = self.registry.snapshot()
-        payload["events"][1]["status"] = "COMPLETED"
-        payload["episodes"][0]["status"] = "COMPLETED"
-        payload["episodes"][0]["candidate_target_refs"] = [{"source": "old"}]
-        payload["episodes"][0]["replacement_turn_id"] = "turn-2"
-        payload["episodes"][0]["replacement_evidence"] = "替换事实"
-        payload["events"][1]["payload"] = {
-            "candidate_target_refs": [{"source": "old"}],
-            "replacement_turn_id": "turn-2",
-            "replacement_evidence": "替换事实",
-            "rationale": None,
-        }
+        event_id = "session-a:repair-event:3"
+        payload["events"].append({
+            "event_id": event_id,
+            "sequence": 3,
+            "episode_id": episode["episode_id"],
+            "status": "NEEDS_REPLACEMENT",
+            "payload": {
+                "candidate_target_refs": [],
+                "replacement_turn_id": None,
+                "replacement_evidence": None,
+                "rationale": "forged transition after terminal state",
+            },
+        })
+        payload["episodes"][0]["event_ids"].append(event_id)
+        payload["episodes"][0]["status"] = "NEEDS_REPLACEMENT"
         with self.assertRaisesRegex(ValueError, "invalid lifecycle transition"):
             RepairEpisodeRegistry.restore(payload)
 
