@@ -125,3 +125,9 @@ mode, historical acceptance is derived only from a completed conflict resolution
 whose selected state was ACCEPTED; an unresolved or stale ACCEPTED proposal does
 not establish historical acceptance. The active version projection still includes
 only associations whose current effective state is ACCEPTED.
+
+Revision-chain review history is validated as a complete deterministic projection:
+the submitted review ledger must exactly match the ledger recomputed from its
+append-only submissions and explicit resolutions. Matching only the current
+effective state and semantic projection is insufficient, because historical
+acceptance controls whether a retracted association may retain a version binding.
