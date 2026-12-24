@@ -29,7 +29,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -122,6 +122,11 @@ class DialogueSession:
             fact.subject for fact in self.cycle.memory.facts
             if fact.source == antecedent_id
         })
+        if len(subjects) == 0 and self.context_focus is not None:
+            return {"status": "RESOLVED", "subject": self.context_focus["subject"],
+                    "question": self.context_focus["subject"] + match.group(2),
+                    "antecedent_turn_id": self.context_focus["anchor_turn_id"],
+                    "resolution_mode": "CARRIED_FOCUS"}
         if len(subjects) != 1:
             return {
                 "status": "NEEDS_CONTEXT",
@@ -392,6 +397,12 @@ class DialogueSession:
             cognition = self.cycle.observe(content,source=user_id)
             reply = self._acknowledge_observation(cognition,intent.status,content)
             route = "OBSERVATION"
+        if context_resolution.get("status") == "RESOLVED":
+            self.context_focus = {"subject": context_resolution["subject"], "anchor_turn_id": context_resolution["antecedent_turn_id"]}
+        else:
+            current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
+            self.context_focus = ({"subject": current_subjects[0], "anchor_turn_id": user_id}
+                                  if len(current_subjects) == 1 else None)
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
@@ -406,7 +417,8 @@ class DialogueSession:
         return {"schema_version":SCHEMA_VERSION,"session_id":self.session_id,
                 "turns":[dict(t) for t in self.turns],"cognitive_record":self.record.snapshot(),
                 "cognitive_cycle":self.cycle.snapshot(),
-                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None}
+                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None,
+                "context_focus":dict(self.context_focus) if self.context_focus is not None else None}
 
     @classmethod
     def restore(cls,payload: dict[str, Any]) -> "DialogueSession":
@@ -416,7 +428,7 @@ class DialogueSession:
             raise ValueError("dialogue-session turns must be a list")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"))
+        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
