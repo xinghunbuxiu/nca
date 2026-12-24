@@ -135,4 +135,50 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
         self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
 
+
+    def test_explicit_correction_supersedes_active_fact_without_deleting_history(self):
+        s=self.session()
+        first=s.respond("猫位于植物。")
+        corrected=s.respond("不对，猫位于动物。")
+        self.assertEqual(first["knowledge_count"],1)
+        self.assertEqual(corrected["knowledge_count"],1)
+        self.assertEqual(corrected["cognition"]["revision_count"],1)
+        self.assertEqual(len(s.cycle.memory.all_facts),2)
+        self.assertEqual(len(s.cycle.memory.facts),1)
+        revision=s.cycle.memory.revisions[0]
+        self.assertEqual(revision.previous_source,first["user_turn_id"])
+        self.assertEqual(revision.replacement_source,corrected["user_turn_id"])
+        self.assertEqual(revision.reason,"EXPLICIT_USER_CORRECTION")
+        result=s.cycle.memory.query("猫","位于")
+        self.assertEqual(result["status"],"ANSWER")
+        self.assertEqual(result["answer"],"动物")
+
+    def test_plain_contradiction_is_not_silently_treated_as_correction(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("猫位于动物。")
+        result=s.cycle.memory.query("猫","位于")
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(result["status"],"CONFLICT")
+        self.assertEqual(len(s.cycle.memory.all_facts),2)
+
+    def test_correction_history_survives_snapshot_restore(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("更正：猫位于动物。")
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(len(restored.cycle.memory.all_facts),2)
+        self.assertEqual(len(restored.cycle.memory.revisions),1)
+        self.assertEqual(len(restored.cycle.memory.facts),1)
+        self.assertEqual(restored.cycle.memory.query("猫","位于")["answer"],"动物")
+
+    def test_ambiguous_correction_does_not_supersede_multiple_candidates(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("猫位于生物。")
+        s.respond("不对，猫位于动物。")
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(len(s.cycle.memory.facts),3)
+        self.assertEqual(s.cycle.memory.query("猫","位于")["status"],"CONFLICT")
+
 if __name__=="__main__": unittest.main()
