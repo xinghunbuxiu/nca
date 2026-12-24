@@ -55,3 +55,8 @@ These are intent diagnostics, not a claim of general Chinese discourse understan
 This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics. Cross-turn wording is accepted only when it is followed by a fully parsed replacement proposition; a phrase such as “前面那个结论不准确” by itself does not identify a replacement and therefore cannot revise anything; the dialogue layer asks the user to provide the corrected proposition.
 
 A correction is a provenance relation between assertions, not proof that the replacement is objectively true. The system records that the user explicitly revised an earlier assertion; independent verification and source trust remain separate future work.
+
+
+## Explicitly named correction target (bounded prototype)
+
+A narrow dialogue rule recognizes the form “刚才/前面 + named subject + 位置/所在地 + 说错了/不准确 + (它)应该/应当/现在位于 + object”. It resolves only when exactly one active 位于 fact exists for that exact subject. Zero candidates and multiple candidates abstain and ask for clarification. The normalized proposition is used only for the finite fact parser; evidence_override stores the complete original user wording as the replacement fact evidence, while the raw Observation remains unchanged. This does not resolve pronoun-only targets, paraphrased entities, other relations, or arbitrary distant references.
