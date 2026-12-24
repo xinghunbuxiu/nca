@@ -10,6 +10,7 @@ class DialogueFactReferenceTests(unittest.TestCase):
         result = session.respond("第二条事实是什么？")
         self.assertEqual(result["route"], "FACT_REFERENCE_LOOKUP")
         self.assertEqual(result["cognition"]["status"], "DIRECT_FACT_REFERENCE")
+        self.assertEqual(result["cognition"]["fact_status"], "ACTIVE")
         self.assertEqual(result["cognition"]["sequence"], 2)
         self.assertEqual(result["cognition"]["evidence"], "猫需要水。")
         self.assertIn("猫—需要—水", result["reply"])
