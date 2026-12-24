@@ -74,6 +74,23 @@ class DerivationGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing from archive"):
             DerivationGraph.restore(payload, self.memory)
 
+    def test_restore_rejects_boolean_sequence_even_when_equal_to_integer(self):
+        self.build_chain()
+        payload = self.graph.snapshot()
+        payload["nodes"][0]["sequence"] = True
+        with self.assertRaisesRegex(ValueError, "identity or rule fields"):
+            DerivationGraph.restore(payload, self.memory)
+
+    def test_restore_rejects_non_string_node_identity_and_rule_fields(self):
+        self.build_chain()
+        for field, value in (("derivation_id", 1), ("session_id", 1),
+                             ("rule_id", 1), ("rule_version", 1)):
+            payload = self.graph.snapshot()
+            payload["nodes"][0][field] = value
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, "identity or rule fields"):
+                    DerivationGraph.restore(payload, self.memory)
+
     def test_restore_recomputes_semantics_and_excludes_forged_conclusion(self):
         self.build_chain()
         payload = self.graph.snapshot()

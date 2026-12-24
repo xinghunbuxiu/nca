@@ -1139,6 +1139,28 @@ class DialogueSessionTests(unittest.TestCase):
                     for item in restored.respond("猫属于生物吗？")["derivation_graph_statuses"]}
         self.assertEqual(statuses[node.derivation_id], "ACTIVE")
 
+    def test_dialogue_restore_reconciles_forged_graph_conclusion_as_invalidated(self):
+        from nca.derivation_graph import DerivationGraph
+
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("动物属于生物。")
+        facts = session.cycle.memory.facts
+        cat_animal = next(f for f in facts if f.subject == "猫" and f.relation == "IS_A")
+        animal_life = next(f for f in facts if f.subject == "动物" and f.relation == "IS_A")
+        session.derivation_graph.add_validated(
+            {"subject": "猫", "relation": "IS_A", "object": "生物", "polarity": True},
+            "IS_A_TRANSITIVITY", "1",
+            [DerivationGraph.fact_ref(cat_animal), DerivationGraph.fact_ref(animal_life)],
+            session.cycle.memory)
+        payload = session.snapshot()
+        payload["derivation_graph"]["nodes"][0]["conclusion"]["object"] = "植物"
+        restored = DialogueSession.restore(payload)
+        statuses = restored.respond("猫属于生物吗？")["derivation_graph_statuses"]
+        self.assertEqual([item["status"] for item in statuses], ["INVALIDATED"])
+        self.assertEqual(restored.derivation_graph.active_conclusions(
+            restored.cycle.memory), [])
+
     def test_dialogue_restore_rejects_cross_session_derivation_graph(self):
         session = self.session()
         payload = session.snapshot()

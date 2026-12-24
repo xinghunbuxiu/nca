@@ -163,3 +163,11 @@ admit only ACTIVE nodes. STALE, UNVERIFIABLE, and INVALIDATED nodes are excluded
 including all affected descendants. This is an explicit admission API for
 future query integration, not yet a natural-language answer route. It does not
 insert inferred conclusions into FactMemory.
+
+
+## Snapshot type-hardening increment (2026-12-24)
+
+Restore now rejects boolean values where integer node sequences are required,
+and rejects non-string node/session/rule identities before constructing graph
+records. This closes Python's `bool`-is-an-`int` equality edge case in which
+`True == 1` could otherwise satisfy the first node's sequence check.

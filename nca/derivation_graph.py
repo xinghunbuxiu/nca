@@ -246,6 +246,13 @@ class DerivationGraph:
                 raise ValueError("invalid derivation graph node")
             if not isinstance(item["parent_refs"], list):
                 raise ValueError("parent_refs must be a list")
+            if (not isinstance(item["derivation_id"], str)
+                    or not isinstance(item["session_id"], str)
+                    or not isinstance(item["sequence"], int)
+                    or isinstance(item["sequence"], bool)
+                    or not isinstance(item["rule_id"], str)
+                    or not isinstance(item["rule_version"], str)):
+                raise ValueError("invalid derivation graph node identity or rule fields")
             graph._validate_conclusion(item["conclusion"])
             for ref in item["parent_refs"]:
                 graph._ref_identity(ref)
@@ -262,8 +269,12 @@ class DerivationGraph:
         seen = set()
         for sequence, node in enumerate(self.nodes, 1):
             if (not isinstance(node, DerivationNode)
+                    or not isinstance(node.session_id, str)
                     or node.session_id != self.session_id
+                    or not isinstance(node.sequence, int)
+                    or isinstance(node.sequence, bool)
                     or node.sequence != sequence
+                    or not isinstance(node.derivation_id, str)
                     or node.derivation_id !=
                        f"{self.session_id}:graph-derivation:{sequence}"):
                 raise ValueError("graph node identity and order must be contiguous")
