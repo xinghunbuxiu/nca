@@ -1,6 +1,7 @@
 """Bounded multi-turn dialogue shell; not a general language-understanding claim."""
 from __future__ import annotations
 import json
+from copy import deepcopy
 import re
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,9 @@ class DialogueSession:
         self.session_id = session_id
         self.cycle = cycle or CognitiveCycle()
         self.record = record or CognitiveRecord()
-        self.turns = [dict(turn) for turn in (turns or [])]
-        self.pending_correction = dict(pending_correction) if pending_correction is not None else None
-        self.context_focus = dict(context_focus) if context_focus is not None else None
+        self.turns = deepcopy(turns or [])
+        self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
+        self.context_focus = deepcopy(context_focus) if context_focus is not None else None
         if self.context_focus is not None and (not isinstance(self.context_focus.get("subject"), str) or not self.context_focus["subject"].strip() or not isinstance(self.context_focus.get("anchor_turn_id"), str)):
             raise ValueError("context focus must contain a subject and anchor turn id")
         if self.pending_correction is not None:
@@ -658,10 +659,10 @@ class DialogueSession:
 
     def snapshot(self) -> dict[str, Any]:
         return {"schema_version":SCHEMA_VERSION,"session_id":self.session_id,
-                "turns":[dict(t) for t in self.turns],"cognitive_record":self.record.snapshot(),
+                "turns":deepcopy(self.turns),"cognitive_record":self.record.snapshot(),
                 "cognitive_cycle":self.cycle.snapshot(),
-                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None,
-                "context_focus":dict(self.context_focus) if self.context_focus is not None else None}
+                "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
+                "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None}
 
     @classmethod
     def restore(cls,payload: dict[str, Any]) -> "DialogueSession":
