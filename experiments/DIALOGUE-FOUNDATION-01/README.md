@@ -44,3 +44,10 @@ This is a narrow continuity mechanism, not general coreference resolution. It do
 ### Focus provenance validation
 
 A restored or carried focus is accepted only when its anchor ID identifies an actual user turn in the same session and an active fact from that exact source turn still supports the same subject. A stale focus is cleared and the anaphoric question returns to clarification rather than borrowing superseded evidence. Snapshot restoration rejects a focus whose anchor cannot be validated. This remains a single-subject, source-linked continuity rule, not general discourse memory.
+
+
+## Explicit topic recall (bounded)
+
+The session supports explicit topic selection with exact known subject names using commands such as `回到植物` or `继续说猫`. A selection is accepted only when that exact subject occurs in active facts and a user-turn source can be found for the active evidence. The selected focus is then used for the next supported anaphoric follow-up, allowing a user to switch between previously recorded subjects and return to an earlier one. Unknown subjects are rejected without creating facts or focus.
+
+This is not automatic topic segmentation, semantic similarity search, or general long-term discourse tracking. It requires an explicit subject name and an existing active fact; it does not infer aliases, synonyms, or implicit topic transitions.
