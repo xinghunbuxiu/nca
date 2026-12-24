@@ -95,6 +95,18 @@ class DialogueSession:
             selected_key = json.dumps(selected, ensure_ascii=False, sort_keys=True)
             if selected_key not in active_refs:
                 return False
+        object_focus = self.context_focus.get("object_focus")
+        if object_focus is not None:
+            if not isinstance(object_focus, dict) or not isinstance(object_focus.get("object"), str):
+                return False
+            expected = {json.dumps(self._fact_reference(fact), ensure_ascii=False, sort_keys=True)
+                        for fact in active if fact.object == object_focus["object"]}
+            refs = object_focus.get("fact_refs")
+            if not isinstance(refs, list) or not refs or any(not isinstance(item, dict) for item in refs):
+                return False
+            actual = {json.dumps(item, ensure_ascii=False, sort_keys=True) for item in refs}
+            if not expected or actual != expected or len(refs) != len(actual):
+                return False
         return True
 
     @staticmethod
@@ -443,6 +455,41 @@ class DialogueSession:
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
             route = "OBSERVATION"
+        elif (self.context_focus is not None
+              and (object_match := re.fullmatch(r"选择(?:主题内)?对象[“\"「]?([^”\"」。！？!?]+)[”\"」]?[。！？!?]?", content.strip()))):
+            object_name = object_match.group(1).strip()
+            object_facts = [fact for fact in self.cycle.memory.facts
+                            if fact.subject == self.context_focus["subject"]
+                            and fact.object == object_name]
+            if not self._context_focus_has_active_anchor() or not object_facts:
+                cognition = {"status": "TOPIC_OBJECT_NOT_FOUND",
+                             "topic_subject": self.context_focus["subject"],
+                             "requested_object": object_name}
+                reply = f"当前主题“{self.context_focus['subject']}”没有对象“{object_name}”的有效事实；不会猜测相近对象。"
+            else:
+                refs = [self._fact_reference(fact) for fact in object_facts]
+                refs.sort(key=lambda item: (item["relation"], item["object"], item["source"]))
+                self.context_focus["object_focus"] = {"object": object_name, "fact_refs": refs}
+                self.context_focus.pop("selected_fact_ref", None)
+                cognition = {"status": "TOPIC_OBJECT_SELECTED",
+                             "topic_subject": self.context_focus["subject"],
+                             "object": object_name, "fact_count": len(refs)}
+                reply = f"已在“{self.context_focus['subject']}”主题中选中对象“{object_name}”，关联 {len(refs)} 条有效事实。"
+            route = "TOPIC_OBJECT_SELECTION"
+        elif (self.context_focus is not None
+              and re.search(r"^(?:这个|该|选中的)对象(?:有哪些|有什么)事实", content.strip())):
+            object_focus = self.context_focus.get("object_focus")
+            if not self._context_focus_has_active_anchor() or object_focus is None:
+                cognition = {"status": "NEEDS_TOPIC_OBJECT"}
+                reply = "当前没有已验证的主题对象选择。请先在当前主题中明确选择一个对象。"
+            else:
+                refs = object_focus["fact_refs"]
+                cognition = {"status": "DIRECT_TOPIC_OBJECT_FACTS",
+                             "topic_subject": self.context_focus["subject"],
+                             "object": object_focus["object"], "facts": refs}
+                reply = "该对象在当前主题中的有效事实：" + "；".join(
+                    f"{item['subject']}—{item['relation']}—{item['object']}" for item in refs)
+            route = "TOPIC_OBJECT_FACTS_LOOKUP"
         elif (topic_fact_reference["status"] == "UNIQUE"
               and re.search(r"^(?:选择|选中)(?:主题内)?第", content.strip())):
             candidate = topic_fact_reference["candidates"][0]
@@ -590,7 +637,7 @@ class DialogueSession:
         elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = self._make_context_focus(
                 context_resolution["subject"], context_resolution["antecedent_turn_id"])
-        elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION", "TOPIC_SELECTED_FACT_LOOKUP"}
+        elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION", "TOPIC_SELECTED_FACT_LOOKUP", "TOPIC_OBJECT_SELECTION", "TOPIC_OBJECT_FACTS_LOOKUP"}
               and self.context_focus is not None and self._context_focus_has_active_anchor()):
             pass
         else:
