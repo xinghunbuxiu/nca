@@ -66,4 +66,30 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.turns,[])
         self.assertEqual(s.record.observations,())
 
+    def test_resolves_pronoun_from_immediately_preceding_single_subject_fact(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        result=s.respond("它需要水吗？")
+        self.assertEqual(result["context_resolution"]["status"],"RESOLVED")
+        self.assertEqual(result["context_resolution"]["subject"],"植物")
+        self.assertEqual(result["cognition"]["status"],"DIRECT")
+        self.assertIn("植物",result["reply"])
+        self.assertEqual(s.record.observations[-1].content,"它需要水吗？")
+
+    def test_asks_clarification_when_previous_turn_has_multiple_subjects(self):
+        s=self.session()
+        s.respond("猫和狗都属于动物。")
+        result=s.respond("它们属于动物吗？")
+        self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
+        self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
+        self.assertIn("具体指什么",result["reply"])
+
+    def test_does_not_reuse_stale_subject_after_unparsed_turn(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("今天天气不错。")
+        result=s.respond("它需要水吗？")
+        self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
+        self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
+
 if __name__=="__main__": unittest.main()
