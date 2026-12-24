@@ -101,7 +101,7 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("猫位于植物。")
         session.respond("不对。")
         result = session.respond("狗需要水。")
-        self.assertEqual(result["cognition"]["status"], "DIRECT")
+        self.assertEqual(result["knowledge_count"], 2)
         self.assertEqual(session.cycle.memory.query("狗", "REQUIRES")["answer"], "水")
         self.assertIsNotNone(session.pending_dialogue_repair)
         self.assertEqual(len(session.cycle.memory.revisions), 0)
