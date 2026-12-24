@@ -316,6 +316,44 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"active subject evidence"):
             DialogueSession.restore(payload)
 
+    def test_topic_object_selection_and_fact_lookup_are_explicit(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("猫属于动物。")
+        s.respond("回到植物")
+        selected=s.respond("选择主题内对象地球")
+        self.assertEqual(selected["route"],"TOPIC_OBJECT_SELECTION")
+        self.assertEqual(selected["cognition"]["status"],"TOPIC_OBJECT_SELECTED")
+        self.assertEqual(selected["cognition"]["object"],"地球")
+        result=s.respond("这个对象有哪些事实？")
+        self.assertEqual(result["route"],"TOPIC_OBJECT_FACTS_LOOKUP")
+        self.assertEqual(result["cognition"]["status"],"DIRECT_TOPIC_OBJECT_FACTS")
+        self.assertEqual(result["cognition"]["object"],"地球")
+        self.assertEqual(len(result["cognition"]["facts"]),1)
+        self.assertEqual(result["cognition"]["facts"][0]["relation"],"位于")
+
+    def test_topic_object_selection_does_not_guess_unknown_object(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("回到植物")
+        result=s.respond("选择主题内对象火星")
+        self.assertEqual(result["cognition"]["status"],"TOPIC_OBJECT_NOT_FOUND")
+        self.assertNotIn("object_focus",s.context_focus)
+
+    def test_topic_object_focus_survives_snapshot_and_rejects_forgery(self):
+        s=self.session()
+        s.respond("植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(restored.context_focus["object_focus"]["object"],"地球")
+        self.assertEqual(restored.respond("这个对象有哪些事实？")["cognition"]["facts"][0]["object"],"地球")
+        payload=s.snapshot()
+        payload["context_focus"]["object_focus"]["fact_refs"][0]["object"]="火星"
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
     def test_topic_scoped_fact_reference_requires_selected_topic(self):
         s=self.session()
         result=s.respond("主题内第1条事实是什么？")
