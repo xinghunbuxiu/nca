@@ -118,3 +118,21 @@ currently resolvable and active; it does not prove that the named rule semantica
 validates the conclusion. Do not treat this as a newly working multi-step
 reasoner. The existing rule archive remains the semantic proof authority for
 its current base-Fact-only rules.
+
+
+## Typed semantic validation increment (2026-12-24)
+
+Added a version-addressed validator layer in `nca/typed_derivation_rules.py`.
+A resolved premise retains its FACT or DERIVATION kind, claim, and identity;
+derived conclusions are never coerced into asserted Facts.
+
+The bounded rules validate an acyclic connected positive IS_A path and an
+IS_A path followed by a positive REQUIRES claim. The test qualifies a two-level
+chain: asserted Facts derive an IS_A claim, then that derived claim plus another
+asserted REQUIRES Fact derive a REQUIRES conclusion. `add_validated()` requires
+the exact registered rule/version validator to accept the conclusion.
+
+This remains a small symbolic rule set, not open-domain language understanding.
+It is opt-in and does not migrate DerivedFactArchive or integrate with
+DialogueSession persistence/query answering. Historical rule revalidation on
+graph restore/reconcile remains outstanding.

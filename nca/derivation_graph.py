@@ -121,6 +121,34 @@ class DerivationGraph:
             raise ValueError("DERIVATION parent must reference an earlier node")
         return match
 
+    def resolved_premises(self, parent_refs: Iterable[dict], memory: FactMemory):
+        """Resolve typed refs without coercing derived conclusions into Facts."""
+        from .typed_derivation_rules import ResolvedPremise
+        result = []
+        for ref in parent_refs:
+            value = self._resolve(ref, memory)
+            if isinstance(value, Fact):
+                claim = {"subject": value.subject, "relation": value.relation,
+                         "object": value.object, "polarity": value.polarity}
+                result.append(ResolvedPremise("FACT", claim, ("FACT", *value.key())))
+            else:
+                result.append(ResolvedPremise(
+                    "DERIVATION", deepcopy(value.conclusion),
+                    ("DERIVATION", value.derivation_id)))
+        return tuple(result)
+
+    def add_validated(self, conclusion: dict, rule_id: str, rule_version: str,
+                      parent_refs: Iterable[dict], memory: FactMemory,
+                      registry=None) -> DerivationNode:
+        """Append only when the exact typed rule/version accepts resolved premises."""
+        from .typed_derivation_rules import TYPED_RULE_REGISTRY
+        registry = registry or TYPED_RULE_REGISTRY
+        refs = tuple(deepcopy(ref) for ref in parent_refs)
+        premises = self.resolved_premises(refs, memory)
+        if not registry.validate(rule_id, rule_version, conclusion, premises):
+            raise ValueError("typed premises do not prove the declared conclusion")
+        return self.add(conclusion, rule_id, rule_version, refs, memory)
+
     def reconcile(self, memory: FactMemory) -> list[dict]:
         statuses: dict[str, str] = {}
         output = []
