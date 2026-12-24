@@ -192,4 +192,36 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertNotIn(("猫","位于","植物"),active)
         self.assertEqual(len(s.cycle.memory.all_facts),3)
 
+
+    def test_recognizes_explicit_cross_turn_correction_language(self):
+        s=self.session()
+        first=s.respond("猫位于植物。")
+        corrected=s.respond("我刚才说错了，猫位于动物。")
+        self.assertEqual(len(s.cycle.memory.revisions),1)
+        revision=s.cycle.memory.revisions[0]
+        self.assertEqual(revision.previous_source,first["user_turn_id"])
+        self.assertEqual(revision.replacement_source,corrected["user_turn_id"])
+        self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
+        self.assertEqual(len(s.cycle.memory.all_facts),2)
+
+    def test_cross_turn_correction_phrase_does_not_guess_between_prior_candidates(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("猫位于生物。")
+        s.respond("前面那个结论不准确，猫位于动物。")
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(s.cycle.memory.query("猫","位于")["status"],"CONFLICT")
+
+    def test_correction_chain_keeps_each_revision_link(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("不对，猫位于动物。")
+        s.respond("我前面说错了，猫位于哺乳动物。")
+        self.assertEqual(len(s.cycle.memory.revisions),2)
+        self.assertEqual(len(s.cycle.memory.all_facts),3)
+        self.assertEqual(len(s.cycle.memory.facts),1)
+        self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"哺乳动物")
+        self.assertEqual(s.cycle.memory.revisions[1].previous_source,
+                         s.cycle.memory.revisions[0].replacement_source)
+
 if __name__=="__main__": unittest.main()
