@@ -52,8 +52,11 @@ class VersionBindingTests(unittest.TestCase):
             "association_id":"a1","hypothesis_id":"h1","occurrence_ids":["o1"],
             "lifecycle_state":"RETRACTED","revision":2,"lifecycle_history":[]}],
             "review_ledger":{"resolutions":[
-                {"resolution_id":"r1","link_id":"a1","selected_state":"ACCEPTED"},
-                {"resolution_id":"r2","link_id":"a1","selected_state":"RETRACTED"}]}}
+                {"resolution_id":"r1","selected_state":"ACCEPTED"},
+                {"resolution_id":"r2","selected_state":"RETRACTED"}],
+                "conflicts":[
+                {"resolution_id":"r1","link_id":"a1","status":"RESOLVED"},
+                {"resolution_id":"r2","link_id":"a1","status":"RESOLVED"}]}}
         result = audit_hypothesis_version_bindings(identity, LINEAGE, [
             {"binding_id":"b1","association_id":"a1","hypothesis_version_id":"h1-v1"}])
         self.assertEqual(result["version_occurrence_projection"], {"h1-v1":["o1"]})
@@ -63,7 +66,7 @@ class VersionBindingTests(unittest.TestCase):
         identity = {"schema":"NCA-SEG11-HYPOTHESIS-IDENTITY-01","associations":[{
             "association_id":"a1","hypothesis_id":"h1","occurrence_ids":["o1"],
             "lifecycle_state":"PROPOSED","revision":0,"lifecycle_history":[]}],
-            "review_ledger":{"resolutions":[],"submissions":[
+            "review_ledger":{"resolutions":[],"conflicts":[],"submissions":[
                 {"link_id":"a1","proposed_state":"ACCEPTED","status":"CONFLICTING_SUBMISSION"}]}}
         with self.assertRaisesRegex(HypothesisVersionBindingError, "currently or historically accepted"):
             audit_hypothesis_version_bindings(identity, LINEAGE, [
