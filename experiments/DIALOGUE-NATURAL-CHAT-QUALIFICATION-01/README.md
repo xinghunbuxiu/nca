@@ -86,3 +86,20 @@ This remains deterministic instrumentation over the bounded resolver grammar. It
 does not establish that the cue was pragmatically intended as a correction, and it
 does not measure natural-language accuracy. Natural-dialogue qualification remains
 BLOCKED until the admission gate and blinded annotation protocol are satisfied.
+
+
+## Cross-turn repair trace
+
+The bounded dialogue runtime now supports a two-turn repair pattern: an explicit
+correction cue without a replacement can remain pending, and a later complete
+proposition is matched against active facts by exact subject and relation. A
+revision is created only when exactly one active predecessor differs in object or
+polarity. Multiple candidates and missing targets remain unresolved; the system
+does not choose by recency. The pending cue is snapshot-persistent and bound to its
+immutable user-turn text. A resolved repair trace links three distinct evidence
+locations: cue turn, superseded proposition source, and replacement turn.
+
+This is a narrow deterministic mechanism, not general pragmatic inference. It
+does not resolve omitted targets when the exact subject/relation match is ambiguous,
+and it makes no natural-dialogue performance claim. Qualification remains BLOCKED
+pending lawful natural-dialogue data and blinded adjudication.
