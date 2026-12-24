@@ -561,6 +561,7 @@ class DialogueSession:
                 normalized_question = clarification_subject + match.group(2)
                 reply, cognition = self._answer_question(normalized_question)
                 cognition["context_resolution"] = {"status": "RESOLVED", "subject": clarification_subject, "question": normalized_question, "antecedent_turn_id": pending["cue_turn_id"], "resolution_mode": "USER_CLARIFICATION"}
+                context_resolution = cognition["context_resolution"]
                 cognition.setdefault("answer_organization", {})["context"] = organize_context_resolution(cognition["context_resolution"], pending["original_question"])
                 cognition["clarification_turn_id"] = user_id
                 self.context_focus = self._make_context_focus(clarification_subject, pending["cue_turn_id"])
