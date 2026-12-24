@@ -14,6 +14,16 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(r["knowledge_count"],0)
         self.assertIn("保留",r["reply"])
 
+    def test_response_exposes_overlapping_dialogue_act_cues(self):
+        result = self.session().respond("不对，另外植物可能需要水吗？")
+        trace = result["dialogue_act_trace"]
+        self.assertEqual(trace["status"], "OVERLAPPING_CUES")
+        self.assertIn("CORRECTION", trace["labels"])
+        self.assertIn("SUPPLEMENT", trace["labels"])
+        self.assertIn("UNCERTAINTY", trace["labels"])
+        self.assertIn("QUESTION", trace["labels"])
+        self.assertIn("surface cues only", trace["interpretation"])
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
