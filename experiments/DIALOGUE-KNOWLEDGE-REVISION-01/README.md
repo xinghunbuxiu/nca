@@ -75,3 +75,14 @@ This is not general discourse/coreference resolution. It does not resolve
 ordinal references such as "第二条记录", vague references such as "那个结论",
 or references that omit a subject. It deliberately does not guess from recency
 alone.
+
+
+## Structured observation-reference resolver (bounded prototype)
+
+A separate resolver now handles two explicit reference forms without deciding truth:
+- `ORDINAL`: "第二条记录/观察/输入" addresses the Nth prior user observation in insertion order.
+- `ANCHORED`: "刚才那条/上一条记录" resolves only to the immediately preceding user turn's exact observation ID.
+
+The resolver returns `UNIQUE` or `NOT_FOUND` with the observation ID, source ID, sequence, raw content, count of linked archived facts, and matching cognitive-event sequence numbers. It excludes the current reference request from ordinal indexing. The resolver does not infer which fact inside an observation is intended; a located observation may contain zero, one, or several facts. Unsupported vague references such as "那个结论" remain unresolved rather than being selected by recency.
+
+This is record location, not general discourse understanding, and it does not yet execute a correction based on an ordinal reference.
