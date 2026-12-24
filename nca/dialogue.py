@@ -57,7 +57,7 @@ class DialogueSession:
 
     def _make_context_focus(self, subject: str, anchor_turn_id: str) -> dict[str, Any]:
         evidence = [self._fact_reference(fact) for fact in self.cycle.memory.facts
-                    if fact.subject == subject and fact.source == anchor_turn_id]
+                    if fact.subject == subject]
         evidence.sort(key=lambda item: (item["relation"], item["object"],
                                         item["polarity"], item["source"], item["evidence"]))
         return {"subject": subject, "anchor_turn_id": anchor_turn_id,
@@ -71,9 +71,8 @@ class DialogueSession:
         subject = self.context_focus["subject"]
         if not any(turn["turn_id"] == anchor and turn["speaker"] == "user" for turn in self.turns):
             return False
-        active = [fact for fact in self.cycle.memory.facts
-                  if fact.source == anchor and fact.subject == subject]
-        if not active:
+        active = [fact for fact in self.cycle.memory.facts if fact.subject == subject]
+        if not active or not any(fact.source == anchor for fact in active):
             return False
         stored_refs = self.context_focus.get("fact_refs")
         if stored_refs is None:
@@ -83,9 +82,11 @@ class DialogueSession:
             return False
         active_refs = {json.dumps(self._fact_reference(fact), ensure_ascii=False, sort_keys=True)
                        for fact in active}
+        if any(not isinstance(item, dict) for item in stored_refs):
+            return False
         stored = [json.dumps(item, ensure_ascii=False, sort_keys=True)
-                  for item in stored_refs if isinstance(item, dict)]
-        return bool(stored) and all(item in active_refs for item in stored)
+                  for item in stored_refs]
+        return len(stored) == len(set(stored)) and set(stored) == active_refs
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
@@ -178,7 +179,7 @@ class DialogueSession:
             return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
         evidence = sorted(
             (self._fact_reference(fact)
-             for fact in active if fact.subject == subject and fact.source == anchor),
+             for fact in active if fact.subject == subject),
             key=lambda item: (item["subject"], item["relation"], item["object"],
                               item["polarity"], item["source"], item["evidence"]),
         )
