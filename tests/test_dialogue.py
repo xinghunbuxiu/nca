@@ -309,4 +309,30 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["route"],"OBSERVATION")
         self.assertIn("没有找到",result["reply"])
         self.assertEqual(len(s.cycle.memory.facts),0)
+    def test_ordinal_reference_resolves_prior_observation_not_current_query(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("今天讨论植物。")
+        result=s.respond("第二条记录是什么？")
+        resolution=result["reference_resolution"]
+        self.assertEqual(resolution["status"],"UNIQUE")
+        self.assertEqual(resolution["reference"]["kind"],"ORDINAL")
+        self.assertEqual(resolution["candidates"][0]["observation_id"],s.turns[2]["turn_id"])
+        self.assertNotEqual(resolution["candidates"][0]["observation_id"],result["user_turn_id"])
+
+    def test_immediate_prior_reference_uses_exact_previous_user_turn(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        result=s.respond("刚才那条记录是什么？")
+        resolution=result["reference_resolution"]
+        self.assertEqual(resolution["status"],"UNIQUE")
+        self.assertEqual(resolution["reference"]["kind"],"ANCHORED")
+        self.assertEqual(resolution["candidates"][0]["observation_id"],s.turns[0]["turn_id"])
+
+    def test_missing_ordinal_reference_is_not_guessed(self):
+        s=self.session()
+        result=s.respond("第三条记录是什么？")
+        self.assertEqual(result["reference_resolution"]["status"],"NOT_FOUND")
+        self.assertEqual(result["reference_resolution"]["candidates"],[])
+
 if __name__=="__main__": unittest.main()
