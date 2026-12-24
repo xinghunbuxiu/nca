@@ -959,6 +959,7 @@ class DialogueSession:
             expected_id = f"{session.session_id}:turn:{turn['sequence']}"
             if turn["turn_id"] != expected_id:
                 raise ValueError("dialogue turn id does not match its session and sequence")
+        cls._validate_completed_repair_revision_links(session)
         return session
 
     @staticmethod
