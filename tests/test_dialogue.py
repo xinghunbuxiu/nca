@@ -44,7 +44,7 @@ class DialogueSessionTests(unittest.TestCase):
         result = self.session().respond("不对。")
         relations = result["dialogue_act_relations"]
         self.assertEqual(relations["status"], "UNRESOLVED")
-        self.assertEqual(relations["relations"][0]["status"], "UNRESOLVED")
+        self.assertEqual(relations["relations"][0]["status"], "NEEDS_REPLACEMENT")
         self.assertNotIn("target", relations["relations"][0])
 
     def test_two_turn_repair_links_cue_target_and_replacement(self):
