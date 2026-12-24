@@ -189,6 +189,25 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(evidence[0]["source"],s.turns[2]["turn_id"])
         self.assertNotEqual(evidence[0]["source"],original["user_turn_id"])
 
+    def test_topic_context_stores_exact_active_fact_references(self):
+        s=self.session()
+        entered=s.respond("植物需要水。植物位于地球。")
+        selected=s.respond("回到植物")
+        refs=selected["topic_resolution"]["active_evidence"]
+        self.assertGreaterEqual(len(refs),1)
+        self.assertTrue(all(ref["subject"]=="植物" for ref in refs))
+        self.assertTrue(all(ref["source"]==entered["user_turn_id"] for ref in refs))
+        self.assertEqual(s.context_focus["fact_refs"],refs)
+
+    def test_snapshot_rejects_tampered_topic_fact_reference(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("回到植物")
+        payload=s.snapshot()
+        payload["context_focus"]["fact_refs"][0]["object"]="伪造对象"
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
     def test_topic_recall_provenance_survives_snapshot_restore(self):
         s=self.session()
         s.respond("植物需要水。")
