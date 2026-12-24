@@ -163,6 +163,8 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(recalled["route"],"TOPIC_RECALL")
         self.assertEqual(recalled["cognition"]["status"],"TOPIC_SELECTED")
         self.assertEqual(recalled["cognition"]["subject"],"植物")
+        self.assertEqual(recalled["topic_resolution"]["status"],"SELECTED")
+        self.assertEqual(recalled["topic_resolution"]["anchor_turn_id"],s.turns[0]["turn_id"])
         followup=s.respond("它需要水吗？")
         self.assertEqual(followup["context_resolution"]["status"],"RESOLVED")
         self.assertEqual(followup["context_resolution"]["subject"],"植物")
@@ -178,6 +180,7 @@ class DialogueSessionTests(unittest.TestCase):
         result=s.respond("回到独角兽")
         self.assertEqual(result["route"],"TOPIC_RECALL")
         self.assertEqual(result["cognition"]["status"],"TOPIC_NOT_AVAILABLE")
+        self.assertEqual(result["topic_resolution"]["status"],"NOT_FOUND")
         self.assertIsNone(s.context_focus)
 
     def test_context_focus_survives_snapshot_restore(self):
