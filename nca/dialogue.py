@@ -47,6 +47,11 @@ class DialogueSession:
         self.repair_registry = (RepairEpisodeRegistry.restore(repair_registry)
                                 if isinstance(repair_registry, dict)
                                 else RepairEpisodeRegistry(session_id))
+        if repair_registry is None and self.pending_dialogue_repair is not None:
+            self.repair_registry.open(
+                self.pending_dialogue_repair["cue_turn_id"],
+                self.pending_dialogue_repair["cue_text"],
+                self.pending_dialogue_repair["cue_trace"])
         self.context_focus = deepcopy(context_focus) if context_focus is not None else None
         self.topic_contexts = deepcopy(topic_contexts) if topic_contexts is not None else {}
         if not isinstance(self.topic_contexts, dict):
@@ -81,6 +86,11 @@ class DialogueSession:
             if (cue is None or cue["content"] != episode["cue_text"]
                     or episode["cue_trace"] != extract_dialogue_act_cues(episode["cue_text"])):
                 raise ValueError("repair episode cue must match immutable dialogue evidence")
+        if self.pending_dialogue_repair is not None:
+            matching = [item for item in self.repair_registry.pending()
+                        if item["cue_turn_id"] == self.pending_dialogue_repair["cue_turn_id"]]
+            if len(matching) != 1:
+                raise ValueError("pending dialogue repair must reference one open repair episode")
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
         for subject, focus in self.topic_contexts.items():
