@@ -47,7 +47,9 @@ class CognitiveCycle:
             self._record("FACT_OBSERVED" if fresh else "DUPLICATE_OBSERVATION",
                          {k:v for k,v in item.items() if k != "new"})
         for revision in self.memory.revisions[revision_count_before:]:
-            self._record("FACT_REVISED", asdict(revision))
+            revision_event = asdict(revision)
+            revision_event["revision_sequence"] = revision_event.pop("sequence")
+            self._record("FACT_REVISED", revision_event)
         return {"parsed_count": len(parsed), "new_fact_count": sum(x["new"] for x in parsed),
                 "parsed": parsed, "not_learned": rejected, "memory_size": len(self.memory.facts),
                 "archive_size": len(self.memory.all_facts),
