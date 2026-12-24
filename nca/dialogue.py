@@ -431,6 +431,26 @@ class DialogueSession:
             return "我已保留这条输入，但它带有转述、条件或不确定表达，暂不将其作为已确认事实。"
         return "我已保留这条原始输入，但当前认知模块无法可靠解析其含义；因此不会把它误记为事实。"
 
+    def _abandon_pending_dialogue_repair(self, rationale: str) -> None:
+        if self.pending_dialogue_repair is None:
+            return
+        cue_turn_id = self.pending_dialogue_repair["cue_turn_id"]
+        episode = next((item for item in self.repair_registry.pending()
+                        if item["cue_turn_id"] == cue_turn_id), None)
+        if episode is not None:
+            self.repair_registry.transition(
+                episode["episode_id"], "ABANDONED", rationale=rationale)
+        remaining = self.repair_registry.pending()
+        if len(remaining) == 1:
+            item = remaining[0]
+            self.pending_dialogue_repair = {
+                "cue_turn_id": item["cue_turn_id"],
+                "cue_text": item["cue_text"],
+                "cue_trace": deepcopy(item["cue_trace"]),
+            }
+        else:
+            self.pending_dialogue_repair = None
+
     def respond(self, user_text: str) -> dict[str, Any]:
         if not isinstance(user_text,str) or not user_text.strip():
             raise ValueError("user_text must be a non-empty string")
@@ -453,7 +473,8 @@ class DialogueSession:
             correction_resolution = self._resolve_explicit_correction(content)
         if (self.pending_dialogue_repair is not None
                 and correction_resolution["status"] not in {"NOT_APPLICABLE", "INCOMPLETE"}):
-            self.pending_dialogue_repair = None
+            self._abandon_pending_dialogue_repair(
+                "superseded by a newly explicit correction target")
         dialogue_act_relations = link_dialogue_act_evidence(
             dialogue_act_trace, correction_resolution)
         ordinal_correction = self._ordinal_correction_request(content)
@@ -591,7 +612,8 @@ class DialogueSession:
                 route = "OBSERVATION"
         elif ordinal_correction is not None:
             # A newly explicit archive target supersedes the older unanchored repair request.
-            self.pending_dialogue_repair = None
+            self._abandon_pending_dialogue_repair(
+                "superseded by an explicit archive ordinal target")
             archive = self.cycle.memory.all_facts
             if ordinal_correction < 1 or ordinal_correction > len(archive):
                 cognition = {"status": "FACT_REFERENCE_NOT_FOUND", "target_ordinal": ordinal_correction}
