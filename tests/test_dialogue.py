@@ -109,6 +109,39 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.turns,[])
         self.assertEqual(s.record.observations,())
 
+    def test_snapshot_rejects_forged_assistant_reply_target(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("猫属于动物。")
+        payload=s.snapshot()
+        payload["turns"][3]["reply_to"]=payload["turns"][0]["turn_id"]
+        with self.assertRaisesRegex(ValueError,"immediately preceding user turn"):
+            DialogueSession.restore(payload)
+
+    def test_snapshot_rejects_duplicate_turn_ids(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"][1]["turn_id"]=payload["turns"][0]["turn_id"]
+        with self.assertRaisesRegex(ValueError,"turn ids must be unique"):
+            DialogueSession.restore(payload)
+
+    def test_snapshot_rejects_non_alternating_turn_speakers(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"][1]["speaker"]="user"
+        with self.assertRaisesRegex(ValueError,"must alternate"):
+            DialogueSession.restore(payload)
+
+    def test_snapshot_rejects_user_turn_with_reply_target(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"][0]["reply_to"]="forged:turn:0"
+        with self.assertRaisesRegex(ValueError,"user turns must not reply"):
+            DialogueSession.restore(payload)
+
     def test_resolves_pronoun_from_immediately_preceding_single_subject_fact(self):
         s=self.session()
         s.respond("植物需要水。")
