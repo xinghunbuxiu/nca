@@ -177,11 +177,10 @@ class DialogueSession:
         if anchor is None:
             return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
         evidence = sorted(
-            ({"relation": fact.relation, "object": fact.object,
-              "polarity": fact.polarity, "source": fact.source,
-              "evidence": fact.evidence}
+            (self._fact_reference(fact)
              for fact in active if fact.subject == subject and fact.source == anchor),
-            key=lambda item: (item["relation"], item["object"], item["polarity"], item["source"], item["evidence"]),
+            key=lambda item: (item["subject"], item["relation"], item["object"],
+                              item["polarity"], item["source"], item["evidence"]),
         )
         if not evidence:
             return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
