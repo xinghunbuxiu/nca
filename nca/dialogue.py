@@ -193,6 +193,7 @@ class DialogueSession:
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
                 "context_resolution":context_resolution,
+                "correction_resolution":correction_resolution,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
