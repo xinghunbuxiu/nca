@@ -155,6 +155,31 @@ class DialogueSessionTests(unittest.TestCase):
         result=s.respond("它需要水吗？")
         self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
 
+    def test_explicit_topic_recall_switches_between_known_subjects(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("猫属于动物。")
+        recalled=s.respond("回到植物")
+        self.assertEqual(recalled["route"],"TOPIC_RECALL")
+        self.assertEqual(recalled["cognition"]["status"],"TOPIC_SELECTED")
+        self.assertEqual(recalled["cognition"]["subject"],"植物")
+        followup=s.respond("它需要水吗？")
+        self.assertEqual(followup["context_resolution"]["status"],"RESOLVED")
+        self.assertEqual(followup["context_resolution"]["subject"],"植物")
+        self.assertEqual(followup["cognition"]["status"],"DIRECT")
+        recalled_again=s.respond("继续说猫")
+        self.assertEqual(recalled_again["route"],"TOPIC_RECALL")
+        cat_followup=s.respond("它属于动物吗？")
+        self.assertEqual(cat_followup["context_resolution"]["subject"],"猫")
+        self.assertEqual(cat_followup["cognition"]["status"],"DIRECT")
+
+    def test_topic_recall_does_not_invent_unknown_subject(self):
+        s=self.session()
+        result=s.respond("回到独角兽")
+        self.assertEqual(result["route"],"TOPIC_RECALL")
+        self.assertEqual(result["cognition"]["status"],"TOPIC_NOT_AVAILABLE")
+        self.assertIsNone(s.context_focus)
+
     def test_context_focus_survives_snapshot_restore(self):
         s=self.session()
         s.respond("植物需要水。")
