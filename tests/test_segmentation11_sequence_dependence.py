@@ -37,6 +37,31 @@ class Segmentation11SequenceDependenceTests(unittest.TestCase):
         self.assertEqual(Counter(first.replace("，", "").replace("！", "").replace(" ", "")),
                          Counter(source.replace("，", "").replace("！", "").replace(" ", "")))
 
+    def test_null_replicates_report_effective_shuffle_magnitude(self):
+        result = run_sequence_dependence_diagnostic(
+            self.training, self.targets, seeds=[3, 7, 11],
+            min_occurrences=2, min_distinct_observations=2,
+            min_left_context_diversity=1, min_right_context_diversity=1,
+        )
+        null = result["null_control"]
+        self.assertEqual(
+            null["effective_shuffle_replicate_count"] + null["no_op_replicate_count"],
+            null["seed_count"],
+        )
+        self.assertEqual(
+            null["scalar_distributions"]["changed_observation_count"]["count"], 3
+        )
+        self.assertEqual(
+            null["scalar_distributions"]["changed_codepoint_count"]["count"], 3
+        )
+        for replicate in null["runs"]:
+            self.assertGreaterEqual(replicate["changed_observation_count"], 0)
+            self.assertGreaterEqual(replicate["changed_codepoint_count"], 0)
+            self.assertEqual(
+                replicate["is_noop_replicate"],
+                replicate["changed_codepoint_count"] == 0,
+            )
+
     def test_diagnostic_is_deterministic_and_keeps_all_targets(self):
         kwargs = {"seeds": [3, 7, 11], "min_occurrences": 2,
                   "min_distinct_observations": 2,
