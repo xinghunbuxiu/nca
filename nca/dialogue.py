@@ -248,7 +248,7 @@ class DialogueSession:
             target = archive[ordinal - 1] if ordinal <= len(archive) else None
             active = target is not None and target in self.cycle.memory.facts
             replacement_text = content
-            prefix = re.match(r"^(?:不对|更正|纠正|应该是|准确地说)[，,:：、]?\\s*", replacement_text)
+            prefix = re.match(r"^(?:不对|更正|纠正|应该是|准确地说)[，,:：、]?\s*", replacement_text)
             if prefix:
                 replacement_text = replacement_text[prefix.end():]
             parsed_replacement = parse_sentence(replacement_text, source=user_id)
