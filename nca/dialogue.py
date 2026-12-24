@@ -253,7 +253,7 @@ class DialogueSession:
         elif (fact_reference_resolution["status"] == "UNIQUE"
               and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
             candidate = fact_reference_resolution["candidates"][0]
-            cognition = {"status": "DIRECT_FACT_REFERENCE", **candidate}
+            cognition = {**candidate, "status": "DIRECT_FACT_REFERENCE"}
             proposition = f"{candidate['subject']}—{candidate['relation']}—{candidate['object']}"
             state_text = "已被明确修订" if candidate["status"] == "SUPERSEDED" else "当前有效"
             reply = (f"档案第 {candidate['sequence']} 条事实是：{proposition}。"
