@@ -149,7 +149,10 @@ class DerivationGraph:
             raise ValueError("typed premises do not prove the declared conclusion")
         return self.add(conclusion, rule_id, rule_version, refs, memory)
 
-    def reconcile(self, memory: FactMemory) -> list[dict]:
+    def reconcile(self, memory: FactMemory, registry=None) -> list[dict]:
+        """Project lineage and exact historical rule validity without rewriting nodes."""
+        from .typed_derivation_rules import TYPED_RULE_REGISTRY
+        registry = registry or TYPED_RULE_REGISTRY
         statuses: dict[str, str] = {}
         output = []
         for node in self.nodes:
@@ -169,9 +172,13 @@ class DerivationGraph:
                 status = "UNVERIFIABLE"
             elif "STALE" in parent_statuses:
                 status = "STALE"
+            elif "INVALIDATED" in parent_statuses:
+                status = "INVALIDATED"
             else:
-                # Rule semantics are deliberately not inferred by this provenance layer.
-                status = "ACTIVE"
+                premises = self.resolved_premises(node.parent_refs, memory)
+                status = ("ACTIVE" if registry.validate(
+                    node.rule_id, node.rule_version, node.conclusion, premises)
+                    else "INVALIDATED")
             statuses[node.derivation_id] = status
             output.append({"derivation_id": node.derivation_id, "status": status})
         return output

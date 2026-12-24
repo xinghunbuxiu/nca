@@ -2,6 +2,7 @@ import unittest
 
 from nca.facts import Fact, FactMemory, FactRevision
 from nca.derivation_graph import DerivationGraph
+from nca.typed_derivation_rules import TypedRule, TypedRuleRegistry, TYPED_RULE_REGISTRY
 
 
 class DerivationGraphTests(unittest.TestCase):
@@ -92,6 +93,59 @@ class DerivationGraphTests(unittest.TestCase):
             [self.graph.fact_ref(self.a), self.graph.fact_ref(self.b)], self.memory)
         self.assertFalse(any(f.subject == "猫" and f.relation == "REQUIRES"
                              for f in self.memory.all_facts))
+
+
+    def test_retired_rule_invalidates_node_and_all_descendants(self):
+        first = self.graph.add_validated(
+            {"subject": "猫", "relation": "IS_A", "object": "生物", "polarity": True},
+            "IS_A_TRANSITIVITY", "1",
+            [self.graph.fact_ref(Fact("猫", "IS_A", "动物", True, "猫属于动物。", "x")),
+             self.graph.fact_ref(Fact("动物", "IS_A", "生物", True, "动物属于生物。", "y"))],
+            FactMemory([
+                Fact("猫", "IS_A", "动物", True, "猫属于动物。", "x"),
+                Fact("动物", "IS_A", "生物", True, "动物属于生物。", "y")]))
+        second = self.graph.add_validated(
+            {"subject": "猫", "relation": "REQUIRES", "object": "水", "polarity": True},
+            "IS_A_INHERITS_REQUIRES", "1",
+            [self.graph.derivation_ref("g1", first.derivation_id),
+             self.graph.fact_ref(self.b)], self.memory)
+        retired = TypedRuleRegistry([
+            TypedRule("IS_A_INHERITS_REQUIRES", "1", "inherit-v1",
+                      TYPED_RULE_REGISTRY._rules[("IS_A_INHERITS_REQUIRES", "1")].validator)
+        ])
+        statuses = self.graph.reconcile(self.memory, registry=retired)
+        self.assertEqual([x["status"] for x in statuses],
+                         ["INVALIDATED", "INVALIDATED"])
+
+    def test_historical_rule_validator_keeps_old_version_verifiable(self):
+        first = self.graph.add_validated(
+            {"subject": "猫", "relation": "IS_A", "object": "生物", "polarity": True},
+            "IS_A_TRANSITIVITY", "1",
+            [self.graph.fact_ref(self.a),
+             self.graph.fact_ref(Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3"))],
+            FactMemory([self.a, Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3")]))
+        historical = TypedRuleRegistry([
+            TYPED_RULE_REGISTRY._rules[("IS_A_TRANSITIVITY", "1")],
+            TypedRule("IS_A_TRANSITIVITY", "2", "future-v2", lambda c, p: False)
+        ])
+        self.assertEqual(self.graph.reconcile(
+            FactMemory([self.a, Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3")]),
+            registry=historical)[0]["status"], "ACTIVE")
+
+    def test_rule_semantic_failure_invalidates_even_with_active_parents(self):
+        node = self.graph.add_validated(
+            {"subject": "猫", "relation": "IS_A", "object": "生物", "polarity": True},
+            "IS_A_TRANSITIVITY", "1",
+            [self.graph.fact_ref(self.a),
+             self.graph.fact_ref(Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3"))],
+            FactMemory([self.a, Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3")]))
+        rejecting = TypedRuleRegistry([
+            TypedRule("IS_A_TRANSITIVITY", "1", "reject-all", lambda c, p: False)
+        ])
+        statuses = self.graph.reconcile(
+            FactMemory([self.a, Fact("动物", "IS_A", "生物", True, "动物属于生物。", "s3")]),
+            registry=rejecting)
+        self.assertEqual(statuses[0]["status"], "INVALIDATED")
 
 
 if __name__ == "__main__":

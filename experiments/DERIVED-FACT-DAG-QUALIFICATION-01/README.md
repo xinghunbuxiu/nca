@@ -136,3 +136,14 @@ This remains a small symbolic rule set, not open-domain language understanding.
 It is opt-in and does not migrate DerivedFactArchive or integrate with
 DialogueSession persistence/query answering. Historical rule revalidation on
 graph restore/reconcile remains outstanding.
+
+
+## Historical semantic revalidation (2026-12-24)
+
+The graph reconciliation projection now checks the exact node `rule_id` and
+`rule_version` against a supplied typed-rule registry after lineage checks.
+Status precedence is `UNVERIFIABLE > STALE > INVALIDATED > ACTIVE`.
+An unavailable or rejecting historical validator invalidates the node; that
+state propagates to descendants. A retained historical validator can continue
+to validate an older rule version even after a newer version is introduced.
+Reconciliation remains a projection and does not mutate append-only nodes.
