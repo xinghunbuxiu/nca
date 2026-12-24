@@ -180,10 +180,14 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         if "review_ledger" in hypothesis_identity:
             from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity_with_revision_chain
             ledger = hypothesis_identity["review_ledger"]
+            if not isinstance(ledger, dict):
+                raise ValueError("hypothesis identity review_ledger must be an object")
             recomputed_identity = audit_hypothesis_identity_with_revision_chain(
                 occurrence_rows, base_associations,
                 ledger.get("submissions", []), ledger.get("resolutions", [])
             )
+            if recomputed_identity.get("review_ledger") != ledger:
+                raise ValueError("hypothesis identity review ledger differs from recomputed append-only adjudication history")
         else:
             from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
             lifecycle_events = [
