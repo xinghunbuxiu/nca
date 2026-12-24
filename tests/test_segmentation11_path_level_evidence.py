@@ -338,7 +338,8 @@ class PathLevelEvidenceTests(unittest.TestCase):
             {"binding_id":"B1","association_id":"A1","hypothesis_version_id":"hyp-A-v1"},
             {"binding_id":"B2","association_id":"A2","hypothesis_version_id":"hyp-A-v2"}])
         result = build_path_level_evidence(
-            lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=binding)
+            lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=binding,
+            hypothesis_lineage=lineage)
         pooled = result["cross_observation_version_exact_hypothesis_pooled"]
         self.assertNotIn("hyp-A-v1", pooled)
         self.assertEqual(
@@ -368,7 +369,8 @@ class PathLevelEvidenceTests(unittest.TestCase):
         binding = audit_hypothesis_version_bindings(identity, lineage, [
             {"binding_id":"B1","association_id":"A1","hypothesis_version_id":"hyp-A-v1"},
             {"binding_id":"B2","association_id":"A2","hypothesis_version_id":"hyp-A-v2"}])
-        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=binding)
+        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
+            hypothesis_version_binding=binding, hypothesis_lineage=lineage)
         pooled = result["cross_observation_version_exact_hypothesis_pooled"]
         self.assertEqual(pooled["hyp-A-v1"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]["supporting_occurrence_ids"], ["old-o1"])
         self.assertEqual(pooled["hyp-A-v1"]["o2"]["proposed_or_accepted_candidate_only"]["complete_path_count"], 0)
@@ -378,8 +380,19 @@ class PathLevelEvidenceTests(unittest.TestCase):
 
         forged = {"schema": binding["schema"], "bindings": [dict(row) for row in binding["bindings"]]}
         forged["bindings"][0]["hypothesis_id"] = "forged-logical-hypothesis"
-        with self.assertRaisesRegex(ValueError, "logical hypothesis does not match"):
-            build_path_level_evidence(lattice, evidence, hypothesis_identity=identity, hypothesis_version_binding=forged)
+        with self.assertRaisesRegex(ValueError, "recomputed lineage-bound projection"):
+            build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
+                hypothesis_version_binding=forged, hypothesis_lineage=lineage)
+
+        forged_version = {"schema": binding["schema"],
+            "bindings": [dict(row) for row in binding["bindings"]],
+            "version_occurrence_projection": dict(binding["version_occurrence_projection"]),
+            "evidence_class": binding["evidence_class"], "totals": dict(binding["totals"]),
+            "invariants": dict(binding["invariants"]), "claim_boundary": binding["claim_boundary"]}
+        forged_version["bindings"][0]["hypothesis_version_id"] = "unregistered-version"
+        with self.assertRaisesRegex(ValueError, "recomputed lineage-bound projection"):
+            build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
+                hypothesis_version_binding=forged_version, hypothesis_lineage=lineage)
 
 
 if __name__ == "__main__":
