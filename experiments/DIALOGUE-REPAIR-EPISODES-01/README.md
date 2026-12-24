@@ -1,37 +1,59 @@
 # Repair Episode Registry — Foundation 01
 
-Status: integrated into DialogueSession as an append-only lifecycle archive. The legacy single pending pointer remains as a compatibility cursor; the registry is authoritative for counting open episodes and refusing unsafe automatic association.
+Status: integrated into DialogueSession as an append-only lifecycle archive. The legacy pending-repair field remains as a compatibility cursor for the currently selected episode; the registry is authoritative for episode identity, lifecycle, and pending count.
 
 ## Purpose
 
-The dialogue shell previously held one mutable pending_dialogue_repair value. That is sufficient for one outstanding cue, but it cannot safely represent multiple independent repair requests. This foundation introduces a registry whose episodes have independent identities and append-only lifecycle events.
+A single mutable pending repair cannot represent multiple independent correction cues. The registry gives each cue an independent episode identity and append-only lifecycle history.
 
-## Episode evidence
+## Evidence model
 
-Each episode preserves its unique episode ID and immutable cue turn ID/text/trace; exact candidate target references supplied by a caller; replacement turn ID and raw replacement evidence when completed; current lifecycle status and IDs of all lifecycle events.
+Each episode preserves:
+- unique episode ID and immutable cue turn ID, text, and surface-cue trace;
+- exact candidate target references supplied by the dialogue resolver;
+- replacement turn ID and raw replacement evidence when completed;
+- current status and IDs of all lifecycle events.
 
-The registry does not infer targets, normalize propositions, or decide which cue a later sentence belongs to. Those decisions remain the responsibility of the dialogue resolver and must be grounded in exact evidence.
+The registry does not infer intended targets, normalize propositions, or select a cue from temporal proximity. Those decisions must be grounded in explicit evidence or an explicit user selection.
 
 ## State model
 
-OPEN -> TARGETS_IDENTIFIED -> NEEDS_REPLACEMENT -> AMBIGUOUS | NO_CHANGE | COMPLETED | ABANDONED
+OPEN -> TARGETS_IDENTIFIED | NEEDS_REPLACEMENT | AMBIGUOUS | NO_CHANGE | COMPLETED | ABANDONED
 
-NEEDS_REPLACEMENT -> TARGETS_IDENTIFIED -> AMBIGUOUS | NO_CHANGE | COMPLETED | ABANDONED
+AMBIGUOUS and NO_CHANGE remain open and can transition again after clarification or a changed replacement. COMPLETED and ABANDONED are terminal.
 
-Only COMPLETED and ABANDONED are terminal. AMBIGUOUS and NO_CHANGE remain open so a later explicit clarification or corrected replacement can continue the same episode. Completion requires exactly one target reference plus replacement turn ID and evidence. Ambiguity requires at least two candidates and deliberately stores no selected target.
+Completion requires exactly one target reference plus replacement turn ID and evidence. Ambiguity requires at least two candidate references and stores no selected target.
 
-## Integrity checks
+## Dialogue integration
 
-Snapshot restoration checks unique, session-scoped episode and event IDs; contiguous event sequence and episode ownership; event-history ordering against each episode's event references; current episode state against its final event; and cue/replacement evidence field types.
+DialogueSession now:
+- creates an episode for each validated incomplete correction cue;
+- persists and restores the registry in session snapshots;
+- validates episode cue text and cue trace against immutable user turns;
+- records completion, ambiguity, and no-change transitions against the selected episode;
+- refuses automatic association when multiple episodes are open and none is explicitly selected;
+- supports deterministic selection with the command “选择第N个待处理纠错事件”;
+- after one selected episode completes, automatically selects the sole remaining episode, but requires explicit selection again if multiple remain;
+- closes a superseded legacy pending episode as ABANDONED;
+- migrates older snapshots containing only the legacy pending-repair field into a one-episode registry.
 
-This is structural integrity, not cryptographic tamper resistance. A caller that can rewrite the entire snapshot can rewrite both state and history.
+When multiple episodes are open and none is selected, a replacement proposition remains in the raw Observation archive but is not promoted into facts and cannot revise knowledge.
+
+## Integrity boundary
+
+Snapshot restoration checks unique session-scoped episode and event IDs, contiguous event sequence, episode ownership, lifecycle event ordering, current status against the final event, and cue evidence against immutable dialogue turns.
+
+This is structural integrity, not cryptographic tamper resistance. A caller able to rewrite the entire snapshot can rewrite both state and history.
 
 ## Tests
 
- tests/test_repair_episodes.py covers multiple independent episodes, completion evidence requirements, ambiguity preservation, lifecycle restore, terminal-state enforcement, event sequence tampering, state/history mismatch, and duplicate cue rejection.
+- `tests/test_repair_episodes.py`: multiple independent episodes, completion evidence requirements, ambiguity preservation and retry, lifecycle restore, terminal-state enforcement, event sequence tampering, state/history mismatch, and duplicate cue rejection.
+- `tests/test_dialogue.py`: dialogue integration, snapshot restore, multi-episode abstention, explicit episode selection, sequential completion, ambiguity retry, no-change retry, and immutable cue binding.
 
-## Remaining integration work
+## Remaining work
 
-Before this registry can replace the legacy single pending field, the dialogue runtime must persist the registry in DialogueSession.snapshot/restore; create episodes from validated correction cues; resolve a replacement against all open episodes without selecting the most recent cue by default; abstain when multiple open episodes remain compatible; link each completion/ambiguity/no-change result to the exact episode and target/replacement evidence; and define an explicit user disambiguation path for multiple pending episodes.
+- Strengthen registry event payload validation so every episode projection is checked against the full event history, not only event IDs/statuses.
+- Add broader interleaving tests across topic switches, ordinal correction, and unrelated observations.
+- Continue to abstain when cue-to-replacement association is not uniquely established.
 
 No natural-dialogue accuracy claim follows from this deterministic registry. Natural corpus qualification remains blocked pending lawful, independently reviewed data.
