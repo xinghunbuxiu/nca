@@ -1116,4 +1116,34 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(restored.derived_fact_archive.records[0].status, "ACTIVE")
         self.assertEqual(restored.cycle.ask("猫需要水吗？")["status"], "UNKNOWN")
 
+
+    def test_typed_derivation_graph_round_trips_with_dialogue_snapshot(self):
+        from nca.derivation_graph import DerivationGraph
+
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("动物属于生物。")
+        facts = session.cycle.memory.facts
+        cat_animal = next(f for f in facts if f.subject == "猫" and f.relation == "IS_A")
+        animal_life = next(f for f in facts if f.subject == "动物" and f.relation == "IS_A")
+        node = session.derivation_graph.add_validated(
+            {"subject": "猫", "relation": "IS_A", "object": "生物", "polarity": True},
+            "IS_A_TRANSITIVITY", "1",
+            [DerivationGraph.fact_ref(cat_animal), DerivationGraph.fact_ref(animal_life)],
+            session.cycle.memory)
+        snapshot = session.snapshot()
+        self.assertIn("derivation_graph", snapshot)
+        restored = DialogueSession.restore(snapshot)
+        self.assertEqual(restored.derivation_graph.snapshot(), session.derivation_graph.snapshot())
+        statuses = {item["derivation_id"]: item["status"]
+                    for item in restored.respond("猫属于生物吗？")["derivation_graph_statuses"]}
+        self.assertEqual(statuses[node.derivation_id], "ACTIVE")
+
+    def test_dialogue_restore_rejects_cross_session_derivation_graph(self):
+        session = self.session()
+        payload = session.snapshot()
+        payload["derivation_graph"]["session_id"] = "another-session"
+        with self.assertRaisesRegex(ValueError, "belong to the dialogue session"):
+            DialogueSession.restore(payload)
+
 if __name__=="__main__": unittest.main()

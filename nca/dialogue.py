@@ -17,6 +17,7 @@ from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
                          FactReference, FactReferenceResolver)
 from .derived_facts import DerivedFactArchive
+from .derivation_graph import DerivationGraph
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -35,7 +36,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None, derivation_graph=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -46,6 +47,13 @@ class DialogueSession:
             if isinstance(derived_fact_archive, dict)
             else DerivedFactArchive(session_id)
         )
+        self.derivation_graph = (
+            DerivationGraph.restore(derivation_graph, self.cycle.memory)
+            if isinstance(derivation_graph, dict)
+            else DerivationGraph(session_id)
+        )
+        if self.derivation_graph.session_id != session_id:
+            raise ValueError("derivation graph must belong to the dialogue session")
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
         self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
@@ -940,6 +948,7 @@ class DialogueSession:
                 "fact_reference_resolution":fact_reference_resolution,
                 "topic_resolution":topic_recall,
                 "topic_fact_reference":topic_fact_reference,
+                "derivation_graph_statuses": self.derivation_graph.reconcile(self.cycle.memory),
                 "derived_fact_archive_statuses":[
                     {"derivation_id":item.derivation_id,
                      "status":item.status,
@@ -961,6 +970,7 @@ class DialogueSession:
                 "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
                 "repair_registry":self.repair_registry.snapshot(),
                 "derived_fact_archive":self.derived_fact_archive.snapshot(),
+                "derivation_graph":self.derivation_graph.snapshot(),
                 "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
                 "topic_contexts":deepcopy(self.topic_contexts)}
 
@@ -983,7 +993,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"),payload.get("derivation_graph"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
