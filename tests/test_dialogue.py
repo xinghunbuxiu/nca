@@ -187,7 +187,7 @@ class DialogueSessionTests(unittest.TestCase):
         s.respond("猫位于生物。")
         s.respond("不对，猫位于动物。")
         self.assertEqual(len(s.cycle.memory.revisions),0)
-        self.assertEqual(len(s.cycle.memory.facts),3)
+        self.assertEqual(len(s.cycle.memory.facts),2)
         self.assertEqual(s.cycle.memory.query("猫","位于")["status"],"CONFLICT")
 
 
@@ -280,6 +280,17 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
         self.assertEqual(s.cycle.memory.query("狗","位于")["answer"],"水边")
         self.assertEqual(len(s.cycle.memory.revisions),1)
+
+    def test_historical_statement_reference_abstains_when_multiple_sources_exist(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("猫位于生物。")
+        result=s.respond("前面关于猫的说法不对，它应该位于动物")
+        self.assertEqual(result["correction_resolution"]["status"],"AMBIGUOUS")
+        self.assertEqual(result["correction_resolution"]["reference_kind"],"HISTORICAL_STATEMENT")
+        self.assertEqual(len(result["correction_resolution"]["candidate_sources"]),2)
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(len(s.cycle.memory.facts),2)
 
     def test_targeted_location_correction_abstains_when_multiple_old_locations_exist(self):
         s=self.session()
