@@ -31,6 +31,9 @@ class FactRevision:
     replacement_polarity: bool
     reason: str
     sequence: int
+    # Optional for compatibility with schema-2 snapshots written before evidence links existed.
+    previous_evidence: str = ""
+    replacement_evidence: str = ""
 
 @dataclass(frozen=True)
 class ParseResult:
@@ -138,11 +141,13 @@ class FactMemory:
         previous = next((f for f in self._facts if f.source == revision.previous_source
                          and f.subject == revision.subject and f.relation == revision.relation
                          and f.object == revision.previous_object
-                         and f.polarity == revision.previous_polarity), None)
+                         and f.polarity == revision.previous_polarity
+                         and (not revision.previous_evidence or f.evidence == revision.previous_evidence)), None)
         replacement = next((f for f in self._facts if f.source == revision.replacement_source
                             and f.subject == revision.subject and f.relation == revision.relation
                             and f.object == revision.replacement_object
-                            and f.polarity == revision.replacement_polarity), None)
+                            and f.polarity == revision.replacement_polarity
+                            and (not revision.replacement_evidence or f.evidence == revision.replacement_evidence)), None)
         if previous is None or replacement is None:
             raise ValueError("revision must reference archived previous and replacement facts")
         if previous.key() in self._superseded_keys:
@@ -192,7 +197,8 @@ class FactMemory:
                                 previous_source=old.source, replacement_source=fact.source,
                                 previous_object=old.object, replacement_object=fact.object,
                                 previous_polarity=old.polarity, replacement_polarity=fact.polarity,
-                                reason="EXPLICIT_USER_CORRECTION", sequence=len(self._revisions)+1))
+                                reason="EXPLICIT_USER_CORRECTION", sequence=len(self._revisions)+1,
+                                previous_evidence=old.evidence, replacement_evidence=fact.evidence))
                     results.append(ParseResult("PARSED", fact, "explicit correction" if correction else "matched explicit template"))
         return results
 
