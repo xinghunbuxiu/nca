@@ -296,6 +296,7 @@ class DialogueSession:
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
         ordinal_correction = self._ordinal_correction_request(content)
+        topic_recall = self._resolve_topic_recall(content)
         if self.pending_correction is not None:
             ordinal = self.pending_correction["ordinal"]
             archive = self.cycle.memory.all_facts
@@ -414,6 +415,15 @@ class DialogueSession:
             reply = ("没有找到对应的历史观察。当前可供检索的历史观察共 " +
                      str(len(self.record.observations) - 1) + " 条；我不会用其他记录代替。")
             route = "REFERENCE_LOOKUP"
+        elif topic_recall["status"] != "NOT_APPLICABLE":
+            if topic_recall["status"] == "SELECTED":
+                cognition = {"status": "TOPIC_SELECTED", "subject": topic_recall["subject"],
+                             "anchor_turn_id": topic_recall["anchor_turn_id"]}
+                reply = f"已回到“{topic_recall['subject']}”这个主题；后续追问将优先依据该主题仍有效的记录。"
+            else:
+                cognition = {"status": "TOPIC_NOT_AVAILABLE", **topic_recall}
+                reply = "我没有找到这个主题对应的唯一有效记录；请先补充相关内容，或明确主题名称。"
+            route = "TOPIC_RECALL"
         elif task is not None:
             cognition = execute_task(task, self.cycle, self.record)
             reply = cognition["reply"]
@@ -441,7 +451,10 @@ class DialogueSession:
             cognition = self.cycle.observe(content,source=user_id)
             reply = self._acknowledge_observation(cognition,intent.status,content)
             route = "OBSERVATION"
-        if context_resolution.get("status") == "RESOLVED":
+        if route == "TOPIC_RECALL" and topic_recall["status"] == "SELECTED":
+            self.context_focus = {"subject": topic_recall["subject"],
+                                  "anchor_turn_id": topic_recall["anchor_turn_id"]}
+        elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = {"subject": context_resolution["subject"], "anchor_turn_id": context_resolution["antecedent_turn_id"]}
         else:
             current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
