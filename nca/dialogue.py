@@ -33,7 +33,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -41,6 +41,8 @@ class DialogueSession:
         self.record = record or CognitiveRecord()
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
+        self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
+                                        if pending_dialogue_repair is not None else None)
         self.context_focus = deepcopy(context_focus) if context_focus is not None else None
         self.topic_contexts = deepcopy(topic_contexts) if topic_contexts is not None else {}
         if not isinstance(self.topic_contexts, dict):
@@ -51,6 +53,21 @@ class DialogueSession:
             ordinal = self.pending_correction.get("ordinal")
             if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
                 raise ValueError("pending correction ordinal must be a positive integer")
+        if self.pending_dialogue_repair is not None:
+            repair = self.pending_dialogue_repair
+            if (not isinstance(repair, dict)
+                    or set(repair) != {"cue_turn_id", "cue_text", "cue_trace"}
+                    or not isinstance(repair.get("cue_turn_id"), str)
+                    or not isinstance(repair.get("cue_text"), str)
+                    or not isinstance(repair.get("cue_trace"), dict)):
+                raise ValueError("pending dialogue repair must contain its cue turn and evidence")
+            cue_turn = next((turn for turn in self.turns
+                             if turn["turn_id"] == repair["cue_turn_id"]
+                             and turn["speaker"] == "user"), None)
+            if cue_turn is None or cue_turn["content"] != repair["cue_text"]:
+                raise ValueError("pending dialogue repair must match its immutable cue observation")
+            if "CORRECTION" not in repair["cue_trace"].get("labels", []):
+                raise ValueError("pending dialogue repair must contain a correction cue")
         self._validate_turns(self.turns)
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
@@ -454,6 +471,53 @@ class DialogueSession:
                              "target_ordinal": ordinal, "revision_count": len(self.cycle.memory.revisions)}
                 reply = f"已按档案第 {ordinal} 条事实建立精确修订；旧证据保留，新事实已生效。"
                 route = "OBSERVATION"
+        elif self.pending_dialogue_repair is not None and correction_resolution["status"] == "NOT_APPLICABLE":
+            parsed_replacement = parse_sentence(content, source=user_id).fact
+            if parsed_replacement is None:
+                cognition = {"status": "PENDING_DIALOGUE_REPAIR_NEEDS_REPLACEMENT"}
+                reply = "上一轮的纠错请求仍待补充。请给出完整的新说法；原事实暂不修改。"
+                route = "OBSERVATION"
+            else:
+                candidates = [
+                    old for old in self.cycle.memory.facts
+                    if old.subject == parsed_replacement.subject
+                    and old.relation == parsed_replacement.relation
+                    and (old.object, old.polarity) !=
+                        (parsed_replacement.object, parsed_replacement.polarity)
+                ]
+                if len(candidates) == 1:
+                    old = candidates[0]
+                    exact_replacement = Fact(
+                        parsed_replacement.subject, parsed_replacement.relation,
+                        parsed_replacement.object, parsed_replacement.polarity,
+                        content, user_id)
+                    revision = self.cycle.revise_exact(old, exact_replacement, user_id)
+                    correction_resolution = {
+                        "status": "UNIQUE", "reference_kind": "PENDING_DIALOGUE_REPAIR",
+                        "subject": old.subject, "relation": old.relation,
+                        "target_source": old.source, "target_evidence": old.evidence,
+                        "normalized_assertion": content, "replacement_source": user_id,
+                        "replacement_evidence": content,
+                        "cue_source": self.pending_dialogue_repair["cue_turn_id"],
+                    }
+                    dialogue_act_relations = link_dialogue_act_evidence(
+                        self.pending_dialogue_repair["cue_trace"], correction_resolution)
+                    for relation in dialogue_act_relations["relations"]:
+                        relation["cue_source_id"] = self.pending_dialogue_repair["cue_turn_id"]
+                    dialogue_act_relations = bind_replacement_evidence(
+                        dialogue_act_relations, user_id, content)
+                    self.pending_dialogue_repair = None
+                    cognition = {"status": "FACT_REVISED", "revision_id": revision.revision_id,
+                                 "revision_count": len(self.cycle.memory.revisions)}
+                    reply = "已将上一轮的纠错请求与这条新说法关联；唯一匹配的旧事实已修订，原始证据和跨轮修复链均已保留。"
+                elif len(candidates) > 1:
+                    cognition = {"status": "PENDING_DIALOGUE_REPAIR_AMBIGUOUS",
+                                 "candidate_sources": sorted({item.source for item in candidates})}
+                    reply = "这条新说法对应多条可能的旧事实，无法确定修订目标。请明确指出要更正的旧记录；我暂不修改知识。"
+                else:
+                    cognition = {"status": "PENDING_DIALOGUE_REPAIR_TARGET_NOT_FOUND"}
+                    reply = "我没有找到与新说法对象和关系相匹配的旧事实。请明确指出要更正的记录；我暂不创建修订。"
+                route = "OBSERVATION"
         elif ordinal_correction is not None:
             archive = self.cycle.memory.all_facts
             if ordinal_correction < 1 or ordinal_correction > len(archive):
@@ -484,6 +548,11 @@ class DialogueSession:
                 reply = "我没有找到该对象已有的明确旧记录，因此暂不创建修订；请先说明原来的结论。"
             route = "OBSERVATION"
         elif correction_resolution["status"] == "INCOMPLETE":
+            if "CORRECTION" in dialogue_act_trace.get("labels", []):
+                self.pending_dialogue_repair = {
+                    "cue_turn_id": user_id, "cue_text": content,
+                    "cue_trace": deepcopy(dialogue_act_trace),
+                }
             cognition = {"status": "NEEDS_REPLACEMENT", "parsed_count": 0, "new_fact_count": 0,
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
@@ -719,6 +788,7 @@ class DialogueSession:
                 "turns":deepcopy(self.turns),"cognitive_record":self.record.snapshot(),
                 "cognitive_cycle":self.cycle.snapshot(),
                 "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
+                "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
                 "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
                 "topic_contexts":deepcopy(self.topic_contexts)}
 
@@ -741,7 +811,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
