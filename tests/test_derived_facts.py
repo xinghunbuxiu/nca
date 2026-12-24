@@ -134,6 +134,47 @@ class DerivedFactArchiveTests(unittest.TestCase):
             restored.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
                          [self.a, self.b], self.memory)
 
+
+    def test_restore_rejects_parent_reference_with_extra_fields(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        payload = self.archive.snapshot()
+        payload["records"][0]["parent_fact_refs"][0]["untrusted"] = "ignored-before"
+        with self.assertRaisesRegex(ValueError, "invalid shape"):
+            DerivedFactArchive.restore(payload, self.memory)
+
+    def test_restore_rejects_parent_reference_with_missing_fields(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        payload = self.archive.snapshot()
+        del payload["records"][0]["parent_fact_refs"][0]["evidence"]
+        with self.assertRaisesRegex(ValueError, "invalid shape"):
+            DerivedFactArchive.restore(payload, self.memory)
+
+    def test_restore_rejects_malformed_conclusion(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        payload = self.archive.snapshot()
+        payload["records"][0]["conclusion"]["polarity"] = 1
+        with self.assertRaisesRegex(ValueError, "invalid derivation conclusion"):
+            DerivedFactArchive.restore(payload, self.memory)
+
+    def test_restore_rejects_boolean_sequence(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        payload = self.archive.snapshot()
+        payload["records"][0]["created_sequence"] = True
+        with self.assertRaisesRegex(ValueError, "invalid derivation identity"):
+            DerivedFactArchive.restore(payload, self.memory)
+
+    def test_archive_constructor_rejects_non_creation_status(self):
+        from dataclasses import replace
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        record = replace(self.archive.records[0], status="STALE")
+        with self.assertRaisesRegex(ValueError, "invalid derivation record fields"):
+            DerivedFactArchive("session-x", [record])
+
     def test_missing_parent_is_unverifiable_not_silently_active(self):
         self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
                          [self.a, self.b], self.memory)

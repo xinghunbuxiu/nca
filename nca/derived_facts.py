@@ -127,8 +127,20 @@ class DerivedFactArchive:
         self.records = list(records)
         self._validate_structure()
 
+    @staticmethod
+    def _validate_conclusion(conclusion: dict) -> None:
+        if (not isinstance(conclusion, dict)
+                or set(conclusion) != {"subject", "relation", "object", "polarity"}
+                or any(not isinstance(conclusion[key], str) or not conclusion[key].strip()
+                       for key in ("subject", "relation", "object"))
+                or not isinstance(conclusion["polarity"], bool)):
+            raise ValueError("invalid derivation conclusion")
+
     def add(self, conclusion: dict, rule_id: str, rule_version: str,
             parents: Iterable[Fact], memory: FactMemory) -> DerivationRecord:
+        self._validate_conclusion(conclusion)
+        if not isinstance(rule_id, str) or not isinstance(rule_version, str):
+            raise ValueError("invalid derivation rule identity")
         if self.rule_registry.current_version(rule_id) is None:
             raise ValueError("unknown derivation rule")
         if rule_version != self.rule_registry.current_version(rule_id):
@@ -213,6 +225,12 @@ class DerivedFactArchive:
                         "parent_fact_refs", "created_sequence", "status"}
             if not isinstance(item, dict) or set(item) != expected:
                 raise ValueError("invalid derivation record")
+            if (not isinstance(item["derivation_id"], str)
+                    or not isinstance(item["created_sequence"], int)
+                    or isinstance(item["created_sequence"], bool)
+                    or item["created_sequence"] < 1):
+                raise ValueError("invalid derivation identity or sequence")
+            cls._validate_conclusion(item["conclusion"])
             if not isinstance(item["rule_id"], str) or not isinstance(item["rule_version"], str):
                 raise ValueError("invalid derivation rule identity")
             if item["status"] != "ACTIVE":
@@ -220,6 +238,12 @@ class DerivedFactArchive:
             refs = item["parent_fact_refs"]
             if not isinstance(refs, list) or not refs:
                 raise ValueError("derivation must contain parent fact references")
+            fact_fields = {"subject", "relation", "object", "polarity", "evidence", "source"}
+            if any(not isinstance(ref, dict) or set(ref) != fact_fields
+                   or any(not isinstance(ref[key], str) or not ref[key].strip()
+                          for key in ("subject", "relation", "object", "evidence", "source"))
+                   or not isinstance(ref["polarity"], bool) for ref in refs):
+                raise ValueError("derivation parent reference has an invalid shape")
             try:
                 parents = tuple(archived[cls._ref_key(ref)] for ref in refs)
             except (KeyError, TypeError):
@@ -240,12 +264,32 @@ class DerivedFactArchive:
         return archive
 
     def _validate_structure(self) -> None:
+        if not isinstance(self.records, list):
+            raise ValueError("derivation records must be an ordered list")
         ids = set()
         for index, record in enumerate(self.records, 1):
-            if record.derivation_id != f"{self.session_id}:derivation:{index}" or record.created_sequence != index:
+            if not isinstance(record, DerivationRecord):
+                raise ValueError("invalid derivation record object")
+            self._validate_conclusion(record.conclusion)
+            if (not isinstance(record.rule_id, str) or not isinstance(record.rule_version, str)
+                    or not isinstance(record.status, str) or record.status != "ACTIVE"
+                    or not isinstance(record.parent_fact_refs, tuple) or not record.parent_fact_refs):
+                raise ValueError("invalid derivation record fields")
+            if (record.derivation_id != f"{self.session_id}:derivation:{index}"
+                    or isinstance(record.created_sequence, bool)
+                    or record.created_sequence != index):
                 raise ValueError("derivation IDs and sequence must be contiguous")
             if record.derivation_id in ids:
                 raise ValueError("duplicate derivation ID")
             ids.add(record.derivation_id)
+            fact_fields = {"subject", "relation", "object", "polarity", "evidence", "source"}
+            for ref in record.parent_fact_refs:
+                if (not isinstance(ref, dict) or set(ref) != fact_fields
+                        or any(not isinstance(ref[key], str) or not ref[key].strip()
+                               for key in ("subject", "relation", "object", "evidence", "source"))
+                        or not isinstance(ref["polarity"], bool)):
+                    raise ValueError("invalid derivation parent reference")
+            if len({self._ref_key(ref) for ref in record.parent_fact_refs}) != len(record.parent_fact_refs):
+                raise ValueError("derivation parent references must be unique")
             if record.status not in _STATUSES:
                 raise ValueError("invalid derivation status")
