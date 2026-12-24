@@ -96,6 +96,25 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
         self.assertIsNotNone(session.pending_dialogue_repair)
 
+    def test_pending_repair_does_not_swallow_unrelated_new_facts(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("不对。")
+        result = session.respond("狗需要水。")
+        self.assertEqual(result["cognition"]["status"], "DIRECT")
+        self.assertEqual(session.cycle.memory.query("狗", "REQUIRES")["answer"], "水")
+        self.assertIsNotNone(session.pending_dialogue_repair)
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+
+    def test_pending_repair_rejects_unchanged_replacement_without_revision(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("不对。")
+        result = session.respond("猫位于植物。")
+        self.assertEqual(result["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_NO_CHANGE")
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+        self.assertIsNotNone(session.pending_dialogue_repair)
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
