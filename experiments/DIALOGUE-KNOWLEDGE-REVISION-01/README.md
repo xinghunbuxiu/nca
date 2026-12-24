@@ -85,4 +85,4 @@ A separate resolver now handles two explicit reference forms without deciding tr
 
 The resolver returns `UNIQUE` or `NOT_FOUND` with the observation ID, source ID, sequence, raw content, count of linked archived facts, and matching cognitive-event sequence numbers. It excludes the current reference request from ordinal indexing. The resolver does not infer which fact inside an observation is intended; a located observation may contain zero, one, or several facts. Unsupported vague references such as "那个结论" remain unresolved rather than being selected by recency.
 
-This is record location, not general discourse understanding, and it does not yet execute a correction based on an ordinal reference.
+When the user asks what the referenced record contains, the dialogue layer can replay the exact raw observation and its provenance. A missing ordinal returns NOT_FOUND rather than substituting another record. This is record retrieval, not general discourse understanding, and it does not yet execute a correction based on an ordinal reference.
