@@ -131,3 +131,35 @@ the submitted review ledger must exactly match the ledger recomputed from its
 append-only submissions and explicit resolutions. Matching only the current
 effective state and semantic projection is insufficient, because historical
 acceptance controls whether a retracted association may retain a version binding.
+
+## Versioned path-competition qualification update
+
+The versioned path-competition audit independently replays association lifecycle
+history and support-link lifecycle history before constructing the current
+competition graph. It compares the complete occurrence provenance snapshots
+between the path lattice and support audit; cached lifecycle states in the
+lattice are not authoritative. Only currently accepted support links make an
+arc eligible for current path competition. An identity association may remain
+accepted while its support link is retracted; in that case the identity record
+is retained, but the retracted arc is absent from the current path graph.
+
+Version assignments are explicit and version-exact. Historical assignments
+remain in the audit record, while non-leaf versions and retracted associations
+do not enter the current projection. Revision versions of one logical
+hypothesis are not treated as competing logical hypotheses, and split/merge
+targets receive no inherited occurrence assignments.
+
+A mixed-history regression now covers a retracted, explicitly version-bound
+association alongside a never-accepted, unbound proposal. Historical output
+sorting treats an absent version binding as an explicit unbound value rather
+than attempting to compare null with a version identifier.
+
+Qualification evidence for this update:
+- Commit `79852b36b3c648ba44e411a597581772c03a91e3`: null-safe historical assignment ordering.
+- Commit `d02662913ee34191306c324ed01a644fffc814f2`: mixed bound/unbound history regression.
+- NCA CI run `51495774869`: 93/93 steps passed.
+- SEGMENTATION-11 JCS run `51495774829`: Python 87/87 and Node 13/13 passed.
+
+These checks qualify the controlled-fixture implementation and provenance
+replay only. They do not establish natural-language segmentation accuracy,
+wordhood, or external reviewer agreement.
