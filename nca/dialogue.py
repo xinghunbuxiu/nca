@@ -429,6 +429,9 @@ class DialogueSession:
         correction_resolution = self._resolve_targeted_location_correction(content)
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
+        if (self.pending_dialogue_repair is not None
+                and correction_resolution["status"] not in {"NOT_APPLICABLE", "INCOMPLETE"}):
+            self.pending_dialogue_repair = None
         dialogue_act_relations = link_dialogue_act_evidence(
             dialogue_act_trace, correction_resolution)
         ordinal_correction = self._ordinal_correction_request(content)
