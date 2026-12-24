@@ -317,6 +317,17 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"active subject evidence"):
             DialogueSession.restore(payload)
 
+    def test_snapshot_rejects_simultaneous_fact_and_object_selection(self):
+        s=self.session()
+        s.respond("植物需要地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        payload=s.snapshot()
+        payload["context_focus"]["selected_fact_ref"]=dict(
+            payload["context_focus"]["object_focus"]["fact_refs"][0])
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
     def test_snapshot_nested_mutation_does_not_mutate_live_session(self):
         s=self.session()
         s.respond("植物需要地球。")
