@@ -23,6 +23,14 @@ class DerivedFactArchiveTests(unittest.TestCase):
         restored = DerivedFactArchive.restore(self.archive.snapshot(), self.memory)
         self.assertEqual(restored.snapshot(), self.archive.snapshot())
 
+    def test_repeated_identical_derivation_is_idempotent(self):
+        first = self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                                 [self.a, self.b], self.memory)
+        second = self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                                  [self.a, self.b], self.memory)
+        self.assertEqual(first.derivation_id, second.derivation_id)
+        self.assertEqual(len(self.archive.records), 1)
+
     def test_rejects_parent_missing_from_archive(self):
         with self.assertRaisesRegex(ValueError, "exist in the fact archive"):
             self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",

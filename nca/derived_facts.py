@@ -60,12 +60,19 @@ class DerivedFactArchive:
             raise ValueError("new derivations require active parent facts")
         if not self._supports(conclusion, rule_id, parent_facts):
             raise ValueError("parent facts do not prove the declared conclusion")
+        parent_refs = tuple(fact_ref(fact) for fact in parent_facts)
+        for existing in self.records:
+            if (existing.conclusion == conclusion
+                    and existing.rule_id == rule_id
+                    and existing.rule_version == rule_version
+                    and existing.parent_fact_refs == parent_refs):
+                return existing
         sequence = len(self.records) + 1
         record = DerivationRecord(
             derivation_id=f"{self.session_id}:derivation:{sequence}",
             conclusion=deepcopy(conclusion), rule_id=rule_id,
             rule_version=rule_version,
-            parent_fact_refs=tuple(fact_ref(fact) for fact in parent_facts),
+            parent_fact_refs=parent_refs,
             created_sequence=sequence,
         )
         self.records.append(record)
