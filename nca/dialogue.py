@@ -75,6 +75,23 @@ class DialogueSession:
             raise ValueError("topic contexts must be a subject-keyed object")
         if self.context_focus is not None and (not isinstance(self.context_focus.get("subject"), str) or not self.context_focus["subject"].strip() or not isinstance(self.context_focus.get("anchor_turn_id"), str)):
             raise ValueError("context focus must contain a subject and anchor turn id")
+        if self.pending_clarification is not None:
+            pending = self.pending_clarification
+            if (not isinstance(pending, dict)
+                    or set(pending) != {"original_question", "cue_turn_id", "candidate_subjects"}
+                    or not isinstance(pending.get("original_question"), str)
+                    or not isinstance(pending.get("cue_turn_id"), str)
+                    or not isinstance(pending.get("candidate_subjects"), list)
+                    or any(not isinstance(x, str) or not x.strip()
+                           for x in pending.get("candidate_subjects", []))):
+                raise ValueError("pending clarification must contain its original question and candidates")
+            cue = next((turn for turn in self.turns
+                        if turn["turn_id"] == pending["cue_turn_id"]
+                        and turn["speaker"] == "user"), None)
+            if cue is None or cue["content"] != pending["original_question"]:
+                raise ValueError("pending clarification must match its immutable question turn")
+            if _ANAPHORIC_QUESTION.fullmatch(pending["original_question"].strip().rstrip("？?。")) is None:
+                raise ValueError("pending clarification must preserve a supported anaphoric question")
         if self.pending_correction is not None:
             ordinal = self.pending_correction.get("ordinal")
             if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
@@ -524,7 +541,32 @@ class DialogueSession:
         ordinal_correction = self._ordinal_correction_request(content)
         topic_recall = self._resolve_topic_recall(content)
         topic_fact_reference = self._resolve_topic_fact_reference(content)
-        if self.pending_correction is not None:
+        clarification_match = re.fullmatch(r"^(?:我)?(?:指的是|指|说的是|说)\s*(.+?)[。！？!?]?$", content)
+        clarification_subject = clarification_match.group(1).strip() if clarification_match else None
+        if (self.pending_correction is None and self.pending_clarification is not None
+                and clarification_subject is not None):
+            pending = self.pending_clarification
+            known_subjects = {fact.subject for fact in self.cycle.memory.facts}
+            candidates = pending["candidate_subjects"]
+            allowed = candidates if candidates else sorted(known_subjects)
+            if clarification_subject not in allowed:
+                cognition = {"status": "CLARIFICATION_NOT_MATCHED", "candidate_subjects": list(allowed)}
+                if allowed:
+                    reply = "这个对象不在当前可确认的上下文候选中。请从候选对象中明确选择：" + "、".join(allowed)
+                else:
+                    reply = "当前没有可验证的候选对象，请先提供该对象的明确事实。"
+                route = "CLARIFICATION"
+            else:
+                match = _ANAPHORIC_QUESTION.fullmatch(pending["original_question"].strip().rstrip("？?。"))
+                normalized_question = clarification_subject + match.group(2)
+                reply, cognition = self._answer_question(normalized_question)
+                cognition["context_resolution"] = {"status": "RESOLVED", "subject": clarification_subject, "question": normalized_question, "antecedent_turn_id": pending["cue_turn_id"], "resolution_mode": "USER_CLARIFICATION"}
+                cognition.setdefault("answer_organization", {})["context"] = organize_context_resolution(cognition["context_resolution"], pending["original_question"])
+                cognition["clarification_turn_id"] = user_id
+                self.context_focus = self._make_context_focus(clarification_subject, pending["cue_turn_id"])
+                self.pending_clarification = None
+                route = "CLARIFICATION_RESOLVED"
+        elif self.pending_correction is not None:
             ordinal = self.pending_correction["ordinal"]
             archive = self.cycle.memory.all_facts
             target = archive[ordinal - 1] if ordinal <= len(archive) else None
@@ -891,6 +933,7 @@ class DialogueSession:
                     "answer_organization": context_trace,
                 }
                 reply = "你说的对象目前无法从上下文证据中唯一确定。请明确指出你指的是哪个对象。"
+                self.pending_clarification = {"original_question": content, "cue_turn_id": user_id, "candidate_subjects": list(context_resolution.get("candidates", []))}
             else:
                 query = context_resolution.get("question", content)
                 reply,cognition = self._answer_question(query)
