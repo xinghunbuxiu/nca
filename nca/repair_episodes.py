@@ -135,38 +135,101 @@ class RepairEpisodeRegistry:
     def _validate(self) -> None:
         if not isinstance(self.episodes, list) or not isinstance(self.events, list):
             raise ValueError("repair registry collections must be lists")
-        episode_ids = [item.get("episode_id") for item in self.episodes if isinstance(item, dict)]
-        if len(episode_ids) != len(self.episodes) or len(set(episode_ids)) != len(episode_ids):
+        episode_keys = {
+            "episode_id", "cue_turn_id", "cue_text", "cue_trace", "status",
+            "candidate_target_refs", "replacement_turn_id", "replacement_evidence",
+            "event_ids",
+        }
+        event_keys = {"event_id", "sequence", "episode_id", "status", "payload"}
+        episode_ids = []
+        for episode in self.episodes:
+            if not isinstance(episode, dict) or set(episode) != episode_keys:
+                raise ValueError("invalid repair episode record")
+            episode_ids.append(episode["episode_id"])
+        if len(set(episode_ids)) != len(episode_ids):
             raise ValueError("repair episode IDs must be unique")
-        event_ids = [item.get("event_id") for item in self.events if isinstance(item, dict)]
-        if len(event_ids) != len(self.events) or len(set(event_ids)) != len(event_ids):
+        event_ids = []
+        for event in self.events:
+            if not isinstance(event, dict) or set(event) != event_keys:
+                raise ValueError("invalid repair lifecycle event")
+            event_ids.append(event["event_id"])
+        if len(set(event_ids)) != len(event_ids):
             raise ValueError("repair event IDs must be unique")
+        episode_id_set = set(episode_ids)
         event_by_id = {item["event_id"]: item for item in self.events}
         for index, event in enumerate(self.events, 1):
-            if (event.get("sequence") != index
-                    or event.get("event_id") != f"{self.session_id}:repair-event:{index}"
-                    or event.get("episode_id") not in set(episode_ids)
-                    or not isinstance(event.get("payload"), dict)):
+            if (event["sequence"] != index
+                    or event["event_id"] != f"{self.session_id}:repair-event:{index}"
+                    or event["episode_id"] not in episode_id_set
+                    or not isinstance(event["payload"], dict)):
                 raise ValueError("repair event sequence or ownership is invalid")
         for index, episode in enumerate(self.episodes, 1):
-            if episode.get("episode_id") != f"{self.session_id}:repair:{index}":
+            if episode["episode_id"] != f"{self.session_id}:repair:{index}":
                 raise ValueError("repair episode ID does not match registry sequence")
-            if episode.get("status") not in _ALLOWED and episode.get("status") not in _TERMINAL:
+            if episode["status"] not in _ALLOWED and episode["status"] not in _TERMINAL:
                 raise ValueError("unknown repair episode status")
-            if not isinstance(episode.get("cue_turn_id"), str) or not episode["cue_turn_id"]:
+            if not isinstance(episode["cue_turn_id"], str) or not episode["cue_turn_id"]:
                 raise ValueError("repair episode cue turn is required")
-            if not isinstance(episode.get("cue_text"), str) or not isinstance(episode.get("cue_trace"), dict):
-                raise ValueError("repair episode cue evidence is required")
-            ids = episode.get("event_ids")
+            if not isinstance(episode["cue_text"], str) or not episode["cue_text"]:
+                raise ValueError("repair episode cue text is required")
+            trace = episode["cue_trace"]
+            if not isinstance(trace, dict) or "CORRECTION" not in trace.get("labels", []):
+                raise ValueError("repair episode cue trace is invalid")
+            refs = episode["candidate_target_refs"]
+            if not isinstance(refs, list) or any(not isinstance(ref, dict) or not ref for ref in refs):
+                raise ValueError("repair episode candidate references are invalid")
+            if episode["status"] == "COMPLETED":
+                if (len(refs) != 1 or not isinstance(episode["replacement_turn_id"], str)
+                        or not episode["replacement_turn_id"]
+                        or not isinstance(episode["replacement_evidence"], str)
+                        or not episode["replacement_evidence"]):
+                    raise ValueError("completed repair episode lacks unique target or replacement evidence")
+            elif episode["replacement_turn_id"] is not None or episode["replacement_evidence"] is not None:
+                raise ValueError("non-completed repair episode cannot carry replacement evidence")
+            ids = episode["event_ids"]
             if not isinstance(ids, list) or not ids:
                 raise ValueError("repair episode must reference lifecycle events")
-            owned = [event_by_id.get(event_id) for event_id in ids]
-            if any(event is None or event["episode_id"] != episode["episode_id"] for event in owned):
-                raise ValueError("repair episode event ownership is invalid")
-            if [event["status"] for event in owned] != [event["status"] for event in self.events if event["episode_id"] == episode["episode_id"]]:
+            owned_events = [event for event in self.events if event["episode_id"] == episode["episode_id"]]
+            expected_ids = [event["event_id"] for event in owned_events]
+            if ids != expected_ids:
                 raise ValueError("repair episode event history is inconsistent")
-            if owned[0]["status"] != "OPEN" or owned[-1]["status"] != episode["status"]:
+            if any(event_by_id.get(event_id) is None for event_id in ids):
+                raise ValueError("repair episode references a missing lifecycle event")
+            if owned_events[0]["status"] != "OPEN":
+                raise ValueError("repair episode history must begin with OPEN")
+            for previous, current in zip(owned_events, owned_events[1:]):
+                if current["status"] not in _ALLOWED.get(previous["status"], set()):
+                    raise ValueError("repair episode contains an invalid lifecycle transition")
+            for event_index, event in enumerate(owned_events):
+                payload = event["payload"]
+                if event_index == 0:
+                    if (set(payload) != {"cue_turn_id", "cue_text", "cue_trace"}
+                            or payload["cue_turn_id"] != episode["cue_turn_id"]
+                            or payload["cue_text"] != episode["cue_text"]
+                            or payload["cue_trace"] != episode["cue_trace"]):
+                        raise ValueError("repair episode cue evidence diverges from its opening event")
+                else:
+                    if set(payload) != {
+                        "candidate_target_refs", "replacement_turn_id",
+                        "replacement_evidence", "rationale",
+                    }:
+                        raise ValueError("invalid repair lifecycle event payload")
+                    if (not isinstance(payload["candidate_target_refs"], list)
+                            or any(not isinstance(ref, dict) or not ref
+                                   for ref in payload["candidate_target_refs"])):
+                        raise ValueError("invalid lifecycle candidate target references")
+                    if event["status"] == "COMPLETED":
+                        if (len(payload["candidate_target_refs"]) != 1
+                                or payload["replacement_turn_id"] != episode["replacement_turn_id"]
+                                or payload["replacement_evidence"] != episode["replacement_evidence"]):
+                            raise ValueError("completion event diverges from episode replacement evidence")
+                    elif payload["replacement_turn_id"] is not None or payload["replacement_evidence"] is not None:
+                        raise ValueError("non-completion event cannot carry replacement evidence")
+            last = owned_events[-1]
+            if last["status"] != episode["status"]:
                 raise ValueError("repair episode current state does not match event history")
+            if last["status"] != "OPEN" and last["payload"].get("candidate_target_refs") != refs:
+                raise ValueError("repair episode candidates diverge from final lifecycle event")
 
     @classmethod
     def restore(cls, payload: dict[str, Any]) -> "RepairEpisodeRegistry":
