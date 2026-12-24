@@ -400,7 +400,7 @@ class DialogueSession:
         user_id = self._append_turn("user",content)
         self.record.add_observation(Observation.create(
             observation_id=user_id,content=content,source_id=f"dialogue:{self.session_id}"))
-        intent = classify_intent(content)
+        intent = classify_intent(content)\n        dialogue_act_trace = extract_dialogue_act_cues(content)
         task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
         reference_resolution = self._resolve_observation_reference(content, previous_user_turn)
@@ -690,7 +690,7 @@ class DialogueSession:
                 del self.topic_contexts[subject]
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
-                "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
+                "route":route,"intent_status":intent.status,"dialogue_act_trace":dialogue_act_trace,\n                "reply":reply,"cognition":cognition,
                 "context_resolution":context_resolution,
                 "correction_resolution":correction_resolution,
                 "reference_resolution":reference_resolution,
