@@ -9,6 +9,7 @@ from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
 from .facts import is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
+from .references import ObservationReference, ObservationReferenceResolver
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -56,6 +57,27 @@ class DialogueSession:
         self.turns.append({"sequence":seq,"turn_id":turn_id,"speaker":speaker,
                            "content":content,"reply_to":reply_to})
         return turn_id
+
+    def _resolve_observation_reference(self, text: str, previous_user_turn) -> dict[str, Any]:
+        """Recognize only explicit ordinal and immediate-prior observation references."""
+        ordinal_match = re.search(r"第([0-9]+|[一二三四五六七八九十])(?:条|个)?(?:记录|观察|输入)", text)
+        if ordinal_match:
+            token = ordinal_match.group(1)
+            numbers = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                       "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+            ordinal = int(token) if token.isdigit() else numbers[token]
+            reference = ObservationReference("ORDINAL", ordinal=ordinal)
+        elif re.search(r"(?:刚才|上一条|前面那条)(?:记录|观察|输入)?", text):
+            if previous_user_turn is None:
+                return {"status": "NOT_FOUND", "reference": {"kind": "ANCHORED"},
+                        "candidates": []}
+            reference = ObservationReference(
+                "ANCHORED", anchor_observation_id=previous_user_turn["turn_id"])
+        else:
+            return {"status": "NOT_APPLICABLE", "candidates": []}
+        resolver = ObservationReferenceResolver(
+            self.record.observations, self.cycle.memory.all_facts, self.cycle.events)
+        return resolver.resolve(reference).to_dict()
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
@@ -187,6 +209,7 @@ class DialogueSession:
         intent = classify_intent(content)
         task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
+        reference_resolution = self._resolve_observation_reference(content, previous_user_turn)
         correction_resolution = self._resolve_targeted_location_correction(content)
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
@@ -243,6 +266,7 @@ class DialogueSession:
                 "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
                 "context_resolution":context_resolution,
                 "correction_resolution":correction_resolution,
+                "reference_resolution":reference_resolution,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
