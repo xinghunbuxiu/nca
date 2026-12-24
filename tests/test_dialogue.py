@@ -199,6 +199,32 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertTrue(all(ref["source"]==entered["user_turn_id"] for ref in refs))
         self.assertEqual(s.context_focus["fact_refs"],refs)
 
+    def test_topic_recall_aggregates_active_facts_across_multiple_turns(self):
+        s=self.session()
+        first=s.respond("植物需要水。")
+        second=s.respond("植物位于地球。")
+        s.respond("猫属于动物。")
+        recalled=s.respond("回到植物")
+        evidence=recalled["topic_resolution"]["active_evidence"]
+        self.assertEqual(len(evidence),2)
+        self.assertEqual({item["source"] for item in evidence},
+                         {first["user_turn_id"],second["user_turn_id"]})
+        self.assertEqual({item["relation"] for item in evidence},
+                         {"REQUIRES","LOCATED_IN"})
+        self.assertEqual(s.context_focus["fact_refs"],evidence)
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(len(restored.context_focus["fact_refs"]),2)
+
+    def test_snapshot_rejects_incomplete_topic_fact_reference_set(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("回到植物")
+        payload=s.snapshot()
+        payload["context_focus"]["fact_refs"].pop()
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
     def test_snapshot_rejects_tampered_topic_fact_reference(self):
         s=self.session()
         s.respond("植物需要水。")
