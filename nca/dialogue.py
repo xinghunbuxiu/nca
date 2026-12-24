@@ -714,9 +714,18 @@ class DialogueSession:
             raise ValueError("unsupported dialogue-session snapshot schema")
         if not isinstance(payload.get("turns"),list):
             raise ValueError("dialogue-session turns must be a list")
+        # Validate the session-scoped turn namespace before context-focus checks.
+        # Otherwise a forged anchor can mask the more fundamental turn-id violation.
+        session_id = payload.get("session_id")
+        if isinstance(session_id, str) and session_id.strip():
+            for turn in payload["turns"]:
+                if isinstance(turn, dict) and isinstance(turn.get("sequence"), int):
+                    expected_id = f"{session_id}:turn:{turn['sequence']}"
+                    if turn.get("turn_id") != expected_id:
+                        raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
