@@ -138,10 +138,10 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("猫位于动物。")
         payload = session.snapshot()
         episode = payload["repair_registry"]["episodes"][0]
-        episode["replacement_evidence"] = "猫位于生物。"
+        episode["candidate_target_refs"][0]["source"] = "forged-source"
         completion = payload["repair_registry"]["events"][-1]
-        completion["payload"]["replacement_evidence"] = "猫位于生物。"
-        with self.assertRaisesRegex(ValueError, "exactly one archived fact revision"):
+        completion["payload"]["candidate_target_refs"][0]["source"] = "forged-source"
+        with self.assertRaisesRegex(ValueError, "one-to-one to archived fact revisions"):
             DialogueSession.restore(payload)
 
     def test_restore_rejects_completed_repair_with_non_user_or_out_of_order_replacement(self):
