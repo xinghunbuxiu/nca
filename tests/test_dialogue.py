@@ -148,6 +148,8 @@ class DialogueSessionTests(unittest.TestCase):
         revision=s.cycle.memory.revisions[0]
         self.assertEqual(revision.previous_source,first["user_turn_id"])
         self.assertEqual(revision.replacement_source,corrected["user_turn_id"])
+        self.assertEqual(corrected["correction_resolution"]["status"],"UNIQUE")
+        self.assertEqual(corrected["correction_resolution"]["target_source"],first["user_turn_id"])
         self.assertEqual(revision.reason,"EXPLICIT_USER_CORRECTION")
         self.assertEqual(revision.previous_evidence,"猫位于植物。")
         self.assertEqual(revision.replacement_evidence,"不对，猫位于动物。")
@@ -256,6 +258,17 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(replacement.evidence,"刚才猫的位置说错了，它应该位于动物")
         self.assertEqual(s.record.observations[-1].content,"刚才猫的位置说错了，它应该位于动物")
         self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
+
+    def test_targeted_location_correction_does_not_match_another_subject(self):
+        s=self.session()
+        first=s.respond("猫位于植物。")
+        dog=s.respond("狗位于水边。")
+        result=s.respond("刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(result["correction_resolution"]["status"],"UNIQUE")
+        self.assertEqual(result["correction_resolution"]["target_source"],first["user_turn_id"])
+        self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
+        self.assertEqual(s.cycle.memory.query("狗","位于")["answer"],"水边")
+        self.assertEqual(len(s.cycle.memory.revisions),1)
 
     def test_targeted_location_correction_abstains_when_multiple_old_locations_exist(self):
         s=self.session()
