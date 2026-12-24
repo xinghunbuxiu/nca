@@ -470,6 +470,30 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["cognition"]["answer_organization"]["decision"], "NEEDS_CLARIFICATION")
         self.assertEqual(result["cognition"]["answer_organization"]["candidate_subjects"], ["猫", "狗"])
 
+    def test_user_clarification_resumes_original_anaphoric_question(self):
+        s=self.session()
+        s.respond("猫和狗都属于动物。")
+        asked=s.respond("它们属于动物吗？")
+        self.assertEqual(asked["cognition"]["status"], "NEEDS_CONTEXT")
+        self.assertIsNotNone(s.pending_clarification)
+        resolved=s.respond("我指猫")
+        self.assertEqual(resolved["route"], "CLARIFICATION_RESOLVED")
+        self.assertEqual(resolved["context_resolution"]["resolution_mode"], "USER_CLARIFICATION")
+        self.assertEqual(resolved["cognition"]["status"], "DIRECT")
+        self.assertEqual(resolved["cognition"]["subject"], "猫")
+        self.assertEqual(resolved["cognition"]["context_resolution"]["question"], "猫属于动物吗？")
+        self.assertIsNone(s.pending_clarification)
+
+    def test_pending_clarification_survives_snapshot_restore(self):
+        s=self.session()
+        s.respond("猫和狗都属于动物。")
+        s.respond("它们属于动物吗？")
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(restored.pending_clarification["original_question"], "它们属于动物吗？")
+        resolved=restored.respond("指的是狗")
+        self.assertEqual(resolved["route"], "CLARIFICATION_RESOLVED")
+        self.assertEqual(resolved["cognition"]["subject"], "狗")
+        self.assertIsNone(restored.pending_clarification)
     def test_does_not_reuse_stale_subject_after_unparsed_turn(self):
         s=self.session()
         s.respond("植物需要水。")
