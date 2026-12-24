@@ -216,6 +216,36 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(cat_followup["context_resolution"]["subject"],"猫")
         self.assertEqual(cat_followup["cognition"]["status"],"DIRECT")
 
+    def test_topic_switch_restores_selected_object_and_fact_focus(self):
+        s=self.session()
+        s.respond("植物需要水。植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        self.assertEqual(s.context_focus["object_focus"]["object"],"地球")
+        s.respond("猫属于动物。")
+        s.respond("回到猫")
+        self.assertIsNone(s.context_focus.get("object_focus"))
+        s.respond("回到植物")
+        self.assertEqual(s.context_focus["object_focus"]["object"],"地球")
+        result=s.respond("这个对象有哪些事实？")
+        self.assertEqual(result["cognition"]["status"],"DIRECT_TOPIC_OBJECT_FACTS")
+        self.assertEqual(result["cognition"]["object"],"地球")
+
+    def test_topic_context_registry_survives_snapshot_and_rejects_stale_refs(self):
+        s=self.session()
+        s.respond("植物需要水。植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        s.respond("猫属于动物。")
+        payload=s.snapshot()
+        restored=DialogueSession.restore(payload)
+        restored.respond("回到植物")
+        self.assertEqual(restored.context_focus["object_focus"]["object"],"地球")
+        forged=s.snapshot()
+        forged["topic_contexts"]["植物"]["fact_refs"][0]["object"]="火星"
+        with self.assertRaisesRegex(ValueError,"stale or invalid evidence"):
+            DialogueSession.restore(forged)
+
     def test_topic_recall_exposes_only_active_evidence_at_selected_anchor(self):
         s=self.session()
         original=s.respond("植物需要水。")
