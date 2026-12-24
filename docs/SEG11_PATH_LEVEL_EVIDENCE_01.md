@@ -99,3 +99,18 @@ there is no fallback to surface-family pooling. The existing
 The semantic pooled signatures still summarize lineage evidence, not linguistic
 validity. An identity assertion does not add an event, source, or occurrence; root
 event de-duplication continues to use the existing evidence-lineage accounting.
+
+## Observation-local semantic signatures and immutable version binding
+
+An explicit semantic hypothesis may span multiple observations, but each observation's
+path signature remains local to the occurrence actually traversed in that observation.
+The semantic hypothesis ID groups the comparison; it does not pool all assigned
+occurrence evidence into every observation's path signature.
+
+The optional version-exact view additionally requires the full audited hypothesis
+lineage graph (version nodes and transitions). Before aggregation, the lineage is
+recomputed and compared with the supplied audit; the occurrence-to-version binding
+is then recomputed against that verified graph. A caller-supplied schema label or
+version ID alone is insufficient. Retracted associations retain historical binding
+records for audit, but are excluded from the active version evidence projection.
+
