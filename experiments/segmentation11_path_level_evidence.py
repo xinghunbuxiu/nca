@@ -242,8 +242,14 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             source = association_by_id.get(association_id)
             if not isinstance(binding_id, str) or not binding_id or binding_id in seen_binding_ids:
                 raise ValueError("version binding IDs must be unique and non-empty")
-            if source is None or source.get("lifecycle_state") != "ACCEPTED":
-                raise ValueError("version binding must reference an accepted identity association")
+            historically_accepted = any(
+                isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
+                for event in (source or {}).get("lifecycle_history", [])
+            )
+            if source is None or not (
+                source.get("lifecycle_state") == "ACCEPTED" or historically_accepted
+            ):
+                raise ValueError("version binding must reference a currently or historically accepted identity association")
             if association_id in seen_associations:
                 raise ValueError("accepted association cannot bind to multiple hypothesis versions")
             if not isinstance(version_id, str) or not version_id:
@@ -252,17 +258,26 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 raise ValueError("version binding logical hypothesis does not match accepted association")
             if source.get("occurrence_ids") != binding.get("occurrence_ids"):
                 raise ValueError("version binding occurrence assignments differ from accepted identity association")
-            version_associations.append({"association_id": binding_id, "candidate_id": source["candidate_id"],
-                "hypothesis_id": version_id, "occurrence_ids": list(binding["occurrence_ids"]),
-                "lifecycle_state": "ACCEPTED"})
-            bucket = version_projection.setdefault(version_id, {"candidate_ids": set(), "occurrence_ids": set()})
-            bucket["candidate_ids"].add(source["candidate_id"])
-            bucket["occurrence_ids"].update(binding["occurrence_ids"])
+            # Retain historical bindings for audit, but only current ACCEPTED
+            # assignments may contribute to the active version evidence view.
+            if source.get("lifecycle_state") == "ACCEPTED":
+                version_associations.append({"association_id": binding_id, "candidate_id": source["candidate_id"],
+                    "hypothesis_id": version_id, "occurrence_ids": list(binding["occurrence_ids"]),
+                    "lifecycle_state": "ACCEPTED"})
+                bucket = version_projection.setdefault(version_id, {"candidate_ids": set(), "occurrence_ids": set()})
+                bucket["candidate_ids"].add(source["candidate_id"])
+                bucket["occurrence_ids"].update(binding["occurrence_ids"])
             seen_associations.add(association_id)
             seen_binding_ids.add(binding_id)
-        accepted_ids = {row["association_id"] for row in association_by_id.values() if row.get("lifecycle_state") == "ACCEPTED"}
-        if seen_associations != accepted_ids:
-            raise ValueError("version binding must cover every accepted identity association exactly once")
+        bindable_ids = {
+            row["association_id"] for row in association_by_id.values()
+            if row.get("lifecycle_state") == "ACCEPTED" or any(
+                isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
+                for event in row.get("lifecycle_history", [])
+            )
+        }
+        if seen_associations != bindable_ids:
+            raise ValueError("version binding must cover every currently or historically accepted identity association exactly once")
         synthetic_identity = {"schema": "NCA-SEG11-HYPOTHESIS-IDENTITY-01",
             "associations": version_associations,
             "semantic_hypothesis_projection": {hid: {"candidate_ids": sorted(v["candidate_ids"]),
