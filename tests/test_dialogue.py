@@ -319,7 +319,7 @@ class DialogueSessionTests(unittest.TestCase):
 
     def test_topic_object_selection_and_fact_lookup_are_explicit(self):
         s=self.session()
-        s.respond("植物需要水。")
+        s.respond("植物需要地球。")
         s.respond("植物位于地球。")
         s.respond("猫属于动物。")
         s.respond("回到植物")
@@ -331,8 +331,9 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["route"],"TOPIC_OBJECT_FACTS_LOOKUP")
         self.assertEqual(result["cognition"]["status"],"DIRECT_TOPIC_OBJECT_FACTS")
         self.assertEqual(result["cognition"]["object"],"地球")
-        self.assertEqual(len(result["cognition"]["facts"]),1)
-        self.assertEqual(result["cognition"]["facts"][0]["relation"],"位于")
+        self.assertEqual(len(result["cognition"]["facts"]),2)
+        self.assertEqual({item["relation"] for item in result["cognition"]["facts"]},
+                         {"REQUIRES","位于"})
 
     def test_topic_object_selection_does_not_guess_unknown_object(self):
         s=self.session()
@@ -341,6 +342,17 @@ class DialogueSessionTests(unittest.TestCase):
         result=s.respond("选择主题内对象火星")
         self.assertEqual(result["cognition"]["status"],"TOPIC_OBJECT_NOT_FOUND")
         self.assertNotIn("object_focus",s.context_focus)
+
+    def test_correction_rebuilds_topic_and_invalidates_old_object_selection(self):
+        s=self.session()
+        s.respond("植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        self.assertIsNotNone(s.context_focus.get("object_focus"))
+        s.respond("不对，植物位于火星。")
+        self.assertNotIn("object_focus",s.context_focus)
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertNotIn("object_focus",restored.context_focus)
 
     def test_topic_object_focus_survives_snapshot_and_rejects_forgery(self):
         s=self.session()
