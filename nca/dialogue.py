@@ -76,7 +76,7 @@ class DialogueSession:
         else:
             return {"status": "NOT_APPLICABLE", "candidates": []}
         resolver = ObservationReferenceResolver(
-            self.record.observations, self.cycle.memory.all_facts, self.cycle.events)
+            self.record.observations[:-1], self.cycle.memory.all_facts, self.cycle.events)
         return resolver.resolve(reference).to_dict()
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
