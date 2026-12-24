@@ -115,17 +115,26 @@ class DialogueSession:
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
+        seen_ids: set[str] = set()
         for index, turn in enumerate(turns, start=1):
             if not isinstance(turn, dict) or set(turn) != {"sequence","turn_id","speaker","content","reply_to"}:
                 raise ValueError("invalid dialogue turn")
             if turn["sequence"] != index:
                 raise ValueError("dialogue turn sequence must be contiguous")
-            if turn["speaker"] not in {"user","assistant"}:
-                raise ValueError("invalid dialogue speaker")
+            expected_speaker = "user" if index % 2 else "assistant"
+            if turn["speaker"] != expected_speaker:
+                raise ValueError("dialogue turns must alternate user and assistant")
             if not all(isinstance(turn[k], str) and turn[k].strip() for k in ("turn_id","content")):
                 raise ValueError("turn_id and content must be non-empty strings")
-            if turn["reply_to"] is not None and not isinstance(turn["reply_to"], str):
-                raise ValueError("reply_to must be a string or null")
+            if turn["turn_id"] in seen_ids:
+                raise ValueError("dialogue turn ids must be unique")
+            seen_ids.add(turn["turn_id"])
+            if index % 2:
+                if turn["reply_to"] is not None:
+                    raise ValueError("user turns must not reply to another turn")
+            else:
+                if turn["reply_to"] != turns[index - 2]["turn_id"]:
+                    raise ValueError("assistant turn must reply to its immediately preceding user turn")
 
     def _append_turn(self, speaker: str, content: str, reply_to: str | None = None) -> str:
         seq = len(self.turns) + 1
