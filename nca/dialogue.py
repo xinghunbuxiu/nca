@@ -15,7 +15,7 @@ _ANAPHORIC_QUESTION = re.compile(
     r"^(?:那|那么)?(它们|他们|她们|它|他|她)(?=需要|不需要|属于|位于|出生于)(.+)$"
 )
 _TARGETED_LOCATION_CORRECTION = re.compile(
-    r"^(?:刚才|前面)(?P<subject>[\\u4e00-\\u9fffA-Za-z0-9]{1,20})(?:的)?"
+    r"^(?:刚才|前面)(?P<subject>[\u4e00-\u9fffA-Za-z0-9]{1,20})(?:的)?"
     r"(?P<relation>位置|所在地)(?:说错了|不准确)[，,]?"
     r"(?:它|该对象)?(?:应该|应当|现在)?位于(?P<object>[^。！？!?；;]+)[。！？!?；;]?$"
 )
