@@ -1,6 +1,7 @@
 import unittest
 
-from nca.dialogue_act_relations import link_dialogue_act_evidence
+from nca.dialogue_act_relations import (link_dialogue_act_evidence,
+                                         bind_replacement_evidence)
 
 
 class DialogueActRelationTests(unittest.TestCase):
@@ -56,6 +57,20 @@ class DialogueActRelationTests(unittest.TestCase):
             link_dialogue_act_evidence([], {})
         with self.assertRaises(ValueError):
             link_dialogue_act_evidence({"cues": None}, {})
+
+    def test_replacement_evidence_is_bound_only_to_resolved_relations(self):
+        trace = link_dialogue_act_evidence(
+            self.cue_trace(),
+            {"status": "UNIQUE", "target_source": "turn-1",
+             "target_evidence": "猫位于植物。", "subject": "猫",
+             "relation": "位于"},
+        )
+        bound = bind_replacement_evidence(trace, "turn-2", "不对，猫位于动物。")
+        self.assertNotIn("replacement", trace["relations"][0])
+        self.assertEqual(bound["relations"][0]["replacement"], {
+            "source_id": "turn-2", "evidence": "不对，猫位于动物。"})
+        with self.assertRaises(ValueError):
+            bind_replacement_evidence(trace, "", "新证据")
 
 
 if __name__ == "__main__":
