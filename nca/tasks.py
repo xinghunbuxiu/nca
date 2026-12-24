@@ -44,7 +44,8 @@ def execute_task(task: dict[str, Any], cycle, record) -> dict[str, Any]:
         observations = list(record.observations)
         unresolved = [
             observation for observation in observations
-            if not any(fact.source == observation.observation_id for fact in facts)
+            if not recognize_task(observation.content)
+            and not any(fact.source == observation.observation_id for fact in facts)
         ]
         lines = [f"{fact.subject}—{fact.relation}—{fact.object}" for fact in facts]
         if not lines and not unresolved:
