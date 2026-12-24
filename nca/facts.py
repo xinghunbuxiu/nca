@@ -131,7 +131,8 @@ class FactMemory:
         if revision.sequence != len(self._revisions) + 1:
             raise ValueError("revision sequence must be contiguous")
         previous = next((f for f in self._facts if f.source == revision.previous_source
-                         and f.subject == revision.subject and f.relation == revision.relation\n                         and f.object == revision.previous_object\n                         and f.polarity == revision.previous_polarity), None)
+                         and f.subject == revision.subject and f.relation == revision.relation
+                         and f.object == revision.previous_object\n                         and f.polarity == revision.previous_polarity), None)
         replacement = next((f for f in self._facts if f.source == revision.replacement_source
                             and f.subject == revision.subject and f.relation == revision.relation), None)
         if previous is None or replacement is None:
