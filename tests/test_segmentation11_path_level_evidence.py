@@ -410,7 +410,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
         forged_version = {**binding,
             "bindings": [dict(row) for row in binding["bindings"]]}
         forged_version["bindings"][0]["hypothesis_version_id"] = "unregistered-version"
-        with self.assertRaisesRegex(ValueError, "recomputed lineage-bound projection"):
+        with self.assertRaisesRegex(ValueError, "unknown hypothesis version"):
             build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
                 hypothesis_version_binding=forged_version, hypothesis_lineage=lineage)
 
