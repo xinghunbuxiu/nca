@@ -329,6 +329,23 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             "associations": version_associations,
             "semantic_hypothesis_projection": {hid: {"candidate_ids": sorted(v["candidate_ids"]),
                 "occurrence_ids": sorted(v["occurrence_ids"])} for hid, v in sorted(version_projection.items())}}
+        # The recursive version-only projection must itself satisfy the same
+        # append-only identity audit contract. Materialize an explicit synthetic
+        # acceptance event for each currently active version binding rather than
+        # passing an unaudited ACCEPTED state that would be reset to PROPOSED.
+        for index, association in enumerate(version_associations):
+            association["revision"] = 1
+            association["lifecycle_history"] = [{
+                "event_id": f"VERSION-PROJECTION-ACCEPT-{index + 1}",
+                "association_id": association["association_id"],
+                "from_state": "PROPOSED",
+                "to_state": "ACCEPTED",
+                "expected_revision": 0,
+                "reviewer_id": "version-projection",
+                "occurred_at": "2026-12-24T00:00:00+00:00",
+                "rationale": "Derived from a recomputed active immutable version binding",
+                "evidence_refs": [f"version-binding:{association['association_id']}"],
+            }]
         version_result = build_path_level_evidence(path_lattice, path_evidence,
             max_states_per_observation_mode, hypothesis_identity=synthetic_identity)
         version_semantic_pooled = version_result["cross_observation_semantic_hypothesis_pooled"]
