@@ -481,7 +481,8 @@ class DialogueSession:
               and ordinal_correction is None
               and topic_recall["status"] == "NOT_APPLICABLE"
               and topic_fact_reference["status"] == "NOT_APPLICABLE"
-              and task is None and intent.status != "QUESTION"):
+              and task is None and intent.status != "QUESTION"
+              and parse_sentence(content, source=user_id).fact is not None):
             parsed_replacement = parse_sentence(content, source=user_id).fact
             if parsed_replacement is None:
                 cognition = {"status": "PENDING_DIALOGUE_REPAIR_NEEDS_REPLACEMENT"}
