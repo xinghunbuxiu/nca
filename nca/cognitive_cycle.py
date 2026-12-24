@@ -55,6 +55,38 @@ class CognitiveCycle:
                 "archive_size": len(self.memory.all_facts),
                 "revision_count": len(self.memory.revisions)}
 
+    def revise_exact(self, previous_fact, replacement_fact, source: str, reason: str = "EXPLICIT_ORDINAL_CORRECTION"):
+        """Append a replacement linked to one exact active archived fact."""
+        if previous_fact not in self.memory.facts or previous_fact not in self.memory.all_facts:
+            raise ValueError("correction target must be an exact active archived fact")
+        if replacement_fact.subject != previous_fact.subject or replacement_fact.relation != previous_fact.relation:
+            raise ValueError("replacement must preserve target subject and relation")
+        if (replacement_fact.object, replacement_fact.polarity) == (previous_fact.object, previous_fact.polarity):
+            raise ValueError("replacement must change object or polarity")
+        if replacement_fact.source != source:
+            raise ValueError("replacement source must match the current observation")
+        if not self.memory.add(replacement_fact):
+            raise ValueError("replacement fact already exists in archive")
+        self._record("FACT_OBSERVED", {
+            "subject": replacement_fact.subject, "relation": replacement_fact.relation,
+            "object": replacement_fact.object, "polarity": replacement_fact.polarity,
+            "source": replacement_fact.source,
+        })
+        revision = FactRevision(
+            revision_id=f"revision:{len(self.memory.revisions)+1}",
+            subject=previous_fact.subject, relation=previous_fact.relation,
+            previous_source=previous_fact.source, replacement_source=replacement_fact.source,
+            previous_object=previous_fact.object, replacement_object=replacement_fact.object,
+            previous_polarity=previous_fact.polarity, replacement_polarity=replacement_fact.polarity,
+            reason=reason, sequence=len(self.memory.revisions)+1,
+            previous_evidence=previous_fact.evidence, replacement_evidence=replacement_fact.evidence,
+        )
+        self.memory.add_revision(revision)
+        payload = asdict(revision)
+        payload["revision_sequence"] = payload.pop("sequence")
+        self._record("FACT_REVISED", payload)
+        return revision
+
     def ask(self, question):
         result = InferenceEngine(self.memory).answer_question(question)
         self._record("QUESTION_ANSWERED", {"question": question, "status": result.get("status", "UNKNOWN"),
