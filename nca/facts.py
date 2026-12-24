@@ -62,6 +62,26 @@ def is_correction_prefix(text: str) -> bool:
     """Return whether text begins with one of the explicit correction markers."""
     return bool(_CORRECTION_PREFIX.match(text.strip()))
 
+_SUPPLEMENT_PREFIX = re.compile(r"^(?:另外|补充(?:一点|说明)?|还有|同时|再补充)[，,:：、]?\\s*")
+_NEGATION_CONTRAST = re.compile(r"^(?:不是|并非).{1,100}(?:而是|而应该是).{1,120}$")
+
+def classify_revision_intent(text: str, prior_facts: Iterable[Fact] = ()) -> str:
+    """Classify assertion framing without assuming that contradiction means correction."""
+    value = text.strip()
+    if is_correction_prefix(value):
+        return "EXPLICIT_CORRECTION"
+    if _SUPPLEMENT_PREFIX.match(value):
+        return "SUPPLEMENT"
+    if _NEGATION_CONTRAST.match(re.sub(r"[。！？!?]+$", "", value)):
+        return "NEGATION_CONTRAST"
+    parsed = parse_sentence(_CORRECTION_PREFIX.sub("", value), source="intent-probe")
+    if parsed.fact is not None:
+        fact = parsed.fact
+        conflicts = [old for old in prior_facts if old.subject == fact.subject and old.relation == fact.relation and (old.object != fact.object or old.polarity != fact.polarity)]
+        if conflicts:
+            return "CONTRADICTION"
+    return "INDEPENDENT_ASSERTION"
+
 
 def _clean(value: str) -> str:
     return value.strip(" ，,：:的 ").strip()
@@ -166,12 +186,12 @@ class FactMemory:
                 continue
             # Preserve the comma immediately following a correction marker;
             # ordinary comma-separated clauses retain the prior splitting behavior.
-            clauses = [segment] if _CORRECTION_PREFIX.match(segment) else re.split(r"[，,]", segment)
+            clauses = [segment] if classify_revision_intent(segment, self.facts) == "EXPLICIT_CORRECTION" else re.split(r"[，,]", segment)
             for raw in clauses:
                 raw = raw.strip()
                 if not raw:
                     continue
-                correction = _CORRECTION_PREFIX.match(raw)
+                correction = _CORRECTION_PREFIX.match(raw) if classify_revision_intent(raw, self.facts) == "EXPLICIT_CORRECTION" else None
                 parse_text = raw[correction.end():] if correction else raw
                 coordinated = _coordinated_membership_facts(parse_text, source) if not correction else None
                 parsed_facts = coordinated
