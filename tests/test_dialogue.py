@@ -262,7 +262,7 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(first["cognition"]["topic_ordinal"],1)
         self.assertEqual(second["cognition"]["topic_ordinal"],2)
         self.assertEqual({first["cognition"]["relation"],second["cognition"]["relation"]},
-                         {"REQUIRES","LOCATED_IN"})
+                         {"REQUIRES","位于"})
         self.assertEqual(s.context_focus["subject"],"植物")
 
     def test_explicit_topic_fact_selection_supports_follow_up_reference(self):
@@ -289,7 +289,8 @@ class DialogueSessionTests(unittest.TestCase):
         s.respond("选择主题内第1条事实")
         self.assertIsNotNone(s.context_focus.get("selected_fact_ref"))
         corrected=s.respond("不对，植物需要阳光。")
-        self.assertEqual(corrected["cognition"]["status"],"FACT_REVISED")
+        self.assertEqual(len(s.cycle.memory.revisions),1)
+        self.assertEqual(corrected["correction_resolution"]["status"],"UNIQUE")
         self.assertIsNone(s.context_focus.get("selected_fact_ref"))
         restored=DialogueSession.restore(s.snapshot())
         self.assertIsNone(restored.context_focus.get("selected_fact_ref"))
