@@ -90,7 +90,8 @@ def _mode_summary(source, arcs, evidence_by_candidate, provenance_by_candidate, 
 def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                               max_states_per_observation_mode: int = 10000,
                               hypothesis_identity: dict | None = None,
-                              hypothesis_version_binding: dict | None = None) -> dict:
+                              hypothesis_version_binding: dict | None = None,
+                              hypothesis_lineage: dict | None = None) -> dict:
     """Aggregate path evidence signatures exactly until an explicit state cap."""
     if path_lattice.get("schema") != "NCA-SEG11-CANDIDATE-PATH-LATTICE-01":
         raise ValueError("unsupported candidate path-lattice schema")
@@ -231,8 +232,16 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
     if hypothesis_version_binding is not None:
         if hypothesis_identity is None:
             raise ValueError("version-exact binding requires the accepted hypothesis identity audit")
+        if hypothesis_lineage is None:
+            raise ValueError("version-exact binding requires the immutable hypothesis lineage audit")
         if hypothesis_version_binding.get("schema") != "NCA-SEG11-HYPOTHESIS-VERSION-BINDING-01":
             raise ValueError("unsupported hypothesis version-binding schema")
+        from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
+        recomputed_binding = audit_hypothesis_version_bindings(
+            hypothesis_identity, hypothesis_lineage, hypothesis_version_binding.get("bindings", [])
+        )
+        if recomputed_binding != hypothesis_version_binding:
+            raise ValueError("hypothesis version-binding audit differs from recomputed lineage-bound projection")
         association_by_id = {row["association_id"]: row for row in hypothesis_identity.get("associations", [])}
         version_associations, version_projection = [], {}
         seen_associations, seen_binding_ids = set(), set()
