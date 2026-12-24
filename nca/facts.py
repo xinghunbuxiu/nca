@@ -208,7 +208,7 @@ class FactMemory:
                         results.append(ParseResult(parsed.status, None, parsed.reason))
                         continue
                     parsed_facts = (Fact(parsed.fact.subject, parsed.fact.relation, parsed.fact.object,
-                                         parsed.fact.polarity, evidence_override or segment, source),)
+                                         parsed.fact.polarity, (evidence_override or (segment if correction else raw)), source),)
                 for fact in parsed_facts:
                     self.add(fact)
                     if correction:
