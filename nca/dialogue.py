@@ -7,7 +7,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
-from .facts import is_correction_prefix
+from .facts import is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 
 SCHEMA_VERSION = 1
@@ -15,7 +15,7 @@ _ANAPHORIC_QUESTION = re.compile(
     r"^(?:那|那么)?(它们|他们|她们|它|他|她)(?=需要|不需要|属于|位于|出生于)(.+)$"
 )
 _TARGETED_LOCATION_CORRECTION = re.compile(
-    r"^(?:刚才|前面)(?P<subject>[\u4e00-\u9fffA-Za-z0-9]{1,20})(?:的)?"
+    r"^(?:刚才|前面)(?P<subject>(?:(?!的)[\u4e00-\u9fffA-Za-z0-9]){1,20})(?:的)?"
     r"(?P<relation>位置|所在地)(?:说错了|不准确)[，,]?"
     r"(?:它|该对象)?(?:应该|应当|现在)?位于(?P<object>[^。！？!?；;]+)[。！？!?；;]?$"
 )
@@ -82,6 +82,32 @@ class DialogueSession:
             "question": normalized,
             "antecedent_turn_id": antecedent_id,
         }
+
+    def _resolve_explicit_correction(self, text: str) -> dict[str, Any]:
+        """Resolve a correction only when its parsed subject/relation has one active predecessor."""
+        prefix = re.match(
+            r"^(?:(?:我)?刚才说错了|(?:我)?前面说错了|前面那个结论不准确|不对|更正|纠正|应该是|准确地说)[，,:：、]?\\s*",
+            text.strip(),
+        )
+        if prefix is None:
+            return {"status": "NOT_APPLICABLE"}
+        parsed = parse_sentence(text.strip()[prefix.end():], source="correction-probe")
+        if parsed.fact is None:
+            return {"status": "INCOMPLETE"}
+        fact = parsed.fact
+        candidates = [
+            old for old in self.cycle.memory.facts
+            if old.subject == fact.subject and old.relation == fact.relation
+            and (old.object != fact.object or old.polarity != fact.polarity)
+        ]
+        if len(candidates) == 1:
+            old = candidates[0]
+            return {"status": "UNIQUE", "reference_kind": "EXPLICIT_CORRECTION",
+                    "subject": fact.subject, "relation": fact.relation,
+                    "target_source": old.source, "target_evidence": old.evidence}
+        return {"status": "AMBIGUOUS" if candidates else "NOT_FOUND",
+                "reference_kind": "EXPLICIT_CORRECTION", "subject": fact.subject,
+                "relation": fact.relation, "candidate_sources": sorted({x.source for x in candidates})}
 
     def _resolve_targeted_location_correction(self, text: str) -> dict[str, Any]:
         """Resolve an explicitly named historical location correction to source evidence."""
@@ -162,6 +188,8 @@ class DialogueSession:
         task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
         correction_resolution = self._resolve_targeted_location_correction(content)
+        if correction_resolution["status"] == "NOT_APPLICABLE":
+            correction_resolution = self._resolve_explicit_correction(content)
         if correction_resolution["status"] == "UNIQUE":
             cognition = self.cycle.observe(
                 correction_resolution["normalized_assertion"],
@@ -171,11 +199,17 @@ class DialogueSession:
             reply = "我已将这条明确指向“" + correction_resolution["subject"] + "”的位置纠错与唯一匹配的旧记录关联；原始说法和修订链均已保留。"
             route = "OBSERVATION"
         elif correction_resolution["status"] in {"AMBIGUOUS", "NOT_FOUND"}:
-            cognition = self.cycle.observe(content, source=user_id)
+            cognition = {"status": "NEEDS_CLARIFICATION", "parsed_count": 0, "new_fact_count": 0,
+                         "revision_count": 0, "correction_resolution": correction_resolution}
             if correction_resolution["status"] == "AMBIGUOUS":
                 reply = "我找到了该对象的多条位置记录，无法确定你要修正哪一条；请明确指出要更正的旧结论。"
             else:
-                reply = "我没有找到该对象已有的明确位置记录，因此暂不创建修订；请先说明原来的位置结论。"
+                reply = "我没有找到该对象已有的明确旧记录，因此暂不创建修订；请先说明原来的结论。"
+            route = "OBSERVATION"
+        elif correction_resolution["status"] == "INCOMPLETE":
+            cognition = {"status": "NEEDS_REPLACEMENT", "parsed_count": 0, "new_fact_count": 0,
+                         "revision_count": 0, "correction_resolution": correction_resolution}
+            reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请补充正确说法；旧记录保持不变。"
             route = "OBSERVATION"
         elif task is not None:
             cognition = execute_task(task, self.cycle, self.record)
