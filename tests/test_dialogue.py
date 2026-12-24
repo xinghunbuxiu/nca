@@ -170,7 +170,10 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertIsNone(session.pending_dialogue_repair)
         target = session.respond("第1条事实不对")
         self.assertEqual(target["cognition"]["status"], "CORRECTION_TARGET_PENDING")
-        repaired = session.respond("植物不需要水。")
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertIsNone(restored.pending_dialogue_repair)
+        self.assertEqual(len(restored.repair_registry.pending()), 2)
+        repaired = restored.respond("植物不需要水。")
         self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
         self.assertEqual([item["status"] for item in session.repair_registry.pending()],
                          ["OPEN", "OPEN"])
