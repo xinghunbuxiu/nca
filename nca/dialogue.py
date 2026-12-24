@@ -19,6 +19,7 @@ from .references import (ObservationReference, ObservationReferenceResolver,
 from .derived_facts import DerivedFactArchive
 from .derivation_graph import DerivationGraph
 from .derivation_query import DerivationQueryEngine
+from .answer_organizer import organize_answer
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -422,37 +423,29 @@ class DialogueSession:
         result = DerivationQueryEngine(
             self.cycle.memory, self.derivation_graph
         ).answer_question(question)
-        status = result.get("status","UNKNOWN")
-        if status in {"DIRECT","DERIVED"}:
-            if status == "DERIVED":
-                conclusion = {
-                    "subject": result["subject"], "relation": result["relation"],
-                    "object": result["object"], "polarity": result["polarity"],
-                }
-                archived_ids = []
-                for proof in result.get("proofs", []):
-                    if proof.get("kind") != "DERIVED":
-                        continue
-                    rule_id = proof.get("rule")
-                    parents = [Fact(**item) for item in proof.get("facts", [])]
-                    record = self.derived_fact_archive.add(
-                        conclusion, rule_id, "1", parents, self.cycle.memory)
-                    archived_ids.append(record.derivation_id)
-                result["derivation_ids"] = archived_ids
-                result["derivation_statuses"] = [
-                    item.status for item in self.derived_fact_archive.reconcile(self.cycle.memory)
-                    if item.derivation_id in archived_ids
-                ]
-            polarity = result.get("polarity")
-            proposition = f"{result.get('subject')} {result.get('relation')} {result.get('object')}"
-            answer = "是。" if polarity else "不是。"
-            kinds = sorted({p.get("rule",p.get("kind","EVIDENCE")) for p in result.get("proofs",[])})
-            return f"根据当前记录，{proposition}：{answer} 依据类型：{', '.join(kinds)}。", result
-        if status == "CONFLICT":
-            return "现有记录中存在相互冲突的证据，我暂时不能给出确定答案。", result
-        return "我还没有足够的已记录信息回答这个问题；目前将其标记为未知，不猜测答案。", result
+        status = result.get("status", "UNKNOWN")
+        if status == "DERIVED":
+            conclusion = {
+                "subject": result["subject"], "relation": result["relation"],
+                "object": result["object"], "polarity": result["polarity"],
+            }
+            archived_ids = []
+            for proof in result.get("proofs", []):
+                if proof.get("kind") != "DERIVED":
+                    continue
+                parents = [Fact(**item) for item in proof.get("facts", [])]
+                record = self.derived_fact_archive.add(
+                    conclusion, proof.get("rule"), "1", parents, self.cycle.memory)
+                archived_ids.append(record.derivation_id)
+            result["derivation_ids"] = archived_ids
+            result["derivation_statuses"] = [
+                item.status for item in self.derived_fact_archive.reconcile(self.cycle.memory)
+                if item.derivation_id in archived_ids
+            ]
+        organized = organize_answer(result)
+        result["answer_organization"] = organized
+        return organized["reply"], result
 
-    @staticmethod
     def _acknowledge_observation(result: dict[str, Any], intent_status: str, original_text: str = "") -> str:
         if is_correction_prefix(original_text) and not result["parsed_count"]:
             return "我理解你在修正前面的结论，但还没有明确新的事实内容。请告诉我正确的说法；我会保留旧记录，并在证据唯一时建立修订关系。"
