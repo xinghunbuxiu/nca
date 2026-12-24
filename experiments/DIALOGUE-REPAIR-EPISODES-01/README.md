@@ -48,12 +48,11 @@ This is structural integrity, not cryptographic tamper resistance. A caller able
 ## Tests
 
 - `tests/test_repair_episodes.py`: multiple independent episodes, completion evidence requirements, ambiguity preservation and retry, lifecycle restore, terminal-state enforcement, event sequence tampering, state/history mismatch, and duplicate cue rejection.
-- `tests/test_dialogue.py`: dialogue integration, snapshot restore, multi-episode abstention, explicit episode selection, sequential completion, ambiguity retry, no-change retry, and immutable cue binding.
+- `tests/test_dialogue.py`: dialogue integration, snapshot restore, multi-episode abstention, explicit episode selection, sequential completion, ambiguity retry, no-change retry, immutable cue binding, topic switching with a selected repair, and archive correction while multiple repairs remain pending.
 
 ## Remaining work
 
-- Strengthen registry event payload validation so every episode projection is checked against the full event history, not only event IDs/statuses.
-- Add broader interleaving tests across topic switches, ordinal correction, and unrelated observations.
+- Continue adding adversarial interleaving tests for repair episodes, topic focus, and explicit archive corrections, including snapshot/restore boundaries.
 - Continue to abstain when cue-to-replacement association is not uniquely established.
 
 No natural-dialogue accuracy claim follows from this deterministic registry. Natural corpus qualification remains blocked pending lawful, independently reviewed data.
