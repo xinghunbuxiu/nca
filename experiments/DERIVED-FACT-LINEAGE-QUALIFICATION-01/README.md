@@ -1,0 +1,20 @@
+# Derived Fact Lineage Qualification 01
+
+This experiment introduces a separate archive for bounded symbolic derivations.
+A derivation is not inserted into the user-asserted FactMemory.
+
+## Scope
+
+- Exact parent Fact references (all Fact fields, including evidence and source).
+- Explicit rule IDs and versions for the two currently implemented inference rules.
+- Restore-time validation that parents exist and structurally prove the declared conclusion.
+- Reconciliation projections: ACTIVE, STALE, INVALIDATED, UNVERIFIABLE.
+- Superseded parents yield STALE; absent parents yield UNVERIFIABLE.
+
+## Limits
+
+This is a local integrity mechanism, not cryptographic authenticity. It does not
+prove that source statements are true, that the rule system is complete, or that
+the system understands unrestricted natural language. Rule versions are currently
+a small in-code registry, not a plugin or migration framework. Derivation records
+are not yet wired into DialogueSession snapshots or automatic inference queries.
