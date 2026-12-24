@@ -98,7 +98,10 @@ class DialogueSession:
                 return False
         object_focus = self.context_focus.get("object_focus")
         if object_focus is not None:
-            if not isinstance(object_focus, dict) or not isinstance(object_focus.get("object"), str):
+            if (selected is not None or not isinstance(object_focus, dict)
+                    or set(object_focus) != {"object", "fact_refs"}
+                    or not isinstance(object_focus.get("object"), str)
+                    or not object_focus["object"].strip()):
                 return False
             expected = {json.dumps(self._fact_reference(fact), ensure_ascii=False, sort_keys=True)
                         for fact in active if fact.object == object_focus["object"]}
