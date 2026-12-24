@@ -25,6 +25,18 @@ def build(rows, states=None, cap=1000, source="abcd"):
     return build_path_level_evidence(lattice, evidence, cap)
 
 
+def valid_two_version_lineage(identity):
+    from experiments.segmentation11_hypothesis_lineage import audit_hypothesis_lineage
+    return audit_hypothesis_lineage([
+        {"hypothesis_version_id":"hyp-A-v1","hypothesis_id":"hyp-A","version":1,
+         "created_at":"2026-12-23T09:00:00Z"},
+        {"hypothesis_version_id":"hyp-A-v2","hypothesis_id":"hyp-A","version":2,
+         "created_at":"2026-12-23T09:30:00Z"}],
+        [{"transition_id":"T1","kind":"REVISION","from_version_ids":["hyp-A-v1"],
+          "to_version_ids":["hyp-A-v2"],"timestamp":"2026-12-23T09:15:00Z",
+          "rationale":"controlled test revision"}], identity_audit=identity)
+
+
 class PathLevelEvidenceTests(unittest.TestCase):
     def test_distinct_occurrence_lineages_remain_distinct_signatures(self):
         rows = [
@@ -331,9 +343,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
             {"event_id":"R1","association_id":"A1","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r1","occurred_at":"2026-12-23T10:00:00Z","rationale":"fixture","evidence_refs":["review-1"]},
             {"event_id":"R2","association_id":"A1","from_state":"ACCEPTED","to_state":"RETRACTED","expected_revision":1,"reviewer_id":"r2","occurred_at":"2026-12-23T10:02:00Z","rationale":"fixture retraction","evidence_refs":["review-2"]},
             {"event_id":"R3","association_id":"A2","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r3","occurred_at":"2026-12-23T10:03:00Z","rationale":"fixture","evidence_refs":["review-3"]}])
-        lineage = {"schema":"NCA-SEG11-HYPOTHESIS-LINEAGE-01","versions":[
-            {"hypothesis_version_id":"hyp-A-v1","hypothesis_id":"hyp-A"},
-            {"hypothesis_version_id":"hyp-A-v2","hypothesis_id":"hyp-A"}]}
+        lineage = valid_two_version_lineage(identity)
         binding = audit_hypothesis_version_bindings(identity, lineage, [
             {"binding_id":"B1","association_id":"A1","hypothesis_version_id":"hyp-A-v1"},
             {"binding_id":"B2","association_id":"A2","hypothesis_version_id":"hyp-A-v2"}])
@@ -363,9 +373,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
             {"association_id":"A2","candidate_id":"SURFACE","hypothesis_id":"hyp-A","occurrence_ids":["new-o2"]}], [
             {"event_id":"R1","association_id":"A1","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r1","occurred_at":"2026-12-23T10:00:00Z","rationale":"fixture","evidence_refs":["review-1"]},
             {"event_id":"R2","association_id":"A2","from_state":"PROPOSED","to_state":"ACCEPTED","expected_revision":0,"reviewer_id":"r2","occurred_at":"2026-12-23T10:01:00Z","rationale":"fixture","evidence_refs":["review-2"]}])
-        lineage = {"schema":"NCA-SEG11-HYPOTHESIS-LINEAGE-01","versions":[
-            {"hypothesis_version_id":"hyp-A-v1","hypothesis_id":"hyp-A"},
-            {"hypothesis_version_id":"hyp-A-v2","hypothesis_id":"hyp-A"}]}
+        lineage = valid_two_version_lineage(identity)
         binding = audit_hypothesis_version_bindings(identity, lineage, [
             {"binding_id":"B1","association_id":"A1","hypothesis_version_id":"hyp-A-v1"},
             {"binding_id":"B2","association_id":"A2","hypothesis_version_id":"hyp-A-v2"}])
