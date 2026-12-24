@@ -164,6 +164,25 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["context_resolution"]["resolution_mode"],"CARRIED_FOCUS")
         self.assertEqual(result["cognition"]["status"],"DIRECT")
 
+    def test_snapshot_rejects_focus_anchor_that_is_not_a_user_turn(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("它需要水吗？")
+        payload=s.snapshot()
+        payload["context_focus"]["anchor_turn_id"]="forged:turn:999"
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
+    def test_stale_focus_is_cleared_when_anchor_evidence_is_no_longer_active(self):
+        s=self.session()
+        first=s.respond("植物需要水。")
+        s.respond("它需要水吗？")
+        s.respond("不对，植物不需要水。")
+        s.context_focus={"subject":"植物","anchor_turn_id":first["user_turn_id"]}
+        result=s.respond("它需要水吗？")
+        self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
+        self.assertIsNone(s.context_focus)
+
     def test_explicit_correction_supersedes_active_fact_without_deleting_history(self):
         s=self.session()
         first=s.respond("猫位于植物。")
