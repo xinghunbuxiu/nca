@@ -69,6 +69,35 @@ class DialogueFactReferenceTests(unittest.TestCase):
         self.assertIsNone(session.pending_correction)
         self.assertEqual(len(session.cycle.memory.revisions), 0)
 
+    def test_pending_ordinal_target_is_not_reused_after_it_is_superseded(self):
+        session = DialogueSession("ordinal-correction-stale")
+        session.respond("猫需要水。")
+        session.respond("第一条事实不对")
+        target = session.cycle.memory.all_facts[0]
+        session.cycle.observe("不对，猫需要空气。", source="external-correction")
+        result = session.respond("猫需要氧气。")
+        self.assertEqual(result["cognition"]["status"], "CORRECTION_TARGET_UNAVAILABLE")
+        self.assertEqual(len(session.cycle.memory.revisions), 1)
+        self.assertIsNone(session.pending_correction)
+
+    def test_pending_ordinal_target_survives_unrelated_turn_without_guessing(self):
+        session = DialogueSession("ordinal-correction-unrelated")
+        session.respond("猫需要水。")
+        session.respond("第一条事实不对")
+        result = session.respond("今天天气不错。")
+        self.assertEqual(result["cognition"]["status"], "NEEDS_REPLACEMENT")
+        self.assertEqual(session.pending_correction, {"ordinal": 1})
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+
+    def test_ordinal_correction_rejects_unchanged_replacement(self):
+        session = DialogueSession("ordinal-correction-unchanged")
+        session.respond("猫需要水。")
+        session.respond("第一条事实不对")
+        result = session.respond("猫需要水。")
+        self.assertEqual(result["cognition"]["status"], "NO_CHANGE")
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+        self.assertEqual(session.pending_correction, {"ordinal": 1})
+
     def test_fact_reference_does_not_change_archive_or_active_memory(self):
         session = DialogueSession("fact-reference-readonly")
         session.respond("猫属于动物。猫需要水。")
