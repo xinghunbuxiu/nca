@@ -54,6 +54,8 @@ def render_report(result: dict) -> str:
         f"- Training observations: {result['training_observation_count']}",
         f"- Held-out target observations: {result['target_observation_count']}",
         f"- Null replicates: {result['null_control']['seed_count']}",
+        f"- Effective shuffle replicates: {result['null_control']['effective_shuffle_replicate_count']}",
+        f"- No-op shuffle replicates: {result['null_control']['no_op_replicate_count']}",
         f"- Eligible candidates before cap: {observed['eligible_candidate_count_before_cap']}",
         f"- Candidates retained: {observed['candidate_count']}",
         f"- Multi-codepoint candidates: {observed['multi_codepoint_candidate_count']}",
@@ -77,6 +79,8 @@ def render_report(result: dict) -> str:
         ("target_adjacent_candidate_pair_count", "Adjacent target pairs"),
         ("target_unseen_adjacent_candidate_pair_count", "Unseen adjacent target pairs"),
         ("no_proposal_target_count", "Targets with no proposal"),
+        ("changed_observation_count", "Training observations changed by null shuffle"),
+        ("changed_codepoint_count", "Training code-point positions changed by null shuffle"),
     ):
         distribution = null.get(field)
         if distribution is None:
