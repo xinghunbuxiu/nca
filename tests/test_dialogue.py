@@ -93,7 +93,7 @@ class DialogueSessionTests(unittest.TestCase):
         result = session.respond("猫位于动物。")
         self.assertEqual(result["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_AMBIGUOUS")
         self.assertEqual(len(session.cycle.memory.revisions), 0)
-        self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["answer"], "植物")
         self.assertIsNotNone(session.pending_dialogue_repair)
 
     def test_pending_repair_does_not_swallow_unrelated_new_facts(self):
