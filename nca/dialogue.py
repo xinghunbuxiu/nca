@@ -126,6 +126,30 @@ class DialogueSession:
             self.cycle.memory.all_facts, self.cycle.memory.revisions)
         return resolver.resolve(FactReference("ORDINAL", ordinal=ordinal)).to_dict()
 
+    def _resolve_topic_recall(self, text: str) -> dict[str, Any]:
+        """Select a previously evidenced topic only through an explicit exact-name command."""
+        value = text.strip().rstrip("。！？!?")
+        prefixes = ("回到", "继续说", "接着说", "再谈谈", "关于")
+        prefix = next((item for item in prefixes if value.startswith(item)), None)
+        if prefix is None:
+            return {"status": "NOT_APPLICABLE"}
+        requested = value[len(prefix):].strip()
+        if not requested:
+            return {"status": "NEEDS_TOPIC"}
+        active = self.cycle.memory.facts
+        subjects = sorted({fact.subject for fact in active})
+        matches = [subject for subject in subjects if subject == requested]
+        if len(matches) != 1:
+            return {"status": "NOT_FOUND", "requested_subject": requested}
+        subject = matches[0]
+        anchors = [fact.source for fact in active if fact.subject == subject]
+        # Pick the most recent active source for this exact subject, not a guessed recency target.
+        anchor = next((turn["turn_id"] for turn in reversed(self.turns)
+                       if turn["speaker"] == "user" and turn["turn_id"] in anchors), None)
+        if anchor is None:
+            return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
+        return {"status": "SELECTED", "subject": subject, "anchor_turn_id": anchor}
+
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
         match = _ANAPHORIC_QUESTION.fullmatch(question.strip().rstrip("？?。"))
