@@ -9,7 +9,7 @@ from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
 from .facts import is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
-from .references import ObservationReference, ObservationReferenceResolver
+from .references import (ObservationReference, ObservationReferenceResolver,\n                         FactReference, FactReferenceResolver)
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -78,6 +78,19 @@ class DialogueSession:
         resolver = ObservationReferenceResolver(
             self.record.observations[:-1], self.cycle.memory.all_facts, self.cycle.events)
         return resolver.resolve(reference).to_dict()
+
+    def _resolve_fact_reference(self, text: str) -> dict[str, Any]:
+        """Resolve an explicit ordinal fact/claim against the immutable archive."""
+        match = re.search(r"第([0-9]+|[一二三四五六七八九十])(?:条|个)?(?:事实|结论|知识项)", text)
+        if match is None:
+            return {"status": "NOT_APPLICABLE", "candidates": []}
+        token = match.group(1)
+        numbers = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                   "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+        ordinal = int(token) if token.isdigit() else numbers[token]
+        resolver = FactReferenceResolver(
+            self.cycle.memory.all_facts, self.cycle.memory.revisions)
+        return resolver.resolve(FactReference("ORDINAL", ordinal=ordinal)).to_dict()
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
