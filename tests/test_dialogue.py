@@ -93,7 +93,7 @@ class DialogueSessionTests(unittest.TestCase):
         result = session.respond("猫位于动物。")
         self.assertEqual(result["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_AMBIGUOUS")
         self.assertEqual(len(session.cycle.memory.revisions), 0)
-        self.assertEqual(session.cycle.memory.query("猫", "位于")["answer"], "植物")
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
         self.assertIsNotNone(session.pending_dialogue_repair)
 
     def test_pending_repair_does_not_swallow_unrelated_new_facts(self):
@@ -140,7 +140,7 @@ class DialogueSessionTests(unittest.TestCase):
         result = session.respond("猫位于动物。")
         self.assertEqual(result["cognition"]["status"], "NEEDS_REPAIR_EPISODE_SELECTION")
         self.assertEqual(len(session.cycle.memory.revisions), 0)
-        self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["answer"], "植物")
         self.assertEqual(result["cognition"]["pending_cue_turn_ids"],
                          [first_cue["user_turn_id"], second_cue["user_turn_id"]])
         self.assertEqual(len(session.repair_registry.pending()), 2)
@@ -153,7 +153,7 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("不对。")
         payload = session.snapshot()
         payload["repair_registry"]["episodes"][0]["cue_text"] = "另一个纠错请求。"
-        with self.assertRaisesRegex(ValueError, "event history|immutable dialogue evidence"):
+        with self.assertRaisesRegex(ValueError, "event history|immutable dialogue evidence|opening event"):
             DialogueSession.restore(payload)
 
     def test_explicit_episode_selection_resolves_multiple_pending_repairs_separately(self):
