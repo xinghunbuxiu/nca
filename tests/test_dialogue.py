@@ -131,6 +131,22 @@ class DialogueSessionTests(unittest.TestCase):
         restored = DialogueSession.restore(session.snapshot())
         self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
 
+    def test_restore_rejects_fact_evidence_not_found_in_immutable_source_turn(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        payload = session.snapshot()
+        payload["cognitive_cycle"]["facts"][0]["evidence"] = "猫位于动物。"
+        with self.assertRaisesRegex(ValueError, "exact span of its immutable source turn"):
+            DialogueSession.restore(payload)
+
+    def test_restore_rejects_session_local_fact_with_missing_source_turn(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        payload = session.snapshot()
+        payload["cognitive_cycle"]["facts"][0]["source"] = "test-session:turn:99"
+        with self.assertRaisesRegex(ValueError, "must reference an immutable user turn"):
+            DialogueSession.restore(payload)
+
     def test_restore_rejects_completed_repair_not_bound_to_fact_revision(self):
         session = self.session()
         session.respond("猫位于植物。")
