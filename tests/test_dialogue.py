@@ -210,7 +210,7 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual({item["source"] for item in evidence},
                          {first["user_turn_id"],second["user_turn_id"]})
         self.assertEqual({item["relation"] for item in evidence},
-                         {"REQUIRES","LOCATED_IN"})
+                         {"REQUIRES","位于"})
         self.assertEqual(s.context_focus["fact_refs"],evidence)
         restored=DialogueSession.restore(s.snapshot())
         self.assertEqual(len(restored.context_focus["fact_refs"]),2)
