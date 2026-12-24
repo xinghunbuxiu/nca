@@ -131,6 +131,19 @@ class DialogueSessionTests(unittest.TestCase):
         restored = DialogueSession.restore(session.snapshot())
         self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
 
+    def test_restore_rejects_completed_repair_not_bound_to_fact_revision(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("不对。")
+        session.respond("猫位于动物。")
+        payload = session.snapshot()
+        episode = payload["repair_registry"]["episodes"][0]
+        episode["replacement_evidence"] = "猫位于生物。"
+        completion = payload["repair_registry"]["events"][-1]
+        completion["payload"]["replacement_evidence"] = "猫位于生物。"
+        with self.assertRaisesRegex(ValueError, "exactly one archived fact revision"):
+            DialogueSession.restore(payload)
+
     def test_multiple_open_repairs_require_explicit_episode_selection(self):
         session = self.session()
         session.respond("猫位于植物。")
