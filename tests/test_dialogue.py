@@ -156,6 +156,34 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "event history|immutable dialogue evidence"):
             DialogueSession.restore(payload)
 
+    def test_ambiguous_dialogue_repair_episode_can_be_retried_without_losing_candidates(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("猫位于生物。")
+        cue = session.respond("不对。")
+        first = session.respond("猫位于动物。")
+        self.assertEqual(first["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_AMBIGUOUS")
+        episode = session.repair_registry.episodes[0]
+        self.assertEqual(episode["status"], "AMBIGUOUS")
+        self.assertEqual(len(episode["candidate_target_refs"]), 2)
+        second = session.respond("猫位于动物。")
+        self.assertEqual(second["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_AMBIGUOUS")
+        self.assertEqual(len(session.repair_registry.episodes[0]["event_ids"]), 3)
+        self.assertEqual(session.repair_registry.episodes[0]["cue_turn_id"], cue["user_turn_id"])
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+
+    def test_no_change_episode_can_later_complete_with_a_changed_replacement(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        cue = session.respond("不对。")
+        unchanged = session.respond("猫位于植物。")
+        self.assertEqual(unchanged["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_NO_CHANGE")
+        self.assertEqual(session.repair_registry.episodes[0]["status"], "NO_CHANGE")
+        repaired = session.respond("猫位于动物。")
+        self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual(session.repair_registry.episodes[0]["status"], "COMPLETED")
+        self.assertEqual(session.repair_registry.episodes[0]["cue_turn_id"], cue["user_turn_id"])
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
