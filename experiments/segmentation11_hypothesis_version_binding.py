@@ -34,6 +34,24 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
         if any(isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
                for event in row.get("lifecycle_history", []))
     }
+    # Revision-chain identity reviews keep their append-only history in the
+    # review ledger rather than duplicating it into lifecycle_history. Only an
+    # explicit, validated conflict resolution selecting ACCEPTED establishes
+    # historical acceptance; proposed or unresolved submissions do not.
+    review_ledger = identity_audit.get("review_ledger")
+    if review_ledger is not None:
+        if not isinstance(review_ledger, dict):
+            raise HypothesisVersionBindingError("identity review_ledger must be an object")
+        resolutions = review_ledger.get("resolutions")
+        if not isinstance(resolutions, list):
+            raise HypothesisVersionBindingError("identity review_ledger resolutions must be a list")
+        historically_accepted.update(
+            resolution.get("link_id")
+            for resolution in resolutions
+            if isinstance(resolution, dict)
+            and resolution.get("selected_state") == "ACCEPTED"
+            and resolution.get("link_id") in associations
+        )
     bindable = accepted | historically_accepted
     seen, bound, normalized, projection = set(), set(), [], {}
     for raw in bindings:
