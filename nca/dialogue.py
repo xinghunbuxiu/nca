@@ -459,6 +459,22 @@ class DialogueSession:
             reply = (f"已选中“{topic_fact_reference['subject']}”主题内第 "
                      f"{topic_fact_reference['ordinal']} 条事实；后续可用“这条事实”继续查询。")
             route = "TOPIC_FACT_SELECTION"
+        elif (self.context_focus is not None
+              and re.search(r"^(?:这条|该条|选中的)事实(?:是什么|内容|证据|原文|状态)", content.strip())):
+            selected = self.context_focus.get("selected_fact_ref")
+            matching = [fact for fact in self.cycle.memory.facts
+                        if selected is not None and self._fact_reference(fact) == selected]
+            if not self._context_focus_has_active_anchor() or len(matching) != 1:
+                self.context_focus = None
+                cognition = {"status": "SELECTED_TOPIC_FACT_UNAVAILABLE"}
+                reply = "当前选中的主题事实已失效或无法唯一验证；请重新选择主题内的有效事实。"
+            else:
+                fact = matching[0]
+                cognition = {"status": "DIRECT_SELECTED_TOPIC_FACT",
+                             **self._fact_reference(fact)}
+                reply = (f"选中的事实是：{fact.subject}—{fact.relation}—{fact.object}。"
+                         f"原始证据：“{fact.evidence}”；来源：{fact.source}。")
+            route = "TOPIC_SELECTED_FACT_LOOKUP"
         elif (topic_fact_reference["status"] != "NOT_APPLICABLE"
               and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
             if topic_fact_reference["status"] == "UNIQUE":
