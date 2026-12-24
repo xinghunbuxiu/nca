@@ -76,8 +76,8 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
         episode = self.registry.open("turn-1", "不对。", self.trace)
         self.registry.transition(episode["episode_id"], "NEEDS_REPLACEMENT")
         payload = self.registry.snapshot()
-        payload["events"][1]["payload"]["rationale"] = "tampered"
-        with self.assertRaisesRegex(ValueError, "episode candidates diverge|lifecycle event payload"):
+        payload["events"][1]["payload"]["candidate_target_refs"] = [{"source": "forged"}]
+        with self.assertRaisesRegex(ValueError, "episode candidates diverge"):
             RepairEpisodeRegistry.restore(payload)
 
     def test_rejects_episode_event_reference_omission(self):
