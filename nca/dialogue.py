@@ -961,6 +961,31 @@ class DialogueSession:
                 raise ValueError("dialogue turn id does not match its session and sequence")
         return session
 
+    @staticmethod
+    def _validate_completed_repair_revision_links(session: "DialogueSession") -> None:
+        """Bind completed repair episodes to the exact archived fact revision."""
+        revisions = session.cycle.memory.revisions
+        for episode in session.repair_registry.episodes:
+            if episode["status"] != "COMPLETED":
+                continue
+            target = episode["candidate_target_refs"][0]
+            matches = [
+                revision for revision in revisions
+                if revision.previous_source == target.get("source")
+                and revision.subject == target.get("subject")
+                and revision.relation == target.get("relation")
+                and revision.previous_object == target.get("object")
+                and revision.previous_polarity == target.get("polarity")
+                and (not revision.previous_evidence
+                     or revision.previous_evidence == target.get("evidence"))
+                and revision.replacement_source == episode["replacement_turn_id"]
+                and (not revision.replacement_evidence
+                     or revision.replacement_evidence == episode["replacement_evidence"])
+            ]
+            if len(matches) != 1:
+                raise ValueError(
+                    "completed repair episode must bind to exactly one archived fact revision")
+
     def save(self,path: str | Path) -> None:
         target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
         target.write_text(json.dumps(self.snapshot(),ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
