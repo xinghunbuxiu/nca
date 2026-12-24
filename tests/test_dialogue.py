@@ -300,7 +300,7 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(s.cycle.memory.revisions),0)
         self.assertEqual(result["route"],"OBSERVATION")
         self.assertIn("多条位置记录",result["reply"])
-        self.assertEqual(len(s.cycle.memory.facts),3)
+        self.assertEqual(len(s.cycle.memory.facts),2)
 
     def test_targeted_location_correction_abstains_when_no_old_location_exists(self):
         s=self.session()
