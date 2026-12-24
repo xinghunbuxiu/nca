@@ -225,5 +225,37 @@ class VersionedPathCompetitionTests(unittest.TestCase):
             audit_versioned_path_competition(*fixture)
 
 
+    def test_mixed_bound_and_unbound_historical_assignments_sort_safely(self):
+        fixture = list(make_fixture(
+            [
+                ("o1", "C1", "H1", "H1-v1", 0, 2),
+                ("o2", "C2", "H2", "H2-v1", 2, 4),
+            ],
+            [version("H1-v1", "H1"), version("H2-v1", "H2")],
+        ))
+        identity = fixture[1]
+        bound, unbound = identity["associations"]
+        bound["lifecycle_history"].append({
+            "event_id": "E3", "association_id": "A1",
+            "from_state": "ACCEPTED", "to_state": "RETRACTED",
+            "expected_revision": 1, "reviewer_id": "reviewer-2",
+            "occurred_at": "2026-12-23T10:01:00+00:00",
+            "rationale": "explicit withdrawal", "evidence_refs": ["R3"],
+        })
+        bound["lifecycle_state"] = "RETRACTED"
+        bound["revision"] = 2
+        unbound["lifecycle_history"] = []
+        unbound["lifecycle_state"] = "PROPOSED"
+        unbound["revision"] = 0
+        identity["semantic_hypothesis_projection"] = {}
+        fixture[4] = fixture[4][:1]
+        result = audit_versioned_path_competition(*fixture)
+        self.assertEqual(result["totals"]["historical_accepted_association_count"], 2)
+        self.assertEqual(
+            [row["hypothesis_version_id"] for row in result["historical_assignments"]],
+            [None, "H1-v1"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
