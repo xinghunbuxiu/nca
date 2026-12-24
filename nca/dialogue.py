@@ -19,6 +19,11 @@ _TARGETED_LOCATION_CORRECTION = re.compile(
     r"(?P<relation>位置|所在地)(?:说错了|不准确)[，,]?"
     r"(?:它|该对象)?(?:应该|应当|现在)?位于(?P<object>[^。！？!?；;]+)[。！？!?；;]?$"
 )
+_HISTORICAL_SUBJECT_CORRECTION = re.compile(
+    r"^(?:前面|刚才)关于(?P<subject>[\u4e00-\u9fffA-Za-z0-9]{1,20})的"
+    r"(?P<reference>说法|结论|记录)(?:不对|说错了|不准确)[，,]?"
+    r"(?:它|该(?:说法|结论|记录))?(?:应该|应当|实际)?位于(?P<object>[^。！？!?；;]+)[。！？!?；;]?$"
+)
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
@@ -79,8 +84,13 @@ class DialogueSession:
         }
 
     def _resolve_targeted_location_correction(self, text: str) -> dict[str, Any]:
-        """Resolve an explicitly named recent location correction against active evidence."""
-        match = _TARGETED_LOCATION_CORRECTION.fullmatch(text.strip())
+        """Resolve an explicitly named historical location correction to source evidence."""
+        value = text.strip()
+        match = _TARGETED_LOCATION_CORRECTION.fullmatch(value)
+        reference_kind = "LOCATION"
+        if match is None:
+            match = _HISTORICAL_SUBJECT_CORRECTION.fullmatch(value)
+            reference_kind = "HISTORICAL_STATEMENT" if match is not None else reference_kind
         if match is None:
             return {"status": "NOT_APPLICABLE"}
         subject = match.group("subject")
@@ -88,20 +98,25 @@ class DialogueSession:
             fact for fact in self.cycle.memory.facts
             if fact.subject == subject and fact.relation == "位于"
         ]
+        sources = sorted({fact.source for fact in candidates})
         if len(candidates) == 1:
+            target = candidates[0]
             normalized = f"不对，{subject}位于{match.group('object')}。"
             return {
                 "status": "UNIQUE",
+                "reference_kind": reference_kind,
                 "subject": subject,
                 "relation": "位于",
-                "target_source": candidates[0].source,
+                "target_source": target.source,
+                "target_evidence": target.evidence,
                 "normalized_assertion": normalized,
             }
         return {
             "status": "AMBIGUOUS" if candidates else "NOT_FOUND",
+            "reference_kind": reference_kind,
             "subject": subject,
             "relation": "位于",
-            "candidate_sources": sorted({fact.source for fact in candidates}),
+            "candidate_sources": sources,
         }
 
     def _answer_question(self, question: str) -> tuple[str, dict[str, Any]]:
