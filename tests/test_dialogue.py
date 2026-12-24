@@ -244,3 +244,34 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(s.cycle.memory.revisions),0)
 
 if __name__=="__main__": unittest.main()
+
+    def test_targeted_location_correction_resolves_named_subject_and_keeps_raw_evidence(self):
+        s=self.session()
+        first=s.respond("猫位于植物。")
+        corrected=s.respond("刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(len(s.cycle.memory.revisions),1)
+        revision=s.cycle.memory.revisions[0]
+        self.assertEqual(revision.previous_source,first["user_turn_id"])
+        self.assertEqual(revision.replacement_source,corrected["user_turn_id"])
+        replacement=next(f for f in s.cycle.memory.all_facts if f.source==corrected["user_turn_id"])
+        self.assertEqual(replacement.evidence,"刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(s.record.observations[-1].content,"刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
+
+    def test_targeted_location_correction_abstains_when_multiple_old_locations_exist(self):
+        s=self.session()
+        s.respond("猫位于植物。")
+        s.respond("猫位于生物。")
+        result=s.respond("刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(result["route"],"OBSERVATION")
+        self.assertIn("多条位置记录",result["reply"])
+        self.assertEqual(len(s.cycle.memory.facts),3)
+
+    def test_targeted_location_correction_abstains_when_no_old_location_exists(self):
+        s=self.session()
+        result=s.respond("刚才猫的位置说错了，它应该位于动物")
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+        self.assertEqual(result["route"],"OBSERVATION")
+        self.assertIn("没有找到",result["reply"])
+        self.assertEqual(len(s.cycle.memory.facts),0)
