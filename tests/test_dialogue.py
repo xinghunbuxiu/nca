@@ -1156,10 +1156,18 @@ class DialogueSessionTests(unittest.TestCase):
         payload = session.snapshot()
         payload["derivation_graph"]["nodes"][0]["conclusion"]["object"] = "植物"
         restored = DialogueSession.restore(payload)
-        statuses = restored.respond("猫属于生物吗？")["derivation_graph_statuses"]
-        self.assertEqual([item["status"] for item in statuses], ["INVALIDATED"])
-        self.assertEqual(restored.derivation_graph.active_conclusions(
-            restored.cycle.memory), [])
+        response = restored.respond("猫属于生物吗？")
+        statuses = response["derivation_graph_statuses"]
+        self.assertEqual([item["status"] for item in statuses],
+                         ["INVALIDATED", "ACTIVE"])
+        self.assertEqual(response["cognition"]["query_evidence"]["path"], "DERIVED")
+        self.assertEqual(
+            response["cognition"]["query_evidence"]["graph_admission"], "ADMITTED")
+        admitted = restored.derivation_graph.active_conclusions(restored.cycle.memory)
+        self.assertEqual(len(admitted), 1)
+        self.assertEqual(admitted[0]["conclusion"]["object"], "生物")
+        self.assertNotEqual(admitted[0]["derivation_id"],
+                            restored.derivation_graph.nodes[0].derivation_id)
 
     def test_dialogue_restore_rejects_cross_session_derivation_graph(self):
         session = self.session()
