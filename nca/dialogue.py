@@ -37,6 +37,9 @@ class DialogueSession:
         self.record = record or CognitiveRecord()
         self.turns = [dict(turn) for turn in (turns or [])]
         self.pending_correction = dict(pending_correction) if pending_correction is not None else None
+        self.context_focus = dict(context_focus) if context_focus is not None else None
+        if self.context_focus is not None and (not isinstance(self.context_focus.get("subject"), str) or not self.context_focus["subject"].strip() or not isinstance(self.context_focus.get("anchor_turn_id"), str)):
+            raise ValueError("context focus must contain a subject and anchor turn id")
         if self.pending_correction is not None:
             ordinal = self.pending_correction.get("ordinal")
             if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
