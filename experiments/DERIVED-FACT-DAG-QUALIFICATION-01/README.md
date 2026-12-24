@@ -171,3 +171,27 @@ Restore now rejects boolean values where integer node sequences are required,
 and rejects non-string node/session/rule identities before constructing graph
 records. This closes Python's `bool`-is-an-`int` equality edge case in which
 `True == 1` could otherwise satisfy the first node's sequence check.
+
+
+## Unified exact-query projection (2026-12-24)
+
+Added `nca/derivation_query.py` as the common exact-question evidence path.
+The existing `InferenceEngine` remains the bounded rule executor. The query
+projection distinguishes:
+
+- `DIRECT`: direct FactMemory evidence; no derivation node is created.
+- `DERIVED`: the inference proof is materialized as a typed graph node using
+  its exact Fact parents and versioned rule validator; only ACTIVE matching
+  graph conclusions are exposed as admitted lineage.
+- `CONFLICT`: conflicting polarities block a determinate answer and graph
+  admission.
+- `UNKNOWN`: no supported proof; no graph node is created.
+
+Repeated identical derived queries reuse the exact graph lineage node. Superseded
+parents remove ACTIVE admission; a newly recomputed inference query cannot use
+stale graph nodes. A fresh proof from currently active Facts may still be admitted
+even if an older forged/historical node for the same claim is invalidated.
+
+This is an exact proposition query API, not a general natural-language semantic
+parser. The rule executor and graph validator remain deliberately small and
+version-addressed.

@@ -18,6 +18,7 @@ from .references import (ObservationReference, ObservationReferenceResolver,
                          FactReference, FactReferenceResolver)
 from .derived_facts import DerivedFactArchive
 from .derivation_graph import DerivationGraph
+from .derivation_query import DerivationQueryEngine
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -418,7 +419,9 @@ class DialogueSession:
         }
 
     def _answer_question(self, question: str) -> tuple[str, dict[str, Any]]:
-        result = self.cycle.ask(question)
+        result = DerivationQueryEngine(
+            self.cycle.memory, self.derivation_graph
+        ).answer_question(question)
         status = result.get("status","UNKNOWN")
         if status in {"DIRECT","DERIVED"}:
             if status == "DERIVED":
