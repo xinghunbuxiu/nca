@@ -259,6 +259,17 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.record.observations[-1].content,"刚才猫的位置说错了，它应该位于动物")
         self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
 
+    def test_historical_statement_reference_resolves_named_subject(self):
+        s=self.session()
+        first=s.respond("猫位于植物。")
+        corrected=s.respond("前面关于猫的说法不对，它应该位于动物")
+        self.assertEqual(corrected["correction_resolution"]["status"],"UNIQUE")
+        self.assertEqual(corrected["correction_resolution"]["reference_kind"],"HISTORICAL_STATEMENT")
+        self.assertEqual(corrected["correction_resolution"]["target_source"],first["user_turn_id"])
+        self.assertEqual(corrected["correction_resolution"]["target_evidence"],"猫位于植物。")
+        self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"动物")
+        self.assertEqual(len(s.cycle.memory.revisions),1)
+
     def test_targeted_location_correction_does_not_match_another_subject(self):
         s=self.session()
         first=s.respond("猫位于植物。")
