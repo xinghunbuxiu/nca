@@ -19,7 +19,7 @@ from .references import (ObservationReference, ObservationReferenceResolver,
 from .derived_facts import DerivedFactArchive
 from .derivation_graph import DerivationGraph
 from .derivation_query import DerivationQueryEngine
-from .answer_organizer import organize_answer
+from .answer_organizer import organize_answer, organize_context_resolution
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -878,6 +878,7 @@ class DialogueSession:
         elif intent.status == "QUESTION":
             context_resolution = self._resolve_recent_subject(content, previous_user_turn)
             if context_resolution["status"] == "NEEDS_CONTEXT":
+                context_trace = organize_context_resolution(context_resolution, content)
                 cognition = {
                     "status": "NEEDS_CONTEXT",
                     "subject": None,
@@ -886,13 +887,17 @@ class DialogueSession:
                     "polarity": None,
                     "proofs": [],
                     "context_resolution": context_resolution,
+                    "answer_organization": context_trace,
                 }
-                reply = "你说的对象目前无法从紧邻上一轮的明确事实中唯一确定。请告诉我“它”具体指什么。"
+                reply = "你说的对象目前无法从上下文证据中唯一确定。请明确指出你指的是哪个对象。"
             else:
                 query = context_resolution.get("question", content)
                 reply,cognition = self._answer_question(query)
                 if context_resolution["status"] == "RESOLVED":
                     cognition["context_resolution"] = context_resolution
+                    cognition.setdefault("answer_organization", {})["context"] = (
+                        organize_context_resolution(context_resolution, content)
+                    )
             route = "QUESTION"
         else:
             cognition = self.cycle.observe(content,source=user_id)

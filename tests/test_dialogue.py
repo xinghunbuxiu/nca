@@ -453,6 +453,11 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["context_resolution"]["subject"],"植物")
         self.assertEqual(result["cognition"]["status"],"DIRECT")
         self.assertIn("植物",result["reply"])
+        trace = result["cognition"]["answer_organization"]["context"]
+        self.assertEqual(trace["decision"], "CONTINUE_QUERY")
+        self.assertEqual(trace["original_question"], "它需要水吗？")
+        self.assertEqual(trace["normalized_question"], "植物需要水吗？")
+        self.assertEqual(trace["anchor_turn_id"], s.turns[0]["turn_id"])
         self.assertEqual(s.record.observations[-1].content,"它需要水吗？")
 
     def test_asks_clarification_when_previous_turn_has_multiple_subjects(self):
@@ -461,7 +466,9 @@ class DialogueSessionTests(unittest.TestCase):
         result=s.respond("它们属于动物吗？")
         self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
         self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
-        self.assertIn("具体指什么",result["reply"])
+        self.assertIn("明确指出",result["reply"])
+        self.assertEqual(result["cognition"]["answer_organization"]["decision"], "NEEDS_CLARIFICATION")
+        self.assertEqual(result["cognition"]["answer_organization"]["candidate_subjects"], ["猫", "狗"])
 
     def test_does_not_reuse_stale_subject_after_unparsed_turn(self):
         s=self.session()

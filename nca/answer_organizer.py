@@ -68,3 +68,28 @@ def organize_answer(result: dict) -> dict:
     return {"decision": "NEEDS_CLARIFICATION",
             "reply": f"目前没有足够证据判断“{query['subject']}—{query['relation']}—{query['object']}”；当前结论为未知。你能补充一条明确记录吗？",
             "query": query, "provenance": []}
+
+
+def organize_context_resolution(resolution: dict, original_question: str) -> dict:
+    """Preserve anaphora resolution as an explicit trace, or request clarification."""
+    if not isinstance(resolution, dict) or not isinstance(original_question, str):
+        raise TypeError("context resolution and original question are required")
+    status = resolution.get("status")
+    if status == "RESOLVED":
+        subject, normalized, anchor = (resolution.get("subject"), resolution.get("question"), resolution.get("antecedent_turn_id"))
+        if not all(isinstance(value, str) and value.strip() for value in (subject, normalized, anchor)):
+            raise ValueError("resolved context requires subject, normalized question, and evidence anchor")
+        return {"decision": "CONTINUE_QUERY", "original_question": original_question,
+                "normalized_question": normalized, "subject": subject,
+                "anchor_turn_id": anchor,
+                "resolution_mode": resolution.get("resolution_mode", "IMMEDIATE_ANTECEDENT"),
+                "candidate_subjects": []}
+    if status == "NEEDS_CONTEXT":
+        candidates = resolution.get("candidates", [])
+        if not isinstance(candidates, list) or any(not isinstance(item, str) or not item.strip() for item in candidates):
+            raise ValueError("ambiguous context candidates must be non-empty subject strings")
+        return {"decision": "NEEDS_CLARIFICATION", "original_question": original_question,
+                "candidate_subjects": list(candidates),
+                "antecedent_turn_id": resolution.get("antecedent_turn_id"),
+                "reason": "antecedent is absent or not unique"}
+    raise ValueError("unsupported context resolution status")

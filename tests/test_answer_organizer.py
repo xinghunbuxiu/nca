@@ -1,5 +1,5 @@
 import unittest
-from nca.answer_organizer import organize_answer
+from nca.answer_organizer import organize_answer, organize_context_resolution
 
 
 def fact(polarity=True, source="turn:1", evidence="猫需要水。"):
@@ -59,6 +59,24 @@ class AnswerOrganizerTests(unittest.TestCase):
                 "relation": "REQUIRES", "object": "水", "polarity": True,
                 "proofs": [{"kind": "DIRECT", "facts": [{"subject": "猫"}]}]})
 
+
+    def test_context_resolution_trace_requires_evidence_anchor(self):
+        resolved = organize_context_resolution({
+            "status": "RESOLVED", "subject": "植物",
+            "question": "植物需要水吗？", "antecedent_turn_id": "session:turn:1",
+        }, "它需要水吗？")
+        self.assertEqual(resolved["decision"], "CONTINUE_QUERY")
+        self.assertEqual(resolved["anchor_turn_id"], "session:turn:1")
+        self.assertEqual(resolved["original_question"], "它需要水吗？")
+        ambiguous = organize_context_resolution({
+            "status": "NEEDS_CONTEXT", "candidates": ["猫", "狗"],
+            "antecedent_turn_id": "session:turn:1",
+        }, "它们属于动物吗？")
+        self.assertEqual(ambiguous["decision"], "NEEDS_CLARIFICATION")
+        self.assertEqual(ambiguous["candidate_subjects"], ["猫", "狗"])
+        with self.assertRaises(ValueError):
+            organize_context_resolution({"status": "RESOLVED", "subject": "植物",
+                "question": "植物需要水吗？"}, "它需要水吗？")
 
 if __name__ == "__main__":
     unittest.main()
