@@ -19,7 +19,7 @@
 - Snapshot and local JSON save/load.
 
 ## Explicit limitations
-- No open-domain semantic parser, general request execution, robust coreference resolution, or free-form generation.
+- No open-domain semantic parser, general request execution beyond the narrow tasks in [DIALOGUE-TASKS-01](../DIALOGUE-TASKS-01/README.md), robust coreference resolution, or free-form generation.
 - Questions outside the finite question grammar return UNKNOWN.
 - The intent gate is not a general speech-act or task-understanding model.
 - Response templates are presentation only, not evidence of understanding.
