@@ -198,43 +198,28 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
 
         for hypothesis_id, assignment in normalized_expected.items():
             assigned_occurrences = set(assignment["occurrence_ids"])
+            # Keep semantic identity pooling explicit while retaining occurrence-
+            # local evidence in each observation's path signatures. A hypothesis
+            # may span observations; untraversed occurrences must not leak in.
             semantic_evidence = {}
             semantic_provenance = {}
-            aggregate = {
-                "independent_root_event_ids": set(),
-                "independent_source_node_ids": set(),
-                "independent_source_identity_ambiguous_root_event_ids": set(),
-                "independent_source_identity_unresolved_root_event_ids": set(),
-            }
-            occurrence_provenance = {"occurrence_ids": set(), "observation_ids": set()}
             for row in occurrence_rows:
                 oid = row["occurrence_id"]
-                if oid not in assigned_occurrences:
-                    continue
-                key = (row["observation_id"], oid)
-                for field in aggregate:
-                    aggregate[field].update(path_occurrence_evidence[key][field])
-                occurrence_provenance["occurrence_ids"].add(oid)
-                occurrence_provenance["observation_ids"].add(row["observation_id"])
-            semantic_evidence[(None, hypothesis_id)] = {
-                field: tuple(sorted(values)) for field, values in aggregate.items()
-            }
-            semantic_provenance[(None, hypothesis_id)] = {
-                field: tuple(sorted(values)) for field, values in occurrence_provenance.items()
-            }
+                if oid in assigned_occurrences:
+                    key = (row["observation_id"], oid)
+                    semantic_evidence[key] = path_occurrence_evidence[key]
+                    semantic_provenance[key] = path_occurrence_provenance[key]
             per_observation = {}
             for lattice in path_lattice.get("lattices", []):
                 observation_id = lattice["observation_id"]
-                semantic_arcs = []
-                for arc in lattice.get("candidate_arcs", []):
-                    if arc["occurrence_id"] in assigned_occurrences:
-                        semantic_arc = dict(arc)
-                        semantic_arc["candidate_id"] = hypothesis_id
-                        semantic_arcs.append(semantic_arc)
+                semantic_arcs = [
+                    arc for arc in lattice.get("candidate_arcs", [])
+                    if arc["occurrence_id"] in assigned_occurrences
+                ]
                 source = lattice["source_text_snapshot"]
                 per_observation[observation_id] = {
                     name: _mode_summary(source, semantic_arcs, semantic_evidence,
-                                        semantic_provenance, None, states, unknown,
+                                        semantic_provenance, observation_id, states, unknown,
                                         max_states_per_observation_mode)
                     for name, states, unknown in MODES
                 }
