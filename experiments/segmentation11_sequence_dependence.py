@@ -313,10 +313,23 @@ def run_sequence_dependence_diagnostic(
             )
             for oid, text in train.items()
         }
+        changed_observation_count = sum(
+            shuffled[oid] != train[oid] for oid in train
+        )
+        changed_codepoint_count = sum(
+            left != right
+            for oid in train
+            for left, right in zip(train[oid], shuffled[oid])
+        )
+        if any(len(shuffled[oid]) != len(train[oid]) for oid in train):
+            raise AssertionError("shuffle changed an observation's code-point length")
         result = _run_once(shuffled, test, **options)
         null_runs.append({
             "seed": seed,
             "training_input_digest": _digest(shuffled),
+            "changed_observation_count": changed_observation_count,
+            "changed_codepoint_count": changed_codepoint_count,
+            "is_noop_replicate": changed_codepoint_count == 0,
             "summary": {key: value for key, value in result.items() if key != "target_outputs"},
         })
 
@@ -327,6 +340,7 @@ def run_sequence_dependence_diagnostic(
         "target_adjacent_candidate_pair_count",
         "target_unseen_adjacent_candidate_pair_count",
         "no_proposal_target_count",
+        "changed_observation_count", "changed_codepoint_count",
     )
     null_distributions = {
         field: _distribution([row["summary"][field] for row in null_runs])
@@ -348,6 +362,8 @@ def run_sequence_dependence_diagnostic(
             "kind": "WITHIN_OBSERVATION_LEXICAL_RUN_CODEPOINT_SHUFFLE",
             "seed_count": len(seed_list),
             "seeds": seed_list,
+            "no_op_replicate_count": sum(row["is_noop_replicate"] for row in null_runs),
+            "effective_shuffle_replicate_count": sum(not row["is_noop_replicate"] for row in null_runs),
             "preserves": [
                 "per-observation code-point length",
                 "per-observation lexical-run character multiset",
