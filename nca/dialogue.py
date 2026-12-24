@@ -341,7 +341,10 @@ class DialogueSession:
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
-        match = _ANAPHORIC_QUESTION.fullmatch(question.strip().rstrip("？?。"))
+        raw_question = question.strip()
+        question_core = raw_question.rstrip("？?。")
+        punctuation = raw_question[len(question_core):]
+        match = _ANAPHORIC_QUESTION.fullmatch(question_core)
         if match is None:
             return {"status": "NOT_APPLICABLE", "question": question}
         if previous_user_turn is None:
@@ -357,7 +360,7 @@ class DialogueSession:
                 return {"status": "NEEDS_CONTEXT", "candidates": [],
                         "antecedent_turn_id": antecedent_id}
             return {"status": "RESOLVED", "subject": self.context_focus["subject"],
-                    "question": self.context_focus["subject"] + match.group(2),
+                    "question": self.context_focus["subject"] + match.group(2) + punctuation,
                     "antecedent_turn_id": self.context_focus["anchor_turn_id"],
                     "resolution_mode": "CARRIED_FOCUS"}
         if len(subjects) != 1:
@@ -366,7 +369,7 @@ class DialogueSession:
                 "candidates": subjects,
                 "antecedent_turn_id": antecedent_id,
             }
-        normalized = subjects[0] + match.group(2)
+        normalized = subjects[0] + match.group(2) + punctuation
         return {
             "status": "RESOLVED",
             "subject": subjects[0],
@@ -557,8 +560,11 @@ class DialogueSession:
                     reply = "当前没有可验证的候选对象，请先提供该对象的明确事实。"
                 route = "CLARIFICATION"
             else:
-                match = _ANAPHORIC_QUESTION.fullmatch(pending["original_question"].strip().rstrip("？?。"))
-                normalized_question = clarification_subject + match.group(2)
+                original_question = pending["original_question"].strip()
+                question_core = original_question.rstrip("？?。")
+                punctuation = original_question[len(question_core):]
+                match = _ANAPHORIC_QUESTION.fullmatch(question_core)
+                normalized_question = clarification_subject + match.group(2) + punctuation
                 reply, cognition = self._answer_question(normalized_question)
                 cognition["context_resolution"] = {"status": "RESOLVED", "subject": clarification_subject, "question": normalized_question, "antecedent_turn_id": pending["cue_turn_id"], "resolution_mode": "USER_CLARIFICATION"}
                 context_resolution = cognition["context_resolution"]
