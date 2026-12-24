@@ -210,6 +210,21 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(result["semantic_hypothesis_pooling_status"],
                          "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY")
 
+    def test_forged_accepted_identity_state_fails_closed(self):
+        rows = [occ("a1", "A", "E1", "S1", 0, 2)]
+        links = [{"link_id":"L-a1","candidate_id":"A","occurrence_id":"a1",
+                  "lifecycle_state":"PROPOSED","revision":0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1":"abcd"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        identity = audit_hypothesis_identity(rows, [
+            {"association_id":"A1","candidate_id":"A","hypothesis_id":"hyp-A",
+             "occurrence_ids":["a1"]}])
+        identity["associations"][0]["lifecycle_state"] = "ACCEPTED"
+        identity["semantic_hypothesis_projection"] = {
+            "hyp-A":{"candidate_ids":["A"],"occurrence_ids":["a1"]}}
+        with self.assertRaisesRegex(ValueError, "recomputed occurrence lifecycle projection"):
+            build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
+
     def test_semantic_hypothesis_pooling_keeps_path_evidence_observation_local(self):
         rows = [
             {"occurrence_id": "a-o1", "candidate_id": "SHARED", "observation_id": "o1",
