@@ -171,6 +171,31 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
         association_rows = hypothesis_identity.get("associations")
         if not isinstance(projection, dict) or not isinstance(association_rows, list):
             raise ValueError("hypothesis identity projection or association audit is missing")
+        base_associations = [{
+            "association_id": row.get("association_id"),
+            "candidate_id": row.get("candidate_id"),
+            "hypothesis_id": row.get("hypothesis_id"),
+            "occurrence_ids": row.get("occurrence_ids"),
+        } for row in association_rows]
+        if "review_ledger" in hypothesis_identity:
+            from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity_with_revision_chain
+            ledger = hypothesis_identity["review_ledger"]
+            recomputed_identity = audit_hypothesis_identity_with_revision_chain(
+                occurrence_rows, base_associations,
+                ledger.get("submissions", []), ledger.get("resolutions", [])
+            )
+        else:
+            from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity
+            lifecycle_events = [
+                event for row in association_rows
+                for event in row.get("lifecycle_history", [])
+            ]
+            recomputed_identity = audit_hypothesis_identity(
+                occurrence_rows, base_associations, lifecycle_events
+            )
+        for field in ("associations", "semantic_hypothesis_projection"):
+            if recomputed_identity.get(field) != hypothesis_identity.get(field):
+                raise ValueError("hypothesis identity audit differs from recomputed occurrence lifecycle projection")
         occurrence_to_candidate = {
             row["occurrence_id"]: row["candidate_id"] for row in occurrence_rows
         }
