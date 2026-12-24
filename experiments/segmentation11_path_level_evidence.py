@@ -236,9 +236,17 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             raise ValueError("version-exact binding requires the immutable hypothesis lineage audit")
         if hypothesis_version_binding.get("schema") != "NCA-SEG11-HYPOTHESIS-VERSION-BINDING-01":
             raise ValueError("unsupported hypothesis version-binding schema")
+        from experiments.segmentation11_hypothesis_lineage import audit_hypothesis_lineage
         from experiments.segmentation11_hypothesis_version_binding import audit_hypothesis_version_bindings
+        recomputed_lineage = audit_hypothesis_lineage(
+            hypothesis_lineage.get("versions", []),
+            hypothesis_lineage.get("transitions", []),
+            identity_audit=hypothesis_identity,
+        )
+        if recomputed_lineage != hypothesis_lineage:
+            raise ValueError("hypothesis lineage audit differs from recomputed immutable version graph")
         recomputed_binding = audit_hypothesis_version_bindings(
-            hypothesis_identity, hypothesis_lineage, hypothesis_version_binding.get("bindings", [])
+            hypothesis_identity, recomputed_lineage, hypothesis_version_binding.get("bindings", [])
         )
         if recomputed_binding != hypothesis_version_binding:
             raise ValueError("hypothesis version-binding audit differs from recomputed lineage-bound projection")
