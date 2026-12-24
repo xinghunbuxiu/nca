@@ -114,3 +114,7 @@ is then recomputed against that verified graph. A caller-supplied schema label o
 version ID alone is insufficient. Retracted associations retain historical binding
 records for audit, but are excluded from the active version evidence projection.
 
+The identity audit itself is also recomputed from its append-only lifecycle
+history, or from its revision-chain submissions and explicit resolutions when
+that review mode is used. A caller cannot promote a PROPOSED association to
+ACCEPTED merely by editing the projected state or the semantic projection.
