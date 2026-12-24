@@ -1,0 +1,43 @@
+# DIALOGUE-KNOWLEDGE-REVISION-01
+
+## Purpose
+
+This experiment adds explicit, traceable correction handling to the bounded dialogue prototype. It distinguishes an explicit user correction from a second independent assertion that happens to disagree.
+
+## Data model
+
+- Raw user observations remain append-only and retain their original turn/source identifiers.
+- Every parsed fact remains in the fact archive.
+- A `FactRevision` links one exact previous fact to one exact replacement fact.
+- A revision records subject, relation, previous/replacement object and polarity, both source turn IDs, a reason code, and a monotonic sequence.
+- The active fact view excludes only the exact superseded fact key. Other facts from the same observation remain active.
+- The inference engine reads the active view; audit and persistence retain the complete archive and revision chain.
+
+## Explicit correction handling
+
+The current narrow correction markers are:
+
+- `不对，...`
+- `更正：...`
+- `纠正...`
+- `应该是...`
+- `准确地说...`
+
+A correction is applied only when the corrected proposition parses under the existing finite grammar and exactly one active prior fact has the same subject and relation but a different object or polarity. If zero or multiple prior facts qualify, no revision is created. The input remains stored as an observation and the new parsed fact remains evidence; the system does not guess which earlier statement was intended.
+
+An unmarked contradictory assertion is not silently treated as a correction. It remains independent evidence and can continue to produce a conflict for functional relations.
+
+## Validation cases
+
+- Explicit correction preserves both archived facts, creates a source-linked revision, and makes only the replacement active.
+- An unmarked contradiction creates no revision.
+- Multiple possible prior facts prevent automatic supersession.
+- Correcting one fact does not supersede a different fact from the same source turn.
+- Snapshot/restore preserves the archive, revision chain, and active view.
+- Existing dialogue and bounded-task tests remain part of the same CI suite.
+
+## Limitations
+
+This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics.
+
+A correction is a provenance relation between assertions, not proof that the replacement is objectively true. The system records that the user explicitly revised an earlier assertion; independent verification and source trust remain separate future work.
