@@ -317,6 +317,28 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"active subject evidence"):
             DialogueSession.restore(payload)
 
+    def test_snapshot_nested_mutation_does_not_mutate_live_session(self):
+        s=self.session()
+        s.respond("植物需要地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        payload=s.snapshot()
+        payload["context_focus"]["object_focus"]["fact_refs"][0]["object"]="火星"
+        self.assertEqual(s.context_focus["object_focus"]["fact_refs"][0]["object"],"地球")
+        payload2=s.snapshot()
+        payload2["turns"][0]["content"]="tampered"
+        self.assertEqual(s.turns[0]["content"],"植物需要地球。")
+
+    def test_restore_detaches_nested_context_from_input_payload(self):
+        s=self.session()
+        s.respond("植物需要地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内对象地球")
+        payload=s.snapshot()
+        restored=DialogueSession.restore(payload)
+        payload["context_focus"]["object_focus"]["fact_refs"][0]["object"]="火星"
+        self.assertEqual(restored.context_focus["object_focus"]["fact_refs"][0]["object"],"地球")
+
     def test_topic_object_selection_and_fact_lookup_are_explicit(self):
         s=self.session()
         s.respond("植物需要地球。")
