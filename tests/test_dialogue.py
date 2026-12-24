@@ -148,6 +148,17 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(restored.repair_registry.pending()), 2)
         self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
 
+    def test_unrelated_fact_is_ingested_while_multiple_repairs_are_pending(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("不对。")
+        session.respond("不对。")
+        result = session.respond("狗需要水。")
+        self.assertEqual(result["cognition"]["status"], "OBSERVED")
+        self.assertEqual(session.cycle.memory.query("狗", "REQUIRES")["answer"], "水")
+        self.assertEqual(len(session.repair_registry.pending()), 2)
+        self.assertIsNone(session.pending_dialogue_repair)
+
     def test_repair_registry_rejects_cue_evidence_not_bound_to_dialogue_turn(self):
         session = self.session()
         session.respond("不对。")
