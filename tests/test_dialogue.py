@@ -1047,4 +1047,31 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["route"],"REFERENCE_LOOKUP")
         self.assertEqual(result["cognition"]["status"],"REFERENCE_NOT_FOUND")
 
+
+    def test_derived_answer_is_archived_and_survives_session_restore(self):
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("动物需要水。")
+        result = session.respond("猫需要水吗？")
+        self.assertEqual(result["cognition"]["status"], "DERIVED")
+        self.assertEqual(len(result["cognition"]["derivation_ids"]), 1)
+        self.assertEqual(result["cognition"]["derivation_statuses"], ["ACTIVE"])
+        self.assertEqual(len(session.derived_fact_archive.records), 1)
+        self.assertFalse(any(
+            fact.subject == "猫" and fact.relation == "REQUIRES"
+            and fact.object == "水" for fact in session.cycle.memory.facts
+        ))
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(
+            restored.derived_fact_archive.snapshot(),
+            session.derived_fact_archive.snapshot()
+        )
+
+    def test_direct_answer_does_not_create_derived_record(self):
+        session = self.session()
+        session.respond("猫需要水。")
+        result = session.respond("猫需要水吗？")
+        self.assertEqual(result["cognition"]["status"], "DIRECT")
+        self.assertEqual(session.derived_fact_archive.records, [])
+
 if __name__=="__main__": unittest.main()
