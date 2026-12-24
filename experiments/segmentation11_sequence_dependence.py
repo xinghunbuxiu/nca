@@ -343,7 +343,10 @@ def run_sequence_dependence_diagnostic(
         "changed_observation_count", "changed_codepoint_count",
     )
     null_distributions = {
-        field: _distribution([row["summary"][field] for row in null_runs])
+        field: _distribution([
+            row[field] if field in row else row["summary"][field]
+            for row in null_runs
+        ])
         for field in scalar_fields
     }
     return {
