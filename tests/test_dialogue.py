@@ -60,6 +60,49 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(restored.snapshot(),s.snapshot())
         self.assertEqual(restored.respond("树属于植物吗？")["cognition"]["status"],"DIRECT")
 
+    def test_summary_task_reports_known_facts_and_unparsed_observations(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("今天想讨论植物的生长。")
+        result=s.respond("总结一下")
+        self.assertEqual(result["route"],"TASK")
+        self.assertEqual(result["cognition"]["status"],"COMPLETED")
+        self.assertIn("植物—REQUIRES—水",result["reply"])
+        self.assertEqual(result["cognition"]["unresolved_observation_count"],1)
+
+    def test_comparison_task_uses_only_recorded_subject_facts(self):
+        s=self.session()
+        s.respond("猫属于动物。")
+        s.respond("狗属于动物。")
+        s.respond("猫需要水。")
+        result=s.respond("比较猫和狗")
+        self.assertEqual(result["route"],"TASK")
+        self.assertEqual(result["cognition"]["status"],"COMPLETED")
+        self.assertEqual(len(result["cognition"]["shared"]),1)
+        self.assertIn("猫独有记录：REQUIRES 水",result["reply"])
+
+    def test_comparison_task_abstains_when_one_side_is_unknown(self):
+        s=self.session()
+        s.respond("猫属于动物。")
+        result=s.respond("比较猫和独角兽")
+        self.assertEqual(result["cognition"]["status"],"INSUFFICIENT_EVIDENCE")
+        self.assertIn("不会推测",result["reply"])
+
+    def test_explanation_task_returns_auditable_proof_chain(self):
+        s=self.session()
+        s.respond("猫属于哺乳动物。")
+        s.respond("哺乳动物需要水。")
+        result=s.respond("解释为什么猫需要水")
+        self.assertEqual(result["route"],"TASK")
+        self.assertEqual(result["cognition"]["status"],"DERIVED")
+        self.assertIn("猫—IS_A—哺乳动物",result["reply"])
+        self.assertIn("哺乳动物—REQUIRES—水",result["reply"])
+
+    def test_explanation_task_does_not_invent_missing_reason(self):
+        result=self.session().respond("解释为什么火星需要水")
+        self.assertEqual(result["cognition"]["status"],"UNKNOWN")
+        self.assertIn("不编造原因",result["reply"])
+
     def test_empty_input_does_not_append_turn(self):
         s=self.session()
         with self.assertRaises(ValueError): s.respond("  ")
