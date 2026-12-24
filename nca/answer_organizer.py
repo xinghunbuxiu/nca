@@ -37,6 +37,14 @@ def organize_answer(result: dict) -> dict:
         expected = "DIRECT" if status == "DIRECT" else "DERIVED"
         if not provenance or any(p["kind"] != expected for p in provenance):
             raise ValueError(f"{status} result requires matching proof evidence")
+        if status == "DIRECT":
+            for proof in provenance:
+                if not any(
+                    (fact["subject"], fact["relation"], fact["object"])
+                    == (query["subject"], query["relation"], query["object"])
+                    for fact in proof["facts"]
+                ):
+                    raise ValueError("DIRECT proof does not support the requested proposition")
         polarity = result.get("polarity")
         if not isinstance(polarity, bool):
             raise ValueError(f"{status} result requires boolean polarity")
@@ -58,8 +66,15 @@ def organize_answer(result: dict) -> dict:
             output["admitted_derivations"] = deepcopy(derivations)
         return output
     if status == "CONFLICT":
-        if len(provenance) < 2:
-            raise ValueError("CONFLICT requires multiple evidence paths")
+        polarities = {
+            fact["polarity"]
+            for proof in provenance
+            for fact in proof["facts"]
+            if (fact["subject"], fact["relation"], fact["object"])
+            == (query["subject"], query["relation"], query["object"])
+        }
+        if len(provenance) < 2 or polarities != {True, False}:
+            raise ValueError("CONFLICT requires evidence for both polarities of the requested proposition")
         return {"decision": "EXPLAIN_CONFLICT",
                 "reply": "现有记录中存在相互冲突的证据，我暂时不能给出确定答案。请确认哪条记录准确。",
                 "query": query, "provenance": provenance}

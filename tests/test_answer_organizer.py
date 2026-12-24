@@ -53,6 +53,20 @@ class AnswerOrganizerTests(unittest.TestCase):
         self.assertEqual(known_shape["decision"], "NEEDS_CLARIFICATION")
         self.assertEqual(unsupported["decision"], "UNSUPPORTED")
 
+    def test_direct_proof_must_match_requested_proposition(self):
+        with self.assertRaisesRegex(ValueError, "does not support"):
+            organize_answer({"status": "DIRECT", "subject": "猫",
+                "relation": "REQUIRES", "object": "水", "polarity": True,
+                "proofs": [{"kind": "DIRECT", "facts": [
+                    {**fact(), "object": "食物"}]}]})
+
+    def test_conflict_requires_both_polarities_for_same_proposition(self):
+        with self.assertRaisesRegex(ValueError, "both polarities"):
+            organize_answer({"status": "CONFLICT", "subject": "猫",
+                "relation": "REQUIRES", "object": "水", "polarity": None,
+                "proofs": [{"kind": "DIRECT", "facts": [fact()]},
+                           {"kind": "DIRECT", "facts": [fact(source="turn:2")]}]})
+
     def test_malformed_evidence_is_rejected(self):
         with self.assertRaises(ValueError):
             organize_answer({"status": "DIRECT", "subject": "猫",
