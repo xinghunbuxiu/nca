@@ -57,17 +57,32 @@ class RuleRegistry:
     """Immutable registry retaining validators for explicitly supported history."""
     def __init__(self, definitions: Iterable[RuleDefinition],
                  current_versions: dict[str, str]) -> None:
-        entries = tuple(definitions)
-        keyed = {(item.rule_id, item.version): item for item in entries}
-        if len(keyed) != len(entries):
-            raise ValueError("duplicate rule definition")
+        try:
+            entries = tuple(definitions)
+        except TypeError:
+            raise ValueError("rule definitions must be iterable") from None
+        keyed = {}
+        for item in entries:
+            if not isinstance(item, RuleDefinition):
+                raise ValueError("every rule definition must be a RuleDefinition")
+            if (not isinstance(item.rule_id, str) or not item.rule_id.strip()
+                    or not isinstance(item.version, str) or not item.version.strip()
+                    or not isinstance(item.validator_id, str) or not item.validator_id.strip()
+                    or not callable(item.validator)):
+                raise ValueError("rule definition identity and validator must be valid")
+            key = (item.rule_id, item.version)
+            if key in keyed:
+                raise ValueError("duplicate rule definition")
+            keyed[key] = item
+        if not isinstance(current_versions, dict):
+            raise ValueError("current rule versions must be a mapping")
         current = dict(current_versions)
-        if any((rule_id, version) not in keyed for rule_id, version in current.items()):
-            raise ValueError("current rule version must have a registered definition")
         if any(not isinstance(key, str) or not key.strip()
                or not isinstance(value, str) or not value.strip()
                for key, value in current.items()):
             raise ValueError("rule identities and versions must be non-empty strings")
+        if any((rule_id, version) not in keyed for rule_id, version in current.items()):
+            raise ValueError("current rule version must have a registered definition")
         self._definitions = MappingProxyType(keyed)
         self.current_versions = MappingProxyType(current)
 

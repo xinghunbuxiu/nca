@@ -103,6 +103,33 @@ class DerivedFactArchiveTests(unittest.TestCase):
                 [RuleDefinition("R", "1", "validator", lambda conclusion, parents: True)],
                 {"R": "2"})
 
+    def test_rule_registry_rejects_malformed_definitions(self):
+        invalid = [
+            object(),
+            RuleDefinition("", "1", "v", lambda conclusion, parents: True),
+            RuleDefinition("R", "", "v", lambda conclusion, parents: True),
+            RuleDefinition("R", "1", "", lambda conclusion, parents: True),
+            RuleDefinition("R", "1", "v", None),
+        ]
+        for definition in invalid:
+            with self.subTest(definition=definition):
+                with self.assertRaises(ValueError):
+                    RuleRegistry([definition], {})
+
+    def test_rule_registry_rejects_invalid_current_version_mapping(self):
+        with self.assertRaisesRegex(ValueError, "mapping"):
+            RuleRegistry([], [])
+        with self.assertRaisesRegex(ValueError, "non-empty strings"):
+            RuleRegistry(
+                [RuleDefinition("R", "1", "v", lambda conclusion, parents: True)],
+                {"R": None})
+
+    def test_rule_registry_rejects_duplicate_definition_identity(self):
+        validator = lambda conclusion, parents: True
+        definition = RuleDefinition("R", "1", "v", validator)
+        with self.assertRaisesRegex(ValueError, "duplicate rule definition"):
+            RuleRegistry([definition, definition], {"R": "1"})
+
     def test_retired_rule_version_restores_for_audit_but_is_invalidated(self):
         self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
                          [self.a, self.b], self.memory)
