@@ -9,7 +9,8 @@ from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
 from .dialogue_acts import extract_dialogue_act_cues
-from .dialogue_act_relations import link_dialogue_act_evidence
+from .dialogue_act_relations import (link_dialogue_act_evidence,
+                                     bind_replacement_evidence)
 from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
@@ -693,6 +694,12 @@ class DialogueSession:
             self.context_focus = current
             if not valid:
                 del self.topic_contexts[subject]
+        if (correction_resolution.get("status") == "UNIQUE"
+                and cognition.get("revision_count", 0) > 0):
+            dialogue_act_relations = bind_replacement_evidence(
+                dialogue_act_relations, user_id, content)
+            correction_resolution["replacement_source"] = user_id
+            correction_resolution["replacement_evidence"] = content
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"dialogue_act_trace":dialogue_act_trace,
