@@ -118,3 +118,10 @@ The identity audit itself is also recomputed from its append-only lifecycle
 history, or from its revision-chain submissions and explicit resolutions when
 that review mode is used. A caller cannot promote a PROPOSED association to
 ACCEPTED merely by editing the projected state or the semantic projection.
+
+Historical version bindings are retained under both review mechanisms: direct
+append-only lifecycle events and the multi-reviewer revision chain. In revision-chain
+mode, historical acceptance is derived only from a completed conflict resolution
+whose selected state was ACCEPTED; an unresolved or stale ACCEPTED proposal does
+not establish historical acceptance. The active version projection still includes
+only associations whose current effective state is ACCEPTED.
