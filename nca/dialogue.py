@@ -7,6 +7,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
+from .tasks import execute_task, recognize_task
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -109,8 +110,13 @@ class DialogueSession:
         self.record.add_observation(Observation.create(
             observation_id=user_id,content=content,source_id=f"dialogue:{self.session_id}"))
         intent = classify_intent(content)
+        task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
-        if intent.status == "QUESTION":
+        if task is not None:
+            cognition = execute_task(task, self.cycle, self.record)
+            reply = cognition["reply"]
+            route = "TASK"
+        elif intent.status == "QUESTION":
             context_resolution = self._resolve_recent_subject(content, previous_user_turn)
             if context_resolution["status"] == "NEEDS_CONTEXT":
                 cognition = {
