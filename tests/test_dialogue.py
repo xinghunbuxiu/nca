@@ -391,6 +391,26 @@ class DialogueSessionTests(unittest.TestCase):
         payload["context_focus"]["object_focus"]["fact_refs"][0]["object"]="火星"
         self.assertEqual(restored.context_focus["object_focus"]["fact_refs"][0]["object"],"地球")
 
+    def test_snapshot_rejects_user_turn_content_diverging_from_raw_observation(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"][0]["content"]="植物需要阳光。"
+        with self.assertRaisesRegex(ValueError,"does not match its immutable raw observation"):
+            DialogueSession.restore(payload)
+
+    def test_snapshot_rejects_turn_id_outside_session_sequence_namespace(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"][0]["turn_id"]="other-session:turn:1"
+        payload["turns"][1]["reply_to"]="other-session:turn:1"
+        payload["cognitive_record"]["observations"][0]["observation_id"]="other-session:turn:1"
+        payload["cognitive_record"]["observations"][0]["content_sha256"]=__import__("hashlib").sha256(
+            payload["cognitive_record"]["observations"][0]["content"].encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(ValueError,"does not match its session and sequence"):
+            DialogueSession.restore(payload)
+
     def test_topic_object_selection_and_fact_lookup_are_explicit(self):
         s=self.session()
         s.respond("植物需要地球。")
