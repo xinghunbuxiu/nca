@@ -175,6 +175,33 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(cat_followup["context_resolution"]["subject"],"猫")
         self.assertEqual(cat_followup["cognition"]["status"],"DIRECT")
 
+    def test_topic_recall_exposes_only_active_evidence_at_selected_anchor(self):
+        s=self.session()
+        original=s.respond("植物需要水。")
+        s.respond("不对，植物需要阳光。")
+        s.respond("猫属于动物。")
+        recalled=s.respond("回到植物")
+        self.assertEqual(recalled["topic_resolution"]["status"],"SELECTED")
+        self.assertEqual(recalled["topic_resolution"]["anchor_turn_id"],s.turns[2]["turn_id"])
+        evidence=recalled["topic_resolution"]["active_evidence"]
+        self.assertEqual(len(evidence),1)
+        self.assertEqual(evidence[0]["object"],"阳光")
+        self.assertEqual(evidence[0]["source"],s.turns[2]["turn_id"])
+        self.assertNotEqual(evidence[0]["source"],original["user_turn_id"])
+
+    def test_topic_recall_provenance_survives_snapshot_restore(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("猫属于动物。")
+        selected=s.respond("回到植物")
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(restored.context_focus["subject"],"植物")
+        self.assertEqual(restored.context_focus["anchor_turn_id"],
+                         selected["topic_resolution"]["anchor_turn_id"])
+        followup=restored.respond("它需要水吗？")
+        self.assertEqual(followup["context_resolution"]["resolution_mode"],"CARRIED_FOCUS")
+        self.assertEqual(followup["cognition"]["status"],"DIRECT")
+
     def test_topic_recall_does_not_invent_unknown_subject(self):
         s=self.session()
         result=s.respond("回到独角兽")
