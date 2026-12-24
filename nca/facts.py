@@ -55,6 +55,11 @@ _UNRESOLVED_ANAPHORS = {"它", "它们", "他", "他们", "她", "她们", "这"
 _SENTENCE_SPLIT = re.compile(r"[。！？!?；;\n]+")
 _CORRECTION_PREFIX = re.compile(r"^(?:(?:我)?刚才说错了|(?:我)?前面说错了|前面那个结论不准确|不对|更正|纠正|应该是|准确地说)[，,:：、]?\s*")
 
+def is_correction_prefix(text: str) -> bool:
+    """Return whether text begins with one of the explicit correction markers."""
+    return bool(_CORRECTION_PREFIX.match(text.strip()))
+
+
 def _clean(value: str) -> str:
     return value.strip(" ，,：:的 ").strip()
 
