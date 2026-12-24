@@ -1,7 +1,8 @@
 import unittest
 
 from nca.facts import Fact, FactMemory, FactRevision
-from nca.derived_facts import DerivedFactArchive
+from nca.derived_facts import (DerivedFactArchive, RuleDefinition, RuleRegistry,
+                               RULE_REGISTRY)
 
 
 def f(subject, relation, obj, source):
@@ -91,6 +92,47 @@ class DerivedFactArchiveTests(unittest.TestCase):
             self.archive.add(
                 {"subject": "甲", "relation": "REQUIRES", "object": "水", "polarity": True},
                 "IS_A_INHERITS_REQUIRES", "1", [ab, ba, req], memory)
+
+    
+    def test_rule_registry_is_immutable_and_requires_registered_current_version(self):
+        self.assertEqual(RULE_REGISTRY.current_version("IS_A_INHERITS_REQUIRES"), "1")
+        with self.assertRaises(TypeError):
+            RULE_REGISTRY.current_versions["IS_A_INHERITS_REQUIRES"] = "2"
+        with self.assertRaises(ValueError):
+            RuleRegistry(
+                [RuleDefinition("R", "1", "validator", lambda conclusion, parents: True)],
+                {"R": "2"})
+
+    def test_retired_rule_version_restores_for_audit_but_is_invalidated(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        retired_registry = RuleRegistry(
+            [RuleDefinition("IS_A_INHERITS_REQUIRES", "2", "new-validator",
+                            lambda conclusion, parents: False)],
+            {"IS_A_INHERITS_REQUIRES": "2"})
+        restored = DerivedFactArchive.restore(
+            self.archive.snapshot(), self.memory, rule_registry=retired_registry)
+        self.assertEqual(restored.records[0].rule_version, "1")
+        self.assertEqual(restored.reconcile(self.memory)[0].status, "INVALIDATED")
+
+    def test_registered_historical_rule_remains_verifiable_after_current_version_changes(self):
+        self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
+        upgraded_registry = RuleRegistry(
+            [
+                RuleDefinition("IS_A_INHERITS_REQUIRES", "1", "legacy-v1",
+                               lambda conclusion, parents:
+                                   conclusion == self.conclusion and parents == (self.a, self.b)),
+                RuleDefinition("IS_A_INHERITS_REQUIRES", "2", "current-v2",
+                               lambda conclusion, parents: False),
+            ],
+            {"IS_A_INHERITS_REQUIRES": "2"})
+        restored = DerivedFactArchive.restore(
+            self.archive.snapshot(), self.memory, rule_registry=upgraded_registry)
+        self.assertEqual(restored.reconcile(self.memory)[0].status, "ACTIVE")
+        with self.assertRaisesRegex(ValueError, "unsupported derivation rule version"):
+            restored.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
+                         [self.a, self.b], self.memory)
 
     def test_missing_parent_is_unverifiable_not_silently_active(self):
         self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",

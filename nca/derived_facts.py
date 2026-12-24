@@ -7,16 +7,97 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import asdict, dataclass
-from typing import Iterable
+from typing import Callable, Iterable
+from types import MappingProxyType
 
 from .facts import Fact, FactMemory
 
 
-RULE_VERSIONS = {
-    "IS_A_TRANSITIVITY": "1",
-    "IS_A_INHERITS_REQUIRES": "1",
-}
 _STATUSES = {"ACTIVE", "STALE", "INVALIDATED", "UNVERIFIABLE"}
+
+
+def _supports_transitivity(conclusion: dict, parents: tuple[Fact, ...]) -> bool:
+    if len(parents) < 2 or conclusion.get("relation") != "IS_A":
+        return False
+    if any(f.relation != "IS_A" or not f.polarity for f in parents):
+        return False
+    nodes = [parents[0].subject] + [fact.object for fact in parents]
+    return (len(nodes) == len(set(nodes))
+            and parents[0].subject == conclusion.get("subject")
+            and parents[-1].object == conclusion.get("object")
+            and all(a.object == b.subject for a, b in zip(parents, parents[1:])))
+
+
+def _supports_inherited_requirement(conclusion: dict, parents: tuple[Fact, ...]) -> bool:
+    if len(parents) < 2 or conclusion.get("relation") != "REQUIRES":
+        return False
+    path, requirement = parents[:-1], parents[-1]
+    nodes = [path[0].subject] + [fact.object for fact in path]
+    return (
+        len(nodes) == len(set(nodes))
+        and all(f.relation == "IS_A" and f.polarity for f in path)
+        and all(a.object == b.subject for a, b in zip(path, path[1:]))
+        and path[0].subject == conclusion.get("subject")
+        and path[-1].object == requirement.subject
+        and requirement.relation == "REQUIRES" and requirement.polarity
+        and requirement.object == conclusion.get("object")
+    )
+
+
+@dataclass(frozen=True)
+class RuleDefinition:
+    """One immutable, version-addressed structural inference rule."""
+    rule_id: str
+    version: str
+    validator_id: str
+    validator: Callable[[dict, tuple[Fact, ...]], bool]
+
+
+class RuleRegistry:
+    """Immutable registry retaining validators for explicitly supported history."""
+    def __init__(self, definitions: Iterable[RuleDefinition],
+                 current_versions: dict[str, str]) -> None:
+        entries = tuple(definitions)
+        keyed = {(item.rule_id, item.version): item for item in entries}
+        if len(keyed) != len(entries):
+            raise ValueError("duplicate rule definition")
+        current = dict(current_versions)
+        if any((rule_id, version) not in keyed for rule_id, version in current.items()):
+            raise ValueError("current rule version must have a registered definition")
+        if any(not isinstance(key, str) or not key.strip()
+               or not isinstance(value, str) or not value.strip()
+               for key, value in current.items()):
+            raise ValueError("rule identities and versions must be non-empty strings")
+        self._definitions = MappingProxyType(keyed)
+        self.current_versions = MappingProxyType(current)
+
+    def get(self, rule_id: str, version: str) -> RuleDefinition | None:
+        return self._definitions.get((rule_id, version))
+
+    def current_version(self, rule_id: str) -> str | None:
+        return self.current_versions.get(rule_id)
+
+    def validate(self, rule_id: str, version: str,
+                 conclusion: dict, parents: tuple[Fact, ...]) -> bool:
+        definition = self.get(rule_id, version)
+        return bool(definition and definition.validator(conclusion, parents))
+
+
+RULE_REGISTRY = RuleRegistry(
+    definitions=(
+        RuleDefinition("IS_A_TRANSITIVITY", "1", "simple-acyclic-is-a-path-v1",
+                       _supports_transitivity),
+        RuleDefinition("IS_A_INHERITS_REQUIRES", "1",
+                       "acyclic-is-a-path-inherits-requires-v1",
+                       _supports_inherited_requirement),
+    ),
+    current_versions={
+        "IS_A_TRANSITIVITY": "1",
+        "IS_A_INHERITS_REQUIRES": "1",
+    },
+)
+# Read-only compatibility view; new derivations must use the current registered version.
+RULE_VERSIONS = RULE_REGISTRY.current_versions
 
 
 def fact_ref(fact: Fact) -> dict:
@@ -37,18 +118,20 @@ class DerivationRecord:
 class DerivedFactArchive:
     """Append-only derivation archive with restore-time lineage validation."""
 
-    def __init__(self, session_id: str, records: Iterable[DerivationRecord] = ()) -> None:
+    def __init__(self, session_id: str, records: Iterable[DerivationRecord] = (),
+                 rule_registry: RuleRegistry = RULE_REGISTRY) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
+        self.rule_registry = rule_registry
         self.records = list(records)
         self._validate_structure()
 
     def add(self, conclusion: dict, rule_id: str, rule_version: str,
             parents: Iterable[Fact], memory: FactMemory) -> DerivationRecord:
-        if rule_id not in RULE_VERSIONS:
+        if self.rule_registry.current_version(rule_id) is None:
             raise ValueError("unknown derivation rule")
-        if rule_version != RULE_VERSIONS[rule_id]:
+        if rule_version != self.rule_registry.current_version(rule_id):
             raise ValueError("unsupported derivation rule version")
         parent_facts = tuple(parents)
         if not parent_facts or len({fact.key() for fact in parent_facts}) != len(parent_facts):
@@ -58,7 +141,7 @@ class DerivedFactArchive:
             raise ValueError("every parent must exist in the fact archive")
         if any(parent.key() not in {fact.key() for fact in memory.facts} for parent in parent_facts):
             raise ValueError("new derivations require active parent facts")
-        if not self._supports(conclusion, rule_id, parent_facts):
+        if not self.rule_registry.validate(rule_id, rule_version, conclusion, parent_facts):
             raise ValueError("parent facts do not prove the declared conclusion")
         parent_refs = tuple(fact_ref(fact) for fact in parent_facts)
         for existing in self.records:
@@ -78,41 +161,6 @@ class DerivedFactArchive:
         self.records.append(record)
         return record
 
-    @staticmethod
-    def _supports(conclusion: dict, rule_id: str, parents: tuple[Fact, ...]) -> bool:
-        if (not isinstance(conclusion, dict)
-                or set(conclusion) != {"subject", "relation", "object", "polarity"}
-                or not isinstance(conclusion.get("subject"), str)
-                or not isinstance(conclusion.get("relation"), str)
-                or not isinstance(conclusion.get("object"), str)
-                or conclusion.get("polarity") is not True):
-            return False
-        if rule_id == "IS_A_TRANSITIVITY":
-            if len(parents) < 2 or conclusion["relation"] != "IS_A":
-                return False
-            if any(f.relation != "IS_A" or not f.polarity for f in parents):
-                return False
-            nodes = [parents[0].subject] + [fact.object for fact in parents]
-            return (len(nodes) == len(set(nodes))
-                    and parents[0].subject == conclusion["subject"]
-                    and parents[-1].object == conclusion["object"]
-                    and all(a.object == b.subject for a, b in zip(parents, parents[1:])))
-        if rule_id == "IS_A_INHERITS_REQUIRES":
-            if len(parents) < 2 or conclusion["relation"] != "REQUIRES":
-                return False
-            path, requirement = parents[:-1], parents[-1]
-            nodes = [path[0].subject] + [fact.object for fact in path]
-            return (
-                len(nodes) == len(set(nodes))
-                and all(f.relation == "IS_A" and f.polarity for f in path)
-                and all(a.object == b.subject for a, b in zip(path, path[1:]))
-                and path[0].subject == conclusion["subject"]
-                and path[-1].object == requirement.subject
-                and requirement.relation == "REQUIRES" and requirement.polarity
-                and requirement.object == conclusion["object"]
-            )
-        return False
-
     def reconcile(self, memory: FactMemory) -> list[DerivationRecord]:
         """Return status projections; never rewrites archived record history."""
         archived = {fact.key(): fact for fact in memory.all_facts}
@@ -127,9 +175,9 @@ class DerivedFactArchive:
                 status = "STALE"
             else:
                 parents = tuple(archived[key] for key in keys)
-                status = ("ACTIVE" if record.rule_version == RULE_VERSIONS.get(record.rule_id)
-                          and self._supports(record.conclusion, record.rule_id, parents)
-                          else "INVALIDATED")
+                status = ("ACTIVE" if self.rule_registry.validate(
+                    record.rule_id, record.rule_version, record.conclusion, parents)
+                    else "INVALIDATED")
             output.append(DerivationRecord(
                 record.derivation_id, deepcopy(record.conclusion), record.rule_id,
                 record.rule_version, tuple(deepcopy(ref) for ref in refs),
@@ -152,7 +200,8 @@ class DerivedFactArchive:
         }
 
     @classmethod
-    def restore(cls, payload: dict, memory: FactMemory) -> "DerivedFactArchive":
+    def restore(cls, payload: dict, memory: FactMemory,
+                rule_registry: RuleRegistry = RULE_REGISTRY) -> "DerivedFactArchive":
         if not isinstance(payload, dict) or set(payload) != {"schema_version", "session_id", "records"}:
             raise ValueError("invalid derivation archive snapshot")
         if payload["schema_version"] != 1 or not isinstance(payload["records"], list):
@@ -164,8 +213,8 @@ class DerivedFactArchive:
                         "parent_fact_refs", "created_sequence", "status"}
             if not isinstance(item, dict) or set(item) != expected:
                 raise ValueError("invalid derivation record")
-            if item["rule_id"] not in RULE_VERSIONS or item["rule_version"] != RULE_VERSIONS[item["rule_id"]]:
-                raise ValueError("unknown or mismatched derivation rule version")
+            if not isinstance(item["rule_id"], str) or not isinstance(item["rule_version"], str):
+                raise ValueError("invalid derivation rule identity")
             if item["status"] != "ACTIVE":
                 raise ValueError("stored derivation status must be ACTIVE at creation")
             refs = item["parent_fact_refs"]
@@ -177,13 +226,17 @@ class DerivedFactArchive:
                 raise ValueError("derivation parent reference is missing or forged") from None
             if len({fact.key() for fact in parents}) != len(parents):
                 raise ValueError("derivation parent references must be unique")
-            if not cls._supports(item["conclusion"], item["rule_id"], parents):
+            # Known historical definitions are fully revalidated. Retired/unknown
+            # versions remain loadable for audit, but reconcile() marks them INVALIDATED.
+            if (rule_registry.get(item["rule_id"], item["rule_version"]) is not None
+                    and not rule_registry.validate(
+                        item["rule_id"], item["rule_version"], item["conclusion"], parents)):
                 raise ValueError("derivation parents do not prove its conclusion")
             records.append(DerivationRecord(
                 item["derivation_id"], deepcopy(item["conclusion"]), item["rule_id"],
                 item["rule_version"], tuple(deepcopy(ref) for ref in refs),
                 item["created_sequence"], item["status"]))
-        archive = cls(payload["session_id"], records)
+        archive = cls(payload["session_id"], records, rule_registry=rule_registry)
         return archive
 
     def _validate_structure(self) -> None:
