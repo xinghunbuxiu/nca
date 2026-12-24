@@ -62,7 +62,7 @@ def is_correction_prefix(text: str) -> bool:
     """Return whether text begins with one of the explicit correction markers."""
     return bool(_CORRECTION_PREFIX.match(text.strip()))
 
-_SUPPLEMENT_PREFIX = re.compile(r"^(?:另外|补充(?:一点|说明)?|还有|同时|再补充)[，,:：、]?\\s*")
+_SUPPLEMENT_PREFIX = re.compile(r"^(?:另外|补充(?:一点|说明)?|还有|同时|再补充)[，,:：、]?\s*")
 _NEGATION_CONTRAST = re.compile(r"^(?:不是|并非).{1,100}(?:而是|而应该是).{1,120}$")
 
 def classify_revision_intent(text: str, prior_facts: Iterable[Fact] = ()) -> str:
