@@ -86,3 +86,12 @@ A separate resolver now handles two explicit reference forms without deciding tr
 The resolver returns `UNIQUE` or `NOT_FOUND` with the observation ID, source ID, sequence, raw content, count of linked archived facts, and matching cognitive-event sequence numbers. It excludes the current reference request from ordinal indexing. The resolver does not infer which fact inside an observation is intended; a located observation may contain zero, one, or several facts. Unsupported vague references such as "那个结论" remain unresolved rather than being selected by recency.
 
 When the user asks what the referenced record contains, the dialogue layer can replay the exact raw observation and its provenance. A missing ordinal returns NOT_FOUND rather than substituting another record. This is record retrieval, not general discourse understanding, and it does not yet execute a correction based on an ordinal reference.
+
+
+## Structured fact-level references (bounded prototype)
+
+The fact archive now has a separate FactReferenceResolver, distinct from observation lookup. An explicit ordinal such as "第二条事实/结论/知识项" is resolved against immutable append-only archive order, not the active-facts view. A result returns the archived proposition fields, exact evidence text, source ID, archive sequence, ACTIVE/SUPERSEDED state, and any linked revision IDs. Missing ordinals return NOT_FOUND; no neighboring fact is substituted.
+
+The dialogue layer exposes this as fact_reference_resolution and can replay the selected fact and provenance when asked what it is. Lookup is read-only: it does not alter observations, facts, or revisions.
+
+Important boundary: this first increment resolves and inspects a fact; it does not yet interpret "第二个结论不对" as permission to revise it. Ordinal-targeted correction must next require a uniquely resolved active fact, a parsed replacement with matching subject/relation, and an append-only revision link to that exact prior fact. Superseded targets, missing targets, or ambiguous replacements must abstain. This avoids silently editing the wrong fact when one observation contains several claims.
