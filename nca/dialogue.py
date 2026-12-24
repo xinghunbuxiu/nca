@@ -950,6 +950,7 @@ class DialogueSession:
                 "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
                 "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
                 "repair_registry":self.repair_registry.snapshot(),
+                "derived_fact_archive":self.derived_fact_archive.snapshot(),
                 "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
                 "topic_contexts":deepcopy(self.topic_contexts)}
 
