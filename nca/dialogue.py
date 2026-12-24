@@ -115,6 +115,8 @@ class DialogueSession:
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
+        if len(turns) % 2:
+            raise ValueError("dialogue snapshot must contain complete user/assistant turn pairs")
         seen_ids: set[str] = set()
         for index, turn in enumerate(turns, start=1):
             if not isinstance(turn, dict) or set(turn) != {"sequence","turn_id","speaker","content","reply_to"}:
