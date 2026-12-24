@@ -22,6 +22,8 @@ The current narrow correction markers are:
 - `纠正...`
 - `应该是...`
 - `准确地说...`
+- `我刚才说错了...` / `刚才说错了...`
+- `我前面说错了...` / `前面那个结论不准确...`
 
 A correction is applied only when the corrected proposition parses under the existing finite grammar and exactly one active prior fact has the same subject and relation but a different object or polarity. If zero or multiple prior facts qualify, no revision is created. The input remains stored as an observation and the new parsed fact remains evidence; the system does not guess which earlier statement was intended.
 
@@ -38,6 +40,6 @@ An unmarked contradictory assertion is not silently treated as a correction. It 
 
 ## Limitations
 
-This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics.
+This is not general natural-language correction understanding. It does not yet resolve corrections that refer to distant turns, pronouns, paraphrases, multi-clause contrast constructions (for example, `不是A而是B`), or multiple candidate facts. The current correction markers and finite fact grammar are explicit, narrow heuristics. Cross-turn wording is accepted only when it is followed by a fully parsed replacement proposition; a phrase such as “前面那个结论不准确” by itself does not identify a replacement and therefore cannot revise anything.
 
 A correction is a provenance relation between assertions, not proof that the replacement is objectively true. The system records that the user explicitly revised an earlier assertion; independent verification and source trust remain separate future work.
