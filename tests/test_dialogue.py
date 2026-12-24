@@ -24,6 +24,23 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertIn("QUESTION", trace["labels"])
         self.assertIn("surface cues only", trace["interpretation"])
 
+    def test_correction_cue_links_only_to_unique_resolver_evidence(self):
+        session = self.session()
+        first = session.respond("猫位于植物。")
+        result = session.respond("不对，猫位于动物。")
+        relations = result["dialogue_act_relations"]
+        self.assertEqual(relations["status"], "LINKED")
+        self.assertEqual(relations["relations"][0]["status"], "RESOLVED")
+        self.assertEqual(
+            relations["relations"][0]["target"]["source_id"], first["user_turn_id"])
+
+    def test_unresolved_correction_cue_does_not_invent_a_target(self):
+        result = self.session().respond("不对。")
+        relations = result["dialogue_act_relations"]
+        self.assertEqual(relations["status"], "UNRESOLVED")
+        self.assertEqual(relations["relations"][0]["status"], "UNRESOLVED")
+        self.assertNotIn("target", relations["relations"][0])
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
