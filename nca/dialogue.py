@@ -38,7 +38,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None, derivation_graph=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None, derivation_graph=None, pending_clarification=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -58,6 +58,7 @@ class DialogueSession:
             raise ValueError("derivation graph must belong to the dialogue session")
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
+        self.pending_clarification = deepcopy(pending_clarification) if pending_clarification is not None else None
         self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
                                         if pending_dialogue_repair is not None else None)
         self.repair_registry = (RepairEpisodeRegistry.restore(repair_registry)
@@ -969,6 +970,7 @@ class DialogueSession:
                 "turns":deepcopy(self.turns),"cognitive_record":self.record.snapshot(),
                 "cognitive_cycle":self.cycle.snapshot(),
                 "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
+                "pending_clarification":deepcopy(self.pending_clarification) if self.pending_clarification is not None else None,
                 "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
                 "repair_registry":self.repair_registry.snapshot(),
                 "derived_fact_archive":self.derived_fact_archive.snapshot(),
@@ -995,7 +997,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"),payload.get("derivation_graph"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"),payload.get("derivation_graph"),payload.get("pending_clarification"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
