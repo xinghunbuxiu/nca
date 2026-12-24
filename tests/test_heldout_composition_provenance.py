@@ -33,7 +33,7 @@ class HeldoutCompositionProvenanceTests(unittest.TestCase):
         facts = result["proofs"][0]["facts"]
         self.assertEqual({f["source"] for f in facts}, {"heldout-botany-source"})
         self.assertEqual({f["evidence"] for f in facts},
-                         {"蕨类属于苔藓", "苔藓属于植物", "植物需要水"})
+                         {"蕨类属于苔藓。", "苔藓属于植物。", "植物需要水。"})
 
     def test_distinct_sources_are_not_collapsed(self):
         cycle = CognitiveCycle()
