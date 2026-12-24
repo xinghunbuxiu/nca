@@ -476,7 +476,12 @@ class DialogueSession:
                              "target_ordinal": ordinal, "revision_count": len(self.cycle.memory.revisions)}
                 reply = f"已按档案第 {ordinal} 条事实建立精确修订；旧证据保留，新事实已生效。"
                 route = "OBSERVATION"
-        elif self.pending_dialogue_repair is not None and correction_resolution["status"] == "NOT_APPLICABLE":
+        elif (self.pending_dialogue_repair is not None
+              and correction_resolution["status"] == "NOT_APPLICABLE"
+              and ordinal_correction is None
+              and topic_recall["status"] == "NOT_APPLICABLE"
+              and topic_fact_reference["status"] == "NOT_APPLICABLE"
+              and task is None and intent.status != "QUESTION"):
             parsed_replacement = parse_sentence(content, source=user_id).fact
             if parsed_replacement is None:
                 cognition = {"status": "PENDING_DIALOGUE_REPAIR_NEEDS_REPLACEMENT"}
