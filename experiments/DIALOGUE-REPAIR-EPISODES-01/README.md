@@ -18,7 +18,7 @@ OPEN -> TARGETS_IDENTIFIED -> NEEDS_REPLACEMENT -> AMBIGUOUS | NO_CHANGE | COMPL
 
 NEEDS_REPLACEMENT -> TARGETS_IDENTIFIED -> AMBIGUOUS | NO_CHANGE | COMPLETED | ABANDONED
 
-Terminal episodes cannot transition again. Completion requires exactly one target reference plus replacement turn ID and evidence. Ambiguity requires at least two candidates and deliberately stores no selected target.
+Only COMPLETED and ABANDONED are terminal. AMBIGUOUS and NO_CHANGE remain open so a later explicit clarification or corrected replacement can continue the same episode. Completion requires exactly one target reference plus replacement turn ID and evidence. Ambiguity requires at least two candidates and deliberately stores no selected target.
 
 ## Integrity checks
 
