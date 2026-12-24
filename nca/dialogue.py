@@ -11,6 +11,7 @@ from .intent import classify_intent
 from .dialogue_acts import extract_dialogue_act_cues
 from .dialogue_act_relations import (link_dialogue_act_evidence,
                                      bind_replacement_evidence)
+from .repair_episodes import RepairEpisodeRegistry
 from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
@@ -33,7 +34,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -43,6 +44,9 @@ class DialogueSession:
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
         self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
                                         if pending_dialogue_repair is not None else None)
+        self.repair_registry = (RepairEpisodeRegistry.restore(repair_registry)
+                                if isinstance(repair_registry, dict)
+                                else RepairEpisodeRegistry(session_id))
         self.context_focus = deepcopy(context_focus) if context_focus is not None else None
         self.topic_contexts = deepcopy(topic_contexts) if topic_contexts is not None else {}
         if not isinstance(self.topic_contexts, dict):
@@ -71,6 +75,12 @@ class DialogueSession:
             if repair["cue_trace"] != extract_dialogue_act_cues(repair["cue_text"]):
                 raise ValueError("pending dialogue repair cue trace must match its immutable text")
         self._validate_turns(self.turns)
+        user_turns = {turn["turn_id"]: turn for turn in self.turns if turn["speaker"] == "user"}
+        for episode in self.repair_registry.episodes:
+            cue = user_turns.get(episode["cue_turn_id"])
+            if (cue is None or cue["content"] != episode["cue_text"]
+                    or episode["cue_trace"] != extract_dialogue_act_cues(episode["cue_text"])):
+                raise ValueError("repair episode cue must match immutable dialogue evidence")
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
         for subject, focus in self.topic_contexts.items():
@@ -476,7 +486,20 @@ class DialogueSession:
                              "target_ordinal": ordinal, "revision_count": len(self.cycle.memory.revisions)}
                 reply = f"已按档案第 {ordinal} 条事实建立精确修订；旧证据保留，新事实已生效。"
                 route = "OBSERVATION"
+        elif (len(self.repair_registry.pending()) > 1
+              and correction_resolution["status"] == "NOT_APPLICABLE"
+              and ordinal_correction is None
+              and topic_recall["status"] == "NOT_APPLICABLE"
+              and topic_fact_reference["status"] == "NOT_APPLICABLE"
+              and task is None and intent.status != "QUESTION"
+              and parse_sentence(content, source=user_id).fact is not None):
+            cognition = {"status": "NEEDS_REPAIR_EPISODE_SELECTION",
+                         "pending_episode_ids": [item["episode_id"] for item in self.repair_registry.pending()],
+                         "pending_cue_turn_ids": [item["cue_turn_id"] for item in self.repair_registry.pending()]}
+            reply = "当前有多个未完成的纠错事件，这条新说法可能对应其中多个事件。我已保留原始输入，但不会猜测关联对象。请明确指出要继续哪一次纠错。"
+            route = "OBSERVATION"
         elif (self.pending_dialogue_repair is not None
+              and len(self.repair_registry.pending()) == 1
               and correction_resolution["status"] == "NOT_APPLICABLE"
               and ordinal_correction is None
               and topic_recall["status"] == "NOT_APPLICABLE"
@@ -520,15 +543,36 @@ class DialogueSession:
                         relation["cue_source_id"] = self.pending_dialogue_repair["cue_turn_id"]
                     dialogue_act_relations = bind_replacement_evidence(
                         dialogue_act_relations, user_id, content)
+                    active_episode = next(
+                        item for item in self.repair_registry.pending()
+                        if item["cue_turn_id"] == self.pending_dialogue_repair["cue_turn_id"])
+                    self.repair_registry.transition(
+                        active_episode["episode_id"], "COMPLETED",
+                        candidate_target_refs=[self._fact_reference(old)],
+                        replacement_turn_id=user_id, replacement_evidence=content)
                     self.pending_dialogue_repair = None
                     cognition = {"status": "FACT_REVISED", "revision_id": revision.revision_id,
                                  "revision_count": len(self.cycle.memory.revisions)}
                     reply = "已将上一轮的纠错请求与这条新说法关联；唯一匹配的旧事实已修订，原始证据和跨轮修复链均已保留。"
                 elif len(candidates) > 1:
+                    active_episode = next(
+                        item for item in self.repair_registry.pending()
+                        if item["cue_turn_id"] == self.pending_dialogue_repair["cue_turn_id"])
+                    self.repair_registry.transition(
+                        active_episode["episode_id"], "AMBIGUOUS",
+                        candidate_target_refs=[self._fact_reference(item) for item in candidates],
+                        rationale="multiple active facts match the exact subject/relation slot")
                     cognition = {"status": "PENDING_DIALOGUE_REPAIR_AMBIGUOUS",
                                  "candidate_sources": sorted({item.source for item in candidates})}
                     reply = "这条新说法对应多条可能的旧事实，无法确定修订目标。请明确指出要更正的旧记录；我暂不修改知识。"
                 elif same_slot:
+                    active_episode = next(
+                        item for item in self.repair_registry.pending()
+                        if item["cue_turn_id"] == self.pending_dialogue_repair["cue_turn_id"])
+                    self.repair_registry.transition(
+                        active_episode["episode_id"], "NO_CHANGE",
+                        candidate_target_refs=[self._fact_reference(item) for item in same_slot],
+                        rationale="replacement proposition is unchanged")
                     cognition = {"status": "PENDING_DIALOGUE_REPAIR_NO_CHANGE"}
                     reply = "新说法与已有事实相同，没有可执行的修订；待处理的纠错请求仍保留。"
                 else:
@@ -572,6 +616,7 @@ class DialogueSession:
                     "cue_turn_id": user_id, "cue_text": content,
                     "cue_trace": deepcopy(dialogue_act_trace),
                 }
+                self.repair_registry.open(user_id, content, dialogue_act_trace)
             cognition = {"status": "NEEDS_REPLACEMENT", "parsed_count": 0, "new_fact_count": 0,
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
@@ -808,6 +853,7 @@ class DialogueSession:
                 "cognitive_cycle":self.cycle.snapshot(),
                 "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
                 "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
+                "repair_registry":self.repair_registry.snapshot(),
                 "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
                 "topic_contexts":deepcopy(self.topic_contexts)}
 
@@ -830,7 +876,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
