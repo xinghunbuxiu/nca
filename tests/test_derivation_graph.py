@@ -104,11 +104,16 @@ class DerivationGraphTests(unittest.TestCase):
             FactMemory([
                 Fact("猫", "IS_A", "动物", True, "猫属于动物。", "x"),
                 Fact("动物", "IS_A", "生物", True, "动物属于生物。", "y")]))
+        life_water = Fact("生物", "REQUIRES", "水", True, "生物需要水。", "z")
+        full_memory = FactMemory([
+            self.a, self.b, life_water,
+            Fact("猫", "IS_A", "动物", True, "猫属于动物。", "x"),
+            Fact("动物", "IS_A", "生物", True, "动物属于生物。", "y")])
         second = self.graph.add_validated(
             {"subject": "猫", "relation": "REQUIRES", "object": "水", "polarity": True},
             "IS_A_INHERITS_REQUIRES", "1",
             [self.graph.derivation_ref("g1", first.derivation_id),
-             self.graph.fact_ref(self.b)], self.memory)
+             self.graph.fact_ref(life_water)], full_memory)
         retired = TypedRuleRegistry([
             TypedRule("IS_A_INHERITS_REQUIRES", "1", "inherit-v1",
                       TYPED_RULE_REGISTRY._rules[("IS_A_INHERITS_REQUIRES", "1")].validator)
