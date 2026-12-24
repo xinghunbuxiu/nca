@@ -265,6 +265,45 @@ class DialogueSessionTests(unittest.TestCase):
                          {"REQUIRES","LOCATED_IN"})
         self.assertEqual(s.context_focus["subject"],"植物")
 
+    def test_explicit_topic_fact_selection_supports_follow_up_reference(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("猫属于动物。")
+        s.respond("回到植物")
+        selected=s.respond("选择主题内第2条事实")
+        self.assertEqual(selected["route"],"TOPIC_FACT_SELECTION")
+        self.assertEqual(selected["cognition"]["status"],"TOPIC_FACT_SELECTED")
+        self.assertEqual(s.context_focus["selected_fact_ref"]["object"],"地球")
+        followup=s.respond("这条事实的原文是什么？")
+        self.assertEqual(followup["route"],"TOPIC_SELECTED_FACT_LOOKUP")
+        self.assertEqual(followup["cognition"]["status"],"DIRECT_SELECTED_TOPIC_FACT")
+        self.assertEqual(followup["cognition"]["object"],"地球")
+        self.assertIn("植物位于地球。",followup["reply"])
+        self.assertEqual(s.context_focus["subject"],"植物")
+
+    def test_selected_topic_fact_reference_survives_snapshot_restore(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内第2条事实")
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertEqual(restored.context_focus["selected_fact_ref"]["object"],"地球")
+        result=restored.respond("这条事实是什么？")
+        self.assertEqual(result["cognition"]["object"],"地球")
+
+    def test_snapshot_rejects_forged_selected_topic_fact_reference(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("回到植物")
+        s.respond("选择主题内第2条事实")
+        payload=s.snapshot()
+        payload["context_focus"]["selected_fact_ref"]["object"]="火星"
+        with self.assertRaisesRegex(ValueError,"active subject evidence"):
+            DialogueSession.restore(payload)
+
     def test_topic_scoped_fact_reference_requires_selected_topic(self):
         s=self.session()
         result=s.respond("主题内第1条事实是什么？")
