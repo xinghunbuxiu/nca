@@ -33,6 +33,12 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(relations["relations"][0]["status"], "RESOLVED")
         self.assertEqual(
             relations["relations"][0]["target"]["source_id"], first["user_turn_id"])
+        self.assertEqual(relations["relations"][0]["replacement"]["source_id"],
+                         result["user_turn_id"])
+        self.assertEqual(relations["relations"][0]["replacement"]["evidence"],
+                         "不对，猫位于动物。")
+        self.assertEqual(result["correction_resolution"]["replacement_source"],
+                         result["user_turn_id"])
 
     def test_unresolved_correction_cue_does_not_invent_a_target(self):
         result = self.session().respond("不对。")
