@@ -149,6 +149,8 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(revision.previous_source,first["user_turn_id"])
         self.assertEqual(revision.replacement_source,corrected["user_turn_id"])
         self.assertEqual(revision.reason,"EXPLICIT_USER_CORRECTION")
+        self.assertEqual(revision.previous_evidence,"猫位于植物。")
+        self.assertEqual(revision.replacement_evidence,"不对，猫位于动物。")
         result=s.cycle.memory.query("猫","位于")
         self.assertEqual(result["status"],"ANSWER")
         self.assertEqual(result["answer"],"动物")
@@ -223,6 +225,8 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.cycle.memory.query("猫","位于")["answer"],"哺乳动物")
         self.assertEqual(s.cycle.memory.revisions[1].previous_source,
                          s.cycle.memory.revisions[0].replacement_source)
+        self.assertEqual(s.cycle.memory.revisions[1].previous_evidence,
+                         s.cycle.memory.revisions[0].replacement_evidence)
 
 
     def test_incomplete_correction_requests_replacement_without_mutating_facts(self):
