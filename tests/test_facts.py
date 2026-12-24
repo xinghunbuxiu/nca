@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from nca.facts import Fact, FactMemory, FactRevision, parse_sentence
+from nca.facts import Fact, FactMemory, FactRevision, classify_revision_intent, parse_sentence
 
 class ChineseFactParsingTests(unittest.TestCase):
     def test_extracts_fact_and_source(self):
@@ -89,6 +89,14 @@ class ChineseFactParsingTests(unittest.TestCase):
         result = parse_sentence("它们是汉语拼音中的字母写法。")
         self.assertEqual(result.status, "AMBIGUOUS")
         self.assertIsNone(result.fact)
+
+    def test_revision_intent_separates_correction_supplement_negation_and_conflict(self):
+        prior = Fact("猫", "位于", "植物", True, "猫位于植物。", "turn:1")
+        self.assertEqual(classify_revision_intent("不对，猫位于动物。", [prior]), "EXPLICIT_CORRECTION")
+        self.assertEqual(classify_revision_intent("另外，猫需要水。", [prior]), "SUPPLEMENT")
+        self.assertEqual(classify_revision_intent("不是猫位于植物而是猫位于动物。", [prior]), "NEGATION_CONTRAST")
+        self.assertEqual(classify_revision_intent("猫位于动物。", [prior]), "CONTRADICTION")
+        self.assertEqual(classify_revision_intent("猫需要水。", [prior]), "INDEPENDENT_ASSERTION")
 
     def test_revision_requires_exact_evidence_when_evidence_link_is_present(self):
         old = Fact("猫", "位于", "植物", True, "猫位于植物。", "turn:1")
