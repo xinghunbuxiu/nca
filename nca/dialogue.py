@@ -940,6 +940,16 @@ class DialogueSession:
                 "fact_reference_resolution":fact_reference_resolution,
                 "topic_resolution":topic_recall,
                 "topic_fact_reference":topic_fact_reference,
+                "derived_fact_archive_statuses":[
+                    {"derivation_id":item.derivation_id,
+                     "status":item.status,
+                     "rule_id":item.rule_id,
+                     "rule_version":item.rule_version,
+                     "conclusion":deepcopy(item.conclusion),
+                     "parent_fact_refs":[deepcopy(ref) for ref in item.parent_fact_refs],
+                     "created_sequence":item.created_sequence}
+                    for item in self.derived_fact_archive.reconcile(self.cycle.memory)
+                ],
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
