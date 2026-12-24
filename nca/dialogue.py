@@ -16,6 +16,7 @@ from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
                          FactReference, FactReferenceResolver)
+from .derived_facts import DerivedFactArchive
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -34,12 +35,17 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
         self.cycle = cycle or CognitiveCycle()
         self.record = record or CognitiveRecord()
+        self.derived_fact_archive = (
+            DerivedFactArchive.restore(derived_fact_archive, self.cycle.memory)
+            if isinstance(derived_fact_archive, dict)
+            else DerivedFactArchive(session_id)
+        )
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
         self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
@@ -407,6 +413,25 @@ class DialogueSession:
         result = self.cycle.ask(question)
         status = result.get("status","UNKNOWN")
         if status in {"DIRECT","DERIVED"}:
+            if status == "DERIVED":
+                conclusion = {
+                    "subject": result["subject"], "relation": result["relation"],
+                    "object": result["object"], "polarity": result["polarity"],
+                }
+                archived_ids = []
+                for proof in result.get("proofs", []):
+                    if proof.get("kind") != "DERIVED":
+                        continue
+                    rule_id = proof.get("rule")
+                    parents = [Fact(**item) for item in proof.get("facts", [])]
+                    record = self.derived_fact_archive.add(
+                        conclusion, rule_id, "1", parents, self.cycle.memory)
+                    archived_ids.append(record.derivation_id)
+                result["derivation_ids"] = archived_ids
+                result["derivation_statuses"] = [
+                    item.status for item in self.derived_fact_archive.reconcile(self.cycle.memory)
+                    if item.derivation_id in archived_ids
+                ]
             polarity = result.get("polarity")
             proposition = f"{result.get('subject')} {result.get('relation')} {result.get('object')}"
             answer = "是。" if polarity else "不是。"
@@ -947,7 +972,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")

@@ -85,15 +85,19 @@ class DerivedFactArchive:
                 return False
             if any(f.relation != "IS_A" or not f.polarity for f in parents):
                 return False
-            return (parents[0].subject == conclusion["subject"]
+            nodes = [parents[0].subject] + [fact.object for fact in parents]
+            return (len(nodes) == len(set(nodes))
+                    and parents[0].subject == conclusion["subject"]
                     and parents[-1].object == conclusion["object"]
                     and all(a.object == b.subject for a, b in zip(parents, parents[1:])))
         if rule_id == "IS_A_INHERITS_REQUIRES":
             if len(parents) < 2 or conclusion["relation"] != "REQUIRES":
                 return False
             path, requirement = parents[:-1], parents[-1]
+            nodes = [path[0].subject] + [fact.object for fact in path]
             return (
-                all(f.relation == "IS_A" and f.polarity for f in path)
+                len(nodes) == len(set(nodes))
+                and all(f.relation == "IS_A" and f.polarity for f in path)
                 and all(a.object == b.subject for a, b in zip(path, path[1:]))
                 and path[0].subject == conclusion["subject"]
                 and path[-1].object == requirement.subject

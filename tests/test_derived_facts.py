@@ -65,6 +65,25 @@ class DerivedFactArchiveTests(unittest.TestCase):
                          [self.a, self.b], self.memory)
         self.assertEqual(self.archive.reconcile(memory)[0].status, "STALE")
 
+    def test_rejects_cyclic_transitivity_path(self):
+        ab = f("甲", "IS_A", "乙", "s1")
+        ba = f("乙", "IS_A", "甲", "s2")
+        memory = FactMemory([ab, ba])
+        with self.assertRaisesRegex(ValueError, "do not prove"):
+            self.archive.add(
+                {"subject": "甲", "relation": "IS_A", "object": "甲", "polarity": True},
+                "IS_A_TRANSITIVITY", "1", [ab, ba], memory)
+
+    def test_rejects_cyclic_inheritance_path(self):
+        ab = f("甲", "IS_A", "乙", "s1")
+        ba = f("乙", "IS_A", "甲", "s2")
+        req = f("甲", "REQUIRES", "水", "s3")
+        memory = FactMemory([ab, ba, req])
+        with self.assertRaisesRegex(ValueError, "do not prove"):
+            self.archive.add(
+                {"subject": "甲", "relation": "REQUIRES", "object": "水", "polarity": True},
+                "IS_A_INHERITS_REQUIRES", "1", [ab, ba, req], memory)
+
     def test_missing_parent_is_unverifiable_not_silently_active(self):
         self.archive.add(self.conclusion, "IS_A_INHERITS_REQUIRES", "1",
                          [self.a, self.b], self.memory)
