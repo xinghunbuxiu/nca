@@ -7,11 +7,16 @@ from nca.lifecycle_cognitive_cycle import LifecycleCognitiveCycle
 
 
 class LifecycleCognitiveCycleTests(unittest.TestCase):
-    def test_existing_v1_cycle_behavior_is_unchanged(self):
+    def test_existing_cycle_behavior_survives_revision_schema_upgrade(self):
         cycle = CognitiveCycle()
         cycle.observe("植物属于生物。树属于植物。", "seed")
         self.assertEqual(cycle.ask("树属于生物吗？")["status"], "DERIVED")
-        self.assertEqual(cycle.snapshot()["schema_version"], 1)
+        snapshot = cycle.snapshot()
+        self.assertEqual(snapshot["schema_version"], 2)
+        legacy_snapshot = {"schema_version": 1, "facts": snapshot["facts"],
+                           "events": snapshot["events"]}
+        restored = CognitiveCycle.restore(legacy_snapshot)
+        self.assertEqual(restored.ask("树属于生物吗？")["status"], "DERIVED")
 
     def test_direct_proof_contains_stable_evidence_id(self):
         cycle = LifecycleCognitiveCycle()
