@@ -134,7 +134,8 @@ class FactMemory:
                          and f.subject == revision.subject and f.relation == revision.relation
                          and f.object == revision.previous_object\n                         and f.polarity == revision.previous_polarity), None)
         replacement = next((f for f in self._facts if f.source == revision.replacement_source
-                            and f.subject == revision.subject and f.relation == revision.relation\n                            and f.object == revision.replacement_object\n                            and f.polarity == revision.replacement_polarity), None)
+                            and f.subject == revision.subject and f.relation == revision.relation
+                            and f.object == revision.replacement_object\n                            and f.polarity == revision.replacement_polarity), None)
         if previous is None or replacement is None:
             raise ValueError("revision must reference archived previous and replacement facts")
         if previous.key() in self._superseded_keys:
