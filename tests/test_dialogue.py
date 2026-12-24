@@ -151,6 +151,11 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(revision.reason,"EXPLICIT_USER_CORRECTION")
         self.assertEqual(revision.previous_evidence,"猫位于植物。")
         self.assertEqual(revision.replacement_evidence,"不对，猫位于动物。")
+        events=s.cycle.events
+        self.assertEqual([event["sequence"] for event in events],list(range(1,len(events)+1)))
+        revision_event=next(event for event in events if event["type"]=="FACT_REVISED")
+        self.assertEqual(revision_event["revision_sequence"],1)
+        self.assertEqual(revision_event["sequence"],len(events))
         result=s.cycle.memory.query("猫","位于")
         self.assertEqual(result["status"],"ANSWER")
         self.assertEqual(result["answer"],"动物")
