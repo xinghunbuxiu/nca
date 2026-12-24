@@ -148,11 +148,18 @@ class FactMemory:
 
     def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
         results = []
-        for sentence in _SENTENCE_SPLIT.split(text):
-            raw = sentence.strip()
-            if not raw:
+        for segment in _SENTENCE_SPLIT.split(text):
+            segment = segment.strip()
+            if not segment:
                 continue
-            correction = _CORRECTION_PREFIX.match(raw)
+            # Preserve the comma immediately following a correction marker;
+            # ordinary comma-separated clauses retain the prior splitting behavior.
+            clauses = [segment] if _CORRECTION_PREFIX.match(segment) else re.split(r"[，,]", segment)
+            for raw in clauses:
+                raw = raw.strip()
+                if not raw:
+                    continue
+                correction = _CORRECTION_PREFIX.match(raw)
             parse_text = raw[correction.end():] if correction else raw
             coordinated = _coordinated_membership_facts(parse_text, source) if not correction else None
             parsed_facts = coordinated
