@@ -30,7 +30,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -39,6 +39,9 @@ class DialogueSession:
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
         self.context_focus = deepcopy(context_focus) if context_focus is not None else None
+        self.topic_contexts = deepcopy(topic_contexts) if topic_contexts is not None else {}
+        if not isinstance(self.topic_contexts, dict):
+            raise ValueError("topic contexts must be a subject-keyed object")
         if self.context_focus is not None and (not isinstance(self.context_focus.get("subject"), str) or not self.context_focus["subject"].strip() or not isinstance(self.context_focus.get("anchor_turn_id"), str)):
             raise ValueError("context focus must contain a subject and anchor turn id")
         if self.pending_correction is not None:
@@ -48,6 +51,15 @@ class DialogueSession:
         self._validate_turns(self.turns)
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
+        for subject, focus in self.topic_contexts.items():
+            if not isinstance(subject, str) or not subject.strip() or not isinstance(focus, dict) or focus.get("subject") != subject:
+                raise ValueError("topic context registry key must match its subject")
+            current = self.context_focus
+            self.context_focus = focus
+            valid = self._context_focus_has_active_anchor()
+            self.context_focus = current
+            if not valid:
+                raise ValueError("topic context registry contains stale or invalid evidence")
 
     @staticmethod
     def _fact_reference(fact: Fact) -> dict[str, Any]:
@@ -647,8 +659,14 @@ class DialogueSession:
             reply = self._acknowledge_observation(cognition,intent.status,content)
             route = "OBSERVATION"
         if route == "TOPIC_RECALL" and topic_recall["status"] == "SELECTED":
-            self.context_focus = self._make_context_focus(
-                topic_recall["subject"], topic_recall["anchor_turn_id"])
+            if self.context_focus is not None and self._context_focus_has_active_anchor():
+                self.topic_contexts[self.context_focus["subject"]] = deepcopy(self.context_focus)
+            recalled = self.topic_contexts.get(topic_recall["subject"])
+            if recalled is not None:
+                self.context_focus = deepcopy(recalled)
+            else:
+                self.context_focus = self._make_context_focus(
+                    topic_recall["subject"], topic_recall["anchor_turn_id"])
         elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = self._make_context_focus(
                 context_resolution["subject"], context_resolution["antecedent_turn_id"])
@@ -659,6 +677,17 @@ class DialogueSession:
             current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
             self.context_focus = (self._make_context_focus(current_subjects[0], user_id)
                                   if len(current_subjects) == 1 else None)
+        # Retain the active topic focus as a separately validated registry entry.
+        if self.context_focus is not None and self._context_focus_has_active_anchor():
+            self.topic_contexts[self.context_focus["subject"]] = deepcopy(self.context_focus)
+        # Corrections may supersede evidence held by older topics; discard only stale entries.
+        for subject, focus in list(self.topic_contexts.items()):
+            current = self.context_focus
+            self.context_focus = focus
+            valid = self._context_focus_has_active_anchor()
+            self.context_focus = current
+            if not valid:
+                del self.topic_contexts[subject]
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"reply":reply,"cognition":cognition,
@@ -676,7 +705,8 @@ class DialogueSession:
                 "turns":deepcopy(self.turns),"cognitive_record":self.record.snapshot(),
                 "cognitive_cycle":self.cycle.snapshot(),
                 "pending_correction":deepcopy(self.pending_correction) if self.pending_correction is not None else None,
-                "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None}
+                "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
+                "topic_contexts":deepcopy(self.topic_contexts)}
 
     @classmethod
     def restore(cls,payload: dict[str, Any]) -> "DialogueSession":
@@ -686,7 +716,7 @@ class DialogueSession:
             raise ValueError("dialogue-session turns must be a list")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"))
+        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
