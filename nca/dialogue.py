@@ -36,6 +36,11 @@ class DialogueSession:
         self.cycle = cycle or CognitiveCycle()
         self.record = record or CognitiveRecord()
         self.turns = [dict(turn) for turn in (turns or [])]
+        self.pending_correction = dict(pending_correction) if pending_correction is not None else None
+        if self.pending_correction is not None:
+            ordinal = self.pending_correction.get("ordinal")
+            if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
+                raise ValueError("pending correction ordinal must be a positive integer")
         self._validate_turns(self.turns)
 
     @staticmethod
