@@ -27,3 +27,8 @@
 - No external LLM participates in the core path.
 
 Initial tests cover raw-input retention, later-turn fact queries, unknown rejection, contradictory evidence, ambiguity/reporting, turn linkage, and checkpoint continuation. Passing them establishes only this bounded behavior.
+
+
+## Structured historical references
+
+The dialogue response exposes a bounded `reference_resolution` trace for explicit ordinal references (for example, "第二条记录") and exact immediate-prior references (for example, "刚才那条记录"). Resolution is performed against prior raw observations, excluding the current request. It returns provenance fields and linked fact/event counts; it does not silently convert the referenced observation into a fact or select a fact within a multi-fact observation.
