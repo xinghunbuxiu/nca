@@ -8,6 +8,41 @@ class HypothesisVersionBindingError(ValueError):
     pass
 
 
+def historically_accepted_association_ids(identity_audit):
+    """Return associations with an auditable accepted state in either review mode."""
+    associations = {
+        row.get("association_id"): row
+        for row in identity_audit.get("associations", [])
+        if isinstance(row, dict) and isinstance(row.get("association_id"), str)
+    }
+    historical = {
+        aid for aid, row in associations.items()
+        if any(isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
+               for event in row.get("lifecycle_history", []))
+    }
+    review_ledger = identity_audit.get("review_ledger")
+    if review_ledger is not None:
+        if not isinstance(review_ledger, dict):
+            raise HypothesisVersionBindingError("identity review_ledger must be an object")
+        resolutions = review_ledger.get("resolutions")
+        conflicts = review_ledger.get("conflicts")
+        if not isinstance(resolutions, list) or not isinstance(conflicts, list):
+            raise HypothesisVersionBindingError("identity review_ledger resolutions and conflicts must be lists")
+        resolved_link_by_id = {
+            conflict.get("resolution_id"): conflict.get("link_id")
+            for conflict in conflicts
+            if isinstance(conflict, dict) and conflict.get("status") == "RESOLVED"
+        }
+        historical.update(
+            resolved_link_by_id.get(resolution.get("resolution_id"))
+            for resolution in resolutions
+            if isinstance(resolution, dict)
+            and resolution.get("selected_state") == "ACCEPTED"
+            and resolved_link_by_id.get(resolution.get("resolution_id")) in associations
+        )
+    return historical
+
+
 def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
     """Project accepted occurrence assignments onto exact immutable versions."""
     if not isinstance(identity_audit, dict) or identity_audit.get("schema") != "NCA-SEG11-HYPOTHESIS-IDENTITY-01":
@@ -29,35 +64,7 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
             raise HypothesisVersionBindingError("identity audit contains invalid or duplicate association ID")
         associations[aid] = row
     accepted = {aid for aid, row in associations.items() if row.get("lifecycle_state") == "ACCEPTED"}
-    historically_accepted = {
-        aid for aid, row in associations.items()
-        if any(isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
-               for event in row.get("lifecycle_history", []))
-    }
-    # Revision-chain identity reviews keep their append-only history in the
-    # review ledger rather than duplicating it into lifecycle_history. Only an
-    # explicit, validated conflict resolution selecting ACCEPTED establishes
-    # historical acceptance; proposed or unresolved submissions do not.
-    review_ledger = identity_audit.get("review_ledger")
-    if review_ledger is not None:
-        if not isinstance(review_ledger, dict):
-            raise HypothesisVersionBindingError("identity review_ledger must be an object")
-        resolutions = review_ledger.get("resolutions")
-        conflicts = review_ledger.get("conflicts")
-        if not isinstance(resolutions, list) or not isinstance(conflicts, list):
-            raise HypothesisVersionBindingError("identity review_ledger resolutions and conflicts must be lists")
-        resolved_link_by_id = {
-            conflict.get("resolution_id"): conflict.get("link_id")
-            for conflict in conflicts
-            if isinstance(conflict, dict) and conflict.get("status") == "RESOLVED"
-        }
-        historically_accepted.update(
-            resolved_link_by_id.get(resolution.get("resolution_id"))
-            for resolution in resolutions
-            if isinstance(resolution, dict)
-            and resolution.get("selected_state") == "ACCEPTED"
-            and resolved_link_by_id.get(resolution.get("resolution_id")) in associations
-        )
+    historically_accepted = historically_accepted_association_ids(identity_audit) - accepted
     bindable = accepted | historically_accepted
     seen, bound, normalized, projection = set(), set(), [], {}
     for raw in bindings:
