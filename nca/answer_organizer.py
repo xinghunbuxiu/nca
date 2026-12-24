@@ -66,5 +66,5 @@ def organize_answer(result: dict) -> dict:
     if provenance:
         raise ValueError("UNKNOWN result must not contain proof evidence")
     return {"decision": "NEEDS_CLARIFICATION",
-            "reply": f"目前没有足够证据判断“{query['subject']}—{query['relation']}—{query['object']}”。你能补充一条明确记录吗？",
+            "reply": f"目前没有足够证据判断“{query['subject']}—{query['relation']}—{query['object']}”；当前结论为未知。你能补充一条明确记录吗？",
             "query": query, "provenance": []}

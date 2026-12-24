@@ -446,6 +446,7 @@ class DialogueSession:
         result["answer_organization"] = organized
         return organized["reply"], result
 
+    @staticmethod
     def _acknowledge_observation(result: dict[str, Any], intent_status: str, original_text: str = "") -> str:
         if is_correction_prefix(original_text) and not result["parsed_count"]:
             return "我理解你在修正前面的结论，但还没有明确新的事实内容。请告诉我正确的说法；我会保留旧记录，并在证据唯一时建立修订关系。"
