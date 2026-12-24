@@ -198,6 +198,49 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(result["semantic_hypothesis_pooling_status"],
                          "EXPLICIT_ACCEPTED_OCCURRENCE_ASSIGNMENTS_ONLY")
 
+    def test_semantic_hypothesis_pooling_keeps_path_evidence_observation_local(self):
+        rows = [
+            {"occurrence_id": "a-o1", "candidate_id": "SHARED", "observation_id": "o1",
+             "event_id": "E1", "source_node_id": "S1", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+            {"occurrence_id": "a-o2", "candidate_id": "SHARED", "observation_id": "o2",
+             "event_id": "E2", "source_node_id": "S2", "source_text_snapshot": "ab",
+             "start": 0, "end": 2, "surface": "ab"},
+        ]
+        links = [
+            {"link_id": "L1", "candidate_id": "SHARED", "occurrence_id": "a-o1",
+             "lifecycle_state": "PROPOSED", "revision": 0},
+            {"link_id": "L2", "candidate_id": "SHARED", "occurrence_id": "a-o2",
+             "lifecycle_state": "PROPOSED", "revision": 0},
+        ]
+        lattice = build_candidate_path_lattice(rows, links, {"o1": "ab", "o2": "ab"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        identity = audit_hypothesis_identity(rows, [
+            {"association_id": "A1", "candidate_id": "SHARED",
+             "hypothesis_id": "hyp-shared", "occurrence_ids": ["a-o1"]},
+            {"association_id": "A2", "candidate_id": "SHARED",
+             "hypothesis_id": "hyp-shared", "occurrence_ids": ["a-o2"]},
+        ], [
+            {"event_id": "R1", "association_id": "A1", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r1",
+             "occurred_at": "2026-12-23T10:00:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-1"]},
+            {"event_id": "R2", "association_id": "A2", "from_state": "PROPOSED",
+             "to_state": "ACCEPTED", "expected_revision": 0, "reviewer_id": "r2",
+             "occurred_at": "2026-12-23T10:01:00Z", "rationale": "fixture",
+             "evidence_refs": ["review-2"]},
+        ])
+        result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
+        pooled = result["cross_observation_semantic_hypothesis_pooled"]["hyp-shared"]
+        o1 = pooled["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        o2 = pooled["o2"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        self.assertEqual(o1["independent_root_event_ids"], ["E1"])
+        self.assertEqual(o1["supporting_occurrence_ids"], ["a-o1"])
+        self.assertEqual(o1["supporting_observation_ids"], ["o1"])
+        self.assertEqual(o2["independent_root_event_ids"], ["E2"])
+        self.assertEqual(o2["supporting_occurrence_ids"], ["a-o2"])
+        self.assertEqual(o2["supporting_observation_ids"], ["o2"])
+
     def test_multiple_surface_families_pool_only_when_explicitly_same_hypothesis(self):
         rows = [
             {"occurrence_id": "a-o1", "candidate_id": "SURFACE-A", "observation_id": "o1",
