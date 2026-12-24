@@ -225,6 +225,7 @@ class DialogueSession:
         task = recognize_task(content)
         context_resolution = {"status": "NOT_APPLICABLE"}
         reference_resolution = self._resolve_observation_reference(content, previous_user_turn)
+        fact_reference_resolution = self._resolve_fact_reference(content)
         correction_resolution = self._resolve_targeted_location_correction(content)
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
@@ -249,6 +250,24 @@ class DialogueSession:
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
             route = "OBSERVATION"
+        elif (fact_reference_resolution["status"] == "UNIQUE"
+              and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
+            candidate = fact_reference_resolution["candidates"][0]
+            cognition = {"status": "DIRECT_FACT_REFERENCE", **candidate}
+            proposition = f"{candidate['subject']}—{candidate['relation']}—{candidate['object']}"
+            state_text = "已被明确修订" if candidate["status"] == "SUPERSEDED" else "当前有效"
+            reply = (f"档案第 {candidate['sequence']} 条事实是：{proposition}。"
+                     f"原始证据：“{candidate['evidence']}”；来源：{candidate['source_id']}；"
+                     f"状态：{state_text}。关联修订：{len(candidate['revision_ids'])} 条。")
+            route = "FACT_REFERENCE_LOOKUP"
+        elif (fact_reference_resolution["status"] == "NOT_FOUND"
+              and fact_reference_resolution.get("reference", {}).get("kind") == "ORDINAL"
+              and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
+            cognition = {"status": "FACT_REFERENCE_NOT_FOUND",
+                         "available_fact_count": len(self.cycle.memory.all_facts)}
+            reply = (f"没有第 {fact_reference_resolution['reference']['ordinal']} 条事实；"
+                     f"当前档案共有 {len(self.cycle.memory.all_facts)} 条事实。")
+            route = "FACT_REFERENCE_LOOKUP"
         elif (reference_resolution["status"] == "UNIQUE"
               and re.search(r"(?:是什么|内容|说了什么|记录了什么|原文)", content)):
             candidate = reference_resolution["candidates"][0]
@@ -305,6 +324,7 @@ class DialogueSession:
                 "context_resolution":context_resolution,
                 "correction_resolution":correction_resolution,
                 "reference_resolution":reference_resolution,
+                "fact_reference_resolution":fact_reference_resolution,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
