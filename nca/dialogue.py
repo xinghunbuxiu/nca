@@ -431,6 +431,9 @@ class DialogueSession:
             return "我已保留这条输入，但它带有转述、条件或不确定表达，暂不将其作为已确认事实。"
         return "我已保留这条原始输入，但当前认知模块无法可靠解析其含义；因此不会把它误记为事实。"
 
+    def _select_only_pending_dialogue_repair(self) -> None:
+        self._select_only_pending_dialogue_repair()
+
     def _abandon_pending_dialogue_repair(self, rationale: str) -> None:
         if self.pending_dialogue_repair is None:
             return
@@ -517,7 +520,32 @@ class DialogueSession:
                              "target_ordinal": ordinal, "revision_count": len(self.cycle.memory.revisions)}
                 reply = f"已按档案第 {ordinal} 条事实建立精确修订；旧证据保留，新事实已生效。"
                 route = "OBSERVATION"
+        elif re.fullmatch(r"(?:选择|选中)(?:待处理)?第([0-9]+|[一二三四五六七八九十])(?:个|次)?(?:待处理)?(?:纠错|修复)事件[。！？!?]?", content.strip()):
+            match = re.fullmatch(r"(?:选择|选中)(?:待处理)?第([0-9]+|[一二三四五六七八九十])(?:个|次)?(?:待处理)?(?:纠错|修复)事件[。！？!?]?", content.strip())
+            token = match.group(1)
+            number_map = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                          "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+            ordinal = int(token) if token.isdigit() else number_map[token]
+            pending = self.repair_registry.pending()
+            if ordinal < 1 or ordinal > len(pending):
+                cognition = {"status": "REPAIR_EPISODE_NOT_FOUND",
+                             "requested_ordinal": ordinal, "pending_count": len(pending)}
+                reply = f"当前只有 {len(pending)} 个未完成的纠错事件，没有第 {ordinal} 个。"
+            else:
+                selected = pending[ordinal - 1]
+                self.pending_dialogue_repair = {
+                    "cue_turn_id": selected["cue_turn_id"],
+                    "cue_text": selected["cue_text"],
+                    "cue_trace": deepcopy(selected["cue_trace"]),
+                }
+                cognition = {"status": "REPAIR_EPISODE_SELECTED",
+                             "episode_id": selected["episode_id"],
+                             "cue_turn_id": selected["cue_turn_id"],
+                             "selection_ordinal": ordinal}
+                reply = f"已选择第 {ordinal} 个纠错事件（提示原文：“{selected['cue_text']}”）。请提供这次纠错的正确说法。"
+            route = "REPAIR_EPISODE_SELECTION"
         elif (len(self.repair_registry.pending()) > 1
+              and self.pending_dialogue_repair is None
               and correction_resolution["status"] == "NOT_APPLICABLE"
               and ordinal_correction is None
               and topic_recall["status"] == "NOT_APPLICABLE"
@@ -530,7 +558,8 @@ class DialogueSession:
             reply = "当前有多个未完成的纠错事件，这条新说法可能对应其中多个事件。我已保留原始输入，但不会猜测关联对象。请明确指出要继续哪一次纠错。"
             route = "OBSERVATION"
         elif (self.pending_dialogue_repair is not None
-              and len(self.repair_registry.pending()) == 1
+              and any(item["cue_turn_id"] == self.pending_dialogue_repair["cue_turn_id"]
+                      for item in self.repair_registry.pending())
               and correction_resolution["status"] == "NOT_APPLICABLE"
               and ordinal_correction is None
               and topic_recall["status"] == "NOT_APPLICABLE"
@@ -581,7 +610,7 @@ class DialogueSession:
                         active_episode["episode_id"], "COMPLETED",
                         candidate_target_refs=[self._fact_reference(old)],
                         replacement_turn_id=user_id, replacement_evidence=content)
-                    self.pending_dialogue_repair = None
+                    self._select_only_pending_dialogue_repair()
                     cognition = {"status": "FACT_REVISED", "revision_id": revision.revision_id,
                                  "revision_count": len(self.cycle.memory.revisions)}
                     reply = "已将上一轮的纠错请求与这条新说法关联；唯一匹配的旧事实已修订，原始证据和跨轮修复链均已保留。"
@@ -644,11 +673,8 @@ class DialogueSession:
             route = "OBSERVATION"
         elif correction_resolution["status"] == "INCOMPLETE":
             if "CORRECTION" in dialogue_act_trace.get("labels", []):
-                self.pending_dialogue_repair = {
-                    "cue_turn_id": user_id, "cue_text": content,
-                    "cue_trace": deepcopy(dialogue_act_trace),
-                }
                 self.repair_registry.open(user_id, content, dialogue_act_trace)
+                self._select_only_pending_dialogue_repair()
             cognition = {"status": "NEEDS_REPLACEMENT", "parsed_count": 0, "new_fact_count": 0,
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
