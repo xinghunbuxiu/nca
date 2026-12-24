@@ -48,16 +48,44 @@ class DialogueSession:
         if self.context_focus is not None and not self._context_focus_has_active_anchor():
             raise ValueError("context focus must reference a user turn with active subject evidence")
 
+    @staticmethod
+    def _fact_reference(fact: Fact) -> dict[str, Any]:
+        """Stable, content-addressable identity for one active fact in a topic context."""
+        return {"subject": fact.subject, "relation": fact.relation,
+                "object": fact.object, "polarity": fact.polarity,
+                "source": fact.source, "evidence": fact.evidence}
+
+    def _make_context_focus(self, subject: str, anchor_turn_id: str) -> dict[str, Any]:
+        evidence = [self._fact_reference(fact) for fact in self.cycle.memory.facts
+                    if fact.subject == subject and fact.source == anchor_turn_id]
+        evidence.sort(key=lambda item: (item["relation"], item["object"],
+                                        item["polarity"], item["source"], item["evidence"]))
+        return {"subject": subject, "anchor_turn_id": anchor_turn_id,
+                "fact_refs": evidence}
+
     def _context_focus_has_active_anchor(self) -> bool:
-        """A carried focus is valid only while its exact source turn remains active evidence."""
+        """Validate topic focus against its exact user turn and active fact identities."""
         if self.context_focus is None:
             return False
         anchor = self.context_focus["anchor_turn_id"]
         subject = self.context_focus["subject"]
         if not any(turn["turn_id"] == anchor and turn["speaker"] == "user" for turn in self.turns):
             return False
-        return any(fact.source == anchor and fact.subject == subject
-                   for fact in self.cycle.memory.facts)
+        active = [fact for fact in self.cycle.memory.facts
+                  if fact.source == anchor and fact.subject == subject]
+        if not active:
+            return False
+        stored_refs = self.context_focus.get("fact_refs")
+        if stored_refs is None:
+            # Older schema-1 snapshots stored only subject and anchor.
+            return True
+        if not isinstance(stored_refs, list) or not stored_refs:
+            return False
+        active_refs = {json.dumps(self._fact_reference(fact), ensure_ascii=False, sort_keys=True)
+                       for fact in active}
+        stored = [json.dumps(item, ensure_ascii=False, sort_keys=True)
+                  for item in stored_refs if isinstance(item, dict)]
+        return bool(stored) and all(item in active_refs for item in stored)
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
@@ -462,13 +490,14 @@ class DialogueSession:
             reply = self._acknowledge_observation(cognition,intent.status,content)
             route = "OBSERVATION"
         if route == "TOPIC_RECALL" and topic_recall["status"] == "SELECTED":
-            self.context_focus = {"subject": topic_recall["subject"],
-                                  "anchor_turn_id": topic_recall["anchor_turn_id"]}
+            self.context_focus = self._make_context_focus(
+                topic_recall["subject"], topic_recall["anchor_turn_id"])
         elif context_resolution.get("status") == "RESOLVED":
-            self.context_focus = {"subject": context_resolution["subject"], "anchor_turn_id": context_resolution["antecedent_turn_id"]}
+            self.context_focus = self._make_context_focus(
+                context_resolution["subject"], context_resolution["antecedent_turn_id"])
         else:
             current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
-            self.context_focus = ({"subject": current_subjects[0], "anchor_turn_id": user_id}
+            self.context_focus = (self._make_context_focus(current_subjects[0], user_id)
                                   if len(current_subjects) == 1 else None)
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
