@@ -536,6 +536,8 @@ class DialogueSession:
                     reply = self._acknowledge_observation(cognition, intent.status, content)
                 route = "OBSERVATION"
         elif ordinal_correction is not None:
+            # A newly explicit archive target supersedes the older unanchored repair request.
+            self.pending_dialogue_repair = None
             archive = self.cycle.memory.all_facts
             if ordinal_correction < 1 or ordinal_correction > len(archive):
                 cognition = {"status": "FACT_REFERENCE_NOT_FOUND", "target_ordinal": ordinal_correction}
