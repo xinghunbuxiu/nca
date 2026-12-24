@@ -548,6 +548,9 @@ class DialogueSession:
         elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = self._make_context_focus(
                 context_resolution["subject"], context_resolution["antecedent_turn_id"])
+        elif (route == "TOPIC_FACT_REFERENCE_LOOKUP" and self.context_focus is not None
+              and self._context_focus_has_active_anchor()):
+            pass
         else:
             current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
             self.context_focus = (self._make_context_focus(current_subjects[0], user_id)
