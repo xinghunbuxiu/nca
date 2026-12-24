@@ -254,7 +254,13 @@ class DialogueSession:
               and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
             candidate = fact_reference_resolution["candidates"][0]
             cognition = {**candidate, "fact_status": candidate["status"], "status": "DIRECT_FACT_REFERENCE"}
-            proposition = f"{candidate['subject']}—{candidate['relation']}—{candidate['object']}"
+            relation_labels = {
+                "IS_A": "属于", "REQUIRES": "需要", "出生于": "出生于",
+                "发明": "发明", "位于": "位于", "包含": "包含",
+                "首都是": "首都是", "是": "是",
+            }
+            relation_label = relation_labels.get(candidate["relation"], candidate["relation"])
+            proposition = f"{candidate['subject']}—{relation_label}—{candidate['object']}"
             state_text = "已被明确修订" if candidate["status"] == "SUPERSEDED" else "当前有效"
             reply = (f"档案第 {candidate['sequence']} 条事实是：{proposition}。"
                      f"原始证据：“{candidate['evidence']}”；来源：{candidate['source_id']}；"
