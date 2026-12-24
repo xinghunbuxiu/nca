@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from nca.facts import FactMemory, parse_sentence
+from nca.facts import Fact, FactMemory, FactRevision, parse_sentence
 
 class ChineseFactParsingTests(unittest.TestCase):
     def test_extracts_fact_and_source(self):
@@ -89,6 +89,20 @@ class ChineseFactParsingTests(unittest.TestCase):
         result = parse_sentence("它们是汉语拼音中的字母写法。")
         self.assertEqual(result.status, "AMBIGUOUS")
         self.assertIsNone(result.fact)
+
+    def test_revision_requires_exact_evidence_when_evidence_link_is_present(self):
+        old = Fact("猫", "位于", "植物", True, "猫位于植物。", "turn:1")
+        replacement = Fact("猫", "位于", "动物", True, "不对，猫位于动物。", "turn:2")
+        memory = FactMemory([old, replacement])
+        revision = FactRevision(
+            revision_id="revision:1", subject="猫", relation="位于",
+            previous_source="turn:1", replacement_source="turn:2",
+            previous_object="植物", replacement_object="动物",
+            previous_polarity=True, replacement_polarity=True,
+            reason="EXPLICIT_USER_CORRECTION", sequence=1,
+            previous_evidence="另一条并不存在的证据", replacement_evidence="不对，猫位于动物。")
+        with self.assertRaisesRegex(ValueError, "archived previous and replacement facts"):
+            memory.add_revision(revision)
 
     def test_save_restore(self):
         memory = FactMemory()
