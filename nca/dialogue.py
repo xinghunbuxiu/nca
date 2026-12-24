@@ -188,6 +188,32 @@ class DialogueSession:
         return {"status": "SELECTED", "subject": subject,
                 "anchor_turn_id": anchor, "active_evidence": evidence}
 
+    def _resolve_topic_fact_reference(self, text: str) -> dict[str, Any]:
+        """Resolve an explicit one-based ordinal only inside the currently selected topic."""
+        match = re.search(
+            r"(?:主题内|这个主题内|该主题内)第([0-9]+|[一二三四五六七八九十])(?:条|个)?(?:事实|知识项)",
+            text.strip(),
+        )
+        if match is None:
+            return {"status": "NOT_APPLICABLE"}
+        token = match.group(1)
+        numbers = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                   "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+        ordinal = int(token) if token.isdigit() else numbers[token]
+        if self.context_focus is None or not self._context_focus_has_active_anchor():
+            self.context_focus = None
+            return {"status": "NEEDS_TOPIC_CONTEXT", "ordinal": ordinal,
+                    "subject": None, "candidates": []}
+        subject = self.context_focus["subject"]
+        active_keys = {fact.key() for fact in self.cycle.memory.facts}
+        topic_archive = [fact for fact in self.cycle.memory.all_facts
+                         if fact.subject == subject and fact.key() in active_keys]
+        resolution = FactReferenceResolver(
+            topic_archive, self.cycle.memory.revisions
+        ).resolve(FactReference("ORDINAL", ordinal=ordinal)).to_dict()
+        return {"status": resolution["status"], "subject": subject,
+                "ordinal": ordinal, "candidates": resolution["candidates"]}
+
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
         match = _ANAPHORIC_QUESTION.fullmatch(question.strip().rstrip("？?。"))
@@ -335,6 +361,7 @@ class DialogueSession:
             correction_resolution = self._resolve_explicit_correction(content)
         ordinal_correction = self._ordinal_correction_request(content)
         topic_recall = self._resolve_topic_recall(content)
+        topic_fact_reference = self._resolve_topic_fact_reference(content)
         if self.pending_correction is not None:
             ordinal = self.pending_correction["ordinal"]
             archive = self.cycle.memory.all_facts
@@ -406,6 +433,32 @@ class DialogueSession:
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
             route = "OBSERVATION"
+        elif (topic_fact_reference["status"] != "NOT_APPLICABLE"
+              and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
+            if topic_fact_reference["status"] == "UNIQUE":
+                candidate = topic_fact_reference["candidates"][0]
+                cognition = {**candidate, "status": "DIRECT_TOPIC_FACT_REFERENCE",
+                             "topic_subject": topic_fact_reference["subject"],
+                             "topic_ordinal": topic_fact_reference["ordinal"]}
+                reply = (f"“{topic_fact_reference['subject']}”主题内第 "
+                         f"{topic_fact_reference['ordinal']} 条有效事实是："
+                         f"{candidate['subject']}—{candidate['relation']}—{candidate['object']}。"
+                         f"原始证据：“{candidate['evidence']}”；来源：{candidate['source_id']}。")
+            elif topic_fact_reference["status"] == "NEEDS_TOPIC_CONTEXT":
+                cognition = {"status": "NEEDS_TOPIC_CONTEXT",
+                             "requested_ordinal": topic_fact_reference["ordinal"]}
+                reply = "当前没有已选定且有效的主题上下文。请先明确回到一个已记录的主题，再查询主题内事实。"
+            else:
+                cognition = {"status": "TOPIC_FACT_REFERENCE_NOT_FOUND",
+                             "topic_subject": topic_fact_reference["subject"],
+                             "requested_ordinal": topic_fact_reference["ordinal"],
+                             "available_fact_count": len([
+                                 fact for fact in self.cycle.memory.facts
+                                 if fact.subject == topic_fact_reference["subject"]])}
+                reply = (f"“{topic_fact_reference['subject']}”主题当前只有 "
+                         f"{cognition['available_fact_count']} 条有效事实，没有第 "
+                         f"{topic_fact_reference['requested_ordinal']} 条。")
+            route = "TOPIC_FACT_REFERENCE_LOOKUP"
         elif (fact_reference_resolution["status"] == "UNIQUE"
               and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
             candidate = fact_reference_resolution["candidates"][0]
@@ -507,6 +560,7 @@ class DialogueSession:
                 "reference_resolution":reference_resolution,
                 "fact_reference_resolution":fact_reference_resolution,
                 "topic_resolution":topic_recall,
+                "topic_fact_reference":topic_fact_reference,
                 "turn_count":len(self.turns),"observation_count":len(self.record.observations),
                 "knowledge_count":len(self.cycle.memory.facts)}
 
