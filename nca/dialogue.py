@@ -966,9 +966,21 @@ class DialogueSession:
     def _validate_completed_repair_revision_links(session: "DialogueSession") -> None:
         """Bind completed repair episodes to the exact archived fact revision."""
         revisions = session.cycle.memory.revisions
+        user_turns = {
+            turn["turn_id"]: turn for turn in session.turns
+            if turn["speaker"] == "user"
+        }
+        used_revision_ids: set[str] = set()
         for episode in session.repair_registry.episodes:
             if episode["status"] != "COMPLETED":
                 continue
+            cue = user_turns.get(episode["cue_turn_id"])
+            replacement_turn = user_turns.get(episode["replacement_turn_id"])
+            if (cue is None or replacement_turn is None
+                    or cue["sequence"] >= replacement_turn["sequence"]
+                    or replacement_turn["content"] != episode["replacement_evidence"]):
+                raise ValueError(
+                    "completed repair episode must bind to an ordered immutable user-turn pair")
             target = episode["candidate_target_refs"][0]
             matches = [
                 revision for revision in revisions
@@ -983,9 +995,10 @@ class DialogueSession:
                 and (not revision.replacement_evidence
                      or revision.replacement_evidence == episode["replacement_evidence"])
             ]
-            if len(matches) != 1:
+            if len(matches) != 1 or matches[0].revision_id in used_revision_ids:
                 raise ValueError(
-                    "completed repair episode must bind to exactly one archived fact revision")
+                    "completed repair episodes must bind one-to-one to archived fact revisions")
+            used_revision_ids.add(matches[0].revision_id)
 
     def save(self,path: str | Path) -> None:
         target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
