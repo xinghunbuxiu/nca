@@ -148,6 +148,35 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(restored.repair_registry.pending()), 2)
         self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
 
+    def test_topic_switch_preserves_selected_pending_repair_episode(self):
+        session = self.session()
+        session.respond("植物需要水。")
+        session.respond("猫属于动物。")
+        cue = session.respond("不对。")
+        recalled = session.respond("回到猫")
+        self.assertEqual(recalled["route"], "TOPIC_RECALL")
+        self.assertEqual(recalled["cognition"]["subject"], "猫")
+        self.assertEqual(session.pending_dialogue_repair["cue_turn_id"], cue["user_turn_id"])
+        repaired = session.respond("猫属于哺乳动物。")
+        self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual(session.repair_registry.episodes[0]["status"], "COMPLETED")
+
+    def test_explicit_ordinal_correction_coexists_with_multiple_pending_repairs(self):
+        session = self.session()
+        session.respond("植物需要水。")
+        session.respond("猫属于动物。")
+        session.respond("不对。")
+        session.respond("不对。")
+        self.assertIsNone(session.pending_dialogue_repair)
+        target = session.respond("第1条事实不对")
+        self.assertEqual(target["cognition"]["status"], "CORRECTION_TARGET_PENDING")
+        repaired = session.respond("植物不需要水。")
+        self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual([item["status"] for item in session.repair_registry.pending()],
+                         ["OPEN", "OPEN"])
+        self.assertIsNone(session.pending_dialogue_repair)
+        self.assertEqual(session.cycle.memory.query("植物", "REQUIRES")["answer"], "不是水")
+
     def test_unrelated_fact_is_ingested_while_multiple_repairs_are_pending(self):
         session = self.session()
         session.respond("猫位于植物。")
