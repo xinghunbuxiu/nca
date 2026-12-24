@@ -1101,4 +1101,19 @@ class DialogueSessionTests(unittest.TestCase):
             "STALE"
         )
 
+
+    def test_stale_derivation_projection_survives_dialogue_snapshot_restore(self):
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("动物需要水。")
+        derived = session.respond("猫需要水吗？")
+        derivation_id = derived["cognition"]["derivation_ids"][0]
+        session.respond("不对，动物需要食物。")
+        restored = DialogueSession.restore(session.snapshot())
+        statuses = {item["derivation_id"]: item["status"]
+                    for item in restored.respond("猫需要水吗？")["derived_fact_archive_statuses"]}
+        self.assertEqual(statuses[derivation_id], "STALE")
+        self.assertEqual(restored.derived_fact_archive.records[0].status, "ACTIVE")
+        self.assertEqual(restored.cycle.ask("猫需要水吗？")["status"], "UNKNOWN")
+
 if __name__=="__main__": unittest.main()
