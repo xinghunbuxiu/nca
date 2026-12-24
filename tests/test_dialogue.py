@@ -247,6 +247,42 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(followup["context_resolution"]["resolution_mode"],"CARRIED_FOCUS")
         self.assertEqual(followup["cognition"]["status"],"DIRECT")
 
+    def test_topic_scoped_fact_ordinals_are_local_to_selected_topic(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("植物位于地球。")
+        s.respond("猫属于动物。")
+        selected=s.respond("回到植物")
+        self.assertEqual(selected["topic_resolution"]["status"],"SELECTED")
+        first=s.respond("主题内第1条事实是什么？")
+        second=s.respond("主题内第2条事实是什么？")
+        self.assertEqual(first["route"],"TOPIC_FACT_REFERENCE_LOOKUP")
+        self.assertEqual(first["cognition"]["status"],"DIRECT_TOPIC_FACT_REFERENCE")
+        self.assertEqual(first["cognition"]["topic_subject"],"植物")
+        self.assertEqual(first["cognition"]["topic_ordinal"],1)
+        self.assertEqual(second["cognition"]["topic_ordinal"],2)
+        self.assertEqual({first["cognition"]["relation"],second["cognition"]["relation"]},
+                         {"REQUIRES","LOCATED_IN"})
+        self.assertEqual(s.context_focus["subject"],"植物")
+
+    def test_topic_scoped_fact_reference_requires_selected_topic(self):
+        s=self.session()
+        result=s.respond("主题内第1条事实是什么？")
+        self.assertEqual(result["route"],"TOPIC_FACT_REFERENCE_LOOKUP")
+        self.assertEqual(result["cognition"]["status"],"NEEDS_TOPIC_CONTEXT")
+        self.assertIsNone(s.context_focus)
+
+    def test_topic_scoped_fact_reference_does_not_fall_back_to_global_ordinal(self):
+        s=self.session()
+        s.respond("猫属于动物。")
+        s.respond("植物需要水。")
+        s.respond("回到植物")
+        result=s.respond("主题内第2条事实是什么？")
+        self.assertEqual(result["route"],"TOPIC_FACT_REFERENCE_LOOKUP")
+        self.assertEqual(result["cognition"]["status"],"TOPIC_FACT_REFERENCE_NOT_FOUND")
+        self.assertEqual(result["cognition"]["available_fact_count"],1)
+        self.assertEqual(s.context_focus["subject"],"植物")
+
     def test_topic_recall_does_not_invent_unknown_subject(self):
         s=self.session()
         result=s.respond("回到独角兽")
