@@ -178,7 +178,7 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual([item["status"] for item in session.repair_registry.pending()],
                          ["OPEN", "OPEN"])
         self.assertIsNone(session.pending_dialogue_repair)
-        self.assertEqual(session.cycle.memory.query("植物", "REQUIRES")["answer"], "不是水")
+        self.assertEqual(restored.cycle.memory.query("植物", "REQUIRES")["answer"], "不是水")
 
     def test_unrelated_fact_is_ingested_while_multiple_repairs_are_pending(self):
         session = self.session()
