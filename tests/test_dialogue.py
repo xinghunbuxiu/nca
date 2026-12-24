@@ -224,4 +224,14 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(s.cycle.memory.revisions[1].previous_source,
                          s.cycle.memory.revisions[0].replacement_source)
 
+
+    def test_incomplete_correction_requests_replacement_without_mutating_facts(self):
+        s=self.session()
+        s.respond("猫属于植物。")
+        before=len(s.cycle.memory.all_facts)
+        result=s.respond("前面那个结论不准确。")
+        self.assertIn("请告诉我正确的说法",result["reply"])
+        self.assertEqual(len(s.cycle.memory.all_facts),before)
+        self.assertEqual(len(s.cycle.memory.revisions),0)
+
 if __name__=="__main__": unittest.main()
