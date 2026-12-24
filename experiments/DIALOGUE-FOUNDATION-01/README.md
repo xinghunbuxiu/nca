@@ -32,3 +32,10 @@ Initial tests cover raw-input retention, later-turn fact queries, unknown reject
 ## Structured historical references
 
 The dialogue response exposes a bounded `reference_resolution` trace for explicit ordinal references (for example, "第二条记录") and exact immediate-prior references (for example, "刚才那条记录"). Resolution is performed against prior raw observations, excluding the current request. It returns provenance fields and linked fact/event counts. When explicitly asked for the record contents, the session replays the exact raw observation; a missing reference abstains instead of substituting a nearby record. It does not silently convert the referenced observation into a fact or select a fact within a multi-fact observation.
+
+
+## Bounded conversational focus across follow-ups
+
+The session may carry one explicitly resolved subject across consecutive, supported anaphoric questions. The focus is created only when the preceding resolution identified exactly one subject from active facts, and is cleared when an intervening turn does not establish a new unique subject or resolve through that focus. The focus and its anchor turn ID are included in session snapshots.
+
+This is a narrow continuity mechanism, not general coreference resolution. It does not infer a subject from arbitrary prose, preserve a focus through unrelated turns, resolve plural/multiple candidates, or claim human-level discourse understanding. The raw utterance remains unchanged; the normalized subject-bearing query is used only for the bounded evidence lookup.
