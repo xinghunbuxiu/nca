@@ -334,6 +334,42 @@ class PathLevelEvidenceTests(unittest.TestCase):
         self.assertEqual(result["semantic_hypothesis_pooling_status"],
                          "NOT_PROVIDED_NO_SEMANTIC_HYPOTHESIS_POOLING")
 
+    def test_forged_revision_chain_history_fails_closed(self):
+        from experiments.segmentation11_hypothesis_identity import audit_hypothesis_identity_with_revision_chain
+        from experiments.segmentation11_revision_chained_adjudication import _conflict_id
+        rows = [occ("a", "A", "E1", "S1", 0, 4)]
+        links = [{"link_id":"L-a","candidate_id":"A","occurrence_id":"a",
+                  "lifecycle_state":"PROPOSED","revision":0}]
+        lattice = build_candidate_path_lattice(rows, links, {"o1":"abcd"})
+        evidence = build_path_evidence_projection(lattice, rows)
+        associations = [{"association_id":"A1","candidate_id":"A",
+                         "hypothesis_id":"hyp-A","occurrence_ids":["a"]}]
+        submissions = [
+            {"submission_id":"S1","link_id":"A1","expected_revision":0,
+             "reviewer_id":"r1","submitted_at":"2026-12-23T10:00:00Z",
+             "proposed_state":"ACCEPTED","rationale":"review one",
+             "evidence_refs":["review:1"]},
+            {"submission_id":"S2","link_id":"A1","expected_revision":0,
+             "reviewer_id":"r2","submitted_at":"2026-12-23T10:01:00Z",
+             "proposed_state":"REJECTED","rationale":"review two",
+             "evidence_refs":["review:2"]},
+        ]
+        resolutions = [{
+            "resolution_id":"RES-A1","conflict_id":_conflict_id("A1", 0, ["S1","S2"]),
+            "adjudicator_id":"senior-reviewer","resolved_at":"2026-12-23T10:02:00Z",
+            "expected_revision":0,"selected_state":"ACCEPTED",
+            "rationale":"explicit resolution","evidence_refs":["adjudication:1"],
+            "submission_ids":["S1","S2"],
+        }]
+        identity = audit_hypothesis_identity_with_revision_chain(
+            rows, associations, submissions, resolutions)
+        forged = {**identity, "review_ledger":dict(identity["review_ledger"])}
+        forged["review_ledger"]["conflicts"] = [
+            dict(row) for row in identity["review_ledger"]["conflicts"]]
+        forged["review_ledger"]["conflicts"][0]["link_id"] = "FORGED-LINK"
+        with self.assertRaisesRegex(ValueError, "review ledger differs from recomputed"):
+            build_path_level_evidence(lattice, evidence, hypothesis_identity=forged)
+
     def test_invalid_state_budget_fails_closed(self):
         rows = [occ("a", "A", "E1", "S1", 0, 4)]
         with self.assertRaisesRegex(ValueError, "positive integer"):
