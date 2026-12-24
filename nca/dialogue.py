@@ -400,7 +400,8 @@ class DialogueSession:
     def snapshot(self) -> dict[str, Any]:
         return {"schema_version":SCHEMA_VERSION,"session_id":self.session_id,
                 "turns":[dict(t) for t in self.turns],"cognitive_record":self.record.snapshot(),
-                "cognitive_cycle":self.cycle.snapshot(),\n                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None}
+                "cognitive_cycle":self.cycle.snapshot(),
+                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None}
 
     @classmethod
     def restore(cls,payload: dict[str, Any]) -> "DialogueSession":
