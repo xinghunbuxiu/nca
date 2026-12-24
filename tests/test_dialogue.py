@@ -47,6 +47,46 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(relations["relations"][0]["status"], "UNRESOLVED")
         self.assertNotIn("target", relations["relations"][0])
 
+    def test_two_turn_repair_links_cue_target_and_replacement(self):
+        session = self.session()
+        original = session.respond("猫位于植物。")
+        cue = session.respond("不对。")
+        self.assertEqual(cue["cognition"]["status"], "NEEDS_REPLACEMENT")
+        self.assertEqual(session.pending_dialogue_repair["cue_turn_id"], cue["user_turn_id"])
+        repaired = session.respond("猫位于动物。")
+        self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual(len(session.cycle.memory.revisions), 1)
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["answer"], "动物")
+        relation = repaired["dialogue_act_relations"]["relations"][0]
+        self.assertEqual(relation["status"], "RESOLVED")
+        self.assertEqual(relation["cue_source_id"], cue["user_turn_id"])
+        self.assertEqual(relation["target"]["source_id"], original["user_turn_id"])
+        self.assertEqual(relation["replacement"]["source_id"], repaired["user_turn_id"])
+        self.assertIsNone(session.pending_dialogue_repair)
+
+    def test_pending_two_turn_repair_survives_snapshot_restore(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        cue = session.respond("不对。")
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(restored.pending_dialogue_repair["cue_turn_id"], cue["user_turn_id"])
+        repaired = restored.respond("猫位于动物。")
+        self.assertEqual(repaired["cognition"]["status"], "FACT_REVISED")
+        relation = repaired["dialogue_act_relations"]["relations"][0]
+        self.assertEqual(relation["cue_source_id"], cue["user_turn_id"])
+        self.assertEqual(relation["replacement"]["source_id"], repaired["user_turn_id"])
+
+    def test_two_turn_repair_abstains_when_multiple_targets_match(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("猫位于生物。")
+        session.respond("不对。")
+        result = session.respond("猫位于动物。")
+        self.assertEqual(result["cognition"]["status"], "PENDING_DIALOGUE_REPAIR_AMBIGUOUS")
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
+        self.assertIsNotNone(session.pending_dialogue_repair)
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
