@@ -590,7 +590,7 @@ class DialogueSession:
         elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = self._make_context_focus(
                 context_resolution["subject"], context_resolution["antecedent_turn_id"])
-        elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION"}
+        elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION", "TOPIC_SELECTED_FACT_LOOKUP"}
               and self.context_focus is not None and self._context_focus_has_active_anchor()):
             pass
         else:
