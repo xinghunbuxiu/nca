@@ -7,7 +7,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
-from .facts import is_correction_prefix, parse_sentence
+from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
                          FactReference, FactReferenceResolver)
@@ -29,7 +29,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -79,6 +79,18 @@ class DialogueSession:
         resolver = ObservationReferenceResolver(
             self.record.observations[:-1], self.cycle.memory.all_facts, self.cycle.events)
         return resolver.resolve(reference).to_dict()
+
+    def _ordinal_correction_request(self, text: str):
+        match = re.fullmatch(
+            r"第([0-9]+|[一二三四五六七八九十])(?:条|个)(?:事实|结论|知识项)(?:不对|错了|有误)[。！？!?]?",
+            text.strip(),
+        )
+        if match is None:
+            return None
+        token = match.group(1)
+        numbers = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+                   "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+        return int(token) if token.isdigit() else numbers[token]
 
     def _resolve_fact_reference(self, text: str) -> dict[str, Any]:
         """Resolve an explicit ordinal fact/claim against the immutable archive."""
@@ -229,7 +241,58 @@ class DialogueSession:
         correction_resolution = self._resolve_targeted_location_correction(content)
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
-        if correction_resolution["status"] == "UNIQUE":
+        ordinal_correction = self._ordinal_correction_request(content)
+        if self.pending_correction is not None:
+            ordinal = self.pending_correction["ordinal"]
+            archive = self.cycle.memory.all_facts
+            target = archive[ordinal - 1] if ordinal <= len(archive) else None
+            active = target is not None and target in self.cycle.memory.facts
+            replacement_text = content
+            prefix = re.match(r"^(?:不对|更正|纠正|应该是|准确地说)[，,:：、]?\\s*", replacement_text)
+            if prefix:
+                replacement_text = replacement_text[prefix.end():]
+            parsed_replacement = parse_sentence(replacement_text, source=user_id)
+            replacement = parsed_replacement.fact
+            if not active:
+                cognition = {"status": "CORRECTION_TARGET_UNAVAILABLE", "target_ordinal": ordinal}
+                reply = "待修订的档案目标已不存在或已被其他修订取代；我不会改动其他事实。请重新指定有效的事实序号。"
+                self.pending_correction = None
+                route = "OBSERVATION"
+            elif replacement is None:
+                cognition = {"status": "NEEDS_REPLACEMENT", "target_ordinal": ordinal}
+                reply = "我还没有识别到一条明确的新事实。请用完整陈述说明正确内容；待修订目标仍保留。"
+                route = "OBSERVATION"
+            elif replacement.subject != target.subject or replacement.relation != target.relation:
+                cognition = {"status": "REPLACEMENT_TARGET_MISMATCH", "target_ordinal": ordinal}
+                reply = "新说法的对象或关系与指定的旧事实不一致。我不会自动改动；请提供同一对象、同一关系的正确说法。"
+                route = "OBSERVATION"
+            elif (replacement.object, replacement.polarity) == (target.object, target.polarity):
+                cognition = {"status": "NO_CHANGE", "target_ordinal": ordinal}
+                reply = "新说法与指定旧事实内容相同，因此不创建修订。"
+                route = "OBSERVATION"
+            else:
+                exact_replacement = Fact(replacement.subject, replacement.relation, replacement.object,
+                                         replacement.polarity, content, user_id)
+                revision = self.cycle.revise_exact(target, exact_replacement, user_id)
+                self.pending_correction = None
+                cognition = {"status": "FACT_REVISED", "revision_id": revision.revision_id,
+                             "target_ordinal": ordinal, "revision_count": len(self.cycle.memory.revisions)}
+                reply = f"已按档案第 {ordinal} 条事实建立精确修订；旧证据保留，新事实已生效。"
+                route = "OBSERVATION"
+        elif ordinal_correction is not None:
+            archive = self.cycle.memory.all_facts
+            if ordinal_correction < 1 or ordinal_correction > len(archive):
+                cognition = {"status": "FACT_REFERENCE_NOT_FOUND", "target_ordinal": ordinal_correction}
+                reply = f"档案中没有第 {ordinal_correction} 条事实；不会猜测其他目标。"
+            elif archive[ordinal_correction - 1] not in self.cycle.memory.facts:
+                cognition = {"status": "CORRECTION_TARGET_SUPERSEDED", "target_ordinal": ordinal_correction}
+                reply = f"第 {ordinal_correction} 条事实已经被修订，不能再次作为当前目标。"
+            else:
+                self.pending_correction = {"ordinal": ordinal_correction}
+                cognition = {"status": "CORRECTION_TARGET_PENDING", "target_ordinal": ordinal_correction}
+                reply = f"已定位档案第 {ordinal_correction} 条事实：{archive[ordinal_correction - 1].subject}—{archive[ordinal_correction - 1].relation}—{archive[ordinal_correction - 1].object}。请提供这条事实的正确说法。"
+            route = "OBSERVATION"
+        elif correction_resolution["status"] == "UNIQUE":
             cognition = self.cycle.observe(
                 correction_resolution["normalized_assertion"],
                 source=user_id,
@@ -337,7 +400,7 @@ class DialogueSession:
     def snapshot(self) -> dict[str, Any]:
         return {"schema_version":SCHEMA_VERSION,"session_id":self.session_id,
                 "turns":[dict(t) for t in self.turns],"cognitive_record":self.record.snapshot(),
-                "cognitive_cycle":self.cycle.snapshot()}
+                "cognitive_cycle":self.cycle.snapshot(),\n                "pending_correction":dict(self.pending_correction) if self.pending_correction is not None else None}
 
     @classmethod
     def restore(cls,payload: dict[str, Any]) -> "DialogueSession":
@@ -347,7 +410,7 @@ class DialogueSession:
             raise ValueError("dialogue-session turns must be a list")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(payload.get("session_id"),cycle,record,payload["turns"])
+        session = cls(payload.get("session_id"),cycle,record,payload["turns"],payload.get("pending_correction"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
