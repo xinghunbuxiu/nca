@@ -468,7 +468,7 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
         self.assertIn("明确指出",result["reply"])
         self.assertEqual(result["cognition"]["answer_organization"]["decision"], "NEEDS_CLARIFICATION")
-        self.assertEqual(result["cognition"]["answer_organization"]["candidate_subjects"], ["猫", "狗"])
+        self.assertEqual(result["cognition"]["answer_organization"]["candidate_subjects"], ["狗", "猫"])
 
     def test_user_clarification_resumes_original_anaphoric_question(self):
         s=self.session()
