@@ -8,6 +8,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
+from .dialogue_act_relations import link_dialogue_act_evidence
 from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
@@ -409,6 +410,8 @@ class DialogueSession:
         correction_resolution = self._resolve_targeted_location_correction(content)
         if correction_resolution["status"] == "NOT_APPLICABLE":
             correction_resolution = self._resolve_explicit_correction(content)
+        dialogue_act_relations = link_dialogue_act_evidence(
+            dialogue_act_trace, correction_resolution)
         ordinal_correction = self._ordinal_correction_request(content)
         topic_recall = self._resolve_topic_recall(content)
         topic_fact_reference = self._resolve_topic_fact_reference(content)
@@ -692,6 +695,7 @@ class DialogueSession:
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"dialogue_act_trace":dialogue_act_trace,
+                "dialogue_act_relations":dialogue_act_relations,
                 "reply":reply,"cognition":cognition,
                 "context_resolution":context_resolution,
                 "correction_resolution":correction_resolution,
