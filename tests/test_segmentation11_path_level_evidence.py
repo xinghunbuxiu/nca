@@ -272,9 +272,15 @@ class PathLevelEvidenceTests(unittest.TestCase):
              "evidence_refs": ["review-2"]},
         ])
         result = build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
-        pooled = result["cross_observation_semantic_hypothesis_pooled"]["hyp-shared"]["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
-        self.assertEqual(pooled["independent_root_event_ids"], ["E1", "E2"])
-        self.assertEqual(pooled["supporting_occurrence_ids"], ["a-o1", "b-o2"])
+        pooled = result["cross_observation_semantic_hypothesis_pooled"]["hyp-shared"]
+        # Explicit identity links both surface families to one hypothesis, but
+        # each observation's path signature remains local to its traversed span.
+        o1 = pooled["o1"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        o2 = pooled["o2"]["proposed_or_accepted_candidate_only"]["signatures"][0]
+        self.assertEqual(o1["independent_root_event_ids"], ["E1"])
+        self.assertEqual(o1["supporting_occurrence_ids"], ["a-o1"])
+        self.assertEqual(o2["independent_root_event_ids"], ["E2"])
+        self.assertEqual(o2["supporting_occurrence_ids"], ["b-o2"])
 
     def test_semantic_projection_must_match_accepted_association_rows(self):
         rows = [occ("a1", "A", "E1", "S1", 0, 4)]
