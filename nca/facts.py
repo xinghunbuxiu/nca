@@ -189,7 +189,11 @@ class FactMemory:
                 continue
             # Preserve the comma immediately following a correction marker;
             # ordinary comma-separated clauses retain the prior splitting behavior.
-            clauses = [segment] if classify_revision_intent(segment, self.facts) == "EXPLICIT_CORRECTION" else re.split(r"[，,]", segment)
+            explicit_correction = classify_revision_intent(segment, self.facts) == "EXPLICIT_CORRECTION"
+            # Preserve full punctuation only for correction evidence. Ordinary
+            # facts keep the established normalized evidence format.
+            ordinary_segment = re.sub(r"[。！？!?；;]+$", "", segment).strip()
+            clauses = [segment] if explicit_correction else re.split(r"[，,]", ordinary_segment)
             for raw in clauses:
                 raw = raw.strip()
                 if not raw:
