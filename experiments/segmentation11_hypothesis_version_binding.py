@@ -43,14 +43,20 @@ def audit_hypothesis_version_bindings(identity_audit, lineage_audit, bindings):
         if not isinstance(review_ledger, dict):
             raise HypothesisVersionBindingError("identity review_ledger must be an object")
         resolutions = review_ledger.get("resolutions")
-        if not isinstance(resolutions, list):
-            raise HypothesisVersionBindingError("identity review_ledger resolutions must be a list")
+        conflicts = review_ledger.get("conflicts")
+        if not isinstance(resolutions, list) or not isinstance(conflicts, list):
+            raise HypothesisVersionBindingError("identity review_ledger resolutions and conflicts must be lists")
+        resolved_link_by_id = {
+            conflict.get("resolution_id"): conflict.get("link_id")
+            for conflict in conflicts
+            if isinstance(conflict, dict) and conflict.get("status") == "RESOLVED"
+        }
         historically_accepted.update(
-            resolution.get("link_id")
+            resolved_link_by_id.get(resolution.get("resolution_id"))
             for resolution in resolutions
             if isinstance(resolution, dict)
             and resolution.get("selected_state") == "ACCEPTED"
-            and resolution.get("link_id") in associations
+            and resolved_link_by_id.get(resolution.get("resolution_id")) in associations
         )
     bindable = accepted | historically_accepted
     seen, bound, normalized, projection = set(), set(), [], {}
