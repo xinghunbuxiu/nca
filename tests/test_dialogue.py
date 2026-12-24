@@ -243,7 +243,6 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(s.cycle.memory.all_facts),before)
         self.assertEqual(len(s.cycle.memory.revisions),0)
 
-if __name__=="__main__": unittest.main()
 
     def test_targeted_location_correction_resolves_named_subject_and_keeps_raw_evidence(self):
         s=self.session()
@@ -275,3 +274,4 @@ if __name__=="__main__": unittest.main()
         self.assertEqual(result["route"],"OBSERVATION")
         self.assertIn("没有找到",result["reply"])
         self.assertEqual(len(s.cycle.memory.facts),0)
+if __name__=="__main__": unittest.main()
