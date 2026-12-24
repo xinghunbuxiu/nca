@@ -86,7 +86,16 @@ class DialogueSession:
             return False
         stored = [json.dumps(item, ensure_ascii=False, sort_keys=True)
                   for item in stored_refs]
-        return len(stored) == len(set(stored)) and set(stored) == active_refs
+        if len(stored) != len(set(stored)) or set(stored) != active_refs:
+            return False
+        selected = self.context_focus.get("selected_fact_ref")
+        if selected is not None:
+            if not isinstance(selected, dict):
+                return False
+            selected_key = json.dumps(selected, ensure_ascii=False, sort_keys=True)
+            if selected_key not in active_refs:
+                return False
+        return True
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
@@ -434,6 +443,22 @@ class DialogueSession:
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
             route = "OBSERVATION"
+        elif (topic_fact_reference["status"] == "UNIQUE"
+              and re.search(r"^(?:选择|选中)(?:主题内)?第", content.strip())):
+            candidate = topic_fact_reference["candidates"][0]
+            self.context_focus = self._make_context_focus(
+                topic_fact_reference["subject"], self.context_focus["anchor_turn_id"])
+            self.context_focus["selected_fact_ref"] = {
+                "subject": candidate["subject"], "relation": candidate["relation"],
+                "object": candidate["object"], "polarity": candidate["polarity"],
+                "source": candidate["source_id"], "evidence": candidate["evidence"]}
+            cognition = {"status": "TOPIC_FACT_SELECTED",
+                         "topic_subject": topic_fact_reference["subject"],
+                         "topic_ordinal": topic_fact_reference["ordinal"],
+                         "selected_fact_ref": dict(self.context_focus["selected_fact_ref"])}
+            reply = (f"已选中“{topic_fact_reference['subject']}”主题内第 "
+                     f"{topic_fact_reference['ordinal']} 条事实；后续可用“这条事实”继续查询。")
+            route = "TOPIC_FACT_SELECTION"
         elif (topic_fact_reference["status"] != "NOT_APPLICABLE"
               and re.search(r"(?:是什么|内容|证据|原文|状态|哪条)", content)):
             if topic_fact_reference["status"] == "UNIQUE":
@@ -549,8 +574,8 @@ class DialogueSession:
         elif context_resolution.get("status") == "RESOLVED":
             self.context_focus = self._make_context_focus(
                 context_resolution["subject"], context_resolution["antecedent_turn_id"])
-        elif (route == "TOPIC_FACT_REFERENCE_LOOKUP" and self.context_focus is not None
-              and self._context_focus_has_active_anchor()):
+        elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION"}
+              and self.context_focus is not None and self._context_focus_has_active_anchor()):
             pass
         else:
             current_subjects = sorted({fact.subject for fact in self.cycle.memory.facts if fact.source == user_id})
