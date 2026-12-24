@@ -136,6 +136,34 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(result["cognition"]["status"],"NEEDS_CONTEXT")
 
 
+
+    def test_resolved_subject_carries_across_consecutive_anaphoric_followups(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        first=s.respond("它需要水吗？")
+        second=s.respond("它需要水吗？")
+        self.assertEqual(first["context_resolution"]["status"],"RESOLVED")
+        self.assertEqual(second["context_resolution"]["status"],"RESOLVED")
+        self.assertEqual(second["context_resolution"]["resolution_mode"],"CARRIED_FOCUS")
+        self.assertEqual(second["cognition"]["status"],"DIRECT")
+
+    def test_context_focus_is_cleared_by_unrelated_unresolved_turn(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("它需要水吗？")
+        s.respond("今天天气不错。")
+        result=s.respond("它需要水吗？")
+        self.assertEqual(result["context_resolution"]["status"],"NEEDS_CONTEXT")
+
+    def test_context_focus_survives_snapshot_restore(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("它需要水吗？")
+        restored=DialogueSession.restore(s.snapshot())
+        result=restored.respond("它需要水吗？")
+        self.assertEqual(result["context_resolution"]["resolution_mode"],"CARRIED_FOCUS")
+        self.assertEqual(result["cognition"]["status"],"DIRECT")
+
     def test_explicit_correction_supersedes_active_fact_without_deleting_history(self):
         s=self.session()
         first=s.respond("猫位于植物。")
