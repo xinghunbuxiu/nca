@@ -41,7 +41,7 @@ When multiple episodes are open and none is selected, a replacement proposition 
 
 ## Integrity boundary
 
-Snapshot restoration checks unique session-scoped episode and event IDs, contiguous event sequence, episode ownership, lifecycle event ordering, current status against the final event, and cue evidence against immutable dialogue turns.
+Snapshot restoration checks unique session-scoped episode and event IDs, contiguous event sequence, episode ownership, lifecycle event ordering, current status against the final event, and cue evidence against immutable dialogue turns. Completed episodes are additionally cross-validated against exactly one archived FactRevision using the original target identity, replacement turn ID, and replacement evidence; a self-consistent but misbound episode/event projection is rejected.
 
 This is structural integrity, not cryptographic tamper resistance. A caller able to rewrite the entire snapshot can rewrite both state and history.
 
