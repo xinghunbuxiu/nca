@@ -293,12 +293,10 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             source = association_by_id.get(association_id)
             if not isinstance(binding_id, str) or not binding_id or binding_id in seen_binding_ids:
                 raise ValueError("version binding IDs must be unique and non-empty")
-            historically_accepted = any(
-                isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
-                for event in (source or {}).get("lifecycle_history", [])
-            )
+            from experiments.segmentation11_hypothesis_version_binding import historically_accepted_association_ids
+            historical_ids = historically_accepted_association_ids(hypothesis_identity)
             if source is None or not (
-                source.get("lifecycle_state") == "ACCEPTED" or historically_accepted
+                source.get("lifecycle_state") == "ACCEPTED" or association_id in historical_ids
             ):
                 raise ValueError("version binding must reference a currently or historically accepted identity association")
             if association_id in seen_associations:
@@ -320,13 +318,11 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
                 bucket["occurrence_ids"].update(binding["occurrence_ids"])
             seen_associations.add(association_id)
             seen_binding_ids.add(binding_id)
+        from experiments.segmentation11_hypothesis_version_binding import historically_accepted_association_ids
         bindable_ids = {
             row["association_id"] for row in association_by_id.values()
-            if row.get("lifecycle_state") == "ACCEPTED" or any(
-                isinstance(event, dict) and event.get("to_state") == "ACCEPTED"
-                for event in row.get("lifecycle_history", [])
-            )
-        }
+            if row.get("lifecycle_state") == "ACCEPTED"
+        } | historically_accepted_association_ids(hypothesis_identity)
         if seen_associations != bindable_ids:
             raise ValueError("version binding must cover every currently or historically accepted identity association exactly once")
         synthetic_identity = {"schema": "NCA-SEG11-HYPOTHESIS-IDENTITY-01",
