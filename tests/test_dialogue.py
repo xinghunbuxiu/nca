@@ -181,4 +181,15 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(s.cycle.memory.facts),3)
         self.assertEqual(s.cycle.memory.query("猫","位于")["status"],"CONFLICT")
 
+
+    def test_correction_does_not_supersede_sibling_fact_from_same_observation(self):
+        s=self.session()
+        s.respond("猫位于植物。猫需要水。")
+        s.respond("不对，猫位于动物。")
+        active={(f.subject,f.relation,f.object) for f in s.cycle.memory.facts}
+        self.assertIn(("猫","REQUIRES","水"),active)
+        self.assertIn(("猫","位于","动物"),active)
+        self.assertNotIn(("猫","位于","植物"),active)
+        self.assertEqual(len(s.cycle.memory.all_facts),3)
+
 if __name__=="__main__": unittest.main()
