@@ -1072,6 +1072,7 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("猫需要水。")
         result = session.respond("猫需要水吗？")
         self.assertEqual(result["cognition"]["status"], "DIRECT")
+        self.assertEqual(result["derived_fact_archive_statuses"], [])
         self.assertEqual(session.derived_fact_archive.records, [])
 
     def test_superseded_parent_marks_persisted_derivation_stale(self):
@@ -1092,6 +1093,11 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(
             {item["derivation_id"]: item["status"]
              for item in follow_up["derived_fact_archive_statuses"]}[derivation_id],
+            "STALE"
+        )
+        self.assertEqual(
+            {item["derivation_id"]: item["status"]
+             for item in session.respond("今天的天气如何？")["derived_fact_archive_statuses"]}[derivation_id],
             "STALE"
         )
 
