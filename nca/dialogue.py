@@ -45,6 +45,19 @@ class DialogueSession:
             if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
                 raise ValueError("pending correction ordinal must be a positive integer")
         self._validate_turns(self.turns)
+        if self.context_focus is not None and not self._context_focus_has_active_anchor():
+            raise ValueError("context focus must reference a user turn with active subject evidence")
+
+    def _context_focus_has_active_anchor(self) -> bool:
+        """A carried focus is valid only while its exact source turn remains active evidence."""
+        if self.context_focus is None:
+            return False
+        anchor = self.context_focus["anchor_turn_id"]
+        subject = self.context_focus["subject"]
+        if not any(turn["turn_id"] == anchor and turn["speaker"] == "user" for turn in self.turns):
+            return False
+        return any(fact.source == anchor and fact.subject == subject
+                   for fact in self.cycle.memory.facts)
 
     @staticmethod
     def _validate_turns(turns: list[dict[str, Any]]) -> None:
@@ -126,6 +139,10 @@ class DialogueSession:
             if fact.source == antecedent_id
         })
         if len(subjects) == 0 and self.context_focus is not None:
+            if not self._context_focus_has_active_anchor():
+                self.context_focus = None
+                return {"status": "NEEDS_CONTEXT", "candidates": [],
+                        "antecedent_turn_id": antecedent_id}
             return {"status": "RESOLVED", "subject": self.context_focus["subject"],
                     "question": self.context_focus["subject"] + match.group(2),
                     "antecedent_turn_id": self.context_focus["anchor_turn_id"],
