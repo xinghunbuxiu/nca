@@ -9,7 +9,8 @@ from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
 from .facts import is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
-from .references import (ObservationReference, ObservationReferenceResolver,\n                         FactReference, FactReferenceResolver)
+from .references import (ObservationReference, ObservationReferenceResolver,
+                         FactReference, FactReferenceResolver)
 
 SCHEMA_VERSION = 1
 _ANAPHORIC_QUESTION = re.compile(
@@ -330,7 +331,8 @@ class DialogueSession:
 
     def save(self,path: str | Path) -> None:
         target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_text(json.dumps(self.snapshot(),ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+        target.write_text(json.dumps(self.snapshot(),ensure_ascii=False,indent=2,sort_keys=True)+"
+",encoding="utf-8")
 
     @classmethod
     def load(cls,path: str | Path) -> "DialogueSession":
