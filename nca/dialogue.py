@@ -148,7 +148,17 @@ class DialogueSession:
                        if turn["speaker"] == "user" and turn["turn_id"] in anchors), None)
         if anchor is None:
             return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
-        return {"status": "SELECTED", "subject": subject, "anchor_turn_id": anchor}
+        evidence = sorted(
+            ({"relation": fact.relation, "object": fact.object,
+              "polarity": fact.polarity, "source": fact.source,
+              "evidence": fact.evidence}
+             for fact in active if fact.subject == subject and fact.source == anchor),
+            key=lambda item: (item["relation"], item["object"], item["polarity"], item["source"], item["evidence"]),
+        )
+        if not evidence:
+            return {"status": "EVIDENCE_ANCHOR_MISSING", "requested_subject": subject}
+        return {"status": "SELECTED", "subject": subject,
+                "anchor_turn_id": anchor, "active_evidence": evidence}
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
