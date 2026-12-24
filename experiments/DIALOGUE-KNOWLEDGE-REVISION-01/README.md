@@ -29,6 +29,18 @@ A correction is applied only when the corrected proposition parses under the exi
 
 An unmarked contradictory assertion is not silently treated as a correction. It remains independent evidence and can continue to produce a conflict for functional relations.
 
+## Revision-intent categories
+
+The parser now exposes a bounded `classify_revision_intent` diagnostic with five distinct outcomes:
+
+- `EXPLICIT_CORRECTION`: an explicit correction marker; it may create a revision only when one prior active fact uniquely matches.
+- `SUPPLEMENT`: additive framing such as `另外` or `补充`; it does not supersede prior evidence.
+- `NEGATION_CONTRAST`: a bounded `不是…而是…` contrast; currently classified but not promoted to a corrected fact because the clause structure is not yet safely parsed.
+- `CONTRADICTION`: a parseable assertion conflicts with a prior fact; without explicit correction framing it remains independent evidence.
+- `INDEPENDENT_ASSERTION`: no correction framing or detected conflict.
+
+These are intent diagnostics, not a claim of general Chinese discourse understanding. The contrast detector is deliberately narrow; ambiguous or unsupported constructions remain observations rather than being rewritten into facts.
+
 ## Validation cases
 
 - Explicit correction preserves both archived facts, creates a source-linked revision, and makes only the replacement active.
