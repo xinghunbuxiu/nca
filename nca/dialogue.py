@@ -477,6 +477,7 @@ class DialogueSession:
         intent = classify_intent(content)
         dialogue_act_trace = extract_dialogue_act_cues(content)
         task = recognize_task(content)
+        parsed_observation_fact = parse_sentence(content, source=user_id).fact
         context_resolution = {"status": "NOT_APPLICABLE"}
         reference_resolution = self._resolve_observation_reference(content, previous_user_turn)
         fact_reference_resolution = self._resolve_fact_reference(content)
@@ -560,7 +561,10 @@ class DialogueSession:
               and topic_recall["status"] == "NOT_APPLICABLE"
               and topic_fact_reference["status"] == "NOT_APPLICABLE"
               and task is None and intent.status != "QUESTION"
-              and parse_sentence(content, source=user_id).fact is not None):
+              and parsed_observation_fact is not None
+              and any(old.subject == parsed_observation_fact.subject
+                      and old.relation == parsed_observation_fact.relation
+                      for old in self.cycle.memory.facts)):
             cognition = {"status": "NEEDS_REPAIR_EPISODE_SELECTION",
                          "pending_episode_ids": [item["episode_id"] for item in self.repair_registry.pending()],
                          "pending_cue_turn_ids": [item["cue_turn_id"] for item in self.repair_registry.pending()]}
