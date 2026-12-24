@@ -126,7 +126,8 @@ class DialogueSession:
             old = candidates[0]
             return {"status": "UNIQUE", "reference_kind": "EXPLICIT_CORRECTION",
                     "subject": fact.subject, "relation": fact.relation,
-                    "target_source": old.source, "target_evidence": old.evidence}
+                    "target_source": old.source, "target_evidence": old.evidence,
+                    "normalized_assertion": text.strip()}
         return {"status": "AMBIGUOUS" if candidates else "NOT_FOUND",
                 "reference_kind": "EXPLICIT_CORRECTION", "subject": fact.subject,
                 "relation": fact.relation, "candidate_sources": sorted({x.source for x in candidates})}
@@ -232,7 +233,7 @@ class DialogueSession:
         elif correction_resolution["status"] == "INCOMPLETE":
             cognition = {"status": "NEEDS_REPLACEMENT", "parsed_count": 0, "new_fact_count": 0,
                          "revision_count": 0, "correction_resolution": correction_resolution}
-            reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请补充正确说法；旧记录保持不变。"
+            reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请告诉我正确的说法；旧记录保持不变。"
             route = "OBSERVATION"
         elif (reference_resolution["status"] == "UNIQUE"
               and re.search(r"(?:是什么|内容|说了什么|记录了什么|原文)", content)):
