@@ -234,6 +234,29 @@ class DialogueSession:
                          "revision_count": 0, "correction_resolution": correction_resolution}
             reply = "我识别到你要修正前面的结论，但没有解析出新的明确事实。请补充正确说法；旧记录保持不变。"
             route = "OBSERVATION"
+        elif (reference_resolution["status"] == "UNIQUE"
+              and re.search(r"(?:是什么|内容|说了什么|记录了什么|原文)", content)):
+            candidate = reference_resolution["candidates"][0]
+            cognition = {
+                "status": "DIRECT_REFERENCE",
+                "observation_id": candidate["observation_id"],
+                "observation_sequence": candidate["sequence"],
+                "source_id": candidate["source_id"],
+                "fact_count": candidate["fact_count"],
+                "event_sequences": candidate["event_sequences"],
+            }
+            reply = ("找到对应的历史观察，原文是：“" + candidate["content"] +
+                     "”。该观察关联 " + str(candidate["fact_count"]) +
+                     " 条已解析事实；这是对原始记录的复述，不代表对内容真实性的独立验证。")
+            route = "REFERENCE_LOOKUP"
+        elif (reference_resolution["status"] == "NOT_FOUND"
+              and reference_resolution.get("reference", {}).get("kind") in {"ORDINAL", "ANCHORED"}
+              and re.search(r"(?:是什么|内容|说了什么|记录了什么|原文)", content)):
+            cognition = {"status": "REFERENCE_NOT_FOUND",
+                         "available_observation_count": len(self.record.observations) - 1}
+            reply = ("没有找到对应的历史观察。当前可供检索的历史观察共 " +
+                     str(len(self.record.observations) - 1) + " 条；我不会用其他记录代替。")
+            route = "REFERENCE_LOOKUP"
         elif task is not None:
             cognition = execute_task(task, self.cycle, self.record)
             reply = cognition["reply"]
