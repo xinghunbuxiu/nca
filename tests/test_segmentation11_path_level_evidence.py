@@ -222,7 +222,7 @@ class PathLevelEvidenceTests(unittest.TestCase):
         identity["associations"][0]["lifecycle_state"] = "ACCEPTED"
         identity["semantic_hypothesis_projection"] = {
             "hyp-A":{"candidate_ids":["A"],"occurrence_ids":["a1"]}}
-        with self.assertRaisesRegex(ValueError, "association states differ from recomputed occurrence lifecycle projection"):
+        with self.assertRaisesRegex(ValueError, "semantic hypothesis projection does not match accepted occurrence lifecycle assignments"):
             build_path_level_evidence(lattice, evidence, hypothesis_identity=identity)
 
     def test_semantic_hypothesis_pooling_keeps_path_evidence_observation_local(self):
