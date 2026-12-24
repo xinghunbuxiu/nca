@@ -193,9 +193,18 @@ def build_path_level_evidence(path_lattice: dict, path_evidence: dict,
             recomputed_identity = audit_hypothesis_identity(
                 occurrence_rows, base_associations, lifecycle_events
             )
-        for field in ("associations", "semantic_hypothesis_projection"):
-            if recomputed_identity.get(field) != hypothesis_identity.get(field):
-                raise ValueError("hypothesis identity audit differs from recomputed occurrence lifecycle projection")
+        if recomputed_identity.get("semantic_hypothesis_projection") != hypothesis_identity.get("semantic_hypothesis_projection"):
+            raise ValueError("semantic hypothesis projection does not match accepted occurrence lifecycle assignments")
+        expected_states = {
+            row["association_id"]: (row["lifecycle_state"], row["revision"])
+            for row in recomputed_identity.get("associations", [])
+        }
+        supplied_states = {
+            row.get("association_id"): (row.get("lifecycle_state"), row.get("revision"))
+            for row in association_rows
+        }
+        if supplied_states != expected_states:
+            raise ValueError("hypothesis association states differ from recomputed occurrence lifecycle projection")
         occurrence_to_candidate = {
             row["occurrence_id"]: row["candidate_id"] for row in occurrence_rows
         }
