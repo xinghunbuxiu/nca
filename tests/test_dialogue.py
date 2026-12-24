@@ -282,6 +282,18 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertIn("植物位于地球。",followup["reply"])
         self.assertEqual(s.context_focus["subject"],"植物")
 
+    def test_correction_rebuilds_topic_focus_and_clears_selected_fact(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        s.respond("回到植物")
+        s.respond("选择主题内第1条事实")
+        self.assertIsNotNone(s.context_focus.get("selected_fact_ref"))
+        corrected=s.respond("不对，植物需要阳光。")
+        self.assertEqual(corrected["cognition"]["status"],"FACT_REVISED")
+        self.assertIsNone(s.context_focus.get("selected_fact_ref"))
+        restored=DialogueSession.restore(s.snapshot())
+        self.assertIsNone(restored.context_focus.get("selected_fact_ref"))
+
     def test_selected_topic_fact_reference_survives_snapshot_restore(self):
         s=self.session()
         s.respond("植物需要水。")
