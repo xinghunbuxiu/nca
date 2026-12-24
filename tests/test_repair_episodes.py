@@ -28,7 +28,7 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
             replacement_turn_id="turn-3", replacement_evidence="新事实")
         self.assertEqual(completed["status"], "COMPLETED")
         self.assertEqual(completed["replacement_turn_id"], "turn-3")
-        self.assertEqual(len(self.registry.pending()), 1)
+        self.assertEqual(self.registry.pending(), [])
 
     def test_ambiguous_episode_retains_all_candidates_without_selecting_one(self):
         episode = self.registry.open("turn-1", "不对。", self.trace)
@@ -38,7 +38,10 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
             rationale="two exact-slot active candidates")
         self.assertEqual(len(ambiguous["candidate_target_refs"]), 2)
         self.assertEqual(ambiguous["replacement_turn_id"], None)
-        self.assertEqual(self.registry.pending(), [])
+        self.assertEqual(len(self.registry.pending()), 1)
+        selected = self.registry.transition(episode["episode_id"], "TARGETS_IDENTIFIED",
+                                            candidate_target_refs=[{"source": "old-a"}])
+        self.assertEqual(selected["status"], "TARGETS_IDENTIFIED")
 
     def test_episode_lifecycle_is_append_only_and_snapshot_restores(self):
         episode = self.registry.open("turn-1", "不对。", self.trace)
