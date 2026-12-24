@@ -20,7 +20,8 @@ def organize_answer(result: dict) -> dict:
         raise ValueError("query proofs must be a list")
     provenance = []
     for proof in proofs:
-        if not isinstance(proof, dict) or proof.get("kind") not in {"DIRECT", "DERIVED"}:
+        if (not isinstance(proof, dict) or proof.get("kind") not in {"DIRECT", "DERIVED"}
+                or not isinstance(proof.get("polarity"), bool)):
             raise ValueError("invalid query proof")
         facts = proof.get("facts", [])
         if not isinstance(facts, list):
@@ -67,11 +68,8 @@ def organize_answer(result: dict) -> dict:
         return output
     if status == "CONFLICT":
         polarities = {
-            fact["polarity"]
-            for proof in provenance
-            for fact in proof["facts"]
-            if (fact["subject"], fact["relation"], fact["object"])
-            == (query["subject"], query["relation"], query["object"])
+            proof["polarity"]
+            for proof in proofs
         }
         if len(provenance) < 2 or polarities != {True, False}:
             raise ValueError("CONFLICT requires evidence for both polarities of the requested proposition")
