@@ -507,7 +507,7 @@ class DialogueSession:
                      f"{topic_fact_reference['ordinal']} 条事实；后续可用“这条事实”继续查询。")
             route = "TOPIC_FACT_SELECTION"
         elif (self.context_focus is not None
-              and re.search(r"^(?:这条|该条|选中的)事实(?:是什么|内容|证据|原文|状态)", content.strip())):
+              and re.search(r"^(?:这条|该条|选中的)事实(?:的)?(?:是什么|内容|证据|原文|状态)", content.strip())):
             selected = self.context_focus.get("selected_fact_ref")
             matching = [fact for fact in self.cycle.memory.facts
                         if selected is not None and self._fact_reference(fact) == selected]
