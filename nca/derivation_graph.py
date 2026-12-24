@@ -183,6 +183,44 @@ class DerivationGraph:
             output.append({"derivation_id": node.derivation_id, "status": status})
         return output
 
+    def active_conclusions(self, memory: FactMemory, registry=None) -> list[dict]:
+        """Return only conclusions whose full lineage and exact rule version are ACTIVE.
+
+        This is an explicit admission boundary for downstream query code. It does
+        not add conclusions to FactMemory or make them direct user assertions.
+        """
+        statuses = {
+            item["derivation_id"]: item["status"]
+            for item in self.reconcile(memory, registry=registry)
+        }
+        return [
+            {
+                "derivation_id": node.derivation_id,
+                "conclusion": deepcopy(node.conclusion),
+                "rule_id": node.rule_id,
+                "rule_version": node.rule_version,
+                "parent_refs": [deepcopy(ref) for ref in node.parent_refs],
+            }
+            for node in self.nodes
+            if statuses.get(node.derivation_id) == "ACTIVE"
+        ]
+
+    def find_active_conclusions(self, memory: FactMemory, subject: str,
+                                relation: str, object_: str,
+                                polarity: bool = True, registry=None) -> list[dict]:
+        """Exact-claim lookup over ACTIVE derivations only; no fuzzy matching."""
+        if (not all(isinstance(value, str) and value.strip()
+                    for value in (subject, relation, object_))
+                or not isinstance(polarity, bool)):
+            raise ValueError("claim lookup requires non-empty strings and boolean polarity")
+        return [
+            item for item in self.active_conclusions(memory, registry=registry)
+            if item["conclusion"] == {
+                "subject": subject, "relation": relation,
+                "object": object_, "polarity": polarity,
+            }
+        ]
+
     def snapshot(self) -> dict:
         return {"schema_version": self.SCHEMA_VERSION, "session_id": self.session_id,
                 "nodes": [{

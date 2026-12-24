@@ -147,3 +147,19 @@ An unavailable or rejecting historical validator invalidates the node; that
 state propagates to descendants. A retained historical validator can continue
 to validate an older rule version even after a newer version is introduced.
 Reconciliation remains a projection and does not mutate append-only nodes.
+
+
+## Restore and query-admission increment (2026-12-24)
+
+Graph restore preserves structurally valid historical nodes for audit, including
+nodes whose exact historical semantic validator is no longer available or whose
+stored conclusion no longer validates against its typed premises. Restore does
+not trust a persisted ACTIVE label (there is no persisted status label); callers
+must recompute status with `reconcile()`.
+
+The graph now exposes `active_conclusions()` and exact-match
+`find_active_conclusions()`. Both recompute semantic and lineage status and
+admit only ACTIVE nodes. STALE, UNVERIFIABLE, and INVALIDATED nodes are excluded,
+including all affected descendants. This is an explicit admission API for
+future query integration, not yet a natural-language answer route. It does not
+insert inferred conclusions into FactMemory.

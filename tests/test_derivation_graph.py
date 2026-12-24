@@ -74,6 +74,43 @@ class DerivationGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing from archive"):
             DerivationGraph.restore(payload, self.memory)
 
+    def test_restore_recomputes_semantics_and_excludes_forged_conclusion(self):
+        self.build_chain()
+        payload = self.graph.snapshot()
+        payload["nodes"][0]["conclusion"]["object"] = "植物"
+        restored = DerivationGraph.restore(payload, self.memory)
+        statuses = restored.reconcile(self.memory)
+        self.assertEqual([item["status"] for item in statuses],
+                         ["INVALIDATED", "INVALIDATED"])
+        self.assertEqual(restored.active_conclusions(self.memory), [])
+        self.assertEqual(restored.find_active_conclusions(
+            self.memory, "猫", "IS_A", "植物"), [])
+
+    def test_exact_query_admission_returns_only_active_derived_claims(self):
+        self.build_chain()
+        admitted = self.graph.find_active_conclusions(
+            self.memory, "猫", "REQUIRES", "水")
+        self.assertEqual(len(admitted), 1)
+        self.assertEqual(admitted[0]["conclusion"]["object"], "水")
+        replacement = Fact("动物", "IS_A", "植物", True, "动物属于植物。", "s4")
+        revised = FactMemory([self.cat_animal, self.animal_life, self.life_water, replacement], [
+            FactRevision("r1", "动物", "IS_A", "s2", "s4", "生物", "植物",
+                         True, True, "correction", 1, self.animal_life.evidence,
+                         replacement.evidence)
+        ])
+        self.assertEqual(self.graph.find_active_conclusions(
+            revised, "猫", "REQUIRES", "水"), [])
+
+    def test_restore_keeps_unknown_historical_rule_auditable_but_not_admissible(self):
+        self.build_chain()
+        payload = self.graph.snapshot()
+        payload["nodes"][0]["rule_version"] = "retired-version"
+        restored = DerivationGraph.restore(payload, self.memory)
+        statuses = restored.reconcile(self.memory)
+        self.assertEqual([item["status"] for item in statuses],
+                         ["INVALIDATED", "INVALIDATED"])
+        self.assertEqual(restored.active_conclusions(self.memory), [])
+
     def test_derived_conclusions_never_enter_fact_memory(self):
         self.build_chain()
         self.assertFalse(any(f.subject == "猫" and f.relation == "REQUIRES"
