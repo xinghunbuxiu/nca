@@ -95,3 +95,15 @@ The fact archive now has a separate FactReferenceResolver, distinct from observa
 The dialogue layer exposes this as fact_reference_resolution and can replay the selected fact and provenance when asked what it is. Lookup is read-only: it does not alter observations, facts, or revisions.
 
 Important boundary: this first increment resolves and inspects a fact; it does not yet interpret "第二个结论不对" as permission to revise it. Ordinal-targeted correction must next require a uniquely resolved active fact, a parsed replacement with matching subject/relation, and an append-only revision link to that exact prior fact. Superseded targets, missing targets, or ambiguous replacements must abstain. This avoids silently editing the wrong fact when one observation contains several claims.
+
+
+## Exact ordinal fact correction (two-stage, append-only)
+
+A narrow two-turn path now supports requests such as `第二条事实不对`:
+
+1. The ordinal is resolved against immutable `all_facts` archive order. Only an existing active target can become pending; missing or already superseded targets are rejected.
+2. The next user assertion must parse as one supported fact and preserve the target's exact subject and relation while changing its object or polarity.
+3. `CognitiveCycle.revise_exact` checks that exact archived fact is still active, appends the replacement fact, and creates a revision linked to the exact old source and evidence. No other fact is selected by recency or by global conflict matching.
+4. Pending target state is included in the dialogue snapshot and survives restore. A mismatched or unparseable replacement does not alter the archive and leaves the pending target available for clarification.
+
+This remains a finite grammar prototype. It does not support multiple replacement facts, paraphrase-based target matching, or arbitrary natural-language references. A revision records the user's correction intent; it does not independently verify truth.
