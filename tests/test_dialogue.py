@@ -136,6 +136,7 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("猫位于植物。")
         payload = session.snapshot()
         payload["cognitive_cycle"]["facts"][0]["evidence"] = "猫位于动物。"
+        payload["context_focus"] = None
         with self.assertRaisesRegex(ValueError, "exact span of its immutable source turn"):
             DialogueSession.restore(payload)
 
@@ -144,6 +145,7 @@ class DialogueSessionTests(unittest.TestCase):
         session.respond("猫位于植物。")
         payload = session.snapshot()
         payload["cognitive_cycle"]["facts"][0]["source"] = "test-session:turn:99"
+        payload["context_focus"] = None
         with self.assertRaisesRegex(ValueError, "must reference an immutable user turn"):
             DialogueSession.restore(payload)
 
