@@ -142,6 +142,14 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"user turns must not reply"):
             DialogueSession.restore(payload)
 
+    def test_snapshot_rejects_incomplete_user_assistant_pair(self):
+        s=self.session()
+        s.respond("植物需要水。")
+        payload=s.snapshot()
+        payload["turns"].pop()
+        with self.assertRaisesRegex(ValueError,"complete user/assistant turn pairs"):
+            DialogueSession.restore(payload)
+
     def test_resolves_pronoun_from_immediately_preceding_single_subject_fact(self):
         s=self.session()
         s.respond("植物需要水。")
