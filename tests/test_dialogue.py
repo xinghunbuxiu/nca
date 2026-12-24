@@ -76,6 +76,15 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(relation["cue_source_id"], cue["user_turn_id"])
         self.assertEqual(relation["replacement"]["source_id"], repaired["user_turn_id"])
 
+    def test_snapshot_rejects_forged_pending_repair_cue_trace(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        session.respond("不对。")
+        payload = session.snapshot()
+        payload["pending_dialogue_repair"]["cue_trace"]["labels"] = ["CORRECTION", "QUESTION"]
+        with self.assertRaisesRegex(ValueError, "cue trace must match its immutable text"):
+            DialogueSession.restore(payload)
+
     def test_two_turn_repair_abstains_when_multiple_targets_match(self):
         session = self.session()
         session.respond("猫位于植物。")
