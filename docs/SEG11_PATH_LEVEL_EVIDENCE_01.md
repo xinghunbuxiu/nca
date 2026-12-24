@@ -163,3 +163,23 @@ Qualification evidence for this update:
 These checks qualify the controlled-fixture implementation and provenance
 replay only. They do not establish natural-language segmentation accuracy,
 wordhood, or external reviewer agreement.
+
+## Sequence-dependence null-control effectiveness audit
+
+The sequence-dependence diagnostic now records, for every frequency-preserving
+within-observation lexical-run shuffle, both the number of training observations
+changed and the number of code-point positions changed. It also marks a replicate
+as a no-op when the shuffled training input is byte-for-byte unchanged at every
+code-point position, and reports effective versus no-op replicate totals.
+
+This is a control-quality disclosure, not a change to the primary endpoint or
+its thresholds. No-op replicates remain visible in the null sample rather than
+being silently discarded or replaced. The report exposes the changed-observation
+and changed-position distributions so that a reader can assess how much order
+disruption actually occurred in each replicate.
+
+The audit still preserves per-observation code-point length, each lexical run's
+character multiset, non-lexical positions, and observation boundaries. It does
+not make the shuffled controls linguistically plausible, and it does not turn
+the project-authored corpus into natural-language evidence. P2 remains blocked
+pending a separately approved natural-source eligibility and annotation review.
