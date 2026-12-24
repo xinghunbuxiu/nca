@@ -1,6 +1,6 @@
 # Repair Episode Registry — Foundation 01
 
-Status: implemented as an append-only lifecycle primitive; not yet wired into DialogueSession.respond as the authoritative pending-repair store.
+Status: integrated into DialogueSession as an append-only lifecycle archive. The legacy single pending pointer remains as a compatibility cursor; the registry is authoritative for counting open episodes and refusing unsafe automatic association.
 
 ## Purpose
 
