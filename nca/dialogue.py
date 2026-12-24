@@ -8,6 +8,7 @@ from typing import Any
 from .cognition import CognitiveRecord, Observation
 from .cognitive_cycle import CognitiveCycle
 from .intent import classify_intent
+from .dialogue_acts import extract_dialogue_act_cues
 from .dialogue_act_relations import link_dialogue_act_evidence
 from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
