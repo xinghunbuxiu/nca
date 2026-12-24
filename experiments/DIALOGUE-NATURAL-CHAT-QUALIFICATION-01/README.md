@@ -65,3 +65,10 @@ No corpus may be downloaded, processed, or added until its licence/terms, consen
 ## Current implementation boundary
 
 Existing tests establish deterministic behavior for explicit, narrow forms and snapshot integrity. They do not establish natural reference resolution, implicit topic inference, pragmatic competence, or normal-chat parity. This protocol is intended to make the next evidence step measurable without overstating current capability.
+
+
+## Implementation trace added after protocol freeze
+
+The dialogue runtime now attaches a separate `dialogue_act_trace` to each response. The cue extractor reports exact matched spans and rule identifiers for question, correction, supplement, negation, request, uncertainty, reported-speech, and acknowledgement cues. It preserves overlapping labels rather than selecting a single act, and explicitly labels its output as surface cues rather than adjudicated semantic acts.
+
+This is an instrumentation layer, not a capability claim. It does not resolve pragmatic intent, infer omitted speech acts, or establish correctness against human annotation. Evaluation must compare these traces with the blinded annotation protocol above; rules must not be tuned against held-out labels.
