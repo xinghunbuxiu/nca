@@ -432,7 +432,16 @@ class DialogueSession:
         return "我已保留这条原始输入，但当前认知模块无法可靠解析其含义；因此不会把它误记为事实。"
 
     def _select_only_pending_dialogue_repair(self) -> None:
-        self._select_only_pending_dialogue_repair()
+        pending = self.repair_registry.pending()
+        if len(pending) != 1:
+            self.pending_dialogue_repair = None
+            return
+        item = pending[0]
+        self.pending_dialogue_repair = {
+            "cue_turn_id": item["cue_turn_id"],
+            "cue_text": item["cue_text"],
+            "cue_trace": deepcopy(item["cue_trace"]),
+        }
 
     def _abandon_pending_dialogue_repair(self, rationale: str) -> None:
         if self.pending_dialogue_repair is None:
