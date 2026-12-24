@@ -959,8 +959,32 @@ class DialogueSession:
             expected_id = f"{session.session_id}:turn:{turn['sequence']}"
             if turn["turn_id"] != expected_id:
                 raise ValueError("dialogue turn id does not match its session and sequence")
+        cls._validate_fact_source_evidence(session)
         cls._validate_completed_repair_revision_links(session)
         return session
+
+    @staticmethod
+    def _validate_fact_source_evidence(session: "DialogueSession") -> None:
+        """Bind session-local facts to exact evidence spans in immutable user turns.
+
+        External/imported fact sources remain explicitly outside this dialogue-local
+        check; a source claiming this session's turn namespace must resolve exactly.
+        """
+        user_turns = {
+            turn["turn_id"]: turn for turn in session.turns
+            if turn["speaker"] == "user"
+        }
+        prefix = f"{session.session_id}:turn:"
+        for fact in session.cycle.memory.all_facts:
+            if not fact.source.startswith(prefix):
+                continue
+            turn = user_turns.get(fact.source)
+            if turn is None:
+                raise ValueError(
+                    "session-local fact source must reference an immutable user turn")
+            if not fact.evidence or fact.evidence not in turn["content"]:
+                raise ValueError(
+                    "fact evidence must be an exact span of its immutable source turn")
 
     @staticmethod
     def _validate_completed_repair_revision_links(session: "DialogueSession") -> None:
