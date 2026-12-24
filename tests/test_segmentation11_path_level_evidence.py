@@ -384,11 +384,8 @@ class PathLevelEvidenceTests(unittest.TestCase):
             build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
                 hypothesis_version_binding=forged, hypothesis_lineage=lineage)
 
-        forged_version = {"schema": binding["schema"],
-            "bindings": [dict(row) for row in binding["bindings"]],
-            "version_occurrence_projection": dict(binding["version_occurrence_projection"]),
-            "evidence_class": binding["evidence_class"], "totals": dict(binding["totals"]),
-            "invariants": dict(binding["invariants"]), "claim_boundary": binding["claim_boundary"]}
+        forged_version = {**binding,
+            "bindings": [dict(row) for row in binding["bindings"]]}
         forged_version["bindings"][0]["hypothesis_version_id"] = "unregistered-version"
         with self.assertRaisesRegex(ValueError, "recomputed lineage-bound projection"):
             build_path_level_evidence(lattice, evidence, hypothesis_identity=identity,
