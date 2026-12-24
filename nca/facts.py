@@ -160,33 +160,33 @@ class FactMemory:
                 if not raw:
                     continue
                 correction = _CORRECTION_PREFIX.match(raw)
-            parse_text = raw[correction.end():] if correction else raw
-            coordinated = _coordinated_membership_facts(parse_text, source) if not correction else None
-            parsed_facts = coordinated
-            if parsed_facts is None:
-                parsed = parse_sentence(parse_text, source)
-                if parsed.fact is None:
-                    results.append(ParseResult(parsed.status, None, parsed.reason))
-                    continue
-                parsed_facts = (Fact(parsed.fact.subject, parsed.fact.relation, parsed.fact.object,
-                                     parsed.fact.polarity, raw, source),)
-            for fact in parsed_facts:
-                self.add(fact)
-                if correction:
-                    candidates = [old for old in self.facts
-                                  if old.source != source and old.subject == fact.subject
-                                  and old.relation == fact.relation
-                                  and (old.object != fact.object or old.polarity != fact.polarity)]
-                    if len(candidates) == 1:
-                        old = candidates[0]
-                        self.add_revision(FactRevision(
-                            revision_id=f"revision:{len(self._revisions)+1}",
-                            subject=fact.subject, relation=fact.relation,
-                            previous_source=old.source, replacement_source=fact.source,
-                            previous_object=old.object, replacement_object=fact.object,
-                            previous_polarity=old.polarity, replacement_polarity=fact.polarity,
-                            reason="EXPLICIT_USER_CORRECTION", sequence=len(self._revisions)+1))
-                results.append(ParseResult("PARSED", fact, "explicit correction" if correction else "matched explicit template"))
+                parse_text = raw[correction.end():] if correction else raw
+                coordinated = _coordinated_membership_facts(parse_text, source) if not correction else None
+                parsed_facts = coordinated
+                if parsed_facts is None:
+                    parsed = parse_sentence(parse_text, source)
+                    if parsed.fact is None:
+                        results.append(ParseResult(parsed.status, None, parsed.reason))
+                        continue
+                    parsed_facts = (Fact(parsed.fact.subject, parsed.fact.relation, parsed.fact.object,
+                                         parsed.fact.polarity, raw, source),)
+                for fact in parsed_facts:
+                    self.add(fact)
+                    if correction:
+                        candidates = [old for old in self.facts
+                                      if old.source != source and old.subject == fact.subject
+                                      and old.relation == fact.relation
+                                      and (old.object != fact.object or old.polarity != fact.polarity)]
+                        if len(candidates) == 1:
+                            old = candidates[0]
+                            self.add_revision(FactRevision(
+                                revision_id=f"revision:{len(self._revisions)+1}",
+                                subject=fact.subject, relation=fact.relation,
+                                previous_source=old.source, replacement_source=fact.source,
+                                previous_object=old.object, replacement_object=fact.object,
+                                previous_polarity=old.polarity, replacement_polarity=fact.polarity,
+                                reason="EXPLICIT_USER_CORRECTION", sequence=len(self._revisions)+1))
+                    results.append(ParseResult("PARSED", fact, "explicit correction" if correction else "matched explicit template"))
         return results
 
     def query(self, subject: str, relation: str) -> dict:
