@@ -90,3 +90,31 @@ and status propagation pass independently. Then add one bounded multi-level rule
 that consumes a prior derivation, and test it end-to-end through DialogueSession
 snapshot/restore. This remains symbolic rule execution, not evidence of open-domain
 language understanding or general natural conversation.
+
+## Implementation status (2026-12-24)
+
+The first isolated implementation is in `nca/derivation_graph.py` with
+`tests/test_derivation_graph.py`.
+
+Implemented:
+- Typed `FACT` and `DERIVATION` parent references with exact field validation.
+- Same-session ownership and earlier-node-only derived references.
+- Append-only node IDs and contiguous sequence validation.
+- Restore-time reference resolution against FactMemory and earlier graph nodes.
+- Descendant status propagation for superseded and missing Fact ancestors.
+- Tests for two-level chains, stale propagation, unverifiable propagation,
+  forged references, duplicate parents, cross-session and forward/self references.
+- Derived conclusions remain outside FactMemory.
+
+Not yet implemented:
+- Rule execution over typed premise values.
+- Historical rule-validator revalidation inside this graph.
+- Integration into DialogueSession snapshot and automatic inference queries.
+- Migration of the existing `DerivedFactArchive` schema into this graph.
+
+Important interpretation: this graph currently qualifies lineage structure and
+dependency status only. An `ACTIVE` status means all recorded parents are
+currently resolvable and active; it does not prove that the named rule semantically
+validates the conclusion. Do not treat this as a newly working multi-step
+reasoner. The existing rule archive remains the semantic proof authority for
+its current base-Fact-only rules.
