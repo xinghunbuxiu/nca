@@ -692,6 +692,12 @@ class DialogueSession:
             raise ValueError("user turns and raw observations do not match")
         if [t["turn_id"] for t in users] != [o.observation_id for o in record.observations]:
             raise ValueError("raw observations are not aligned with user turns")
+        for turn, observation in zip(users, record.observations):
+            if turn["content"] != observation.content:
+                raise ValueError("user turn content does not match its immutable raw observation")
+            expected_id = f"{session.session_id}:turn:{turn['sequence']}"
+            if turn["turn_id"] != expected_id:
+                raise ValueError("dialogue turn id does not match its session and sequence")
         return session
 
     def save(self,path: str | Path) -> None:
