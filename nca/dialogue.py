@@ -489,12 +489,15 @@ class DialogueSession:
                 reply = "上一轮的纠错请求仍待补充。请给出完整的新说法；原事实暂不修改。"
                 route = "OBSERVATION"
             else:
-                candidates = [
+                same_slot = [
                     old for old in self.cycle.memory.facts
                     if old.subject == parsed_replacement.subject
                     and old.relation == parsed_replacement.relation
-                    and (old.object, old.polarity) !=
-                        (parsed_replacement.object, parsed_replacement.polarity)
+                ]
+                candidates = [
+                    old for old in same_slot
+                    if (old.object, old.polarity) !=
+                       (parsed_replacement.object, parsed_replacement.polarity)
                 ]
                 if len(candidates) == 1:
                     old = candidates[0]
@@ -525,9 +528,12 @@ class DialogueSession:
                     cognition = {"status": "PENDING_DIALOGUE_REPAIR_AMBIGUOUS",
                                  "candidate_sources": sorted({item.source for item in candidates})}
                     reply = "这条新说法对应多条可能的旧事实，无法确定修订目标。请明确指出要更正的旧记录；我暂不修改知识。"
+                elif same_slot:
+                    cognition = {"status": "PENDING_DIALOGUE_REPAIR_NO_CHANGE"}
+                    reply = "新说法与已有事实相同，没有可执行的修订；待处理的纠错请求仍保留。"
                 else:
-                    cognition = {"status": "PENDING_DIALOGUE_REPAIR_TARGET_NOT_FOUND"}
-                    reply = "我没有找到与新说法对象和关系相匹配的旧事实。请明确指出要更正的记录；我暂不创建修订。"
+                    cognition = self.cycle.observe(content, source=user_id)
+                    reply = self._acknowledge_observation(cognition, intent.status, content)
                 route = "OBSERVATION"
         elif ordinal_correction is not None:
             archive = self.cycle.memory.all_facts
