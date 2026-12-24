@@ -156,6 +156,28 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "event history|immutable dialogue evidence"):
             DialogueSession.restore(payload)
 
+    def test_explicit_episode_selection_resolves_multiple_pending_repairs_separately(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        first_cue = session.respond("不对。")
+        second_cue = session.respond("不对。")
+        self.assertIsNone(session.pending_dialogue_repair)
+        selected = session.respond("选择第1个待处理纠错事件")
+        self.assertEqual(selected["route"], "REPAIR_EPISODE_SELECTION")
+        self.assertEqual(selected["cognition"]["status"], "REPAIR_EPISODE_SELECTED")
+        self.assertEqual(session.pending_dialogue_repair["cue_turn_id"], first_cue["user_turn_id"])
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(restored.pending_dialogue_repair["cue_turn_id"], first_cue["user_turn_id"])
+        first_repair = restored.respond("猫位于动物。")
+        self.assertEqual(first_repair["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual(restored.repair_registry.episodes[0]["status"], "COMPLETED")
+        self.assertEqual(restored.pending_dialogue_repair["cue_turn_id"], second_cue["user_turn_id"])
+        second_repair = restored.respond("猫位于哺乳动物。")
+        self.assertEqual(second_repair["cognition"]["status"], "FACT_REVISED")
+        self.assertEqual([item["status"] for item in restored.repair_registry.episodes],
+                         ["COMPLETED", "COMPLETED"])
+        self.assertEqual(restored.repair_registry.pending(), [])
+
     def test_ambiguous_dialogue_repair_episode_can_be_retried_without_losing_candidates(self):
         session = self.session()
         session.respond("猫位于植物。")
