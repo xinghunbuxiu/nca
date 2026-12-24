@@ -178,7 +178,7 @@ class FactMemory:
         self._superseded_keys.add(previous.key())
         return True
 
-    def ingest(self, text: str, source: str = "user") -> list[ParseResult]:
+    def ingest(self, text: str, source: str = "user", evidence_override: str | None = None) -> list[ParseResult]:
         results = []
         # Keep sentence terminators in evidence text. Splitting with a lookbehind
         # preserves the exact observed sentence (including Chinese punctuation)
@@ -208,7 +208,7 @@ class FactMemory:
                         results.append(ParseResult(parsed.status, None, parsed.reason))
                         continue
                     parsed_facts = (Fact(parsed.fact.subject, parsed.fact.relation, parsed.fact.object,
-                                         parsed.fact.polarity, raw, source),)
+                                         parsed.fact.polarity, evidence_override or raw, source),)
                 for fact in parsed_facts:
                     self.add(fact)
                     if correction:
