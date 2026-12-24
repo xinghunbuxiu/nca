@@ -60,3 +60,18 @@ A correction is a provenance relation between assertions, not proof that the rep
 ## Explicitly named correction target (bounded prototype)
 
 A narrow dialogue rule recognizes the form “刚才/前面 + named subject + 位置/所在地 + 说错了/不准确 + (它)应该/应当/现在位于 + object”. It resolves only when exactly one active 位于 fact exists for that exact subject. Zero candidates and multiple candidates abstain and ask for clarification. The normalized proposition is used only for the finite fact parser; evidence_override stores the complete original user wording as the replacement fact evidence, while the raw Observation remains unchanged. This does not resolve pronoun-only targets, paraphrased entities, other relations, or arbitrary distant references.
+
+### Explicit historical-statement reference (bounded)
+
+The dialogue layer now recognizes the narrow form
+`前面关于猫的说法不对，它应该位于动物`" and resolves it
+through active facts for the explicitly named subject and relation. A unique
+source produces a correction linked to that source; multiple candidate sources
+remain ambiguous, and no candidate remains not-found. The response exposes
+`reference_kind`, `target_source`, and the exact
+source evidence for audit.
+
+This is not general discourse/coreference resolution. It does not resolve
+ordinal references such as "第二条记录", vague references such as "那个结论",
+or references that omit a subject. It deliberately does not guess from recency
+alone.
