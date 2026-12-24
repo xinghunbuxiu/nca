@@ -115,6 +115,47 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(session.cycle.memory.revisions), 0)
         self.assertIsNotNone(session.pending_dialogue_repair)
 
+    def test_dialogue_repair_registry_persists_completed_evidence_chain(self):
+        session = self.session()
+        original = session.respond("猫位于植物。")
+        cue = session.respond("不对。")
+        self.assertEqual(len(session.repair_registry.pending()), 1)
+        repaired = session.respond("猫位于动物。")
+        episodes = session.repair_registry.episodes
+        self.assertEqual(len(episodes), 1)
+        self.assertEqual(episodes[0]["status"], "COMPLETED")
+        self.assertEqual(episodes[0]["cue_turn_id"], cue["user_turn_id"])
+        self.assertEqual(episodes[0]["replacement_turn_id"], repaired["user_turn_id"])
+        self.assertEqual(episodes[0]["candidate_target_refs"][0]["source"], original["user_turn_id"])
+        self.assertEqual(session.repair_registry.pending(), [])
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
+
+    def test_multiple_open_repairs_require_explicit_episode_selection(self):
+        session = self.session()
+        session.respond("猫位于植物。")
+        first_cue = session.respond("不对。")
+        second_cue = session.respond("不对。")
+        self.assertEqual(len(session.repair_registry.pending()), 2)
+        result = session.respond("猫位于动物。")
+        self.assertEqual(result["cognition"]["status"], "NEEDS_REPAIR_EPISODE_SELECTION")
+        self.assertEqual(len(session.cycle.memory.revisions), 0)
+        self.assertEqual(session.cycle.memory.query("猫", "位于")["status"], "CONFLICT")
+        self.assertEqual(result["cognition"]["pending_cue_turn_ids"],
+                         [first_cue["user_turn_id"], second_cue["user_turn_id"]])
+        self.assertEqual(len(session.repair_registry.pending()), 2)
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(len(restored.repair_registry.pending()), 2)
+        self.assertEqual(restored.repair_registry.snapshot(), session.repair_registry.snapshot())
+
+    def test_repair_registry_rejects_cue_evidence_not_bound_to_dialogue_turn(self):
+        session = self.session()
+        session.respond("不对。")
+        payload = session.snapshot()
+        payload["repair_registry"]["episodes"][0]["cue_text"] = "另一个纠错请求。"
+        with self.assertRaisesRegex(ValueError, "event history|immutable dialogue evidence"):
+            DialogueSession.restore(payload)
+
     def test_learns_fact_then_answers_in_later_turn(self):
         s=self.session(); self.assertEqual(s.respond("植物需要水。")["knowledge_count"],1)
         r=s.respond("植物需要水吗？")
