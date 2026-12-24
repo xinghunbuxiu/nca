@@ -90,3 +90,19 @@ The updated runner is `experiments/run_segmentation11_sequence_dependence.py`. I
 ## Next controlled step
 
 Do not tune further on this 20-example corpus. The next useful step is to freeze a larger, structurally diverse, project-authored development set with enough repeated multi-character sequences and held-out recombinations, then run the same primary and null protocol unchanged. In parallel, P2 remains blocked pending natural-source provenance, rights, derivative/reviewer permissions, and split identity verification.
+
+
+## Qualification rerun — 2026-12-24
+
+The frozen P1 diagnostic was rerun at qualification commit `eb2ee225ad6e22ff495143435b180e3872df26ed` without changing its primary endpoint or input manifest.
+
+- NCA CI run: `51494045154` — completed success.
+- SEGMENTATION-11 Sequence Dependence run: `51494045076` — completed success.
+- SEGMENTATION-11 JCS Golden Vectors run: `51494045170` — completed success.
+- Sequence artifact: `seg11-sequence-dependence-p1` (artifact ID `17730447558`).
+- Downloaded artifact ZIP SHA-256: `278e48e9960e12aa0c14a73c7b508753013efdcf01a2fdbd9c9037a903842b17`.
+- Input manifest SHA-256 remains `5059d46ecedac77abdcf9a5e3a484cb4c49aff0d0d8367f79f04329f1d983355`.
+
+The rerun reproduces the same primary result: 14 training observations, 6 held-out observations, 32 null replicates, 7 retained candidates, zero multi-codepoint candidates, 6 held-out occurrences, and zero adjacent held-out candidate pairs. The primary endpoint still provides no evidence of useful multi-codepoint grouping over this null.
+
+The separately reported threshold-sensitivity condition remains explicitly `POST_PRIMARY_EXPLORATORY_NOT_CONFIRMATORY`. Its higher multi-codepoint candidate count does not upgrade the primary finding and does not establish linguistic correctness, wordhood, natural-source eligibility, or generalization. P2 remains blocked.
