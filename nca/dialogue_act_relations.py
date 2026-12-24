@@ -76,3 +76,28 @@ def link_dialogue_act_evidence(
             "correction judgment"
         ),
     }
+
+
+
+def bind_replacement_evidence(
+    relation_trace: dict,
+    replacement_source: str,
+    replacement_evidence: str,
+) -> dict:
+    """Return a detached trace bound to the accepted replacement observation."""
+    from copy import deepcopy
+
+    if not isinstance(relation_trace, dict):
+        raise TypeError("relation_trace must be a dictionary")
+    if not isinstance(replacement_source, str) or not replacement_source.strip():
+        raise ValueError("replacement_source must be a non-empty string")
+    if not isinstance(replacement_evidence, str) or not replacement_evidence.strip():
+        raise ValueError("replacement_evidence must be a non-empty string")
+    result = deepcopy(relation_trace)
+    for relation in result.get("relations", []):
+        if relation.get("status") == "RESOLVED":
+            relation["replacement"] = {
+                "source_id": replacement_source,
+                "evidence": replacement_evidence,
+            }
+    return result
