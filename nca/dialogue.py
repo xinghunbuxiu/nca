@@ -212,7 +212,8 @@ class DialogueSession:
             topic_archive, self.cycle.memory.revisions
         ).resolve(FactReference("ORDINAL", ordinal=ordinal)).to_dict()
         return {"status": resolution["status"], "subject": subject,
-                "ordinal": ordinal, "candidates": resolution["candidates"]}
+                "ordinal": ordinal, "requested_ordinal": ordinal,
+                "candidates": resolution["candidates"]}
 
     def _resolve_recent_subject(self, question: str, previous_user_turn):
         """Resolve a leading pronoun only against facts from the immediately previous user turn."""
