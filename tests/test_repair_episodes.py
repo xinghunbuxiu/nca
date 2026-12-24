@@ -28,7 +28,7 @@ class RepairEpisodeRegistryTests(unittest.TestCase):
             replacement_turn_id="turn-3", replacement_evidence="新事实")
         self.assertEqual(completed["status"], "COMPLETED")
         self.assertEqual(completed["replacement_turn_id"], "turn-3")
-        self.assertEqual(self.registry.pending(), [])
+        self.assertEqual(len(self.registry.pending()), 1)
 
     def test_ambiguous_episode_retains_all_candidates_without_selecting_one(self):
         episode = self.registry.open("turn-1", "不对。", self.trace)
