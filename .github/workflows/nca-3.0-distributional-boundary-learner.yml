@@ -1,0 +1,32 @@
+name: NCA Distributional Boundary Learner
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  learner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test distributional boundary learner
+        run: python -m unittest tests.test_distributional_boundary_learner -v
+      - name: Run validation-only learner comparison
+        run: |
+          mkdir -p experiments/results
+          python -m experiments.run_distributional_boundary_learner > experiments/results/distributional_boundary_learner_01.json
+      - name: Upload learner comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributional-boundary-learner-01
+          path: experiments/results/distributional_boundary_learner_01.json
+          if-no-files-found: error
