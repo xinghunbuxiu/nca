@@ -6,7 +6,7 @@ on:
     paths:
       - "nca/distributional_meaning_learner.py"
       - "tests/test_distributional_meaning_learner.py"
-      - "experiments/run_distributional_meaning_learner.py"
+      - "experiments/run_distributional_meaning_learner_03.py"
       - ".github/workflows/nca-3.0-distributional-meaning-learner.yml"
   workflow_dispatch:
 
@@ -23,13 +23,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run distributional meaning tests
+      - name: Run occurrence-level distributional meaning tests
         run: python -m unittest tests.test_distributional_meaning_learner -v
-      - name: Run authored distributional context diagnostic
-        run: python -m experiments.run_distributional_meaning_learner
+      - name: Run authored occurrence grouping diagnostic
+        run: python -m experiments.run_distributional_meaning_learner_03
       - name: Upload diagnostic result
         uses: actions/upload-artifact@v4
         with:
-          name: distributional-meaning-learner-02
-          path: experiments/results/distributional_meaning_learner_02.json
+          name: distributional-meaning-learner-03
+          path: experiments/results/distributional_meaning_learner_03.json
           if-no-files-found: error
