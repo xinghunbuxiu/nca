@@ -59,7 +59,10 @@ class AutonomousArgumentCandidateLearner:
                             if self._valid_surface(surface):
                                 support[surface].add(oid)
                     start = pos + 1
-        self._surface_support = Counter({s: len(ids) for s, ids in support.items()})
+        self._surface_support = Counter({
+            s: len(ids) for s, ids in support.items()
+            if len(ids) >= self.min_surface_observations
+        })
         self._predicates = tuple(predicates)
         self._fitted = True
         return {
