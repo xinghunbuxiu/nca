@@ -1,27 +1,54 @@
-"""One entry point joining raw lexical, functional, frame, and contrast acquisition."""
+"""Unified acquisition entry point plus independently grounded event memory."""
 from __future__ import annotations
 
 from typing import Mapping
 
+from nca.event_grounding import (
+    EventGrounding, EventGroundingArchive, LanguageObservation,
+)
 from nca.frame_contrast_learner import FrameContrastLearner
 from nca.induced_construction_frames import UnsupervisedFrameInducer
 from nca.language_acquisition import RawToFunctionalAcquisition
 
 
 class LanguageUnderstandingAcquisition:
-    """Run current acquisition stages over raw text, without a supplied lexicon.
+    """Acquire structural hypotheses and retain externally grounded event links.
 
-    Outputs are auditable hypotheses, not a natural-language parser.
+    Structural discovery and event grounding are separate: learned patterns may
+    never create event identity or certify their own semantic interpretation.
     """
 
     def __init__(self, **lexical_options) -> None:
         self.lexical = RawToFunctionalAcquisition(**lexical_options)
         self.frames = UnsupervisedFrameInducer()
         self.contrasts = FrameContrastLearner()
+        self.event_archive = EventGroundingArchive()
         self._fitted = False
         self._report: dict | None = None
 
+    def record_observation(self, observation_id: str, raw_text: str,
+                           source_id: str | None = None) -> bool:
+        """Archive raw input immediately, even when no structural analysis succeeds."""
+        return self.event_archive.add_observation(LanguageObservation(
+            observation_id, raw_text, source_id or observation_id,
+        ))
+
+    def ground_observation(self, grounding_id: str, observation_id: str,
+                           event_id: str, evidence_kind: str,
+                           evidence_source_id: str, evidence_note: str = "") -> bool:
+        """Attach event identity only when independently supported."""
+        return self.event_archive.add_grounding(EventGrounding(
+            grounding_id, observation_id, event_id, evidence_kind,
+            evidence_source_id, evidence_note,
+        ))
+
+    def compare_grounded_expressions(self, first_observation_id: str,
+                                     second_observation_id: str) -> dict:
+        return self.event_archive.compare(first_observation_id, second_observation_id)
+
     def fit(self, observations: Mapping[str, str]) -> dict:
+        for observation_id, raw_text in observations.items():
+            self.record_observation(observation_id, raw_text, observation_id)
         lexical_report = self.lexical.fit(observations)
         surfaces = self.lexical.candidate_surfaces()
         if len(surfaces) >= 3:
@@ -48,6 +75,11 @@ class LanguageUnderstandingAcquisition:
                 "lexical_and_functional": lexical_report,
                 "ordered_construction_frames": frame_report,
                 "frame_contrasts": contrast_report,
+                "event_grounding": {
+                    "archived_observation_count": len(self.event_archive.observations),
+                    "independent_grounding_count": len(self.event_archive.groundings),
+                    "event_identity_inferred_from_text": False,
+                },
             },
             "capability_boundary": {
                 "automatic_candidate_discovery": True,
@@ -58,6 +90,7 @@ class LanguageUnderstandingAcquisition:
                 "degree_scope_understood": False,
                 "truth_conditional_composition": False,
                 "open_domain_dialogue": False,
+                "event_grounding_requires_independent_evidence": True,
             },
         }
         return self._report
@@ -66,6 +99,7 @@ class LanguageUnderstandingAcquisition:
                        additional_candidate_surfaces: tuple[str, ...] = ()) -> dict:
         if not self._fitted:
             raise ValueError("fit must be called before analyze_unseen")
+        self.record_observation(observation_id, raw_text, observation_id)
         surfaces = tuple(dict.fromkeys(
             self.lexical.candidate_surfaces() + tuple(additional_candidate_surfaces)
         ))
