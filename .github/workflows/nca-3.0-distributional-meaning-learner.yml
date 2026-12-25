@@ -5,8 +5,11 @@ on:
     branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
     paths:
       - "nca/distributional_meaning_learner.py"
+      - "nca/relation_frame_learner.py"
       - "tests/test_distributional_meaning_learner.py"
+      - "tests/test_relation_frame_learner.py"
       - "experiments/run_distributional_meaning_learner_03.py"
+      - "experiments/run_relation_frame_learner_01.py"
       - ".github/workflows/nca-3.0-distributional-meaning-learner.yml"
   workflow_dispatch:
 
@@ -23,13 +26,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run occurrence-level distributional meaning tests
+      - name: Run distributional meaning tests
         run: python -m unittest tests.test_distributional_meaning_learner -v
-      - name: Run authored occurrence grouping diagnostic
+      - name: Run relation frame tests
+        run: python -m unittest tests.test_relation_frame_learner -v
+      - name: Run occurrence-level distributional meaning diagnostic
         run: python -m experiments.run_distributional_meaning_learner_03
-      - name: Upload diagnostic result
+      - name: Run held-out relation frame diagnostic
+        run: python -m experiments.run_relation_frame_learner_01
+      - name: Upload diagnostic results
         uses: actions/upload-artifact@v4
         with:
-          name: distributional-meaning-learner-03
-          path: experiments/results/distributional_meaning_learner_03.json
+          name: nca-language-learning-diagnostics-01
+          path: |
+            experiments/results/distributional_meaning_learner_03.json
+            experiments/results/relation_frame_learner_01.json
           if-no-files-found: error
