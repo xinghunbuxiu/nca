@@ -54,28 +54,26 @@ class DistributionalBoundaryLearnerTests(unittest.TestCase):
 
     def test_harmonic_context_penalizes_one_sided_entropy(self):
         observations = {
-            "a": "甲乙甲乙甲乙",
-            "b": "丙乙丙乙丙乙",
-            "c": "丁乙丁乙丁乙",
-            "d": "戊乙戊乙戊乙",
+            "a": "甲乙丙丁",
+            "b": "戊乙丙丁",
+            "c": "己乙丙丁",
+            "d": "庚乙丙丁",
         }
         sum_learner = DistributionalBoundaryLearner(
-            min_occurrences=2, min_distinct_observations=2,
-            context_entropy_mode="sum",
+            min_length=2, max_length=2, min_occurrences=2,
+            min_distinct_observations=2, context_entropy_mode="sum",
         )
         harmonic_learner = DistributionalBoundaryLearner(
-            min_occurrences=2, min_distinct_observations=2,
-            context_entropy_mode="harmonic",
+            min_length=2, max_length=2, min_occurrences=2,
+            min_distinct_observations=2, context_entropy_mode="harmonic",
         )
         sum_items = {x.surface: x for x in sum_learner.fit(observations)}
         harmonic_items = {x.surface: x for x in harmonic_learner.fit(observations)}
-        shared = set(sum_items) & set(harmonic_items)
-        self.assertTrue(shared)
-        self.assertTrue(any(
-            harmonic_items[s].score < sum_items[s].score
-            for s in shared
-            if sum_items[s].left_entropy != sum_items[s].right_entropy
-        ))
+        self.assertIn("乙丙", sum_items)
+        self.assertIn("乙丙", harmonic_items)
+        self.assertGreater(sum_items["乙丙"].left_entropy, 0.0)
+        self.assertEqual(sum_items["乙丙"].right_entropy, 0.0)
+        self.assertLess(harmonic_items["乙丙"].score, sum_items["乙丙"].score)
 
     def test_rejects_invalid_observation_payloads(self):
         learner = DistributionalBoundaryLearner()
