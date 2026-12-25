@@ -1286,7 +1286,10 @@ class DialogueSessionTests(unittest.TestCase):
         # non-factual "我指猫" clarification turn.
         self.assertEqual(
             session.context_focus["anchor_turn_id"],
-            session.cycle.memory.facts[0].source,
+            next(
+                fact.source for fact in session.cycle.memory.facts
+                if fact.subject == "猫"
+            ),
         )
         self.assertNotEqual(
             session.context_focus["anchor_turn_id"], resolved["user_turn_id"]
