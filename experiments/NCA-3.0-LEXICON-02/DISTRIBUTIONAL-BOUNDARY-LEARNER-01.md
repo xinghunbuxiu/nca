@@ -66,3 +66,14 @@ Interpretation:
 ## Next falsifiable hypothesis
 
 A balanced boundary-context term may reduce one-sided fragments: compare the current sum of left/right entropy with a predeclared harmonic-mean context term, while freezing all other parameters. This is a new validation experiment, not a parameter adjustment to be described as confirmatory. Preserve the current result and code unchanged.
+
+
+## Distributional Boundary Learner 02 — balanced context experiment
+
+Status: IMPLEMENTED / CI PENDING
+
+- Added an explicit `context_entropy_mode` switch: `sum` preserves V1 scoring; `harmonic` uses the harmonic mean of left/right context entropy.
+- V1's default remains `sum`; historical V1 metrics and code behavior are preserved.
+- The exploratory runner compares `sum64`, `harmonic64`, and the frozen frequency baseline on the same synthetic validation split. Both learner variants use identical parameters and a fixed top-64 candidate budget.
+- The harmonic term is designed to penalize one-sided contextual flexibility. It is a ranking heuristic, not a probability or semantic signal.
+- Results must be read from the CI artifact. The final-heldout split remains sealed. This comparison is exploratory and must not be presented as confirmatory evidence.

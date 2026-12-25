@@ -68,6 +68,7 @@ class DistributionalBoundaryLearner:
         min_distinct_observations: int = 2,
         min_cohesion: float = 0.0,
         max_candidates: int = 256,
+        context_entropy_mode: str = "sum",
     ) -> None:
         integer_values = {
             "min_length": min_length,
@@ -90,7 +91,10 @@ class DistributionalBoundaryLearner:
         self.min_occurrences = min_occurrences
         self.min_distinct_observations = min_distinct_observations
         self.min_cohesion = float(min_cohesion)
+        if context_entropy_mode not in {"sum", "harmonic"}:
+            raise ValueError("context_entropy_mode must be 'sum' or 'harmonic'")
         self.max_candidates = max_candidates
+        self.context_entropy_mode = context_entropy_mode
 
     @staticmethod
     def _cohesion(surface: str, counts: Counter[str], total_chars: int) -> float:
@@ -143,9 +147,17 @@ class DistributionalBoundaryLearner:
             left_entropy = _entropy([row[3] for row in rows])
             right_entropy = _entropy([row[4] for row in rows])
             # Score is a ranking heuristic, not a probability or confidence.
+            if self.context_entropy_mode == "sum":
+                context_term = left_entropy + right_entropy
+            else:
+                entropy_sum = left_entropy + right_entropy
+                context_term = (
+                    2.0 * left_entropy * right_entropy / entropy_sum
+                    if entropy_sum > 0.0 else 0.0
+                )
             score = (
                 cohesion
-                + 0.5 * (left_entropy + right_entropy)
+                + 0.5 * context_term
                 + 0.1 * log2(1 + distinct)
             )
             occurrences = tuple(

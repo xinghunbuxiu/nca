@@ -27,6 +27,6 @@ jobs:
       - name: Upload learner comparison
         uses: actions/upload-artifact@v4
         with:
-          name: distributional-boundary-learner-01
+          name: distributional-boundary-learner-02
           path: experiments/results/distributional_boundary_learner_01.json
           if-no-files-found: error

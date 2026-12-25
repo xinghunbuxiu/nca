@@ -52,6 +52,31 @@ class DistributionalBoundaryLearnerTests(unittest.TestCase):
         second = [item.to_dict() for item in learner.fit(dict(reversed(list(self.observations.items()))))]
         self.assertEqual(first, second)
 
+    def test_harmonic_context_penalizes_one_sided_entropy(self):
+        observations = {
+            "a": "甲乙甲乙甲乙",
+            "b": "丙乙丙乙丙乙",
+            "c": "丁乙丁乙丁乙",
+            "d": "戊乙戊乙戊乙",
+        }
+        sum_learner = DistributionalBoundaryLearner(
+            min_occurrences=2, min_distinct_observations=2,
+            context_entropy_mode="sum",
+        )
+        harmonic_learner = DistributionalBoundaryLearner(
+            min_occurrences=2, min_distinct_observations=2,
+            context_entropy_mode="harmonic",
+        )
+        sum_items = {x.surface: x for x in sum_learner.fit(observations)}
+        harmonic_items = {x.surface: x for x in harmonic_learner.fit(observations)}
+        shared = set(sum_items) & set(harmonic_items)
+        self.assertTrue(shared)
+        self.assertTrue(any(
+            harmonic_items[s].score < sum_items[s].score
+            for s in shared
+            if sum_items[s].left_entropy != sum_items[s].right_entropy
+        ))
+
     def test_rejects_invalid_observation_payloads(self):
         learner = DistributionalBoundaryLearner()
         with self.assertRaises(ValueError):
@@ -66,6 +91,8 @@ class DistributionalBoundaryLearnerTests(unittest.TestCase):
             DistributionalBoundaryLearner(min_length=1)
         with self.assertRaises(ValueError):
             DistributionalBoundaryLearner(max_length=1)
+        with self.assertRaises(ValueError):
+            DistributionalBoundaryLearner(context_entropy_mode="average")
 
 
 if __name__ == "__main__":
