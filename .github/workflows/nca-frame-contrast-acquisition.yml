@@ -1,0 +1,25 @@
+name: NCA Frame Contrast Acquisition
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/frame_contrast_learner.py"
+      - "nca/language_understanding_pipeline.py"
+      - "tests/test_frame_contrast_learner.py"
+      - ".github/workflows/nca-frame-contrast-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frame-contrasts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run frame contrast tests
+        run: python -m unittest tests.test_frame_contrast_learner tests.test_language_understanding_pipeline -v
