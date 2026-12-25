@@ -6,6 +6,10 @@ from typing import Mapping
 from nca.event_grounding import (
     EventGrounding, EventGroundingArchive, LanguageObservation,
 )
+from nca.event_experience import (
+    EventConceptAdjudication, EventConceptLearner, EventExperienceArchive,
+    EventFeatureEvidence, EventInstance,
+)
 from nca.frame_contrast_learner import FrameContrastLearner
 from nca.induced_construction_frames import UnsupervisedFrameInducer
 from nca.language_acquisition import RawToFunctionalAcquisition
@@ -23,6 +27,8 @@ class LanguageUnderstandingAcquisition:
         self.frames = UnsupervisedFrameInducer()
         self.contrasts = FrameContrastLearner()
         self.event_archive = EventGroundingArchive()
+        self.event_experience = EventExperienceArchive()
+        self.event_concepts = EventConceptLearner(self.event_experience)
         self._fitted = False
         self._report: dict | None = None
 
@@ -45,6 +51,32 @@ class LanguageUnderstandingAcquisition:
     def compare_grounded_expressions(self, first_observation_id: str,
                                      second_observation_id: str) -> dict:
         return self.event_archive.compare(first_observation_id, second_observation_id)
+
+    def record_event_instance(self, event_id: str, source_id: str) -> bool:
+        return self.event_experience.add_event(EventInstance(event_id, source_id))
+
+    def record_event_feature(self, evidence_id: str, event_id: str,
+                             feature_key: str, feature_value: str,
+                             evidence_kind: str, evidence_source_id: str,
+                             note: str = "") -> bool:
+        return self.event_experience.add_feature(EventFeatureEvidence(
+            evidence_id, event_id, feature_key, feature_value,
+            evidence_kind, evidence_source_id, note,
+        ))
+
+    def adjudicate_event_concept(self, adjudication_id: str, event_id: str,
+                                 concept_id: str, evidence_kind: str,
+                                 evidence_source_id: str, note: str = "") -> bool:
+        return self.event_experience.adjudicate(EventConceptAdjudication(
+            adjudication_id, event_id, concept_id, evidence_kind,
+            evidence_source_id, note,
+        ))
+
+    def learn_event_concepts(self) -> dict:
+        return self.event_concepts.fit()
+
+    def analyze_event_instance(self, event_id: str, concept_id: str) -> dict:
+        return self.event_concepts.analyze_instance(event_id, concept_id)
 
     def fit(self, observations: Mapping[str, str]) -> dict:
         for observation_id, raw_text in observations.items():
@@ -79,6 +111,12 @@ class LanguageUnderstandingAcquisition:
                     "archived_observation_count": len(self.event_archive.observations),
                     "independent_grounding_count": len(self.event_archive.groundings),
                     "event_identity_inferred_from_text": False,
+                },
+                "event_experience": {
+                    "event_instance_count": len(self.event_experience.events),
+                    "feature_evidence_count": len(self.event_experience.features),
+                    "concept_adjudication_count": len(self.event_experience.adjudications),
+                    "concept_abstraction_requires_independent_labels": True,
                 },
             },
             "capability_boundary": {
