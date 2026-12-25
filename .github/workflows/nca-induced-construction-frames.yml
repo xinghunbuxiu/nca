@@ -1,0 +1,24 @@
+name: NCA Induced Construction Frames
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/induced_construction_frames.py"
+      - "tests/test_induced_construction_frames.py"
+      - ".github/workflows/nca-induced-construction-frames.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frame-induction:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run induced frame tests
+        run: python -m unittest tests.test_induced_construction_frames -v
