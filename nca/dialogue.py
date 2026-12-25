@@ -1107,7 +1107,28 @@ class DialogueSession:
                 raise ValueError("dialogue turn id does not match its session and sequence")
         cls._validate_fact_source_evidence(session)
         cls._validate_completed_repair_revision_links(session)
+        cls._validate_clarification_episode_turn_links(session)
         return session
+
+    @staticmethod
+    def _validate_clarification_episode_turn_links(session: "DialogueSession") -> None:
+        """Bind clarification lifecycle anchors to immutable user turns."""
+        user_turns = {
+            turn["turn_id"]: turn for turn in session.turns
+            if turn["speaker"] == "user"
+        }
+        for episode in session.clarification_registry.episodes:
+            cue = user_turns.get(episode["cue_turn_id"])
+            if cue is None or cue["content"] != episode["original_question"]:
+                raise ValueError(
+                    "clarification cue must match its immutable original question turn")
+            transition_id = episode["transition_turn_id"]
+            if transition_id is not None:
+                transition = user_turns.get(transition_id)
+                if (transition is None
+                        or transition["sequence"] <= cue["sequence"]):
+                    raise ValueError(
+                        "clarification transition must reference a later immutable user turn")
 
     @staticmethod
     def _validate_fact_source_evidence(session: "DialogueSession") -> None:

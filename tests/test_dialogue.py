@@ -1267,4 +1267,62 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertNotIn("clarification_lifecycle", resolved["cognition"])
         self.assertIsNone(session.pending_clarification)
 
+
+    def test_clarification_lifecycle_is_persisted_and_bound_to_user_turns(self):
+        session = self.session()
+        session.respond("猫和狗都属于动物。")
+        ambiguous = session.respond("它们属于动物吗？")
+        opened = session.clarification_registry.episodes[-1]
+        self.assertEqual(opened["status"], "OPEN")
+        self.assertEqual(opened["cue_turn_id"], ambiguous["user_turn_id"])
+
+        resolved = session.respond("我指猫")
+        episode = session.clarification_registry.episodes[-1]
+        self.assertEqual(resolved["route"], "CLARIFICATION_RESOLVED")
+        self.assertEqual(episode["status"], "RESOLVED")
+        self.assertEqual(episode["transition_turn_id"], resolved["user_turn_id"])
+        self.assertEqual(len(session.clarification_registry.events), 2)
+
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(restored.clarification_registry.snapshot(),
+                         session.clarification_registry.snapshot())
+        self.assertEqual(restored.clarification_registry.pending(), [])
+
+    def test_superseded_clarification_lifecycle_survives_restore(self):
+        session = self.session()
+        session.respond("猫和狗都属于动物。")
+        ambiguous = session.respond("它们属于动物吗？")
+        superseding = session.respond("植物需要水。")
+        episode = session.clarification_registry.episodes[-1]
+        self.assertEqual(episode["status"], "SUPERSEDED")
+        self.assertEqual(episode["cue_turn_id"], ambiguous["user_turn_id"])
+        self.assertEqual(episode["transition_turn_id"], superseding["user_turn_id"])
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertEqual(restored.clarification_registry.episodes[-1]["status"],
+                         "SUPERSEDED")
+        self.assertEqual(restored.clarification_registry.events[-1]["payload"]["transition_turn_id"],
+                         superseding["user_turn_id"])
+
+    def test_restore_rejects_clarification_cue_that_does_not_match_source_turn(self):
+        session = self.session()
+        session.respond("猫和狗都属于动物。")
+        session.respond("它们属于动物吗？")
+        payload = session.snapshot()
+        payload["clarification_registry"]["episodes"][0]["original_question"] = "它属于动物吗？"
+        with self.assertRaisesRegex(ValueError, "opening evidence diverges"):
+            DialogueSession.restore(payload)
+
+    def test_restore_rejects_clarification_transition_to_unknown_turn(self):
+        session = self.session()
+        session.respond("猫和狗都属于动物。")
+        session.respond("它们属于动物吗？")
+        session.respond("植物需要水。")
+        payload = session.snapshot()
+        payload["clarification_registry"]["episodes"][0]["transition_turn_id"] = "missing-turn"
+        payload["clarification_registry"]["events"][1]["payload"]["transition_turn_id"] = "missing-turn"
+        restored_registry = payload["clarification_registry"]
+        # The registry's internal projection is consistent; the dialogue anchor is not.
+        with self.assertRaisesRegex(ValueError, "later immutable user turn"):
+            DialogueSession.restore(payload)
+
 if __name__=="__main__": unittest.main()
