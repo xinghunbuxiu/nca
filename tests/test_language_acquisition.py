@@ -3,6 +3,7 @@ import unittest
 from nca.language_acquisition import (
     DistributionalFunctionLearner,
     LanguageExperienceArchive,
+    RawToFunctionalAcquisition,
 )
 
 
@@ -39,7 +40,7 @@ class DistributionalFunctionLearnerTests(unittest.TestCase):
         result = learner.fit(observations, ["喜欢", "讨厌", "苹果", "香蕉"])
         self.assertEqual(result["pos_labels_used"], False)
         self.assertEqual(result["grammar_rules_used"], False)
-        self.assertEqual(learner.profile("喜欢")["status"], "KNOWN_CANDIDATE")
+        self.assertEqual(learner.profile("喜欢")["status"], "DISTRIBUTIONAL_FUNCTION_HYPOTHESIS")
         self.assertGreater(
             learner.similarity("喜欢", "讨厌")["similarity"],
             learner.similarity("喜欢", "苹果")["similarity"],
@@ -71,6 +72,47 @@ class DistributionalFunctionLearnerTests(unittest.TestCase):
             learner.fit({"a": "文本"}, [])
         with self.assertRaises(ValueError):
             learner.fit({"a": "文本"}, [""])
+
+
+class RawToFunctionalAcquisitionTests(unittest.TestCase):
+    def test_discovers_candidate_surfaces_from_raw_text_without_manual_lexicon(self):
+        observations = {
+            "a1": "小明喜欢苹果",
+            "a2": "小红喜欢香蕉",
+            "a3": "小李喜欢梨子",
+            "b1": "小明讨厌苹果",
+            "b2": "小红讨厌香蕉",
+            "b3": "小李讨厌梨子",
+        }
+        pipeline = RawToFunctionalAcquisition(
+            boundary_min_occurrences=3,
+            boundary_min_distinct_observations=2,
+            boundary_min_cohesion=-100.0,
+            max_candidates=512,
+            window_radius=1,
+            function_min_occurrences=2,
+        )
+        result = pipeline.fit(observations)
+        surfaces = pipeline.candidate_surfaces()
+        self.assertGreater(result["candidate_surface_count"], 0)
+        self.assertIn("喜欢", surfaces)
+        self.assertIn("讨厌", surfaces)
+        self.assertTrue(result["candidate_generation"]["overlapping_candidates_retained"])
+        self.assertFalse(result["function_learning"]["pos_labels_used"])
+        self.assertEqual(
+            pipeline.profile("喜欢")["status"],
+            "DISTRIBUTIONAL_FUNCTION_HYPOTHESIS",
+        )
+
+    def test_unknown_word_is_not_invented_by_function_stage(self):
+        pipeline = RawToFunctionalAcquisition(
+            boundary_min_occurrences=2,
+            boundary_min_distinct_observations=2,
+            boundary_min_cohesion=-100.0,
+            max_candidates=512,
+        )
+        pipeline.fit({"a": "小明喜欢苹果", "b": "小红喜欢香蕉"})
+        self.assertEqual(pipeline.profile("火星词")["status"], "UNKNOWN")
 
 
 if __name__ == "__main__":

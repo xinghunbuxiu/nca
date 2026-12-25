@@ -5,6 +5,7 @@ on:
     branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
     paths:
       - "nca/language_acquisition.py"
+      - "nca/distributional_boundary_learner.py"
       - "tests/test_language_acquisition.py"
       - ".github/workflows/nca-language-acquisition-01.yml"
   workflow_dispatch:

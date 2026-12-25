@@ -6,10 +6,12 @@ assign gold POS tags or claim a syntactic/semantic parse.
 """
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from math import sqrt
 from typing import Mapping, Sequence
+
+from nca.distributional_boundary_learner import DistributionalBoundaryLearner
 
 
 @dataclass(frozen=True)
@@ -202,9 +204,7 @@ class DistributionalFunctionLearner:
         if not self._fitted:
             raise ValueError("fit must be called before profile")
         item = self._profiles.get(surface)
-        return {"status": "UNKNOWN", "surface": surface} if item is None else {
-            "status": "KNOWN_CANDIDATE", **item.to_dict()
-        }
+        return {"status": "UNKNOWN", "surface": surface} if item is None else item.to_dict()
 
     def similarity(self, left: str, right: str) -> dict:
         if not self._fitted:
@@ -223,3 +223,91 @@ class DistributionalFunctionLearner:
         if not self._fitted:
             raise ValueError("fit must be called before clusters")
         return self._clusters
+
+
+class RawToFunctionalAcquisition:
+    """Compose raw-span discovery with usage-function induction.
+
+    Boundary candidates are deliberately overlapping hypotheses. This class
+    does not choose a single tokenization and does not expose candidate scores
+    as probabilities.
+    """
+
+    def __init__(
+        self, *,
+        min_length: int = 2,
+        max_length: int = 5,
+        boundary_min_occurrences: int = 3,
+        boundary_min_distinct_observations: int = 2,
+        boundary_min_cohesion: float = 0.0,
+        max_candidates: int = 256,
+        window_radius: int = 2,
+        similarity_threshold: float = 0.45,
+        function_min_occurrences: int = 2,
+    ) -> None:
+        self.boundary = DistributionalBoundaryLearner(
+            min_length=min_length,
+            max_length=max_length,
+            min_occurrences=boundary_min_occurrences,
+            min_distinct_observations=boundary_min_distinct_observations,
+            min_cohesion=boundary_min_cohesion,
+            max_candidates=max_candidates,
+        )
+        self.functions = DistributionalFunctionLearner(
+            window_radius=window_radius,
+            similarity_threshold=similarity_threshold,
+            min_occurrences=function_min_occurrences,
+        )
+        self._result: dict | None = None
+
+    def fit(self, observations: Mapping[str, str]) -> dict:
+        if not isinstance(observations, Mapping) or not observations:
+            raise ValueError("observations must be a non-empty ID-to-text mapping")
+        candidates = self.boundary.fit(observations)
+        surfaces = tuple(candidate.surface for candidate in candidates)
+        if not surfaces:
+            self._result = {
+                "observation_count": len(observations),
+                "candidate_surface_count": 0,
+                "eligible_surface_count": 0,
+                "candidates": [],
+                "function_learning": None,
+                "status": "NO_LEXICAL_CANDIDATES",
+            }
+            return self._result
+        function_result = self.functions.fit(observations, surfaces)
+        self._result = {
+            "observation_count": len(observations),
+            "candidate_surface_count": len(candidates),
+            "eligible_surface_count": function_result["eligible_surface_count"],
+            "candidate_generation": {
+                "algorithm": "distributional-boundary-v1",
+                "min_length": self.boundary.min_length,
+                "max_length": self.boundary.max_length,
+                "min_occurrences": self.boundary.min_occurrences,
+                "min_distinct_observations": self.boundary.min_distinct_observations,
+                "min_cohesion": self.boundary.min_cohesion,
+                "max_candidates": self.boundary.max_candidates,
+                "ranking_score_is_probability": False,
+                "overlapping_candidates_retained": True,
+            },
+            "candidates": [candidate.to_dict() for candidate in candidates],
+            "function_learning": function_result,
+            "status": "RAW_TO_FUNCTIONAL_HYPOTHESES",
+            "limitations": [
+                "candidate spans are hypotheses, not a committed segmentation",
+                "latent usage clusters are not POS labels",
+                "no phrase or syntactic structure is inferred in this stage",
+            ],
+        }
+        return self._result
+
+    def profile(self, surface: str) -> dict:
+        if self._result is None:
+            raise ValueError("fit must be called before profile")
+        return self.functions.profile(surface)
+
+    def candidate_surfaces(self) -> tuple[str, ...]:
+        if self._result is None:
+            raise ValueError("fit must be called before candidate_surfaces")
+        return tuple(item["surface"] for item in self._result["candidates"])
