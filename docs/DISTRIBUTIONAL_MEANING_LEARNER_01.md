@@ -1,21 +1,17 @@
-# Distributional Meaning Learner 01
+# Distributional Meaning Learner 02 — Offset-aware Context
 
-Status: first executable unsupervised contextual-similarity prototype. Not sentence understanding.
+Status: executable wider-window distributional baseline. Not sentence understanding.
 
-## Mechanism
+## Change
 
-- Input: raw observation ID/text pairs plus candidate surfaces from an upstream boundary proposer.
-- For each candidate occurrence, record the immediately adjacent left and right characters, including BOS/EOS.
-- Build candidate-context co-occurrence counts and positive pointwise mutual information (PPMI) vectors.
-- Compare candidate vectors with cosine similarity.
-- No dictionary definitions, semantic labels, pretrained embeddings, neural network, or LLM are used.
+Each candidate occurrence contributes character features at offsets 1 through a configurable radius (default 3), separately on the left and right. PPMI and cosine similarity remain unchanged. Offset-specific features preserve some local order and distance information discarded by the immediate-neighbor representation.
 
 ## What this tests
 
-Whether recurring surface candidates that appear in similar local contexts acquire more similar distributional representations than candidates with different contexts. The test corpus is a small authored diagnostic: 猫 and 狗 share several contexts; 汽车 appears in a different set.
+Whether wider offset-specific character contexts alter learned distributional neighborhoods. The learner receives raw observations and candidate surfaces, but no semantic labels.
 
 ## Limits
 
-This is a deliberately small distributional-semantic baseline. It learns contextual substitutability, not grounded meaning. Antonyms, role-reversed terms, homonyms, and unrelated items used in the same contexts can receive high similarity. Immediate-character windows are weak context features. It does not parse sentences, infer predicates, understand requests, or support normal conversation.
+A wider window is not word-sense disambiguation. All occurrences of a surface are still aggregated into one vector, so polysemous usages remain collapsed. Distributional similarity is not synonymy: antonyms and role-reversed expressions may share contexts. Character windows do not identify predicate-argument structure and do not yield sentence meaning or normal dialogue competence.
 
-The authored test is a code-path check, not natural-language evidence. Next work must compare wider context windows and context diversity, then use independently sourced and rights-cleared text with conversation/document-level splits and blinded evaluation.
+The authored fixture is a smoke test only, not natural-language evidence. The next meaningful experiment is occurrence-level context representation and unsupervised grouping of usages, followed by held-out evaluation on independently sourced, rights-cleared natural text. This change does not authorize downloading any corpus.
