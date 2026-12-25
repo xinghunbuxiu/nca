@@ -14,10 +14,12 @@ class ConstructionAlignmentLearnerTests(unittest.TestCase):
 
     def test_learns_two_noncanonical_construction_alignments(self):
         self.assertEqual(self.report["canonical_pair_count"], 2)
-        self.assertEqual(self.report["learned_construction_count"], 2)
+        # The SVO baseline is also learned as a third, identity construction.
+        self.assertEqual(self.report["learned_construction_count"], 3)
         orientations = {x["signature"]: x["orientation"] for x in self.report["learned_constructions"]}
         self.assertEqual(orientations["LL|把"], "same")
         self.assertEqual(orientations["LL|被"], "reversed")
+        self.assertEqual(orientations["LR|吃"], "same")
         self.assertFalse(self.report["role_labels_used"])
 
     def test_heldout_ba_and_bei_transfer_to_new_entities(self):
