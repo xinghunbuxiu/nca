@@ -37,3 +37,32 @@ Chinese lexical segmentation, semantic grounding, sentence understanding, or
 normal conversation. Its first test suite checks deterministic behavior,
 variable-length recurrence, source offsets, and overlap preservation; CI must
 pass before any performance claim.
+
+## First validation result
+
+- Dedicated workflow run: `51740191527` — SUCCESS.
+- Focused learner tests: PASS.
+- Validation-only runner and aggregate evaluator: PASS.
+- Seed: `20261206`; final-heldout remained sealed.
+
+| Metric | Distributional learner | Frequency baseline |
+|---|---:|---:|
+| Candidate types | 85 | — |
+| Predicted spans | 59 | 137 |
+| Exact-span precision | 0.237 | 0.117 |
+| Exact-span recall | 0.875 | 1.000 |
+| Exact-span F1 | 0.373 | 0.209 |
+| Boundary precision | 0.390 | 0.226 |
+| Boundary recall | 0.958 | 1.000 |
+| Boundary F1 | 0.554 | 0.369 |
+| Unknown-case false-positive spans | 3 | 11 |
+
+Interpretation:
+- The learner substantially reduces over-generation and improves both exact-span and boundary F1 over the frequency-only baseline on this synthetic validation split.
+- It still misses 2 of 16 gold spans and produces 45 false-positive spans. It does not recognize the two UNKNOWN cases; its unknown-classification F1 is 0.
+- The inventory still contains fragments such as `据整理`, `整理`, and `继续比`. High cohesion alone does not guarantee a valid lexical unit.
+- This is an encouraging controlled result, not evidence of natural Chinese competence. No final-heldout or natural-source data was evaluated.
+
+## Next falsifiable hypothesis
+
+A balanced boundary-context term may reduce one-sided fragments: compare the current sum of left/right entropy with a predeclared harmonic-mean context term, while freezing all other parameters. This is a new validation experiment, not a parameter adjustment to be described as confirmatory. Preserve the current result and code unchanged.
