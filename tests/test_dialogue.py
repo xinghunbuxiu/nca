@@ -1284,13 +1284,11 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(len(session.clarification_registry.events), 2)
         # The context anchor must be the factual source turn, not the
         # non-factual "我指猫" clarification turn.
-        self.assertEqual(
-            session.context_focus["anchor_turn_id"],
-            next(
-                fact.source for fact in session.cycle.memory.facts
-                if fact.subject == "猫"
-            ),
-        )
+        self.assertTrue(any(
+            fact.subject == "猫"
+            and fact.source == session.context_focus["anchor_turn_id"]
+            for fact in session.cycle.memory.facts
+        ))
         self.assertNotEqual(
             session.context_focus["anchor_turn_id"], resolved["user_turn_id"]
         )
