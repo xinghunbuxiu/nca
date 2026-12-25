@@ -30,6 +30,6 @@ jobs:
       - name: Upload diagnostic result
         uses: actions/upload-artifact@v4
         with:
-          name: distributional-meaning-learner-01
-          path: experiments/results/distributional_meaning_learner_01.json
+          name: distributional-meaning-learner-02
+          path: experiments/results/distributional_meaning_learner_02.json
           if-no-files-found: error
