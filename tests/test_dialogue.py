@@ -1239,4 +1239,34 @@ class DialogueSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "belong to the dialogue session"):
             DialogueSession.restore(payload)
 
+    def test_new_topic_supersedes_pending_clarification_without_hijacking_turn(self):
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("狗属于动物。")
+        ambiguous = session.respond("它们属于动物吗？")
+        self.assertEqual(ambiguous["cognition"]["status"], "NEEDS_CONTEXT")
+        self.assertIsNotNone(session.pending_clarification)
+
+        next_turn = session.respond("植物需要水。")
+        self.assertEqual(next_turn["route"], "OBSERVATION")
+        self.assertEqual(next_turn["cognition"]["clarification_lifecycle"]["status"],
+                         "SUPERSEDED")
+        self.assertEqual(
+            next_turn["cognition"]["clarification_lifecycle"]["cue_turn_id"],
+            ambiguous["user_turn_id"])
+        self.assertIsNone(session.pending_clarification)
+        restored = DialogueSession.restore(session.snapshot())
+        self.assertIsNone(restored.pending_clarification)
+
+    def test_explicit_clarification_still_resolves_pending_question(self):
+        session = self.session()
+        session.respond("猫属于动物。")
+        session.respond("狗属于动物。")
+        session.respond("它们属于动物吗？")
+        resolved = session.respond("我指猫")
+        self.assertEqual(resolved["route"], "CLARIFICATION_RESOLVED")
+        self.assertEqual(resolved["context_resolution"]["subject"], "猫")
+        self.assertNotIn("clarification_lifecycle", resolved["cognition"])
+        self.assertIsNone(session.pending_clarification)
+
 if __name__=="__main__": unittest.main()

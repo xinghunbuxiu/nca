@@ -546,6 +546,10 @@ class DialogueSession:
         topic_fact_reference = self._resolve_topic_fact_reference(content)
         clarification_match = re.fullmatch(r"^(?:我)?(?:指的是|指|说的是|说)\s*(.+?)[。！？!?]?$", content)
         clarification_subject = clarification_match.group(1).strip() if clarification_match else None
+        superseded_clarification = None
+        if self.pending_clarification is not None and clarification_subject is None:
+            superseded_clarification = deepcopy(self.pending_clarification)
+            self.pending_clarification = None
         if (self.pending_correction is None and self.pending_clarification is not None
                 and clarification_subject is not None):
             pending = self.pending_clarification
@@ -990,6 +994,14 @@ class DialogueSession:
                 dialogue_act_relations, user_id, content)
             correction_resolution["replacement_source"] = user_id
             correction_resolution["replacement_evidence"] = content
+        if superseded_clarification is not None:
+            cognition["clarification_lifecycle"] = {
+                "status": "SUPERSEDED",
+                "cue_turn_id": superseded_clarification["cue_turn_id"],
+                "original_question": superseded_clarification["original_question"],
+                "superseding_turn_id": user_id,
+                "reason": "new user input was not an explicit clarification of the pending question",
+            }
         assistant_id = self._append_turn("assistant",reply,reply_to=user_id)
         return {"session_id":self.session_id,"user_turn_id":user_id,"assistant_turn_id":assistant_id,
                 "route":route,"intent_status":intent.status,"dialogue_act_trace":dialogue_act_trace,
