@@ -1,0 +1,35 @@
+name: NCA Distributional Meaning Learner
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/distributional_meaning_learner.py"
+      - "tests/test_distributional_meaning_learner.py"
+      - "experiments/run_distributional_meaning_learner.py"
+      - ".github/workflows/nca-3.0-distributional-meaning-learner.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  learner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run distributional meaning tests
+        run: python -m unittest tests.test_distributional_meaning_learner -v
+      - name: Run authored distributional context diagnostic
+        run: python -m experiments.run_distributional_meaning_learner
+      - name: Upload diagnostic result
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributional-meaning-learner-01
+          path: experiments/results/distributional_meaning_learner_01.json
+          if-no-files-found: error
