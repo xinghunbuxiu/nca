@@ -94,7 +94,8 @@ class DistributionalMeaningLearner:
             "unknown_candidates": sorted(set(surfaces) - set(eligible)),
             "occurrence_counts": dict(sorted(occurrence_counts.items())),
             "context_feature_count": len(context_totals),
-            "window_radius": self.window_radius,\n            "representation": f"offset-aware-character-window-PPMI-radius-{self.window_radius}",
+            "window_radius": self.window_radius,
+            "representation": f"offset-aware-character-window-PPMI-radius-{self.window_radius}",
         }
 
     @staticmethod
