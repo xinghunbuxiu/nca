@@ -1010,8 +1010,19 @@ class DialogueSession:
                 self.context_focus = self._make_context_focus(
                     topic_recall["subject"], topic_recall["anchor_turn_id"])
         elif context_resolution.get("status") == "RESOLVED":
-            self.context_focus = self._make_context_focus(
-                context_resolution["subject"], context_resolution["antecedent_turn_id"])
+            if route == "CLARIFICATION_RESOLVED":
+                # User clarification identifies the referent but is not itself
+                # factual evidence. Preserve the evidence-anchored focus created
+                # in the clarification branch above.
+                if (self.context_focus is None
+                        or self.context_focus.get("subject") != context_resolution["subject"]
+                        or not self._context_focus_has_active_anchor()):
+                    raise ValueError(
+                        "resolved clarification focus must remain anchored to active subject evidence"
+                    )
+            else:
+                self.context_focus = self._make_context_focus(
+                    context_resolution["subject"], context_resolution["antecedent_turn_id"])
         elif (route in {"TOPIC_FACT_REFERENCE_LOOKUP", "TOPIC_FACT_SELECTION", "TOPIC_SELECTED_FACT_LOOKUP", "TOPIC_OBJECT_SELECTION", "TOPIC_OBJECT_FACTS_LOOKUP"}
               and self.context_focus is not None and self._context_focus_has_active_anchor()):
             pass
