@@ -1282,6 +1282,15 @@ class DialogueSessionTests(unittest.TestCase):
         self.assertEqual(episode["status"], "RESOLVED")
         self.assertEqual(episode["transition_turn_id"], resolved["user_turn_id"])
         self.assertEqual(len(session.clarification_registry.events), 2)
+        # The context anchor must be the factual source turn, not the
+        # non-factual "我指猫" clarification turn.
+        self.assertEqual(
+            session.context_focus["anchor_turn_id"],
+            session.cycle.memory.facts[0].source,
+        )
+        self.assertNotEqual(
+            session.context_focus["anchor_turn_id"], resolved["user_turn_id"]
+        )
 
         restored = DialogueSession.restore(session.snapshot())
         self.assertEqual(restored.clarification_registry.snapshot(),

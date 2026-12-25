@@ -599,7 +599,16 @@ class DialogueSession:
                 context_resolution = cognition["context_resolution"]
                 cognition.setdefault("answer_organization", {})["context"] = organize_context_resolution(cognition["context_resolution"], pending["original_question"])
                 cognition["clarification_turn_id"] = user_id
-                self.context_focus = self._make_context_focus(clarification_subject, pending["cue_turn_id"])
+                # Anchor the resolved topic to the immutable turn that supplied its active
+                # subject evidence. The clarification turn identifies the referent,
+                # but is not itself a factual assertion about that subject.
+                subject_evidence = next(
+                    fact for fact in self.cycle.memory.facts
+                    if fact.subject == clarification_subject
+                )
+                self.context_focus = self._make_context_focus(
+                    clarification_subject, subject_evidence.source
+                )
                 episode = self.clarification_registry.get_open_for_cue(pending["cue_turn_id"])
                 if episode is None:
                     raise ValueError("pending clarification has no open lifecycle episode")
