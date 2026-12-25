@@ -1259,8 +1259,7 @@ class DialogueSessionTests(unittest.TestCase):
 
     def test_explicit_clarification_still_resolves_pending_question(self):
         session = self.session()
-        session.respond("猫属于动物。")
-        session.respond("狗属于动物。")
+        session.respond("猫和狗都属于动物。")
         session.respond("它们属于动物吗？")
         resolved = session.respond("我指猫")
         self.assertEqual(resolved["route"], "CLARIFICATION_RESOLVED")
