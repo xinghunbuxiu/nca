@@ -30,7 +30,7 @@ EVALUATOR_PAIRS = (
 
 
 def run() -> dict:
-    learner = DistributionalMeaningLearner(min_occurrences=3)
+    learner = DistributionalMeaningLearner(min_occurrences=3, window_radius=3)
     fit_report = learner.fit(CORPUS, CANDIDATES)
     pairs = [
         { "left": left, "right": right, "evaluation_group": group,
@@ -42,7 +42,7 @@ def run() -> dict:
     negative = [row["similarity"] for row in pairs
                 if row["evaluation_group"] == "different_authored_context_family"]
     return {
-        "experiment": "DISTRIBUTIONAL-MEANING-LEARNER-01",
+        "experiment": "DISTRIBUTIONAL-MEANING-LEARNER-02",
         "evidence_class": "AUTHORED_SMOKE_FIXTURE_ONLY",
         "input": {
             "observation_count": len(CORPUS),
@@ -65,7 +65,7 @@ def run() -> dict:
         "limitations": [
             "The fixture was authored to give two surfaces matching contexts.",
             "Contextual similarity is not a synonymy or word-sense oracle.",
-            "Only immediate adjacent characters are represented.",
+            "Offset-aware character windows are represented, but all occurrences of a surface are still collapsed into one vector.",
             "No natural-language, sentence-understanding, or dialogue claim is supported.",
         ],
     }
@@ -73,7 +73,7 @@ def run() -> dict:
 
 def main() -> None:
     result = run()
-    target = Path("experiments/results/distributional_meaning_learner_01.json")
+    target = Path("experiments/results/distributional_meaning_learner_02.json")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
