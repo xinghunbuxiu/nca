@@ -15,7 +15,7 @@ from typing import Mapping, Sequence
 class DistributionalMeaningLearner:
     """Learn context-vector similarities from raw observations and candidates."""
 
-    def __init__(self, *, min_occurrences: int = 2) -> None:
+    def __init__(self, *, min_occurrences: int = 2, window_radius: int = 3) -> None:
         if type(min_occurrences) is not int or min_occurrences < 1:
             raise ValueError("min_occurrences must be a positive integer")
         self.min_occurrences = min_occurrences
@@ -94,7 +94,7 @@ class DistributionalMeaningLearner:
             "unknown_candidates": sorted(set(surfaces) - set(eligible)),
             "occurrence_counts": dict(sorted(occurrence_counts.items())),
             "context_feature_count": len(context_totals),
-            "representation": "immediate-left-right-character-PPMI",
+            "window_radius": self.window_radius,\n            "representation": f"offset-aware-character-window-PPMI-radius-{self.window_radius}",
         }
 
     @staticmethod
