@@ -1,0 +1,24 @@
+name: NCA Event Grounding Acquisition
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/event_grounding.py"
+      - "tests/test_event_grounding.py"
+      - ".github/workflows/nca-event-grounding-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  event-grounding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run event grounding tests
+        run: python -m unittest tests.test_event_grounding -v
