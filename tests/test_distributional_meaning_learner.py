@@ -28,12 +28,12 @@ class DistributionalMeaningLearnerTests(unittest.TestCase):
         learner = DistributionalMeaningLearner(min_occurrences=3)
         report = learner.fit(self.corpus(), ("猫", "狗", "汽车"))
         self.assertEqual(report["eligible_count"], 3)
-        self.assertEqual(report["representation"], "immediate-left-right-character-PPMI")
+        self.assertEqual(report["window_radius"], 3)\n        self.assertIn("offset-aware-character-window-PPMI", report["representation"])
         animal_similarity = learner.similarity("猫", "狗")["similarity"]
         vehicle_similarity = learner.similarity("猫", "汽车")["similarity"]
         self.assertGreater(animal_similarity, vehicle_similarity)
 
-    def test_unknown_candidate_is_not_forced_into_known_space(self):
+    def test_wider_window_adds_offset_specific_context_features(self):\n        narrow = DistributionalMeaningLearner(min_occurrences=2, window_radius=1)\n        wide = DistributionalMeaningLearner(min_occurrences=2, window_radius=3)\n        narrow_report = narrow.fit(self.corpus(), ("猫", "狗", "汽车"))\n        wide_report = wide.fit(self.corpus(), ("猫", "狗", "汽车"))\n        self.assertGreater(wide_report["context_feature_count"], narrow_report["context_feature_count"])\n\n    def test_unknown_candidate_is_not_forced_into_known_space(self):
         learner = DistributionalMeaningLearner()
         learner.fit(self.corpus(), ("猫", "狗", "汽车"))
         self.assertEqual(learner.similarity("猫", "飞机")["status"], "UNKNOWN")
