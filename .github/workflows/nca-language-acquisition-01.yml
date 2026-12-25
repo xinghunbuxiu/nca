@@ -1,0 +1,26 @@
+name: NCA Language Acquisition 01
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/language_acquisition.py"
+      - "tests/test_language_acquisition.py"
+      - ".github/workflows/nca-language-acquisition-01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  language-acquisition:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run language acquisition tests
+        run: python -m unittest tests.test_language_acquisition -v
