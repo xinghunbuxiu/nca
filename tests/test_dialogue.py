@@ -1241,8 +1241,7 @@ class DialogueSessionTests(unittest.TestCase):
 
     def test_new_topic_supersedes_pending_clarification_without_hijacking_turn(self):
         session = self.session()
-        session.respond("猫属于动物。")
-        session.respond("狗属于动物。")
+        session.respond("猫和狗都属于动物。")
         ambiguous = session.respond("它们属于动物吗？")
         self.assertEqual(ambiguous["cognition"]["status"], "NEEDS_CONTEXT")
         self.assertIsNotNone(session.pending_clarification)
