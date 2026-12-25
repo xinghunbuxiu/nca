@@ -1,0 +1,26 @@
+name: NCA Full Language Acquisition Pipeline
+
+on:
+  push:
+    branches: [research/nca-3-0-segmentation11-adjudicator-qualification]
+    paths:
+      - "nca/language_understanding_pipeline.py"
+      - "nca/language_acquisition.py"
+      - "nca/induced_construction_frames.py"
+      - "tests/test_language_understanding_pipeline.py"
+      - ".github/workflows/nca-full-language-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-acquisition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run full acquisition pipeline tests
+        run: python -m unittest tests.test_language_understanding_pipeline -v
