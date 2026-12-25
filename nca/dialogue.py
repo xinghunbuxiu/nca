@@ -12,6 +12,7 @@ from .dialogue_acts import extract_dialogue_act_cues
 from .dialogue_act_relations import (link_dialogue_act_evidence,
                                      bind_replacement_evidence)
 from .repair_episodes import RepairEpisodeRegistry
+from .clarification_episodes import ClarificationEpisodeRegistry
 from .facts import Fact, is_correction_prefix, parse_sentence
 from .tasks import execute_task, recognize_task
 from .references import (ObservationReference, ObservationReferenceResolver,
@@ -38,7 +39,7 @@ _HISTORICAL_SUBJECT_CORRECTION = re.compile(
 
 class DialogueSession:
     """Append-only local dialogue session with evidence-backed, bounded replies."""
-    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None, derivation_graph=None, pending_clarification=None) -> None:
+    def __init__(self, session_id: str, cycle=None, record=None, turns=None, pending_correction=None, context_focus=None, topic_contexts=None, pending_dialogue_repair=None, repair_registry=None, derived_fact_archive=None, derivation_graph=None, pending_clarification=None, clarification_registry=None) -> None:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be a non-empty string")
         self.session_id = session_id
@@ -59,6 +60,11 @@ class DialogueSession:
         self.turns = deepcopy(turns or [])
         self.pending_correction = deepcopy(pending_correction) if pending_correction is not None else None
         self.pending_clarification = deepcopy(pending_clarification) if pending_clarification is not None else None
+        self.clarification_registry = (ClarificationEpisodeRegistry.restore(clarification_registry)
+                                       if isinstance(clarification_registry, dict)
+                                       else ClarificationEpisodeRegistry(session_id))
+        if self.clarification_registry.session_id != session_id:
+            raise ValueError("clarification registry must belong to the dialogue session")
         self.pending_dialogue_repair = (deepcopy(pending_dialogue_repair)
                                         if pending_dialogue_repair is not None else None)
         self.repair_registry = (RepairEpisodeRegistry.restore(repair_registry)
@@ -92,6 +98,18 @@ class DialogueSession:
                 raise ValueError("pending clarification must match its immutable question turn")
             if _ANAPHORIC_QUESTION.fullmatch(pending["original_question"].strip().rstrip("？?。")) is None:
                 raise ValueError("pending clarification must preserve a supported anaphoric question")
+            episode = self.clarification_registry.get_open_for_cue(pending["cue_turn_id"])
+            if episode is None and clarification_registry is None:
+                self.clarification_registry.open(
+                    pending["cue_turn_id"], pending["original_question"],
+                    pending["candidate_subjects"])
+                episode = self.clarification_registry.get_open_for_cue(pending["cue_turn_id"])
+            if (episode is None
+                    or episode["original_question"] != pending["original_question"]
+                    or episode["candidate_subjects"] != pending["candidate_subjects"]):
+                raise ValueError("pending clarification must match an open lifecycle episode")
+        elif self.clarification_registry.pending():
+            raise ValueError("open clarification episode must match pending clarification state")
         if self.pending_correction is not None:
             ordinal = self.pending_correction.get("ordinal")
             if not isinstance(ordinal, int) or isinstance(ordinal, bool) or ordinal < 1:
@@ -549,6 +567,13 @@ class DialogueSession:
         superseded_clarification = None
         if self.pending_clarification is not None and clarification_subject is None:
             superseded_clarification = deepcopy(self.pending_clarification)
+            episode = self.clarification_registry.get_open_for_cue(
+                superseded_clarification["cue_turn_id"])
+            if episode is None:
+                raise ValueError("pending clarification has no open lifecycle episode")
+            self.clarification_registry.transition(
+                episode["episode_id"], "SUPERSEDED", transition_turn_id=user_id,
+                reason="new user input was not an explicit clarification of the pending question")
             self.pending_clarification = None
         if (self.pending_correction is None and self.pending_clarification is not None
                 and clarification_subject is not None):
@@ -575,6 +600,12 @@ class DialogueSession:
                 cognition.setdefault("answer_organization", {})["context"] = organize_context_resolution(cognition["context_resolution"], pending["original_question"])
                 cognition["clarification_turn_id"] = user_id
                 self.context_focus = self._make_context_focus(clarification_subject, pending["cue_turn_id"])
+                episode = self.clarification_registry.get_open_for_cue(pending["cue_turn_id"])
+                if episode is None:
+                    raise ValueError("pending clarification has no open lifecycle episode")
+                self.clarification_registry.transition(
+                    episode["episode_id"], "RESOLVED", transition_turn_id=user_id,
+                    reason="user explicitly identified a candidate subject")
                 self.pending_clarification = None
                 route = "CLARIFICATION_RESOLVED"
         elif self.pending_correction is not None:
@@ -945,6 +976,8 @@ class DialogueSession:
                 }
                 reply = "你说的对象目前无法从上下文证据中唯一确定。请明确指出你指的是哪个对象。"
                 self.pending_clarification = {"original_question": content, "cue_turn_id": user_id, "candidate_subjects": list(context_resolution.get("candidates", []))}
+                self.clarification_registry.open(
+                    user_id, content, self.pending_clarification["candidate_subjects"])
             else:
                 query = context_resolution.get("question", content)
                 reply,cognition = self._answer_question(query)
@@ -1035,6 +1068,7 @@ class DialogueSession:
                 "pending_clarification":deepcopy(self.pending_clarification) if self.pending_clarification is not None else None,
                 "pending_dialogue_repair":deepcopy(self.pending_dialogue_repair) if self.pending_dialogue_repair is not None else None,
                 "repair_registry":self.repair_registry.snapshot(),
+                "clarification_registry":self.clarification_registry.snapshot(),
                 "derived_fact_archive":self.derived_fact_archive.snapshot(),
                 "derivation_graph":self.derivation_graph.snapshot(),
                 "context_focus":deepcopy(self.context_focus) if self.context_focus is not None else None,
@@ -1059,7 +1093,7 @@ class DialogueSession:
                         raise ValueError("dialogue turn id does not match its session and sequence")
         record = CognitiveRecord.restore(payload["cognitive_record"])
         cycle = CognitiveCycle.restore(payload["cognitive_cycle"])
-        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"),payload.get("derivation_graph"),payload.get("pending_clarification"))
+        session = cls(session_id,cycle,record,payload["turns"],payload.get("pending_correction"),payload.get("context_focus"),payload.get("topic_contexts"),payload.get("pending_dialogue_repair"),payload.get("repair_registry"),payload.get("derived_fact_archive"),payload.get("derivation_graph"),payload.get("pending_clarification"),payload.get("clarification_registry"))
         users = [t for t in session.turns if t["speaker"] == "user"]
         if len(users) != len(record.observations):
             raise ValueError("user turns and raw observations do not match")
