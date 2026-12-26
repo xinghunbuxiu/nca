@@ -140,6 +140,36 @@ class LanguageUnderstandingAcquisitionTests(unittest.TestCase):
             for item in report["hypotheses"]
         ))
 
+    def test_lexical_grounding_exposes_missing_feature_coverage(self):
+        pipeline = self.make_pipeline()
+        pipeline.fit({
+            "a": "小明喜欢苹果", "b": "小红喜欢香蕉", "c": "小李喜欢梨子",
+        })
+        for event_id, observation_id in (("e1", "a"), ("e2", "b"), ("e3", "c")):
+            pipeline.record_event_instance(event_id, "sensor-" + event_id)
+            pipeline.adjudicate_event_concept(
+                "adj-" + event_id, event_id, "preference-event",
+                "USER_CONFIRMED", "review-" + event_id,
+            )
+            pipeline.ground_observation(
+                "ground-" + event_id, observation_id, event_id,
+                "EXTERNAL_OBSERVATION", "independent-" + event_id,
+            )
+        for event_id in ("e1", "e2"):
+            pipeline.record_event_feature(
+                "feature-" + event_id, event_id, "outcome", "preference",
+                "TASK_OUTCOME", "task-" + event_id,
+            )
+        report = pipeline.learn_lexical_grounding()
+        self.assertTrue(report["hypotheses"])
+        self.assertTrue(any(
+            item["eligible_concept_event_count"] == 3
+            and item["feature_observed_event_count"] == 2
+            and item["feature_coverage_status"] == "INCOMPLETE_CONCEPT_FEATURE_COVERAGE"
+            and "e3" in item["missing_feature_event_ids"]
+            for item in report["hypotheses"]
+        ))
+
     def test_lexical_grounding_rejects_self_generated_event_features(self):
         pipeline = self.make_pipeline()
         pipeline.fit({"a": "甲喜欢乙", "b": "丙喜欢丁", "c": "戊喜欢己"})

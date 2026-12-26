@@ -40,6 +40,10 @@ class LexicalGroundingLearner:
         event_features = defaultdict(list)
         for evidence in self.event_archive.features:
             event_features[evidence.event_id].append(evidence)
+        concept_event_ids = defaultdict(set)
+        for event_id, concept_ids in event_to_concepts.items():
+            if len(concept_ids) == 1:
+                concept_event_ids[concept_ids[0]].add(event_id)
 
         event_ids_by_observation = defaultdict(set)
         for grounding in self.language_archive.groundings:
@@ -123,6 +127,13 @@ class LexicalGroundingLearner:
                 value: len(event_ids) for value, event_ids in sorted(value_counts.items())
             }
             distinct_events = sorted(per_event)
+            eligible_events = sorted(concept_event_ids[concept_id])
+            missing_feature_events = sorted(set(eligible_events) - set(distinct_events))
+            coverage_count = len(distinct_events)
+            coverage_total = len(eligible_events)
+            coverage_ratio = (
+                coverage_count / coverage_total if coverage_total else 0.0
+            )
             if conflicts:
                 status = "CONFLICTING_FEATURE_EVIDENCE"
             elif len(distinct_events) < self.min_distinct_events:
@@ -139,6 +150,15 @@ class LexicalGroundingLearner:
                 "slot": rows[0]["slot"],
                 "distinct_event_count": len(distinct_events),
                 "supporting_event_ids": distinct_events,
+                "eligible_concept_event_count": coverage_total,
+                "feature_observed_event_count": coverage_count,
+                "missing_feature_event_ids": missing_feature_events,
+                "feature_coverage_ratio": coverage_ratio,
+                "feature_coverage_status": (
+                    "COMPLETE_CONCEPT_FEATURE_COVERAGE"
+                    if not missing_feature_events
+                    else "INCOMPLETE_CONCEPT_FEATURE_COVERAGE"
+                ),
                 "observed_feature_value_event_counts": ordered_counts,
                 "conflicts_by_event": conflicts,
                 "status": status,
@@ -171,6 +191,8 @@ class LexicalGroundingLearner:
             "limitations": [
                 "candidate spans are not guaranteed words or morphemes",
                 "feature association is correlation, not lexical meaning or causation",
+                "coverage is measured against all independently adjudicated events in the concept",
+                "a stable association with incomplete feature coverage remains provisional",
                 "structural context is retained; no unrestricted context-free meaning is inferred",
                 "feature values and event concepts require independent evidence",
                 "no POS, semantic-role, negation-scope or truth-condition assignment",
