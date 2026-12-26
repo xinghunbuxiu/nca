@@ -12,6 +12,7 @@ from nca.event_experience import (
 )
 from nca.grounded_construction_learning import GroundedConstructionLearner
 from nca.lexical_grounding_learning import LexicalGroundingLearner
+from nca.lexical_substitution_learning import LexicalSubstitutionLearner
 from nca.frame_contrast_learner import FrameContrastLearner
 from nca.induced_construction_frames import UnsupervisedFrameInducer
 from nca.language_acquisition import RawToFunctionalAcquisition
@@ -37,6 +38,7 @@ class LanguageUnderstandingAcquisition:
         self.lexical_grounding = LexicalGroundingLearner(
             self.event_archive, self.event_experience,
         )
+        self.lexical_substitution = LexicalSubstitutionLearner(\n            self.event_archive, self.event_experience,\n        )
         self._fitted = False
         self._report: dict | None = None
 
@@ -96,9 +98,10 @@ class LanguageUnderstandingAcquisition:
     def learn_lexical_grounding(self) -> dict:
         if not self._fitted or self._report is None:
             raise ValueError("fit must be called before learning lexical grounding")
-        return self.lexical_grounding.fit(
-            self._report["stages"]["ordered_construction_frames"],
-        )
+        frame_report = self._report["stages"]["ordered_construction_frames"]
+        report = self.lexical_grounding.fit(frame_report)
+        report["substitution_learning"] = self.lexical_substitution.fit(frame_report)
+        return report
 
     def fit(self, observations: Mapping[str, str]) -> dict:
         for observation_id, raw_text in observations.items():
