@@ -7,6 +7,7 @@ are hypotheses, not word meanings, POS tags, or semantic-role assignments.
 from __future__ import annotations
 
 from collections import defaultdict
+from fractions import Fraction
 
 from nca.event_experience import EventExperienceArchive
 from nca.event_grounding import EventGroundingArchive
@@ -107,6 +108,10 @@ class LexicalGroundingLearner:
                         })
 
         hypotheses = []
+        cross_context_groups = defaultdict(lambda: defaultdict(list))
+        for (concept_id, feature_key, surface, context), rows in groups.items():
+            cross_context_groups[(concept_id, feature_key, surface)][context].extend(rows)
+
         for (concept_id, feature_key, surface, context), rows in sorted(
             groups.items(), key=lambda item: repr(item[0])
         ):
@@ -180,11 +185,72 @@ class LexicalGroundingLearner:
                 "interpretation": "GROUNDED_ASSOCIATION_HYPOTHESIS",
             })
 
+        context_comparisons = []
+        for (concept_id, feature_key, surface), contexts in sorted(
+            cross_context_groups.items(), key=lambda item: repr(item[0])
+        ):
+            profiles = []
+            signatures = []
+            all_context_event_ids = set()
+            for context, rows in sorted(contexts.items(), key=lambda item: repr(item[0])):
+                per_event = defaultdict(set)
+                for row in rows:
+                    per_event[row["event_id"]].add(row["feature_value"])
+                value_counts = defaultdict(int)
+                conflicts = {}
+                for event_id, values in per_event.items():
+                    all_context_event_ids.add(event_id)
+                    if len(values) > 1:
+                        conflicts[event_id] = sorted(values)
+                    for value in values:
+                        value_counts[value] += 1
+                total = sum(value_counts.values())
+                signature = tuple(
+                    (value, Fraction(count, total))
+                    for value, count in sorted(value_counts.items())
+                ) if total else ()
+                signatures.append(signature)
+                profiles.append({
+                    "structural_context": list(context),
+                    "distinct_event_count": len(per_event),
+                    "supporting_event_ids": sorted(per_event),
+                    "feature_value_event_counts": dict(sorted(value_counts.items())),
+                    "feature_value_proportions": {
+                        value: float(Fraction(count, total))
+                        for value, count in sorted(value_counts.items())
+                    } if total else {},
+                    "conflicts_by_event": conflicts,
+                })
+            if len(profiles) < 2:
+                status = "ONLY_ONE_OBSERVED_CONTEXT"
+            elif any(
+                profile["distinct_event_count"] < self.min_distinct_events
+                or profile["conflicts_by_event"]
+                for profile in profiles
+            ):
+                status = "INSUFFICIENT_OR_CONFLICTING_CONTEXT_EVIDENCE"
+            elif len(set(signatures)) == 1:
+                status = "CROSS_CONTEXT_DISTRIBUTION_STABLE_CANDIDATE"
+            else:
+                status = "CROSS_CONTEXT_DISTRIBUTION_DIFFERS"
+            context_comparisons.append({
+                "concept_id": concept_id,
+                "feature_key": feature_key,
+                "candidate_surface": surface,
+                "context_count": len(profiles),
+                "distinct_event_count_across_contexts": len(all_context_event_ids),
+                "contexts": profiles,
+                "status": status,
+                "interpretation": "CONTEXT_CONDITIONED_ASSOCIATION_DIAGNOSTIC",
+            })
+
         return {
             "status": "EVIDENCE_BOUNDED_LEXICAL_GROUNDING_HYPOTHESES",
             "grounded_observation_count": grounded_count,
             "hypothesis_count": len(hypotheses),
             "hypotheses": hypotheses,
+            "cross_context_comparisons": context_comparisons,
+            "cross_context_comparison_count": len(context_comparisons),
             "rejected_observation_ids": {
                 key: sorted(values) for key, values in sorted(rejected.items())
             },
@@ -193,6 +259,8 @@ class LexicalGroundingLearner:
                 "feature association is correlation, not lexical meaning or causation",
                 "coverage is measured against all independently adjudicated events in the concept",
                 "a stable association with incomplete feature coverage remains provisional",
+                "cross-context distribution differences are diagnostics, not proof of polysemy or context causation",
+                "context comparisons require independently observed feature evidence in each context",
                 "structural context is retained; no unrestricted context-free meaning is inferred",
                 "feature values and event concepts require independent evidence",
                 "no POS, semantic-role, negation-scope or truth-condition assignment",

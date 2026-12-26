@@ -170,6 +170,57 @@ class LanguageUnderstandingAcquisitionTests(unittest.TestCase):
             for item in report["hypotheses"]
         ))
 
+    def test_lexical_grounding_compares_same_surface_across_contexts(self):
+        pipeline = self.make_pipeline()
+        observations = {
+            "a": "甲X乙", "b": "丙X丁", "c": "戊X己", "d": "庚X辛",
+        }
+        pipeline.fit(observations)
+        traces = []
+        for observation_id, left_gap in (
+            ("a", "context-A"), ("b", "context-A"),
+            ("c", "context-B"), ("d", "context-B"),
+        ):
+            traces.append({
+                "observation_id": observation_id,
+                "left": {"surface": "L"},
+                "center": {"surface": "X"},
+                "right": {"surface": "R"},
+                "left_gap": left_gap,
+                "right_gap": "",
+            })
+        for index, (event_id, observation_id, outcome) in enumerate((
+            ("e1", "a", "positive"), ("e2", "b", "positive"),
+            ("e3", "c", "negative"), ("e4", "d", "negative"),
+        )):
+            pipeline.record_event_instance(event_id, "sensor-" + event_id)
+            pipeline.adjudicate_event_concept(
+                "adj-" + event_id, event_id, "same-event-concept",
+                "USER_CONFIRMED", "review-" + event_id,
+            )
+            pipeline.ground_observation(
+                "ground-" + event_id, observation_id, event_id,
+                "EXTERNAL_OBSERVATION", "source-" + event_id,
+            )
+            pipeline.record_event_feature(
+                "feature-" + event_id, event_id, "outcome", outcome,
+                "TASK_OUTCOME", "task-" + event_id,
+            )
+        report = pipeline.lexical_grounding.fit({"trace_records": traces})
+        comparison = next(
+            item for item in report["cross_context_comparisons"]
+            if item["candidate_surface"] == "X" and item["feature_key"] == "outcome"
+        )
+        self.assertEqual(comparison["context_count"], 2)
+        self.assertEqual(comparison["status"], "CROSS_CONTEXT_DISTRIBUTION_DIFFERS")
+        self.assertEqual(
+            [profile["feature_value_proportions"] for profile in comparison["contexts"]],
+            [{"positive": 1.0}, {"negative": 1.0}],
+        )
+        self.assertEqual(
+            comparison["interpretation"], "CONTEXT_CONDITIONED_ASSOCIATION_DIAGNOSTIC",
+        )
+
     def test_lexical_grounding_rejects_self_generated_event_features(self):
         pipeline = self.make_pipeline()
         pipeline.fit({"a": "甲喜欢乙", "b": "丙喜欢丁", "c": "戊喜欢己"})
