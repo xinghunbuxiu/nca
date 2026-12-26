@@ -129,6 +129,7 @@ class UnsupervisedFrameInducer:
             "ordered_trace_count": len(traces),
             "induced_frame_count": len(frames),
             "frames": frames,
+            "trace_records": [trace.to_dict() for trace in traces],
             "overlapping_candidate_spans_retained": True,
             "semantic_role_labels_used": False,
             "limitations": [

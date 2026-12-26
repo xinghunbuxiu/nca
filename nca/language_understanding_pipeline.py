@@ -10,6 +10,7 @@ from nca.event_experience import (
     EventConceptAdjudication, EventConceptLearner, EventExperienceArchive,
     EventFeatureEvidence, EventInstance,
 )
+from nca.grounded_construction_learning import GroundedConstructionLearner
 from nca.frame_contrast_learner import FrameContrastLearner
 from nca.induced_construction_frames import UnsupervisedFrameInducer
 from nca.language_acquisition import RawToFunctionalAcquisition
@@ -29,6 +30,9 @@ class LanguageUnderstandingAcquisition:
         self.event_archive = EventGroundingArchive()
         self.event_experience = EventExperienceArchive()
         self.event_concepts = EventConceptLearner(self.event_experience)
+        self.grounded_constructions = GroundedConstructionLearner(
+            self.event_archive, self.event_experience,
+        )
         self._fitted = False
         self._report: dict | None = None
 
@@ -77,6 +81,13 @@ class LanguageUnderstandingAcquisition:
 
     def analyze_event_instance(self, event_id: str, concept_id: str) -> dict:
         return self.event_concepts.analyze_instance(event_id, concept_id)
+
+    def learn_grounded_constructions(self) -> dict:
+        if not self._fitted or self._report is None:
+            raise ValueError("fit must be called before learning grounded constructions")
+        return self.grounded_constructions.fit(
+            self._report["stages"]["ordered_construction_frames"],
+        )
 
     def fit(self, observations: Mapping[str, str]) -> dict:
         for observation_id, raw_text in observations.items():

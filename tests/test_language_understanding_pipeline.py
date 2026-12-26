@@ -55,6 +55,51 @@ class LanguageUnderstandingAcquisitionTests(unittest.TestCase):
         self.assertEqual(result["relation"], "SAME_GROUNDED_EVENT")
         self.assertEqual(result["status"], "SUPPORTED")
 
+    def test_grounded_construction_learning_links_forms_to_event_concepts(self):
+        pipeline = self.make_pipeline()
+        pipeline.fit({
+            "a": "小明喜欢苹果", "b": "小红喜欢香蕉", "c": "小李喜欢梨子",
+        })
+        for event_id, observation_id in (("e1", "a"), ("e2", "b"), ("e3", "c")):
+            pipeline.record_event_instance(event_id, "sensor-" + event_id)
+            pipeline.adjudicate_event_concept(
+                "adj-" + event_id, event_id, "preference-event",
+                "USER_CONFIRMED", "review-" + event_id,
+            )
+            pipeline.ground_observation(
+                "ground-" + event_id, observation_id, event_id,
+                "EXTERNAL_OBSERVATION", "independent-" + event_id,
+            )
+        report = pipeline.learn_grounded_constructions()
+        self.assertEqual(report["status"], "GROUNDED_CONSTRUCTION_ASSOCIATIONS")
+        self.assertEqual(report["grounded_observation_count"], 3)
+        self.assertEqual(report["concept_count"], 1)
+        self.assertTrue(report["concepts"][0]["constructions"])
+        self.assertTrue(all(
+            row["semantic_roles"] == "NOT_ASSIGNED"
+            for row in report["concepts"][0]["constructions"]
+        ))
+
+    def test_conflicting_grounding_is_excluded_from_construction_learning(self):
+        pipeline = self.make_pipeline()
+        pipeline.fit({"a": "甲喜欢乙", "b": "丙喜欢丁", "c": "戊喜欢己"})
+        for event_id in ("e1", "e2", "e3", "other"):
+            pipeline.record_event_instance(event_id, "source-" + event_id)
+            pipeline.adjudicate_event_concept(
+                "adj-" + event_id, event_id, "concept",
+                "USER_CONFIRMED", "review-" + event_id,
+            )
+        pipeline.ground_observation("g1", "a", "e1", "USER_CONFIRMED", "s1")
+        pipeline.ground_observation("g2", "a", "other", "USER_CONFIRMED", "s2")
+        pipeline.ground_observation("g3", "b", "e2", "USER_CONFIRMED", "s3")
+        report = pipeline.learn_grounded_constructions()
+        self.assertIn("a", report["rejected_observation_ids"]["CONFLICTING_EVENT_GROUNDING"])
+        self.assertNotIn("a", {
+            oid for concept in report["concepts"]
+            for construction in concept["constructions"]
+            for oid in construction["supporting_observation_ids"]
+        })
+
     def test_structural_inference_cannot_ground_its_own_event(self):
         pipeline = self.make_pipeline()
         pipeline.fit({"a": "甲喜欢乙"})
