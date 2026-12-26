@@ -1,5 +1,6 @@
 """Evidence-bounded lexical substitution diagnostics."""
 from collections import defaultdict
+from fractions import Fraction
 
 from nca.event_experience import EventExperienceArchive
 from nca.event_grounding import EventGroundingArchive
@@ -94,7 +95,8 @@ class LexicalSubstitutionLearner:
                         "evidence_ids": sorted(row["evidence_ids"]),
                         "evidence_sources": sorted(row["sources"]),
                     })
-                signatures.append(tuple((v, counts[v]) for v in sorted(counts)))
+                total = sum(counts.values())
+                signatures.append(tuple((v, Fraction(counts[v], total)) for v in sorted(counts)) if total else ())
                 if len(events) < self.min_distinct_events or conflicts or not counts:
                     eligible = False
                 candidates.append({
