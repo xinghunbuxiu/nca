@@ -108,6 +108,48 @@ class LanguageUnderstandingAcquisitionTests(unittest.TestCase):
                 "g1", "a", "event-1", "MODEL_INFERENCE", "model-output",
             )
 
+
+    def test_lexical_grounding_reports_feature_associations_without_claiming_meaning(self):
+        pipeline = self.make_pipeline()
+        pipeline.fit({
+            "a": "小明喜欢苹果", "b": "小红喜欢香蕉", "c": "小李喜欢梨子",
+        })
+        for event_id, observation_id in (("e1", "a"), ("e2", "b"), ("e3", "c")):
+            pipeline.record_event_instance(event_id, "sensor-" + event_id)
+            pipeline.adjudicate_event_concept(
+                "adj-" + event_id, event_id, "preference-event",
+                "USER_CONFIRMED", "review-" + event_id,
+            )
+            pipeline.ground_observation(
+                "ground-" + event_id, observation_id, event_id,
+                "EXTERNAL_OBSERVATION", "independent-" + event_id,
+            )
+            pipeline.record_event_feature(
+                "feature-" + event_id, event_id, "outcome", "preference",
+                "TASK_OUTCOME", "task-" + event_id,
+            )
+        report = pipeline.learn_lexical_grounding()
+        self.assertEqual(report["status"], "EVIDENCE_BOUNDED_LEXICAL_GROUNDING_HYPOTHESES")
+        self.assertGreater(report["hypothesis_count"], 0)
+        self.assertTrue(all(
+            item["interpretation"] == "GROUNDED_ASSOCIATION_HYPOTHESIS"
+            for item in report["hypotheses"]
+        ))
+        self.assertTrue(any(
+            item["status"] == "STABLE_FEATURE_ASSOCIATION_CANDIDATE"
+            for item in report["hypotheses"]
+        ))
+
+    def test_lexical_grounding_rejects_self_generated_event_features(self):
+        pipeline = self.make_pipeline()
+        pipeline.fit({"a": "甲喜欢乙", "b": "丙喜欢丁", "c": "戊喜欢己"})
+        pipeline.record_event_instance("e1", "sensor")
+        with self.assertRaises(ValueError):
+            pipeline.record_event_feature(
+                "f1", "e1", "meaning", "likes",
+                "MODEL_INFERENCE", "model-output",
+            )
+
     def test_requires_fit(self):
         with self.assertRaises(ValueError):
             self.make_pipeline().analyze_unseen("x", "原始句子")
