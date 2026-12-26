@@ -38,7 +38,9 @@ class LanguageUnderstandingAcquisition:
         self.lexical_grounding = LexicalGroundingLearner(
             self.event_archive, self.event_experience,
         )
-        self.lexical_substitution = LexicalSubstitutionLearner(\n            self.event_archive, self.event_experience,\n        )
+        self.lexical_substitution = LexicalSubstitutionLearner(
+            self.event_archive, self.event_experience,
+        )
         self._fitted = False
         self._report: dict | None = None
 
