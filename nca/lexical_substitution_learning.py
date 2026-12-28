@@ -16,6 +16,164 @@ class LexicalSubstitutionLearner:
         self.event_archive = event_archive
         self.min_distinct_events = min_distinct_events
 
+
+    def evaluate_leave_one_event_out(self, frame_report: dict) -> dict:
+        """Test lexical-feature transfer while excluding each target event from training."""
+        traces = frame_report.get("trace_records", [])
+        observations = self.language_archive.observations
+        groundings = self.language_archive.groundings
+        events = self.event_archive.events
+        features = self.event_archive.features
+        adjudications = self.event_archive.adjudications
+
+        observation_by_id = {item.observation_id: item for item in observations}
+        event_by_id = {item.event_id: item for item in events}
+        event_concepts = {
+            event_id: self.event_archive.event_concept_candidates(event_id)
+            for event_id in event_by_id
+        }
+        grounded = defaultdict(set)
+        for link in groundings:
+            grounded[link.observation_id].add(link.event_id)
+
+        trace_by_observation = defaultdict(list)
+        for trace in traces:
+            if isinstance(trace, dict) and trace.get("observation_id") in observation_by_id:
+                trace_by_observation[trace["observation_id"]].append(trace)
+
+        rows = []
+        abstentions = defaultdict(int)
+        for target_event_id in sorted(event_by_id):
+            target_observations = sorted(
+                oid for oid, event_ids in grounded.items()
+                if event_ids == {target_event_id}
+            )
+            concept_ids = event_concepts.get(target_event_id, ())
+            if len(concept_ids) != 1 or not target_observations:
+                abstentions["TARGET_WITHOUT_UNIQUE_GROUNDING_OR_CONCEPT"] += 1
+                continue
+            concept_id = concept_ids[0]
+
+            train_observations = [
+                item for item in observations
+                if grounded.get(item.observation_id, set()).isdisjoint({target_event_id})
+            ]
+            train_groundings = [
+                item for item in groundings
+                if item.event_id != target_event_id
+                and item.observation_id in {o.observation_id for o in train_observations}
+            ]
+            train_events = [item for item in events if item.event_id != target_event_id]
+            train_event_ids = {item.event_id for item in train_events}
+            train_archive = EventExperienceArchive(
+                events=train_events,
+                features=[item for item in features if item.event_id in train_event_ids],
+                adjudications=[item for item in adjudications if item.event_id in train_event_ids],
+            )
+            train_language = EventGroundingArchive(
+                observations=train_observations,
+                groundings=train_groundings,
+            )
+            train_traces = [
+                trace for oid in {o.observation_id for o in train_observations}
+                for trace in trace_by_observation.get(oid, ())
+            ]
+            trained = LexicalSubstitutionLearner(
+                train_language, train_archive, self.min_distinct_events
+            ).fit({"trace_records": train_traces})
+
+            comparisons = {
+                (item["concept_id"], item["feature_key"], item["slot"],
+                 tuple(item["construction_context"]), candidate["candidate_surface"]): candidate
+                for item in trained["comparisons"]
+                for candidate in item["candidates"]
+            }
+            target_features = [item for item in features if item.event_id == target_event_id]
+            target_feature_values = defaultdict(set)
+            for item in target_features:
+                target_feature_values[item.feature_key].add(item.feature_value)
+
+            for oid in target_observations:
+                for trace in trace_by_observation.get(oid, ()):
+                    left, center, right = (
+                        trace.get("left", {}), trace.get("center", {}), trace.get("right", {})
+                    )
+                    if not all(isinstance(part, dict) for part in (left, center, right)):
+                        continue
+                    center_surface = center.get("surface", "")
+                    left_gap, right_gap = trace.get("left_gap", ""), trace.get("right_gap", "")
+                    slots = (
+                        ("LEFT_CANDIDATE", left.get("surface", ""),
+                         (center_surface, left_gap, right_gap)),
+                        ("CENTER_CANDIDATE", center_surface, (left_gap, right_gap)),
+                        ("RIGHT_CANDIDATE", right.get("surface", ""),
+                         (center_surface, left_gap, right_gap)),
+                    )
+                    for slot, surface, context in slots:
+                        if not isinstance(surface, str) or not surface:
+                            continue
+                        for feature_key, actual_values in target_feature_values.items():
+                            key = (concept_id, feature_key, slot, tuple(context), surface)
+                            candidate = comparisons.get(key)
+                            if candidate is None:
+                                status, predicted = "UNSEEN_CANDIDATE_OR_CONTEXT", []
+                            elif candidate["distinct_event_count"] < self.min_distinct_events:
+                                status, predicted = "INSUFFICIENT_TRAINING_EVENTS", []
+                            elif candidate["conflicts_by_event"]:
+                                status, predicted = "CONFLICTING_TRAINING_EVIDENCE", []
+                            else:
+                                counts = candidate["feature_value_event_counts"]
+                                maximum = max(counts.values())
+                                winners = sorted(value for value, count in counts.items()
+                                                 if count == maximum)
+                                if len(winners) != 1:
+                                    status, predicted = "AMBIGUOUS_PREDICTION", []
+                                else:
+                                    predicted = winners
+                                    status = (
+                                        "HELD_OUT_MATCH" if actual_values == set(predicted)
+                                        else "HELD_OUT_MISMATCH"
+                                    ) if len(actual_values) == 1 else "CONFLICTING_TARGET_EVIDENCE"
+                            rows.append({
+                                "target_event_id": target_event_id,
+                                "observation_id": oid,
+                                "concept_id": concept_id,
+                                "feature_key": feature_key,
+                                "slot": slot,
+                                "candidate_surface": surface,
+                                "construction_context": list(context),
+                                "predicted_values": predicted,
+                                "observed_values": sorted(actual_values),
+                                "status": status,
+                                "training_event_ids": (
+                                    candidate["supporting_event_ids"] if candidate else []
+                                ),
+                            })
+
+        scored = [row for row in rows if row["status"] in {
+            "HELD_OUT_MATCH", "HELD_OUT_MISMATCH"
+        }]
+        return {
+            "status": "LEAVE_ONE_EVENT_OUT_LEXICAL_TRANSFER_EVALUATION",
+            "prediction_count": len(rows),
+            "scored_prediction_count": len(scored),
+            "correct_count": sum(row["status"] == "HELD_OUT_MATCH" for row in scored),
+            "incorrect_count": sum(row["status"] == "HELD_OUT_MISMATCH" for row in scored),
+            "accuracy": (
+                sum(row["status"] == "HELD_OUT_MATCH" for row in scored) / len(scored)
+                if scored else None
+            ),
+            "abstention_count": len(rows) - len(scored),
+            "abstentions_by_reason": dict(sorted(abstentions.items())),
+            "predictions": rows,
+            "limitations": [
+                "leave-one-event-out evaluation uses synthetic or supplied grounded labels",
+                "prediction is a majority feature-value association, not word meaning",
+                "events from the same source or dialogue may still be dependent",
+                "candidate spans are not guaranteed words or grammatical units",
+            ],
+        }
+
     def fit(self, frame_report: dict) -> dict:
         traces = frame_report.get("trace_records", [])
         if not isinstance(traces, list):
