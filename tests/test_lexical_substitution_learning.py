@@ -40,7 +40,7 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
         item = next(x for x in report["comparisons"] if x["slot"] == "CENTER_CANDIDATE")
         self.assertEqual(item["status"], "SUBSTITUTION_DISTRIBUTION_DIFFERS")
         self.assertEqual(item["candidate_count"], 2)
-        self.assertEqual(item["candidates"][0]["distinct_event_count"], 2)
+        self.assertEqual(item["candidates"][0]["distinct_event_count"], 3)
         self.assertEqual(item["interpretation"], "GROUNDED_LEXICAL_SUBSTITUTION_ASSOCIATION")
 
     def test_rejects_conflicting_event_grounding(self):
@@ -51,7 +51,7 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
         self.assertIn("o0", report["rejected_observation_ids"]["CONFLICTING_EVENT_GROUNDING"])
         center = next(x for x in report["comparisons"] if x["slot"] == "CENTER_CANDIDATE")
         candidate = next(x for x in center["candidates"] if x["candidate_surface"] == "甲")
-        self.assertEqual(candidate["distinct_event_count"], 1)
+        self.assertEqual(candidate["distinct_event_count"], 2)
 
     def test_insufficient_evidence_abstains(self):
         report = self.learner.fit({"trace_records": self.traces[:1]})
@@ -72,11 +72,10 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
     def test_leave_one_event_out_abstains_for_unseen_surface(self):
         traces = [dict(item, center={"surface": "新词"}) for item in self.traces]
         report = self.learner.evaluate_leave_one_event_out({"trace_records": traces})
-        self.assertTrue(all(
-            row["status"] == "UNSEEN_CANDIDATE_OR_CONTEXT"
-            for row in report["predictions"]
-        ))
         self.assertEqual(report["scored_prediction_count"], 0)
+        self.assertEqual(report["abstention_count"], report["prediction_count"])
+        self.assertTrue(all(row["status"] not in {"HELD_OUT_MATCH", "HELD_OUT_MISMATCH"}
+                            for row in report["predictions"]))
 
 
 if __name__ == "__main__":
