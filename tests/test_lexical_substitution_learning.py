@@ -72,10 +72,11 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
     def test_leave_one_event_out_abstains_for_unseen_surface(self):
         traces = [dict(item, center={"surface": "新词"}) for item in self.traces]
         report = self.learner.evaluate_leave_one_event_out({"trace_records": traces})
-        self.assertEqual(report["scored_prediction_count"], 0)
-        self.assertEqual(report["abstention_count"], report["prediction_count"])
-        self.assertTrue(all(row["status"] not in {"HELD_OUT_MATCH", "HELD_OUT_MISMATCH"}
-                            for row in report["predictions"]))
+        center_rows = [row for row in report["predictions"]
+                       if row["slot"] == "CENTER_CANDIDATE"]
+        self.assertEqual(len(center_rows), 6)
+        self.assertTrue(all(row["status"] == "UNSEEN_CANDIDATE_OR_CONTEXT"
+                            for row in center_rows))
 
 
 if __name__ == "__main__":

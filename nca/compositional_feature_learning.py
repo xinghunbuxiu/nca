@@ -3,9 +3,6 @@ from collections import defaultdict
 
 
 class CompositionalFeatureLearner:
-    COMPONENTS = ("LEFT_SURFACE", "CENTER_SURFACE", "RIGHT_SURFACE",
-                  "LEFT_GAP", "RIGHT_GAP")
-
     def __init__(self, language_archive, event_archive, min_distinct_events=2,
                  min_component_votes=2):
         if min_distinct_events < 2 or min_component_votes < 2:
@@ -27,7 +24,6 @@ class CompositionalFeatureLearner:
         if not all(isinstance(x, str) for x in (l, c, r, lg, rg)) or not all((l, c, r)):
             return None
         components = {"LEFT_SURFACE": l, "CENTER_SURFACE": c, "RIGHT_SURFACE": r}
-        # Empty gaps carry no contrastive information and must not cast a vote.
         if lg:
             components["LEFT_GAP"] = lg
         if rg:
@@ -74,13 +70,12 @@ class CompositionalFeatureLearner:
     def _predict(self, rows, target):
         votes, support = defaultdict(int), {}
         for component, value in target["components"].items():
-            matched = [row for row in rows
-                       if row["concept_id"] == target["concept_id"]
-                       and row["feature_key"] == target["feature_key"]
-                       and row["components"][component] == value]
             by_event = defaultdict(set)
-            for row in matched:
-                by_event[row["event_id"]].update(row["values"])
+            for row in rows:
+                if (row["concept_id"] == target["concept_id"]
+                        and row["feature_key"] == target["feature_key"]
+                        and row["components"].get(component) == value):
+                    by_event[row["event_id"]].update(row["values"])
             clean = {event: next(iter(values)) for event, values in by_event.items()
                      if len(values) == 1}
             if len(clean) < self.min_distinct_events:
@@ -142,4 +137,3 @@ class CompositionalFeatureLearner:
                 "all feature values and concept labels require independent evidence",
                 "event-held-out evaluation does not prevent dependence within a source or dialogue",
                 "synthetic fixtures do not establish natural Chinese understanding"]}
-        }
