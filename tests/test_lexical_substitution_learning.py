@@ -14,8 +14,8 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
         self.learner = LexicalSubstitutionLearner(self.language, self.events)
         self.traces = []
         for index, (surface, outcome) in enumerate((
-            ("甲", "positive"), ("甲", "positive"),
-            ("乙", "negative"), ("乙", "negative"),
+            ("甲", "positive"), ("甲", "positive"), ("甲", "positive"),
+            ("乙", "negative"), ("乙", "negative"), ("乙", "negative"),
         )):
             oid, eid = f"o{index}", f"e{index}"
             self.language.add_observation(LanguageObservation(oid, f"{surface}喜欢物", oid))
@@ -57,6 +57,26 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
         report = self.learner.fit({"trace_records": self.traces[:1]})
         item = next(x for x in report["comparisons"] if x["slot"] == "CENTER_CANDIDATE")
         self.assertEqual(item["status"], "ONLY_ONE_OBSERVED_SUBSTITUTION")
+
+    def test_leave_one_event_out_predicts_held_out_feature(self):
+        report = self.learner.evaluate_leave_one_event_out({"trace_records": self.traces})
+        self.assertGreaterEqual(report["scored_prediction_count"], 6)
+        self.assertEqual(report["correct_count"], report["scored_prediction_count"])
+        self.assertEqual(report["incorrect_count"], 0)
+        self.assertEqual(report["accuracy"], 1.0)
+        self.assertTrue(all(
+            row["target_event_id"] not in row["training_event_ids"]
+            for row in report["predictions"]
+        ))
+
+    def test_leave_one_event_out_abstains_for_unseen_surface(self):
+        traces = [dict(item, center={"surface": "新词"}) for item in self.traces]
+        report = self.learner.evaluate_leave_one_event_out({"trace_records": traces})
+        self.assertTrue(all(
+            row["status"] == "UNSEEN_CANDIDATE_OR_CONTEXT"
+            for row in report["predictions"]
+        ))
+        self.assertEqual(report["scored_prediction_count"], 0)
 
 
 if __name__ == "__main__":

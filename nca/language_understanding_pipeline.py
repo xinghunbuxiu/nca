@@ -105,6 +105,15 @@ class LanguageUnderstandingAcquisition:
         report["substitution_learning"] = self.lexical_substitution.fit(frame_report)
         return report
 
+
+    def evaluate_lexical_transfer(self) -> dict:
+        """Evaluate learned lexical-feature associations on held-out events."""
+        if not self._fitted or self._report is None:
+            raise ValueError("fit must be called before evaluating lexical transfer")
+        return self.lexical_substitution.evaluate_leave_one_event_out(
+            self._report["stages"]["ordered_construction_frames"],
+        )
+
     def fit(self, observations: Mapping[str, str]) -> dict:
         for observation_id, raw_text in observations.items():
             self.record_observation(observation_id, raw_text, observation_id)
