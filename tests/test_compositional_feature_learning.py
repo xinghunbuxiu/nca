@@ -1,0 +1,50 @@
+import unittest
+
+from nca.compositional_feature_learning import CompositionalFeatureLearner
+from nca.event_experience import (EventConceptAdjudication, EventExperienceArchive,
+                                  EventFeatureEvidence, EventInstance)
+from nca.event_grounding import EventGrounding, EventGroundingArchive, LanguageObservation
+
+
+class CompositionalFeatureLearnerTests(unittest.TestCase):
+    def setUp(self):
+        self.language, self.events, self.traces = EventGroundingArchive(), EventExperienceArchive(), []
+        examples = [("甲", "乙", "positive")] * 3 + [("丙", "丁", "negative")] * 3
+        for i, (left, right, outcome) in enumerate(examples):
+            oid, eid = f"o{i}", f"e{i}"
+            self.language.add_observation(LanguageObservation(oid, left + "喜欢" + right, f"dialog-{i}"))
+            self.language.add_grounding(EventGrounding(f"g{i}", oid, eid, "EXTERNAL_OBSERVATION", f"ground-{i}"))
+            self.events.add_event(EventInstance(eid, f"event-source-{i}"))
+            self.events.adjudicate(EventConceptAdjudication(f"a{i}", eid, "preference", "USER_CONFIRMED", f"review-{i}"))
+            self.events.add_feature(EventFeatureEvidence(f"f{i}", eid, "outcome", outcome, "TASK_OUTCOME", f"task-{i}"))
+            self.traces.append({"observation_id": oid, "left": {"surface": left},
+                                "center": {"surface": "喜欢"}, "right": {"surface": right},
+                                "left_gap": "", "right_gap": ""})
+        self.learner = CompositionalFeatureLearner(self.language, self.events)
+
+    def test_held_out_composition_uses_multiple_component_votes(self):
+        report = self.learner.evaluate_leave_one_event_out({"trace_records": self.traces})
+        self.assertEqual(report["scored_prediction_count"], 6)
+        self.assertEqual(report["accuracy"], 1.0)
+        for row in report["predictions"]:
+            self.assertGreaterEqual(len(row["component_evidence"]), 2)
+            for evidence in row["component_evidence"].values():
+                self.assertNotIn(row["target_event_id"], evidence["training_event_ids"])
+
+    def test_conflicting_grounding_is_excluded(self):
+        self.language.add_grounding(EventGrounding("g-conflict", "o0", "other",
+                                                   "USER_CONFIRMED", "review-conflict"))
+        report = self.learner.evaluate_leave_one_event_out({"trace_records": self.traces})
+        self.assertEqual(report["rejected_observations"]["CONFLICTING_EVENT_GROUNDING"], 1)
+
+    def test_unseen_components_abstain(self):
+        changed = [dict(row, left={"surface": "陌生左项"},
+                        right={"surface": "陌生右项"}) for row in self.traces]
+        report = self.learner.evaluate_leave_one_event_out({"trace_records": changed})
+        self.assertEqual(report["scored_prediction_count"], 0)
+        self.assertTrue(all(row["status"] == "INSUFFICIENT_COMPONENT_EVIDENCE"
+                            for row in report["predictions"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

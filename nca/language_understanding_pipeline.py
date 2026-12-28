@@ -13,6 +13,7 @@ from nca.event_experience import (
 from nca.grounded_construction_learning import GroundedConstructionLearner
 from nca.lexical_grounding_learning import LexicalGroundingLearner
 from nca.lexical_substitution_learning import LexicalSubstitutionLearner
+from nca.compositional_feature_learning import CompositionalFeatureLearner
 from nca.frame_contrast_learner import FrameContrastLearner
 from nca.induced_construction_frames import UnsupervisedFrameInducer
 from nca.language_acquisition import RawToFunctionalAcquisition
@@ -39,6 +40,9 @@ class LanguageUnderstandingAcquisition:
             self.event_archive, self.event_experience,
         )
         self.lexical_substitution = LexicalSubstitutionLearner(
+            self.event_archive, self.event_experience,
+        )
+        self.compositional_features = CompositionalFeatureLearner(
             self.event_archive, self.event_experience,
         )
         self._fitted = False
@@ -111,6 +115,14 @@ class LanguageUnderstandingAcquisition:
         if not self._fitted or self._report is None:
             raise ValueError("fit must be called before evaluating lexical transfer")
         return self.lexical_substitution.evaluate_leave_one_event_out(
+            self._report["stages"]["ordered_construction_frames"],
+        )
+
+    def evaluate_compositional_transfer(self) -> dict:
+        """Evaluate component-composed feature predictions on held-out events."""
+        if not self._fitted or self._report is None:
+            raise ValueError("fit must be called before evaluating compositional transfer")
+        return self.compositional_features.evaluate_leave_one_event_out(
             self._report["stages"]["ordered_construction_frames"],
         )
 
