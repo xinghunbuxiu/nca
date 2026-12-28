@@ -4,7 +4,7 @@ from collections import defaultdict
 
 class CompositionalFeatureLearner:
     COMPONENTS = ("LEFT_SURFACE", "CENTER_SURFACE", "RIGHT_SURFACE",
-                  "LEFT_GAP", "RIGHT_GAP", "ORDERED_OUTER_PAIR")
+                  "LEFT_GAP", "RIGHT_GAP")
 
     def __init__(self, language_archive, event_archive, min_distinct_events=2,
                  min_component_votes=2):
@@ -26,8 +26,13 @@ class CompositionalFeatureLearner:
         lg, rg = trace.get("left_gap", ""), trace.get("right_gap", "")
         if not all(isinstance(x, str) for x in (l, c, r, lg, rg)) or not all((l, c, r)):
             return None
-        return {"LEFT_SURFACE": l, "CENTER_SURFACE": c, "RIGHT_SURFACE": r,
-                "LEFT_GAP": lg, "RIGHT_GAP": rg, "ORDERED_OUTER_PAIR": (l, r)}
+        components = {"LEFT_SURFACE": l, "CENTER_SURFACE": c, "RIGHT_SURFACE": r}
+        # Empty gaps carry no contrastive information and must not cast a vote.
+        if lg:
+            components["LEFT_GAP"] = lg
+        if rg:
+            components["RIGHT_GAP"] = rg
+        return components
 
     def _grounded_rows(self, frame_report):
         observations = {x.observation_id for x in self.language_archive.observations}
