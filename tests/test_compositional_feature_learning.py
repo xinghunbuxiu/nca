@@ -38,8 +38,9 @@ class CompositionalFeatureLearnerTests(unittest.TestCase):
         self.assertEqual(report["rejected_observations"]["CONFLICTING_EVENT_GROUNDING"], 1)
 
     def test_unseen_components_abstain(self):
-        changed = [dict(row, left={"surface": "陌生左项"},
-                        right={"surface": "陌生右项"}) for row in self.traces]
+        changed = [dict(row, left={"surface": f"陌生左项{i}"},
+                        right={"surface": f"陌生右项{i}"})
+                   for i, row in enumerate(self.traces)]
         report = self.learner.evaluate_leave_one_event_out({"trace_records": changed})
         self.assertEqual(report["scored_prediction_count"], 0)
         self.assertTrue(all(row["status"] == "INSUFFICIENT_COMPONENT_EVIDENCE"
