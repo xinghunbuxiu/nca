@@ -31,6 +31,40 @@ class CompositionalFeatureLearnerTests(unittest.TestCase):
             for evidence in row["component_evidence"].values():
                 self.assertNotIn(row["target_event_id"], evidence["training_event_ids"])
 
+    def test_source_group_holdout_excludes_entire_dialogue_and_overlapping_events(self):
+        # Each pair belongs to one dialogue. A held-out dialogue must not leak
+        # through a second observation of one of its event IDs.
+        for i, observation in enumerate(self.language.observations):
+            group = "dialog-A" if i < 3 else "dialog-B"
+            replacement = LanguageObservation(
+                observation.observation_id, observation.raw_text, group
+            )
+            self.language._observations[i] = replacement
+        # Add a second observation of event e0 under another source group.
+        self.language.add_observation(LanguageObservation("o-extra", "甲喜欢乙", "dialog-B"))
+        self.language.add_grounding(EventGrounding(
+            "g-extra", "o-extra", "e0", "EXTERNAL_OBSERVATION", "ground-extra"
+        ))
+        self.traces.append({
+            "observation_id": "o-extra", "left": {"surface": "甲"},
+            "center": {"surface": "喜欢"}, "right": {"surface": "乙"},
+            "left_gap": "", "right_gap": "",
+        })
+        report = self.learner.evaluate_leave_one_source_group_out(
+            {"trace_records": self.traces}
+        )
+        self.assertEqual(report["source_group_count"], 2)
+        for group in report["source_groups"]:
+            self.assertTrue(
+                set(group["held_out_event_ids"]).isdisjoint(group["training_event_ids"])
+            )
+        for row in report["predictions"]:
+            for evidence in row["component_evidence"].values():
+                self.assertNotIn(row["target_event_id"], evidence["training_event_ids"])
+        # This synthetic split intentionally withholds the only observed
+        # lexical forms for each class, so abstention is the correct outcome.
+        self.assertEqual(report["scored_prediction_count"], 0)
+
     def test_conflicting_grounding_is_excluded(self):
         self.language.add_grounding(EventGrounding("g-conflict", "o0", "other",
                                                    "USER_CONFIRMED", "review-conflict"))

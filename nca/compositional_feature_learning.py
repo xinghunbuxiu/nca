@@ -44,6 +44,10 @@ class CompositionalFeatureLearner:
         for trace in frame_report.get("trace_records", []):
             if isinstance(trace, dict):
                 traces[trace.get("observation_id")].append(trace)
+        source_by_observation = {
+            item.observation_id: item.source_id
+            for item in self.language_archive.observations
+        }
         rows, rejected = [], defaultdict(int)
         for oid, event_ids in grounded.items():
             if oid not in observations:
@@ -63,8 +67,9 @@ class CompositionalFeatureLearner:
                     continue
                 for feature_key, values in features[event_id].items():
                     rows.append({"event_id": event_id, "concept_id": labels[0],
-                                 "observation_id": oid, "feature_key": feature_key,
-                                 "values": set(values), "components": components})
+                                 "observation_id": oid, "source_group_id": source_by_observation[oid],
+                                 "feature_key": feature_key, "values": set(values),
+                                 "components": components})
         return rows, dict(sorted(rejected.items()))
 
     def _predict(self, rows, target):
@@ -101,6 +106,89 @@ class CompositionalFeatureLearner:
                     "component_evidence": support}
         return {"status": "PREDICTION_AVAILABLE", "predicted_values": winners,
                 "component_evidence": support}
+
+    def evaluate_leave_one_source_group_out(self, frame_report):
+        """Hold out every observation in one declared source/dialogue group.
+
+        Events touched by the held-out group are also excluded from training,
+        even if another observation of that event appears under a different
+        source ID. This prevents event-level leakage across source boundaries.
+        The caller must set LanguageObservation.source_id to the intended
+        independent grouping unit (for example, a dialogue/session ID).
+        """
+        rows, rejected = self._grounded_rows(frame_report)
+        source_groups = sorted({row["source_group_id"] for row in rows})
+        predictions = []
+        group_summaries = []
+        for source_group_id in source_groups:
+            targets = [row for row in rows if row["source_group_id"] == source_group_id]
+            held_out_event_ids = {row["event_id"] for row in targets}
+            training = [
+                row for row in rows
+                if row["source_group_id"] != source_group_id
+                and row["event_id"] not in held_out_event_ids
+            ]
+            group_rows = []
+            for target in targets:
+                result = self._predict(training, target)
+                actual = sorted(target["values"])
+                if result["status"] == "PREDICTION_AVAILABLE":
+                    status = ( "CONFLICTING_TARGET_EVIDENCE" if len(actual) != 1 else
+                               "HELD_OUT_MATCH" if result["predicted_values"] == actual else
+                               "HELD_OUT_MISMATCH")
+                else:
+                    status = result["status"]
+                row = {
+                    "source_group_id": source_group_id,
+                    "target_event_id": target["event_id"],
+                    "observation_id": target["observation_id"],
+                    "concept_id": target["concept_id"],
+                    "feature_key": target["feature_key"],
+                    "components": target["components"],
+                    "predicted_values": result["predicted_values"],
+                    "observed_values": actual,
+                    "status": status,
+                    "component_evidence": result["component_evidence"],
+                }
+                group_rows.append(row)
+                predictions.append(row)
+            scored = [row for row in group_rows
+                      if row["status"] in ("HELD_OUT_MATCH", "HELD_OUT_MISMATCH")]
+            correct = sum(row["status"] == "HELD_OUT_MATCH" for row in scored)
+            group_summaries.append({
+                "source_group_id": source_group_id,
+                "held_out_event_ids": sorted(held_out_event_ids),
+                "training_event_ids": sorted({row["event_id"] for row in training}),
+                "prediction_count": len(group_rows),
+                "scored_prediction_count": len(scored),
+                "correct_count": correct,
+                "incorrect_count": len(scored) - correct,
+                "accuracy": correct / len(scored) if scored else None,
+                "abstention_count": len(group_rows) - len(scored),
+            })
+        scored = [row for row in predictions
+                  if row["status"] in ("HELD_OUT_MATCH", "HELD_OUT_MISMATCH")]
+        correct = sum(row["status"] == "HELD_OUT_MATCH" for row in scored)
+        return {
+            "status": "SOURCE_GROUP_HELD_OUT_COMPOSITIONAL_FEATURE_EVALUATION",
+            "source_group_count": len(source_groups),
+            "prediction_count": len(predictions),
+            "scored_prediction_count": len(scored),
+            "correct_count": correct,
+            "incorrect_count": len(scored) - correct,
+            "accuracy": correct / len(scored) if scored else None,
+            "abstention_count": len(predictions) - len(scored),
+            "rejected_observations": rejected,
+            "source_groups": group_summaries,
+            "predictions": predictions,
+            "limitations": [
+                "source_id must identify the independent dialogue, session, or document group",
+                "events touched by the held-out group are excluded from training",
+                "component voting remains an association baseline, not learned grammar or word meaning",
+                "feature values and concept labels require independent evidence",
+                "synthetic fixtures do not establish natural Chinese understanding",
+            ],
+        }
 
     def evaluate_leave_one_event_out(self, frame_report):
         rows, rejected = self._grounded_rows(frame_report)
