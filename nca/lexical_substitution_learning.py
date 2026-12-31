@@ -174,6 +174,196 @@ class LexicalSubstitutionLearner:
             ],
         }
 
+    def evaluate_leave_one_source_group_out(self, frame_report: dict) -> dict:
+        """Evaluate lexical-feature transfer with whole source groups held out.
+
+        Every event mentioned by a held-out source group is removed from
+        training, including its observations under other source IDs.
+        source_id must denote an independent dialogue/session/document group.
+        """
+        traces = frame_report.get("trace_records", [])
+        observations = list(self.language_archive.observations)
+        groundings = list(self.language_archive.groundings)
+        events = list(self.event_archive.events)
+        features = list(self.event_archive.features)
+        adjudications = list(self.event_archive.adjudications)
+        observation_by_id = {item.observation_id: item for item in observations}
+        grounded = defaultdict(set)
+        for link in groundings:
+            grounded[link.observation_id].add(link.event_id)
+        concept_by_event = {
+            item.event_id: self.event_archive.event_concept_candidates(item.event_id)
+            for item in events
+        }
+        traces_by_observation = defaultdict(list)
+        for trace in traces:
+            if isinstance(trace, dict) and trace.get("observation_id") in observation_by_id:
+                traces_by_observation[trace["observation_id"]].append(trace)
+
+        source_groups = sorted({item.source_id for item in observations})
+        predictions, group_summaries = [], []
+        rejected = defaultdict(int)
+        for source_group_id in source_groups:
+            target_observations = [
+                item for item in observations if item.source_id == source_group_id
+            ]
+            held_out_event_ids = {
+                event_id for item in target_observations
+                for event_id in grounded.get(item.observation_id, set())
+            }
+            train_observations = [
+                item for item in observations
+                if item.source_id != source_group_id
+                and grounded.get(item.observation_id, set()).isdisjoint(held_out_event_ids)
+            ]
+            train_observation_ids = {item.observation_id for item in train_observations}
+            train_groundings = [
+                link for link in groundings
+                if link.observation_id in train_observation_ids
+                and link.event_id not in held_out_event_ids
+            ]
+            train_event_ids = {
+                link.event_id for link in train_groundings
+            }
+            train_events = [item for item in events if item.event_id in train_event_ids]
+            train_archive = EventExperienceArchive(
+                events=train_events,
+                features=[item for item in features if item.event_id in train_event_ids],
+                adjudications=[item for item in adjudications if item.event_id in train_event_ids],
+            )
+            train_language = EventGroundingArchive(
+                observations=train_observations, groundings=train_groundings
+            )
+            train_traces = [
+                trace for oid in train_observation_ids
+                for trace in traces_by_observation.get(oid, ())
+            ]
+            trained = LexicalSubstitutionLearner(
+                train_language, train_archive, self.min_distinct_events
+            ).fit({"trace_records": train_traces})
+            candidates = {
+                (item["concept_id"], item["feature_key"], item["slot"],
+                 tuple(item["construction_context"]), candidate["candidate_surface"]): candidate
+                for item in trained["comparisons"]
+                for candidate in item["candidates"]
+            }
+
+            group_rows = []
+            for observation in target_observations:
+                event_ids = grounded.get(observation.observation_id, set())
+                if len(event_ids) != 1:
+                    rejected["CONFLICTING_OR_MISSING_TARGET_GROUNDING"] += 1
+                    continue
+                event_id = next(iter(event_ids))
+                concept_ids = concept_by_event.get(event_id, ())
+                if len(concept_ids) != 1:
+                    rejected["MISSING_OR_CONFLICTING_TARGET_CONCEPT"] += 1
+                    continue
+                concept_id = concept_ids[0]
+                target_features = defaultdict(set)
+                for feature in features:
+                    if feature.event_id == event_id:
+                        target_features[feature.feature_key].add(feature.feature_value)
+                for trace in traces_by_observation.get(observation.observation_id, ()):
+                    left, center, right = (
+                        trace.get("left", {}), trace.get("center", {}), trace.get("right", {})
+                    )
+                    if not all(isinstance(part, dict) for part in (left, center, right)):
+                        continue
+                    center_surface = center.get("surface", "")
+                    left_gap, right_gap = trace.get("left_gap", ""), trace.get("right_gap", "")
+                    slots = (
+                        ("LEFT_CANDIDATE", left.get("surface", ""),
+                         (center_surface, left_gap, right_gap)),
+                        ("CENTER_CANDIDATE", center_surface, (left_gap, right_gap)),
+                        ("RIGHT_CANDIDATE", right.get("surface", ""),
+                         (center_surface, left_gap, right_gap)),
+                    )
+                    for slot, surface, context in slots:
+                        if not isinstance(surface, str) or not surface:
+                            continue
+                        for feature_key, actual_values in target_features.items():
+                            candidate = candidates.get(
+                                (concept_id, feature_key, slot, tuple(context), surface)
+                            )
+                            if candidate is None:
+                                status, predicted = "UNSEEN_CANDIDATE_OR_CONTEXT", []
+                                support_ids = []
+                            elif candidate["distinct_event_count"] < self.min_distinct_events:
+                                status, predicted = "INSUFFICIENT_TRAINING_EVENTS", []
+                                support_ids = candidate["supporting_event_ids"]
+                            elif candidate["conflicts_by_event"]:
+                                status, predicted = "CONFLICTING_TRAINING_EVIDENCE", []
+                                support_ids = candidate["supporting_event_ids"]
+                            else:
+                                counts = candidate["feature_value_event_counts"]
+                                maximum = max(counts.values())
+                                winners = sorted(value for value, count in counts.items()
+                                                 if count == maximum)
+                                support_ids = candidate["supporting_event_ids"]
+                                if len(winners) != 1:
+                                    status, predicted = "AMBIGUOUS_PREDICTION", []
+                                else:
+                                    predicted = winners
+                                    status = (
+                                        "CONFLICTING_TARGET_EVIDENCE" if len(actual_values) != 1
+                                        else "HELD_OUT_MATCH" if actual_values == set(predicted)
+                                        else "HELD_OUT_MISMATCH"
+                                    )
+                            row = {
+                                "source_group_id": source_group_id,
+                                "target_event_id": event_id,
+                                "observation_id": observation.observation_id,
+                                "concept_id": concept_id,
+                                "feature_key": feature_key,
+                                "slot": slot,
+                                "candidate_surface": surface,
+                                "construction_context": list(context),
+                                "predicted_values": predicted,
+                                "observed_values": sorted(actual_values),
+                                "status": status,
+                                "training_event_ids": support_ids,
+                            }
+                            group_rows.append(row)
+                            predictions.append(row)
+            scored = [row for row in group_rows
+                      if row["status"] in ("HELD_OUT_MATCH", "HELD_OUT_MISMATCH")]
+            correct = sum(row["status"] == "HELD_OUT_MATCH" for row in scored)
+            group_summaries.append({
+                "source_group_id": source_group_id,
+                "held_out_event_ids": sorted(held_out_event_ids),
+                "training_event_ids": sorted(train_event_ids),
+                "prediction_count": len(group_rows),
+                "scored_prediction_count": len(scored),
+                "correct_count": correct,
+                "incorrect_count": len(scored) - correct,
+                "accuracy": correct / len(scored) if scored else None,
+                "abstention_count": len(group_rows) - len(scored),
+            })
+        scored = [row for row in predictions
+                  if row["status"] in ("HELD_OUT_MATCH", "HELD_OUT_MISMATCH")]
+        correct = sum(row["status"] == "HELD_OUT_MATCH" for row in scored)
+        return {
+            "status": "SOURCE_GROUP_HELD_OUT_LEXICAL_TRANSFER_EVALUATION",
+            "source_group_count": len(source_groups),
+            "prediction_count": len(predictions),
+            "scored_prediction_count": len(scored),
+            "correct_count": correct,
+            "incorrect_count": len(scored) - correct,
+            "accuracy": correct / len(scored) if scored else None,
+            "abstention_count": len(predictions) - len(scored),
+            "rejected_targets_by_reason": dict(sorted(rejected.items())),
+            "source_groups": group_summaries,
+            "predictions": predictions,
+            "limitations": [
+                "source_id must identify the independent dialogue, session, or document group",
+                "all events touched by a held-out group are excluded from training",
+                "prediction is majority feature association, not lexical meaning",
+                "candidate spans are not guaranteed words",
+                "independent feature and concept adjudication remains required",
+            ],
+        }
+
     def fit(self, frame_report: dict) -> dict:
         traces = frame_report.get("trace_records", [])
         if not isinstance(traces, list):
