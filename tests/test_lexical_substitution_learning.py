@@ -18,7 +18,7 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
             ("乙", "negative"), ("乙", "negative"), ("乙", "negative"),
         )):
             oid, eid = f"o{index}", f"e{index}"
-            self.language.add_observation(LanguageObservation(oid, f"{surface}喜欢物", oid))
+            self.language.add_observation(LanguageObservation(oid, f"{surface}喜欢物", f"dialog-{index % 3}"))
             self.language.add_grounding(EventGrounding(
                 f"g{index}", oid, eid, "EXTERNAL_OBSERVATION", f"source-{index}",
             ))
@@ -68,6 +68,53 @@ class LexicalSubstitutionLearnerTests(unittest.TestCase):
             row["target_event_id"] not in row["training_event_ids"]
             for row in report["predictions"]
         ))
+
+    def test_source_group_holdout_transfers_without_group_leakage(self):
+        report = self.learner.evaluate_leave_one_source_group_out(
+            {"trace_records": self.traces}
+        )
+        self.assertEqual(report["source_group_count"], 3)
+        center_rows = [row for row in report["predictions"]
+                       if row["slot"] == "CENTER_CANDIDATE"]
+        self.assertEqual(len(center_rows), 6)
+        self.assertEqual(
+            sum(row["status"] == "HELD_OUT_MATCH" for row in center_rows), 6
+        )
+        for group in report["source_groups"]:
+            self.assertTrue(
+                set(group["held_out_event_ids"]).isdisjoint(group["training_event_ids"])
+            )
+        for row in report["predictions"]:
+            self.assertNotIn(row["target_event_id"], row["training_event_ids"])
+
+    def test_source_group_holdout_excludes_cross_group_event_duplicates(self):
+        self.language.add_observation(LanguageObservation(
+            "o-duplicate", "甲喜欢物", "dialog-1"
+        ))
+        self.language.add_grounding(EventGrounding(
+            "g-duplicate", "o-duplicate", "e0", "EXTERNAL_OBSERVATION",
+            "independent-duplicate",
+        ))
+        self.events.add_feature(EventFeatureEvidence(
+            "f-duplicate", "e0", "outcome", "positive", "TASK_OUTCOME",
+            "duplicate-task",
+        ))
+        self.traces.append({
+            "observation_id": "o-duplicate", "left": {"surface": "SUBJ"},
+            "center": {"surface": "甲"}, "right": {"surface": "OBJ"},
+            "left_gap": "", "right_gap": "",
+        })
+        report = self.learner.evaluate_leave_one_source_group_out(
+            {"trace_records": self.traces}
+        )
+        group = next(row for row in report["source_groups"]
+                     if row["source_group_id"] == "dialog-1")
+        self.assertIn("e0", group["held_out_event_ids"])
+        self.assertNotIn("e0", group["training_event_ids"])
+        duplicate_rows = [row for row in report["predictions"]
+                          if row["observation_id"] == "o-duplicate"]
+        for row in duplicate_rows:
+            self.assertNotIn("e0", row["training_event_ids"])
 
     def test_leave_one_event_out_abstains_for_unseen_surface(self):
         traces = [
