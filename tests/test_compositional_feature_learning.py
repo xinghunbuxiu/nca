@@ -34,17 +34,21 @@ class CompositionalFeatureLearnerTests(unittest.TestCase):
     def test_source_group_holdout_excludes_entire_dialogue_and_overlapping_events(self):
         # Each pair belongs to one dialogue. A held-out dialogue must not leak
         # through a second observation of one of its event IDs.
+        grouped_language = EventGroundingArchive()
         for i, observation in enumerate(self.language.observations):
             group = "dialog-A" if i < 3 else "dialog-B"
-            replacement = LanguageObservation(
+            grouped_language.add_observation(LanguageObservation(
                 observation.observation_id, observation.raw_text, group
-            )
-            self.language._observations[i] = replacement
+            ))
+        for grounding in self.language.groundings:
+            grouped_language.add_grounding(grounding)
         # Add a second observation of event e0 under another source group.
-        self.language.add_observation(LanguageObservation("o-extra", "甲喜欢乙", "dialog-B"))
-        self.language.add_grounding(EventGrounding(
+        grouped_language.add_observation(LanguageObservation("o-extra", "甲喜欢乙", "dialog-B"))
+        grouped_language.add_grounding(EventGrounding(
             "g-extra", "o-extra", "e0", "EXTERNAL_OBSERVATION", "ground-extra"
         ))
+        self.language = grouped_language
+        self.learner = CompositionalFeatureLearner(self.language, self.events)
         self.traces.append({
             "observation_id": "o-extra", "left": {"surface": "甲"},
             "center": {"surface": "喜欢"}, "right": {"surface": "乙"},
