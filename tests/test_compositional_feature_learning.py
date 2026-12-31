@@ -65,9 +65,15 @@ class CompositionalFeatureLearnerTests(unittest.TestCase):
         for row in report["predictions"]:
             for evidence in row["component_evidence"].values():
                 self.assertNotIn(row["target_event_id"], evidence["training_event_ids"])
-        # This synthetic split intentionally withholds the only observed
-        # lexical forms for each class, so abstention is the correct outcome.
-        self.assertEqual(report["scored_prediction_count"], 0)
+        # e0 appears in both groups. Its held-out copy must not leak into
+        # training, but independent events e1/e2 can still support transfer.
+        e0_rows = [row for row in report["predictions"]
+                   if row["target_event_id"] == "e0"]
+        self.assertTrue(e0_rows)
+        self.assertTrue(any(row["status"] == "HELD_OUT_MATCH" for row in e0_rows))
+        for row in e0_rows:
+            for evidence in row["component_evidence"].values():
+                self.assertNotIn("e0", evidence["training_event_ids"])
 
     def test_conflicting_grounding_is_excluded(self):
         self.language.add_grounding(EventGrounding("g-conflict", "o0", "other",
